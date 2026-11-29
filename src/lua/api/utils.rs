@@ -321,11 +321,17 @@ impl LuaRect {
     pub fn create_ctor(lua: &mlua::Lua) -> mlua::Result<mlua::Function> {
         lua.create_function(move |lua, args: mlua::MultiValue| match args.len() {
             4 => LuaRect::from_table(&lua.create_sequence_from(args)?),
+            2 => {
+                let mut args = args.into_iter();
+                let position = LuaPoint::<f64, Logical>::from_lua(args.next().unwrap_or(mlua::Nil), lua)?.0;
+                let size = LuaSize::<f64, Logical>::from_lua(args.next().unwrap_or(mlua::Nil), lua)?.0;
+                LuaRect::from_extents(rounded(position.x)?, rounded(position.y)?, rounded(size.w)?, rounded(size.h)?)
+            }
             1 => LuaRect::from_lua(args.into_iter().next().unwrap_or(mlua::Nil), lua),
             _ => Err(mlua::Error::FromLuaConversionError {
                 from: "arguments",
                 to: "Rect".to_owned(),
-                message: Some("expected a Rect, a table or 4 numbers".to_string()),
+                message: Some("expected a Rect, a table, a Point and a Size, or 4 numbers".to_string()),
             }),
         })
     }
@@ -458,6 +464,7 @@ fn rounded(value: f64) -> mlua::Result<i64> {
 
 lua_typedef!(Rect => LuaRect {
     fn(x: number, y: number, width: number, height: number) -> Rect;
+    fn(position: Point, size: Size) -> Rect;
     fn(rect: Rect) -> Rect;
     fn(table: table) -> Rect;
     let x: number;

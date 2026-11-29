@@ -97,6 +97,13 @@ fn a_rect_rounds_to_whole_pixels_and_copies_another_rect() {
 }
 
 #[test]
+fn a_rect_is_made_from_a_point_and_a_size() {
+    assert_eq!(text_of("return Rect(Point(10.4, 20), { width = 30, height = 40.5 })"), "Rect { x: 10, y: 20, width: 30, height: 41 }");
+    assert!(error_text("return Rect(Point(0, 0), { width = -1, height = 1 })").contains("negative"));
+    assert!(error_text("return Rect(1, 2, 3)").contains("a Point and a Size"));
+}
+
+#[test]
 fn contains_compares_fractional_points_without_truncating() {
     assert_eq!(text_of("return Rect(0, 0, 10, 10):contains(Point(-0.5, 5))"), "false");
     assert_eq!(text_of("return Rect(0, 0, 10, 10):contains(Point(9.5, 5))"), "true");

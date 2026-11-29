@@ -36,6 +36,7 @@ local Size = {}
 --- @field width number
 --- @field height number
 --- @overload fun(x: number, y: number, width: number, height: number): Rect
+--- @overload fun(position: Point, size: Size): Rect
 --- @overload fun(rect: Rect): Rect
 --- @overload fun(table: table): Rect
 local Rect = {}

@@ -32,10 +32,6 @@ local ready = false
 local function key(window) return tostring(window.id) end
 local function seat() return wm.input.seats:get(1) end
 
-local function rect_at(position, size)
-	return Rect(position.x, position.y, size.width, size.height)
-end
-
 local function offset_between(from, to)
 	return Point(to.x - from.x, to.y - from.y)
 end
@@ -248,7 +244,7 @@ local function place_transient(window, animated)
 		if not size then return end
 		local around = parent and parent.has_content and arrange.target_rect(parent)
 			or arrange.work_area(arrange.output_of(window))
-		entry.floating = rect_at(around:center() - Point(size.width / 2, size.height / 2), size)
+		entry.floating = Rect(around:center() - Point(size.width / 2, size.height / 2), size)
 	end
 	entry.floating = arrange.fit_floating(entry.floating, arrange.output_of(window))
 	place(window, "floating", entry.floating, animated)
@@ -344,12 +340,12 @@ arrange.focus_fallback = focus_fallback
 
 function arrange.target_rect(window)
 	local size = window.box.size and window.box.size:target() or window.size
-	return size and rect_at(window.box.position:target(), size)
+	return size and Rect(window.box.position:target(), size)
 end
 
 function arrange.drawn_rect(window)
 	local size = window.box.size and window.box.size:now() or window.size
-	return size and rect_at(window.box.position:now(), size)
+	return size and Rect(window.box.position:now(), size)
 end
 
 local directions = { left = { -1, 0 }, right = { 1, 0 }, up = { 0, -1 }, down = { 0, 1 } }
@@ -435,7 +431,7 @@ function arrange.move_to_output(window, output, position)
 	end
 	local size = entry.floating or window.size
 	if position and size then
-		entry.floating = rect_at(position, size)
+		entry.floating = Rect(position.x, position.y, size.width, size.height)
 		entry.snap = nil
 	end
 	if entry.floating then entry.floating = arrange.fit_floating(entry.floating, output) end
