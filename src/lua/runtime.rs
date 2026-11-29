@@ -68,12 +68,9 @@ impl HazelLua {
         this.lua.set_named_registry_value(STORE_REGISTRY_KEY, store)?;
 
         let dir = compositor_dir().map_err(mlua::Error::external)?;
-        this.lua
-            .load(format!(
-                r#"package.path = package.path .. ";{}/?.lua""#,
-                dir.display()
-            ))
-            .exec()?;
+        let package: Table = this.lua.globals().get("package")?;
+        let search_path: String = package.get("path")?;
+        package.set("path", format!("{}/?.lua;{search_path}", dir.display()))?;
         run_lua_entry(&this.lua, "config", || this.lua.load(r#"require("main")"#).exec())?;
         Ok(this)
     }

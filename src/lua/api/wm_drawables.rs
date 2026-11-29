@@ -35,9 +35,7 @@ fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlu
         let compositor = &mut hazel.compositor;
         set_field(&mut next, name, value, compositor.frame_clock.now_ms(), &mut compositor.drawing.images)?;
         next.check().map_err(mlua::Error::external)?;
-        if next.placement().anchors_end() && compositor.drawing.is_on_desktop(shared) {
-            return Err(mlua::Error::external("this drawable is in wm.drawables, and the desktop has no right or bottom edge to anchor to"));
-        }
+        compositor.drawing.check_change_fits_lists(shared, &next).map_err(mlua::Error::external)?;
         *shared.borrow_mut() = next;
         Ok(())
     })

@@ -1,6 +1,6 @@
 use smithay::{
     desktop::{Window, WindowSurfaceType},
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    reexports::{wayland_protocols::xdg::shell::server::xdg_toplevel, wayland_server::protocol::wl_surface::WlSurface},
     utils::{Logical, Point, Rectangle, Size},
 };
 
@@ -41,8 +41,17 @@ impl HazelCompositor {
     }
 
     /// smithay gives the client `pos - origin` as the surface-local point.
+    pub fn is_drawn_over_top_layer(&self, window: &Window) -> bool {
+        self.window_has_state(window, xdg_toplevel::State::Fullscreen)
+    }
+
     pub fn surface_under(&self, pos: Point<f64, Logical>) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
-        self.space.elements().rev().find_map(|window| {
+        self.surface_under_windows(pos, true).or_else(|| self.surface_under_windows(pos, false))
+    }
+
+    pub fn surface_under_windows(&self, pos: Point<f64, Logical>, over_top_layer: bool) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
+        let mut front_first = self.space.elements().rev().filter(|window| self.is_drawn_over_top_layer(window) == over_top_layer);
+        front_first.find_map(|window| {
             let input_box = self.input_box(window)?;
             let in_window = point_in_window(input_box, window.geometry(), pos)?;
             let corner_radius = self.drawn_corner_radius(window);

@@ -38,13 +38,13 @@ pub struct Drawing {
     pub images: ImageCache,
 }
 
-fn refuse_end_anchors(parent: &DrawableParent, drawable: &SharedDrawable) -> Result<(), String> {
+fn refuse_end_anchors(parent: &DrawableParent, drawable: &Drawable) -> Result<(), String> {
     let edgeless = match parent {
         DrawableParent::Desktop => "the desktop",
         DrawableParent::Cursor(_) => "a cursor",
         DrawableParent::Output(_) | DrawableParent::Window(_) => return Ok(()),
     };
-    if drawable.borrow().placement().anchors_end() {
+    if drawable.placement().anchors_end() {
         return Err(format!("{edgeless} has no right or bottom edge to anchor to; use left, top, width and height"));
     }
     Ok(())
@@ -71,7 +71,7 @@ impl Drawing {
     }
 
     pub fn add(&mut self, parent: &DrawableParent, drawable: SharedDrawable) -> Result<(), String> {
-        refuse_end_anchors(parent, &drawable)?;
+        refuse_end_anchors(parent, &drawable.borrow())?;
         let listed = self.listed_mut(parent);
         if listed.iter().any(|listed| Rc::ptr_eq(&listed.drawable, &drawable)) {
             return Err("the drawable is already in this list".to_owned());
@@ -139,7 +139,7 @@ impl Drawing {
 
     pub fn replace(&mut self, parent: &DrawableParent, drawables: Vec<SharedDrawable>) -> Result<(), String> {
         for (index, drawable) in drawables.iter().enumerate() {
-            refuse_end_anchors(parent, drawable)?;
+            refuse_end_anchors(parent, &drawable.borrow())?;
             if drawables[..index].iter().any(|earlier| Rc::ptr_eq(earlier, drawable)) {
                 return Err(format!("drawable {} is already in the list at an earlier place", index + 1));
             }
@@ -157,8 +157,9 @@ impl Drawing {
         Ok(())
     }
 
-    pub fn is_on_desktop(&self, drawable: &SharedDrawable) -> bool {
-        self.listed(&DrawableParent::Desktop).iter().any(|listed| Rc::ptr_eq(&listed.drawable, drawable))
+    pub fn check_change_fits_lists(&self, drawable: &SharedDrawable, changed: &Drawable) -> Result<(), String> {
+        let lists = self.parents.iter().filter(|entry| entry.listed.iter().any(|listed| Rc::ptr_eq(&listed.drawable, drawable)));
+        lists.map(|entry| refuse_end_anchors(&entry.parent, changed)).collect()
     }
 
     pub fn forget_window(&mut self, window: &Window) {
@@ -304,6 +305,17 @@ mod tests {
         let drawable = rectangle(0, None);
         drawable.borrow_mut().placement_mut().horizontal.end = Some(crate::core::drawing::drawable::PlainOrAnimated::Plain(0.0));
         assert!(drawing.add(&DrawableParent::Desktop, drawable).unwrap_err().contains("no right or bottom"));
+    }
+
+    #[test]
+    fn a_change_is_checked_against_every_list_the_drawable_is_in() {
+        let (mut drawing, output) = (Drawing::default(), output("a"));
+        let drawable = add_on(&mut drawing, &output, 0, Layer::Top);
+        let mut changed = drawable.borrow().clone();
+        changed.placement_mut().vertical.end = Some(crate::core::drawing::drawable::PlainOrAnimated::Plain(0.0));
+        drawing.check_change_fits_lists(&drawable, &changed).unwrap();
+        drawing.add(&DrawableParent::Desktop, drawable.clone()).unwrap();
+        assert!(drawing.check_change_fits_lists(&drawable, &changed).unwrap_err().contains("the desktop has no right or bottom"));
     }
 
     #[test]

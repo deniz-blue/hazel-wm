@@ -351,7 +351,6 @@ impl HazelCompositor {
         None
     }
 
-    /// Full z-order input query: top layers → windows → bottom layers.
     pub fn input_under(
         &self,
         pos: Point<f64, Logical>,
@@ -361,11 +360,11 @@ impl HazelCompositor {
                 .session_lock
                 .surface_at(pos, |output| self.space.output_geometry(output));
         }
-        self.layer_under(pos, &[Layer::Overlay, Layer::Top])
-            .or_else(|| {
-                self.surface_under(pos)
-                    .map(|(_, surface, pt)| (surface, pt))
-            })
+        let window_surface = |over_top_layer| self.surface_under_windows(pos, over_top_layer).map(|(_, surface, location)| (surface, location));
+        self.layer_under(pos, &[Layer::Overlay])
+            .or_else(|| window_surface(true))
+            .or_else(|| self.layer_under(pos, &[Layer::Top]))
+            .or_else(|| window_surface(false))
             .or_else(|| self.layer_under(pos, &[Layer::Bottom, Layer::Background]))
     }
 }

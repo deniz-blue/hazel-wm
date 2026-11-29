@@ -9,7 +9,7 @@ use smithay::{
     },
     desktop::{PopupManager, Window},
     output::Output,
-    reexports::{wayland_protocols::xdg::shell::server::xdg_toplevel, wayland_server::protocol::wl_surface::WlSurface},
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Physical, Point, Rectangle, Scale},
     wayland::seat::WaylandFocus,
 };
@@ -129,7 +129,7 @@ impl HazelCompositor {
             .space
             .elements()
             .rev()
-            .filter(|window| self.window_has_state(window, xdg_toplevel::State::Fullscreen) == fullscreen)
+            .filter(|window| self.is_drawn_over_top_layer(window) == fullscreen)
             .collect();
         let closing: Vec<(&Window, Option<&Window>)> = if fullscreen {
             Vec::new()
