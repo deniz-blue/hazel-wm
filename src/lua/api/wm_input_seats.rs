@@ -1,4 +1,5 @@
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
+use crate::lua::api::metamethods::add_equality_by_value;
 use mlua::UserData;
 
 use crate::{
@@ -48,7 +49,7 @@ impl UserData for Seat {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Seat");
-        crate::lua_eq!(methods);
+        add_equality_by_value(methods);
         methods.add_typed_method("pointer(): Pointer?", |_, this, _: ()| {
             Ok(this.0.get_pointer().map(LuaPointer))
         });

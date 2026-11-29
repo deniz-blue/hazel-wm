@@ -18,7 +18,7 @@ use crate::{
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
-    lua_eq, lua_fromlua_userdataonly,
+    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
 };
 
 const OUTPUT_LIST_EVENTS: EventList = EventList::only(&["added(output: Output)", "changed(output: Output)", "removed(output: Output)"]);
@@ -201,7 +201,11 @@ impl Output {
     }
 }
 
-lua_fromlua_userdataonly!(Output);
+impl mlua::FromLua for Output {
+    fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
+        clone_from_userdata(value, "Output")
+    }
+}
 
 impl UserData for Output {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
@@ -256,7 +260,7 @@ impl UserData for Output {
             GlobalHazel::try_with(|hazel| hazel.remove_virtual_output(&output).map_err(mlua::Error::external))
         });
 
-        lua_eq!(methods);
+        add_equality_by_value(methods);
     }
 }
 

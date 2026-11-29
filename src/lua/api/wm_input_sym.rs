@@ -1,18 +1,18 @@
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
+use crate::lua::api::metamethods::add_concat_as_text;
 use mlua::{MetaMethod, UserData, Value};
 use smithay::input::keyboard::{
     Keysym,
     xkb::{KEYSYM_CASE_INSENSITIVE, keysym_from_name, keysym_get_name},
 };
 
-use crate::lua_concat;
 
 pub struct LuaKeysym(pub Keysym);
 
 impl UserData for LuaKeysym {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Keysym");
-        lua_concat!(methods);
+        add_concat_as_text(methods);
 
         methods.add_meta_method(MetaMethod::ToString, |_, this, _: ()| {
             Ok(keysym_get_name(this.0))
@@ -70,7 +70,7 @@ impl mlua::FromLua for LuaMouseButton {
 impl UserData for LuaMouseButton {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "MouseButton");
-        lua_concat!(methods);
+        add_concat_as_text(methods);
 
         methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| {
             Ok(other.borrow::<Self>().is_ok_and(|other| this.same_button(&other)))

@@ -29,7 +29,8 @@ use crate::{
         },
         event_handler::LuaEventHandler,
     },
-    lua_eq, lua_fromlua_userdataonly, with_hazel,
+    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
+    with_hazel,
     lua::{event_list::EventList, typedefs::typed_registration::{TypedFields, TypedMethods}},
 };
 
@@ -165,8 +166,12 @@ impl UserData for Window {
             WindowListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler)
         });
 
-        lua_eq!(methods);
+        add_equality_by_value(methods);
     }
 }
 
-lua_fromlua_userdataonly!(Window);
+impl mlua::FromLua for Window {
+    fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
+        clone_from_userdata(value, "Window")
+    }
+}

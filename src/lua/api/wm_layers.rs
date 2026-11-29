@@ -15,7 +15,7 @@ use crate::{
         handlers::layer_shell::{LayerOutput, layer_has_content},
         layer_properties::{LayerProperties, edge_name},
     },
-    lua_eq, lua_fromlua_userdataonly,
+    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
     lua::{
         api::{
             utils::{LuaPoint, LuaSize},
@@ -159,7 +159,11 @@ impl LayerId {
 #[derive(Clone, PartialEq)]
 pub struct Layer(pub DesktopLayerSurface);
 
-lua_fromlua_userdataonly!(Layer);
+impl mlua::FromLua for Layer {
+    fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
+        clone_from_userdata(value, "Layer")
+    }
+}
 
 impl Layer {
     pub fn id(&self) -> u64 {
@@ -286,6 +290,6 @@ impl UserData for Layer {
             LayerListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler)
         });
 
-        lua_eq!(methods);
+        add_equality_by_value(methods);
     }
 }

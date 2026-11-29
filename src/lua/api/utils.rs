@@ -7,7 +7,7 @@ use std::{
 use mlua::{FromLua, IntoLua, MetaMethod, UserData};
 use smithay::utils::{Coordinate, Logical, Point, Rectangle, Size};
 
-use crate::lua::typedefs::typed_registration::{TypedFields, TypedMethods};
+use crate::lua::{api::metamethods::add_display_as_text, typedefs::typed_registration::{TypedFields, TypedMethods}};
 
 pub const POINT_CONSTRUCTORS: &[&str] = &["(x: number, y: number): Point", "(point: Point|table): Point"];
 pub const RECT_CONSTRUCTORS: &[&str] = &[
@@ -25,7 +25,7 @@ impl<N: IntoLua + Copy + Display, Kind> UserData for LuaSize<N, Kind> {
     }
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Size");
-        crate::lua_display_metamethods!(methods);
+        add_display_as_text(methods);
     }
 }
 
@@ -117,7 +117,7 @@ impl<N: Unit, Kind: 'static> UserData for LuaPoint<N, Kind> {
     }
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Point");
-        crate::lua_display_metamethods!(methods);
+        add_display_as_text(methods);
 
         methods.add_typed_method_mut("add(other: Point) # Moves this point by `other` in place.", |_, this, other: Self| {
             this.0 += other.0;
@@ -364,7 +364,7 @@ impl UserData for LuaRect {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Rect");
-        crate::lua_display_metamethods!(methods);
+        add_display_as_text(methods);
 
         methods.add_typed_method("contains(point: Point): boolean", |_, this, point: LuaPoint<f64, Logical>| Ok(this.contains(point.0)));
         methods.add_typed_method("intersects(other: Rect): boolean", |_, this, other: LuaRect| Ok(this.intersects(&other)));
