@@ -117,7 +117,9 @@ pub fn register(lua: &Lua, processes: Rc<WmProcesses>) -> mlua::Result<()> {
                 let command = command(&program, &args.unwrap_or_default(), &options);
                 let callbacks = options.callbacks(lua)?;
                 GlobalHazel::try_with(|hazel| {
-                    let pid = hazel.processes.spawn(command, options.watch()).map_err(mlua::Error::external)?;
+                    let pid = hazel.processes.spawn(command, options.watch()).map_err(|error| {
+                        mlua::Error::external(format!("can't start {}: {error}", program.to_string_lossy()))
+                    })?;
                     processes.register(pid, callbacks);
                     Ok(pid)
                 })
