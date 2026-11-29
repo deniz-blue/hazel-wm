@@ -21,7 +21,7 @@ impl Hazel {
         self.compositor
             .pointers
             .iter()
-            .find(|(_, state)| !state.pressed.is_empty())
+            .find(|(_, state)| !state.pressed_buttons.is_empty())
             .map(|(pointer, _)| pointer.clone())
     }
 }

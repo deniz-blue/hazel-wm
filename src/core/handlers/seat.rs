@@ -29,10 +29,10 @@ impl SeatHandler for Hazel {
         tracing::trace!(?image, "cursor image updated");
         if let Some(pointer) = seat.get_pointer() {
             let state = self.compositor.pointers.entry(pointer.clone()).or_insert_with(PointerState::new);
-            if state.cursor_status == image {
+            if state.app_cursor_image == image {
                 return;
             }
-            state.cursor_status = image;
+            state.app_cursor_image = image;
             if !self.compositor.pending_cursor_shape_changes.contains(&pointer) {
                 self.compositor.pending_cursor_shape_changes.push(pointer);
             }

@@ -317,11 +317,6 @@ impl HazelCompositor {
             .and_then(|seat| seat.get_keyboard().map(|keyboard| (seat, keyboard)))
     }
 
-    /// Returns the topmost layer surface and its position under the given point.
-    /// Returns the topmost layer surface in the given layers under `pos`.
-    /// Checks layers in the order provided (first = front-most).
-    /// Translates global coords to each output's local space.
-    /// Respects input region — returns None if the point is outside it.
     pub fn layer_under(
         &self,
         pos: Point<f64, Logical>,

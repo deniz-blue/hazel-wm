@@ -192,9 +192,7 @@ impl Hazel {
     }
 }
 
-/// Should be called on `WlSurface::commit`
 pub fn handle_commit(compositor: &mut HazelCompositor, surface: &WlSurface) {
-    // Handle toplevel commits.
     if let Some(window) = compositor
         .window_with_root_surface(surface)
         .cloned()
@@ -204,7 +202,6 @@ pub fn handle_commit(compositor: &mut HazelCompositor, surface: &WlSurface) {
         toplevel.send_configure();
     }
 
-    // Handle popup commits.
     let popups = &mut compositor.smithay.popups;
     popups.commit(surface);
     if let Some(popup) = popups.find_popup(surface) {

@@ -55,7 +55,7 @@ impl Hazel {
             .pointers
             .entry(pointer.clone())
             .or_insert_with(PointerState::new)
-            .pressed;
+            .pressed_buttons;
 
         if state == ButtonState::Pressed {
             pressed.push(button);
@@ -73,7 +73,6 @@ impl Hazel {
             default_action: PreventableDefault::default(),
         };
 
-        // Lua first — prevent_default can skip the actual pointer op
         self.wm()
             .input
             .events
@@ -127,7 +126,7 @@ impl Hazel {
             .pointers
             .entry(pointer.clone())
             .or_insert_with(PointerState::new)
-            .absolute_previous = position;
+            .previous_absolute_position = position;
         self.send_pointer_motion(PointerMoveEvent {
             default_action: PreventableDefault::default(),
             pointer: pointer.clone(),
@@ -155,7 +154,6 @@ impl Hazel {
             ConstraintEffect::ConfinedTo(bounds) => event.position = clamp_to(*bounds, event.position),
             ConstraintEffect::Free => {}
         }
-        // Lua first — prevent_default can skip the actual pointer op
         self.wm()
             .input
             .events
@@ -199,14 +197,14 @@ impl Hazel {
             .compositor
             .pointers
             .get(&pointer_handle)
-            .map(|s| s.absolute_previous)
+            .map(|s| s.previous_absolute_position)
             .unwrap_or_else(|| pointer_handle.current_location());
 
         let mapping = self
             .compositor
             .pointers
             .get(&pointer_handle)
-            .map(|s| &s.mapping)
+            .map(|s| &s.absolute_mapping)
             .unwrap_or(&PointerAbsoluteMapping::FirstContainingOutput);
 
         let coordinate_space = match mapping {
@@ -239,7 +237,7 @@ impl Hazel {
             .pointers
             .entry(pointer_handle.clone())
             .or_insert_with(PointerState::new)
-            .absolute_previous = location_output;
+            .previous_absolute_position = location_output;
 
         self.send_pointer_motion(PointerMoveEvent {
             default_action: PreventableDefault::default(),

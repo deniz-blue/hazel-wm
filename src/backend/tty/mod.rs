@@ -196,7 +196,6 @@ impl HazelTtyBackend {
                     };
                     tty.on_vblank(node, crtc, meta);
 
-                    // Schedule the next render after this VBlank.
                     let h = handle.clone();
                     let h_clone = h.clone();
                     let timer = Timer::immediate();

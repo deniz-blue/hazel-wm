@@ -89,7 +89,7 @@ impl UserData for Cursor {
                 Ok(())
             })
         });
-        fields.add_typed_field("app_shape: CursorShapeName|\"surface\"", |_, this| this.with_state(|state, _| Ok(app_shape_name(&state.cursor_status))));
+        fields.add_typed_field("app_shape: CursorShapeName|\"surface\"", |_, this| this.with_state(|state, _| Ok(app_shape_name(&state.app_cursor_image))));
         fields.add_typed_field("size: AnimatedOr<number>?", |_, this| this.with_settings(|settings, _| Ok(settings.size.animation().map(LuaAnimated))));
         add_field_setter(fields, "size", |_, this, value: LuaValue| this.set_size(value));
         fields.add_typed_field("theme: string?", |_, this| this.with_settings(|settings, _| Ok(settings.theme.clone())));

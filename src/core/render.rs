@@ -75,7 +75,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let icon = match (state.cursor.shape, &state.cursor_status) {
+        let icon = match (state.cursor.shape, &state.app_cursor_image) {
             (Some(CursorShape::Hidden), _) | (None, CursorImageStatus::Hidden) => return Vec::new(),
             (Some(CursorShape::Named(icon)), _) => icon,
             (None, CursorImageStatus::Named(icon)) => *icon,

@@ -8,14 +8,10 @@ use smithay::{
 };
 
 pub struct PointerState {
-    /// Currently pressed buttons.
-    pub pressed: Vec<u32>,
-    /// Absolute-positioning mapping.
-    pub mapping: PointerAbsoluteMapping,
-    /// Previous absolute position for delta computation.
-    pub absolute_previous: Point<f64, Logical>,
-    /// Cursor image (surface or named icon).
-    pub cursor_status: CursorImageStatus,
+    pub pressed_buttons: Vec<u32>,
+    pub absolute_mapping: PointerAbsoluteMapping,
+    pub previous_absolute_position: Point<f64, Logical>,
+    pub app_cursor_image: CursorImageStatus,
     pub cursor: CursorSettings,
     pub gesture: Option<ActiveGesture>,
     pub id: u64,
@@ -30,10 +26,10 @@ impl Default for PointerState {
 impl PointerState {
     pub fn new() -> Self {
         Self {
-            pressed: Vec::new(),
-            mapping: PointerAbsoluteMapping::FirstContainingOutput,
-            absolute_previous: (0.0, 0.0).into(),
-            cursor_status: CursorImageStatus::default_named(),
+            pressed_buttons: Vec::new(),
+            absolute_mapping: PointerAbsoluteMapping::FirstContainingOutput,
+            previous_absolute_position: (0.0, 0.0).into(),
+            app_cursor_image: CursorImageStatus::default_named(),
             cursor: CursorSettings::default(),
             gesture: None,
             id: {
@@ -45,10 +41,7 @@ impl PointerState {
 }
 
 pub enum PointerAbsoluteMapping {
-    /// Map into the first output containing the pointer, or the current output if none do.
     FirstContainingOutput,
-    /// Map into a specific output
     Output(Output),
-    /// Map into a specific area of the space
     Space(Rectangle<i32, Logical>),
 }

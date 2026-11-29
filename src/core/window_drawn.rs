@@ -40,7 +40,6 @@ impl HazelCompositor {
         (!window_properties(window).borrow().click_through).then(|| self.drawn_box(window))
     }
 
-    /// smithay gives the client `pos - origin` as the surface-local point.
     pub fn is_drawn_over_top_layer(&self, window: &Window) -> bool {
         self.window_has_state(window, xdg_toplevel::State::Fullscreen)
     }
@@ -57,6 +56,7 @@ impl HazelCompositor {
             let corner_radius = self.drawn_corner_radius(window);
             let reachable = if corner_radius.cuts_away(input_box, pos) { WindowSurfaceType::POPUP } else { WindowSurfaceType::ALL };
             let (surface, surface_location) = window.surface_under(in_window, reachable)?;
+            // smithay gives the client `pos - origin` as the surface-local point.
             let origin = pos - (in_window - surface_location.to_f64());
             Some((window.clone(), surface, origin))
         })

@@ -44,7 +44,6 @@ impl CompositorHandler for Hazel {
         xdg_shell::handle_commit(&mut self.compositor, surface);
         self.emit_window_mapped(surface);
         self.emit_window_resized(surface);
-        // resize_grab::handle_commit(&mut self.compositor.space, surface);
 
         let layer_output = self
             .compositor

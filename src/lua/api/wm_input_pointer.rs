@@ -40,7 +40,7 @@ impl Pointer {
                 .compositor
                 .pointers
                 .get(&self.0)
-                .map(|s| s.pressed.clone())
+                .map(|s| s.pressed_buttons.clone())
                 .unwrap_or_default())
         })
     }
