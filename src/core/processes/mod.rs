@@ -140,7 +140,7 @@ impl Running {
             return true;
         };
         self.read_pipes(events);
-        if self.watch.exit {
+        if self.watch.is_observed() {
             events.push(ProcessEvent::Exited(self.pid, report_of(status, self.terminated_at.is_some())));
         }
         false
@@ -269,6 +269,21 @@ mod tests {
         assert!(alive(survives));
         assert!(processes.observed_pids().is_empty());
         processes.terminate_all(Duration::from_millis(200));
+    }
+
+    #[test]
+    fn a_process_watched_only_for_output_still_reports_its_exit() {
+        let mut processes = Processes::default();
+        let pid = processes.spawn(shell("printf 'no newline'"), Watch { stdout: true, ..Watch::default() }).unwrap();
+        let mut events = Vec::new();
+        for _ in 0..100 {
+            events.extend(processes.poll(Instant::now()));
+            if events.iter().any(|event| matches!(event, ProcessEvent::Exited(..))) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(matches!(events.last(), Some(ProcessEvent::Exited(exited, _)) if *exited == pid), "{events:?}");
     }
 
     #[test]
