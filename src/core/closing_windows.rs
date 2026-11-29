@@ -113,29 +113,30 @@ pub enum StackEntry {
     Closing(usize),
 }
 
+fn place_closing_windows_below<W: PartialEq>(anchor: &W, closing: &[(W, Option<W>)], placed: &mut [bool], order: &mut Vec<StackEntry>) {
+    for (index, (window, above)) in closing.iter().enumerate() {
+        if !placed[index] && above.as_ref() == Some(anchor) {
+            placed[index] = true;
+            order.push(StackEntry::Closing(index));
+            place_closing_windows_below(window, closing, placed, order);
+        }
+    }
+}
+
 pub fn interleave_closing_windows<W: PartialEq>(live_front_to_back: &[W], closing: &[(W, Option<W>)]) -> Vec<StackEntry> {
     let known = |window: &W| live_front_to_back.contains(window) || closing.iter().any(|(other, _)| other == window);
     let mut placed = vec![false; closing.len()];
     let mut order = Vec::with_capacity(live_front_to_back.len() + closing.len());
-    fn place_below<W: PartialEq>(anchor: &W, closing: &[(W, Option<W>)], placed: &mut [bool], order: &mut Vec<StackEntry>) {
-        for (index, (window, above)) in closing.iter().enumerate() {
-            if !placed[index] && above.as_ref() == Some(anchor) {
-                placed[index] = true;
-                order.push(StackEntry::Closing(index));
-                place_below(window, closing, placed, order);
-            }
-        }
-    }
     for (index, (window, above)) in closing.iter().enumerate() {
         if !placed[index] && above.as_ref().is_none_or(|above| !known(above)) {
             placed[index] = true;
             order.push(StackEntry::Closing(index));
-            place_below(window, closing, &mut placed, &mut order);
+            place_closing_windows_below(window, closing, &mut placed, &mut order);
         }
     }
     for (index, window) in live_front_to_back.iter().enumerate() {
         order.push(StackEntry::Live(index));
-        place_below(window, closing, &mut placed, &mut order);
+        place_closing_windows_below(window, closing, &mut placed, &mut order);
     }
     order
 }

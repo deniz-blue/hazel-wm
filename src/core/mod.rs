@@ -152,17 +152,19 @@ thread_local! {
 
 pub struct GlobalHazel;
 
+struct RestoreGlobalHazel(Option<*mut Hazel>);
+
+impl Drop for RestoreGlobalHazel {
+    fn drop(&mut self) {
+        HAZEL.with(|cell| cell.set(self.0));
+    }
+}
+
 impl GlobalHazel {
     pub fn execute<R>(hazel: &mut Hazel, f: impl FnOnce(&mut Hazel) -> R) -> R {
         let ptr = std::ptr::from_mut::<Hazel>(hazel);
         let previous = HAZEL.with(|cell| cell.replace(Some(ptr)));
-        struct Guard(Option<*mut Hazel>);
-        impl Drop for Guard {
-            fn drop(&mut self) {
-                HAZEL.with(|cell| cell.set(self.0));
-            }
-        }
-        let _guard = Guard(previous);
+        let _restore = RestoreGlobalHazel(previous);
         f(hazel)
     }
 
