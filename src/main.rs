@@ -6,7 +6,7 @@ pub mod ipc;
 pub mod lua;
 
 use crate::core::shell_window::ShellWindow;
-use std::{process::ExitCode, time::Duration};
+use std::{io::IsTerminal, process::ExitCode, time::Duration};
 
 use smithay::reexports::calloop::EventLoop;
 use tracing::{error, info, debug, warn};
@@ -103,9 +103,10 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn init_logging() {
+    let colored = std::io::stderr().is_terminal();
     if let Ok(env_filter) = tracing_subscriber::EnvFilter::try_from_default_env() {
-        tracing_subscriber::fmt().with_env_filter(env_filter).init();
+        tracing_subscriber::fmt().with_env_filter(env_filter).with_ansi(colored).init();
     } else {
-        tracing_subscriber::fmt().pretty().init();
+        tracing_subscriber::fmt().pretty().with_ansi(colored).init();
     }
 }
