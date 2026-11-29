@@ -149,6 +149,7 @@ impl Hazel {
             ("fullscreen_request", output) => {
                 self.emit_window_event(&window, event, output.map(|output| crate::lua::api::wm_outputs::Output::new(&output)))
             }
+            ("activation_request", _) => self.emit_window_event(&window, event, None::<u64>),
             _ => self.emit_window_event(&window, event, ()),
         }
     }
