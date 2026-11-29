@@ -1,3 +1,4 @@
+use crate::lua::api::named_values::{name_of, names, value_named};
 use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 
 use mlua::{Table, UserData};
@@ -22,13 +23,9 @@ pub const GESTURE_KINDS: [(&str, GestureKind); 3] =
 pub const GESTURE_PHASES: [(&str, GesturePhase); 3] =
     [("begin", GesturePhase::Begin), ("update", GesturePhase::Update), ("end", GesturePhase::End)];
 
-fn name_of<T: PartialEq + Copy>(table: &[(&'static str, T)], value: T) -> &'static str {
-    table.iter().find(|(_, candidate)| *candidate == value).map_or("", |(name, _)| name)
-}
-
-fn parse<T: Copy>(table: &[(&str, T)], what: &str, name: &str) -> mlua::Result<T> {
-    table.iter().find(|(candidate, _)| *candidate == name).map(|(_, value)| *value).ok_or_else(|| {
-        let names: Vec<_> = table.iter().map(|(name, _)| *name).collect();
+fn parse<T: Copy>(table: &[(&'static str, T)], what: &str, name: &str) -> mlua::Result<T> {
+    value_named(table, name).ok_or_else(|| {
+        let names: Vec<_> = names(table).collect();
         mlua::Error::external(format!("unknown gesture {what} {name:?}, expected one of {}", names.join(", ")))
     })
 }

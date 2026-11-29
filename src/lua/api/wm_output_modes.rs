@@ -1,3 +1,4 @@
+use crate::lua::api::named_values::{name_of, names, value_named};
 use mlua::{FromLua, IntoLua, Lua, Table, Value};
 use smithay::{
     output::Mode,
@@ -24,19 +25,13 @@ pub const TRANSFORMS: [(&str, Transform); 8] = [
 ];
 
 pub fn transform_name(transform: Transform) -> &'static str {
-    TRANSFORMS
-        .iter()
-        .find(|(_, candidate)| *candidate == transform)
-        .map_or("normal", |(name, _)| name)
+    name_of(&TRANSFORMS, transform).unwrap_or("normal")
 }
 
 pub fn parse_transform(name: &str) -> mlua::Result<Transform> {
-    TRANSFORMS
-        .iter()
-        .find(|(candidate, _)| *candidate == name)
-        .map(|(_, transform)| *transform)
+    value_named(&TRANSFORMS, name)
         .ok_or_else(|| {
-            let names: Vec<_> = TRANSFORMS.iter().map(|(name, _)| *name).collect();
+            let names: Vec<_> = names(&TRANSFORMS).collect();
             mlua::Error::external(format!("unknown transform {name:?}, expected one of {}", names.join(", ")))
         })
 }

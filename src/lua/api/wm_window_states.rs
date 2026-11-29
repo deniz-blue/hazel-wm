@@ -1,3 +1,4 @@
+use crate::lua::api::named_values::{name_of, value_named};
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{
@@ -23,11 +24,11 @@ pub const WINDOW_STATES: [(&str, xdg_toplevel::State); 9] = [
 ];
 
 fn state_from_name(name: &str) -> Option<xdg_toplevel::State> {
-    WINDOW_STATES.iter().find(|(candidate, _)| *candidate == name).map(|(_, state)| *state)
+    value_named(&WINDOW_STATES, name)
 }
 
 fn state_name(state: &xdg_toplevel::State) -> &'static str {
-    WINDOW_STATES.iter().find(|(_, candidate)| candidate == state).map_or("unknown", |(name, _)| name)
+    name_of(&WINDOW_STATES, *state).unwrap_or("unknown")
 }
 
 impl WindowStates {

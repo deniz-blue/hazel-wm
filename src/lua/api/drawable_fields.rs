@@ -1,6 +1,8 @@
 use std::{path::PathBuf, rc::Rc};
 
 use mlua::{IntoLua, Lua, Table, Value};
+
+use crate::lua::api::named_values::{name_of, quoted_name_list, value_named};
 use smithay::wayland::shell::wlr_layer::Layer;
 
 use crate::{
@@ -178,67 +180,24 @@ fn anchor_value<'a>(placement: &'a DrawablePlacement, has_height: bool, name: &s
     }
 }
 
-fn layer_from_name(value: &Value) -> mlua::Result<Option<Layer>> {
-    let name = match value {
-        Value::Nil => return Ok(None),
-        Value::String(name) => name.to_str()?.to_owned(),
-        other => return Err(mlua::Error::external(format!("layer takes a string or nil, got a {}", other.type_name()))),
-    };
-    match name.as_str() {
-        "background" => Ok(Some(Layer::Background)),
-        "bottom" => Ok(Some(Layer::Bottom)),
-        "top" => Ok(Some(Layer::Top)),
-        "overlay" => Ok(Some(Layer::Overlay)),
-        other => Err(mlua::Error::external(format!("layer must be \"background\", \"bottom\", \"top\" or \"overlay\", got {other:?}"))),
-    }
-}
+pub const DRAWABLE_LAYERS: [(&str, Layer); 4] =
+    [("background", Layer::Background), ("bottom", Layer::Bottom), ("top", Layer::Top), ("overlay", Layer::Overlay)];
+pub const TEXT_ALIGNS: [(&str, TextAlign); 3] = [("left", TextAlign::Left), ("center", TextAlign::Center), ("right", TextAlign::Right)];
+pub const IMAGE_FITS: [(&str, ImageFit); 3] = [("stretch", ImageFit::Stretch), ("contain", ImageFit::Contain), ("cover", ImageFit::Cover)];
 
-fn layer_name(layer: Layer) -> &'static str {
-    match layer {
-        Layer::Background => "background",
-        Layer::Bottom => "bottom",
-        Layer::Top => "top",
-        Layer::Overlay => "overlay",
-    }
-}
-
-fn align_from_name(value: &Value) -> mlua::Result<TextAlign> {
+fn named_field_value<T: Copy>(table: &[(&'static str, T)], field: &str, value: &Value) -> mlua::Result<T> {
     let Value::String(name) = value else {
-        return Err(mlua::Error::external(format!("align takes \"left\", \"center\" or \"right\", got a {}", value.type_name())));
+        return Err(mlua::Error::external(format!("{field} takes {}, got a {}", quoted_name_list(table), value.type_name())));
     };
-    match &*name.to_str()? {
-        "left" => Ok(TextAlign::Left),
-        "center" => Ok(TextAlign::Center),
-        "right" => Ok(TextAlign::Right),
-        other => Err(mlua::Error::external(format!("align must be \"left\", \"center\" or \"right\", got {other:?}"))),
-    }
+    let name = name.to_str()?;
+    value_named(table, &name).ok_or_else(|| mlua::Error::external(format!("{field} must be {}, got {:?}", quoted_name_list(table), &*name)))
 }
 
-fn align_name(align: TextAlign) -> &'static str {
-    match align {
-        TextAlign::Left => "left",
-        TextAlign::Center => "center",
-        TextAlign::Right => "right",
-    }
-}
-
-fn fit_from_name(value: &Value) -> mlua::Result<ImageFit> {
-    let Value::String(name) = value else {
-        return Err(mlua::Error::external(format!("fit takes \"stretch\", \"contain\" or \"cover\", got a {}", value.type_name())));
-    };
-    match &*name.to_str()? {
-        "stretch" => Ok(ImageFit::Stretch),
-        "contain" => Ok(ImageFit::Contain),
-        "cover" => Ok(ImageFit::Cover),
-        other => Err(mlua::Error::external(format!("fit must be \"stretch\", \"contain\" or \"cover\", got {other:?}"))),
-    }
-}
-
-fn fit_name(fit: ImageFit) -> &'static str {
-    match fit {
-        ImageFit::Stretch => "stretch",
-        ImageFit::Contain => "contain",
-        ImageFit::Cover => "cover",
+fn layer_from_value(value: &Value) -> mlua::Result<Option<Layer>> {
+    match value {
+        Value::Nil => Ok(None),
+        Value::String(_) => named_field_value(&DRAWABLE_LAYERS, "layer", value).map(Some),
+        other => Err(mlua::Error::external(format!("layer takes a string or nil, got a {}", other.type_name()))),
     }
 }
 
@@ -326,7 +285,7 @@ fn set_placement_field(placement: &mut DrawablePlacement, name: &str, value: &Va
             Value::Boolean(visible) => placement.visible = *visible,
             other => return Err(mlua::Error::external(format!("visible takes a boolean, got a {}", other.type_name()))),
         },
-        "layer" => placement.layer = layer_from_name(value)?,
+        "layer" => placement.layer = layer_from_value(value)?,
         _ => return Ok(false),
     }
     Ok(true)
@@ -368,16 +327,16 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
             text.max_width = if absent(value) { None } else { Some(integer_within(value, name, 0, MAXIMUM_SIZE)?) };
         }
         ("wrap", Drawable::Text(text)) => text.wrap = boolean(value, name)?,
-        ("align", Drawable::Text(text)) => text.align = align_from_name(value)?,
+        ("align", Drawable::Text(text)) => text.align = named_field_value(&TEXT_ALIGNS, "align", value)?,
         ("path", Drawable::Image(image)) => {
             let path = image_path(value)?;
             image.image = load_image(&path, images)?;
             image.path = path;
         }
-        ("fit", Drawable::Image(image)) => image.fit = fit_from_name(value)?,
+        ("fit", Drawable::Image(image)) => image.fit = named_field_value(&IMAGE_FITS, "fit", value)?,
         ("window", Drawable::Window(picture)) => picture.show_window(pictured_window(value)?),
         ("popups", Drawable::Window(picture)) => picture.popups = boolean(value, name)?,
-        ("fit", Drawable::Window(picture)) => picture.fit = fit_from_name(value)?,
+        ("fit", Drawable::Window(picture)) => picture.fit = named_field_value(&IMAGE_FITS, "fit", value)?,
         _ => return Err(no_such_field(drawable, name)),
     }
     Ok(())
@@ -393,7 +352,7 @@ pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Val
         ("kind", drawable) => drawable.kind().into_lua(lua),
         ("z", _) => placement.z.into_lua(lua),
         ("visible", _) => placement.visible.into_lua(lua),
-        ("layer", _) => placement.layer.map(layer_name).into_lua(lua),
+        ("layer", _) => placement.layer.and_then(|layer| name_of(&DRAWABLE_LAYERS, layer)).into_lua(lua),
         ("fill", Drawable::Rect(rect)) => rect.fill.as_ref().map_or(Ok(Value::Nil), |fill| LuaAnimated(fill.animation()).into_lua(lua)),
         ("radius", Drawable::Rect(rect)) => animated(&rect.radius),
         ("border_width", Drawable::Rect(rect)) => animated(&rect.border_width),
@@ -403,12 +362,12 @@ pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Val
         ("color", Drawable::Text(text)) => LuaAnimated(text.color.animation()).into_lua(lua),
         ("max_width", Drawable::Text(text)) => text.max_width.into_lua(lua),
         ("wrap", Drawable::Text(text)) => text.wrap.into_lua(lua),
-        ("align", Drawable::Text(text)) => align_name(text.align).into_lua(lua),
+        ("align", Drawable::Text(text)) => name_of(&TEXT_ALIGNS, text.align).into_lua(lua),
         ("path", Drawable::Image(image)) => image.path.as_str().into_lua(lua),
-        ("fit", Drawable::Image(image)) => fit_name(image.fit).into_lua(lua),
+        ("fit", Drawable::Image(image)) => name_of(&IMAGE_FITS, image.fit).into_lua(lua),
         ("window", Drawable::Window(picture)) => picture.live_window().cloned().map(LuaWindow).into_lua(lua),
         ("popups", Drawable::Window(picture)) => picture.popups.into_lua(lua),
-        ("fit", Drawable::Window(picture)) => fit_name(picture.fit).into_lua(lua),
+        ("fit", Drawable::Window(picture)) => name_of(&IMAGE_FITS, picture.fit).into_lua(lua),
         _ => Err(no_such_field(drawable, name)),
     }
 }
@@ -441,6 +400,21 @@ mod tests {
     fn rectangle(lua: &Lua, source: &str) -> mlua::Result<Drawable> {
         let table: Table = lua.load(source).eval()?;
         drawable_from_table(Drawable::Rect(DrawableRect::default()), &table, 0.0, &mut ImageCache::default())
+    }
+
+    #[test]
+    fn a_named_field_lists_its_names_when_given_another() {
+        let lua = Lua::new();
+        let text = |text: &str| Value::String(lua.create_string(text).unwrap());
+        let error = named_field_value(&TEXT_ALIGNS, "align", &text("middle")).unwrap_err().to_string();
+        assert_eq!(error, "align must be \"left\", \"center\" or \"right\", got \"middle\"");
+        let error = named_field_value(&TEXT_ALIGNS, "align", &Value::Integer(3)).unwrap_err().to_string();
+        assert_eq!(error, "align takes \"left\", \"center\" or \"right\", got a integer");
+        let error = layer_from_value(&text("under")).unwrap_err().to_string();
+        assert_eq!(error, "layer must be \"background\", \"bottom\", \"top\" or \"overlay\", got \"under\"");
+        let error = layer_from_value(&Value::Integer(3)).unwrap_err().to_string();
+        assert_eq!(error, "layer takes a string or nil, got a integer");
+        assert_eq!(layer_from_value(&Value::Nil).unwrap(), None);
     }
 
     #[test]
