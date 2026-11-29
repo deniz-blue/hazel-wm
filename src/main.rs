@@ -1,5 +1,3 @@
-#![allow(irrefutable_let_patterns)]
-
 pub mod backend;
 pub mod core;
 pub mod ipc;
