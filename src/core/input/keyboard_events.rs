@@ -68,7 +68,7 @@ impl Hazel {
                     }
                 }
 
-                if let Err(e) = hazel.wm().input.events.emit(KeyEvent::name(), event.clone()) {
+                if let Err(e) = hazel.wm().input.events.emit(KeyEvent::EVENT_NAME, event.clone()) {
                     error!("Key event could not reach Lua: {e}");
                 }
 

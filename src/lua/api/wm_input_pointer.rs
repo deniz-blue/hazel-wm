@@ -162,13 +162,9 @@ pub struct PointerButtonEvent {
 }
 
 impl PointerButtonEvent {
-    pub fn name() -> String {
-        String::from("pointer_button")
-    }
+    pub const EVENT_NAME: &str = "pointer_button";
 
-    pub fn forwarded_name() -> String {
-        String::from("pointer_button_forwarded")
-    }
+    pub const FORWARDED_EVENT_NAME: &str = "pointer_button_forwarded";
 
     pub fn button_event(&self) -> ButtonEvent {
         ButtonEvent {
@@ -214,9 +210,7 @@ pub struct PointerScrollEvent {
 }
 
 impl PointerScrollEvent {
-    pub fn name() -> String {
-        String::from("pointer_scroll")
-    }
+    pub const EVENT_NAME: &str = "pointer_scroll";
 }
 
 impl InputEvent for PointerScrollEvent {
@@ -258,9 +252,7 @@ pub struct PointerMoveEvent {
 }
 
 impl PointerMoveEvent {
-    pub fn name() -> String {
-        String::from("pointer_move")
-    }
+    pub const EVENT_NAME: &str = "pointer_move";
 
     pub fn time_msec(&self) -> u32 {
         (self.utime / 1000) as u32

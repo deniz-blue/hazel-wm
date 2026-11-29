@@ -13,7 +13,7 @@ use crate::{
 impl PointerConstraintsHandler for Hazel {
     fn new_constraint(&mut self, surface: &WlSurface, pointer: &PointerHandle<Self>) {
         let _ = self.wm().input.events.emit(
-            PointerConstraint::name(),
+            PointerConstraint::EVENT_NAME,
             PointerConstraint { surface: surface.clone(), pointer: pointer.clone() },
         );
     }

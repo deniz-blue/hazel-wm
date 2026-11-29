@@ -42,7 +42,7 @@ impl SessionLockHandler for Hazel {
 
 impl Hazel {
     fn emit_session_event(&mut self, name: &str) {
-        let _ = self.wm().events.emit(name.to_owned(), ());
+        let _ = self.wm().events.emit(name, ());
     }
 
     pub fn lock_surface_committed(&mut self, surface: &WlSurface) {

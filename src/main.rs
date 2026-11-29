@@ -79,7 +79,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             GlobalHazel::execute(hazel, |hazel| {
                 hazel.emit_pending_focus_changes();
                 hazel.emit_pending_cursor_shape_changes();
-                let _ = hazel.wm().events.emit("tick".to_owned(), ());
+                let _ = hazel.wm().events.emit("tick", ());
                 hazel.run_scheduled_work();
             });
 

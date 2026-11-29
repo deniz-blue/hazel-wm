@@ -115,9 +115,7 @@ pub struct KeyEvent {
 }
 
 impl KeyEvent {
-    pub fn name() -> String {
-        String::from("key")
-    }
+    pub const EVENT_NAME: &str = "key";
 }
 
 impl InputEvent for KeyEvent {

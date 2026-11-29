@@ -20,9 +20,7 @@ pub struct PointerConstraint {
 }
 
 impl PointerConstraint {
-    pub fn name() -> String {
-        String::from("pointer_constraint")
-    }
+    pub const EVENT_NAME: &str = "pointer_constraint";
 
     fn alive(&self) -> bool {
         with_pointer_constraint(&self.surface, &self.pointer, |constraint| constraint.is_some())

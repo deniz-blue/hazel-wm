@@ -77,7 +77,7 @@ impl Hazel {
         self.wm()
             .input
             .events
-            .emit(PointerButtonEvent::name(), event.clone())
+            .emit(PointerButtonEvent::EVENT_NAME, event.clone())
             .into_box()?;
 
         if !event.default_action.is_prevented() {
@@ -86,7 +86,7 @@ impl Hazel {
             self.wm()
                 .input
                 .events
-                .emit(PointerButtonEvent::forwarded_name(), event)
+                .emit(PointerButtonEvent::FORWARDED_EVENT_NAME, event)
                 .into_box()?;
         }
 
@@ -159,7 +159,7 @@ impl Hazel {
         self.wm()
             .input
             .events
-            .emit(PointerMoveEvent::name(), event.clone())
+            .emit(PointerMoveEvent::EVENT_NAME, event.clone())
             .into_box()?;
 
         if !event.default_action.is_prevented() {
@@ -287,7 +287,7 @@ impl Hazel {
             modifiers: self.compositor.modifiers_of_pointer(pointer),
             default_action: PreventableDefault::default(),
         };
-        self.wm().input.events.emit(PointerScrollEvent::name(), event.clone()).into_box()?;
+        self.wm().input.events.emit(PointerScrollEvent::EVENT_NAME, event.clone()).into_box()?;
         if !event.default_action.is_prevented() {
             pointer.axis(self, scroll.axis_frame(time));
             pointer.frame(self);

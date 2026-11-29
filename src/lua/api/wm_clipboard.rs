@@ -36,7 +36,7 @@ impl WmClipboard {
         for change in changes {
             let Some(listeners) = self.listeners_by_seat.borrow().get(&change.seat).cloned() else { continue };
             let offer = change.offer.map(ClipboardOffer);
-            if let Err(e) = listeners.emit_with(lua, String::from("changed"), offer) {
+            if let Err(e) = listeners.emit_with(lua, "changed", offer) {
                 error!("Clipboard change could not reach Lua: {e}");
             }
         }

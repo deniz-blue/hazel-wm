@@ -116,7 +116,7 @@ impl InstructionBudget {
         let overrun = Overrun { source: source.to_owned(), traceback: traceback.unwrap_or_default(), instructions: self.used.get(), limit: self.limit.get() };
         if source != OVERRUN_EVENT {
             if let Ok(info) = overrun.into_lua_table(lua) {
-                let _ = self.overrun_listeners.emit_with(lua, OVERRUN_EVENT.to_owned(), info);
+                let _ = self.overrun_listeners.emit_with(lua, OVERRUN_EVENT, info);
             }
         }
         Err(mlua::Error::external(overrun.message()))
@@ -236,7 +236,7 @@ mod tests {
         for code in ["return function() pcall(explode) table.insert(handled, 'first') end", "return function() table.insert(handled, 'second') end"] {
             listeners.add_function(&lua, "focus".into(), lua.load(code).eval().unwrap()).unwrap();
         }
-        listeners.emit_with(&lua, "focus".into(), ()).unwrap();
+        listeners.emit_with(&lua, "focus", ()).unwrap();
         assert_eq!(lua.load("return handled").eval::<Vec<String>>().unwrap(), ["second"]);
     }
 

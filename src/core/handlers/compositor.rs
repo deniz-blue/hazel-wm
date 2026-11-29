@@ -65,7 +65,7 @@ impl CompositorHandler for Hazel {
         let _ = self
             .wm()
             .events
-            .emit("commit".to_string(), surface.id().protocol_id());
+            .emit("commit", surface.id().protocol_id());
     }
 }
 

@@ -114,7 +114,7 @@ impl UserData for Wm {
         add_unknown_field_errors(methods, "Wm");
         methods.add_events(WM_EVENTS, |lua, this, event_name, handler| this.events.add_function(lua, event_name, handler));
         methods.add_typed_method("emit(event: string, ...: any)", |lua, this, (event_name, args): (String, mlua::MultiValue)| {
-            this.events.emit_with(lua, event_name, args)
+            this.events.emit_with(lua, &event_name, args)
         });
 
         methods.add_typed_method("screenshot(path: string, output: Output?, options: { cursor: boolean? }?)", |_, _this, (path, output, options): (String, Option<LuaOutput>, Option<mlua::Table>)| {

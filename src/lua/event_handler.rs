@@ -55,7 +55,7 @@ impl LuaEventHandler {
         })
     }
 
-    pub fn emit_with<A: IntoLuaMulti>(&self, lua: &Lua, event_name: String, args: A) -> mlua::Result<()> {
+    pub fn emit_with<A: IntoLuaMulti>(&self, lua: &Lua, event_name: &str, args: A) -> mlua::Result<()> {
         let mut args = args.into_lua_multi(lua)?;
         if let Some(key) = &self.listeners.borrow().source {
             args.push_back(lua.registry_value::<Value>(key)?);
@@ -64,13 +64,13 @@ impl LuaEventHandler {
             .listeners
             .borrow()
             .by_event
-            .get(&event_name)
+            .get(event_name)
             .into_iter()
             .flatten()
             .filter_map(|(_, key)| lua.registry_value::<Function>(key).ok())
             .collect();
         for handler in handlers {
-            if let Err(e) = run_lua_entry(lua, &event_name, || handler.call::<mlua::Value>(args.clone())) {
+            if let Err(e) = run_lua_entry(lua, event_name, || handler.call::<mlua::Value>(args.clone())) {
                 error!("Error occurred while calling event handler for event: {}", event_name);
                 error!("Error details: {}", e);
             }
@@ -78,7 +78,7 @@ impl LuaEventHandler {
         Ok(())
     }
 
-    pub fn emit<A: IntoLuaMulti>(&self, event_name: String, args: A) -> mlua::Result<()> {
+    pub fn emit<A: IntoLuaMulti>(&self, event_name: &str, args: A) -> mlua::Result<()> {
         GlobalHazel::try_with(|hazel| self.emit_with(&hazel.lua.lua, event_name, args))
     }
 }
@@ -104,7 +104,7 @@ impl ListenersById {
         let Some(events) = self.handlers.borrow().get(&id).cloned() else { return Ok(()) };
         let mut args = args.into_lua_multi(lua)?;
         args.push_back(source.into_lua(lua)?);
-        events.emit_with(lua, event_name.to_owned(), args)
+        events.emit_with(lua, event_name, args)
     }
 
     pub fn forget(&self, id: u64) {
@@ -134,10 +134,10 @@ mod tests {
         let bump = |name: &str| lua.load(format!("return function() {name} = {name} + 1 end")).eval::<Function>().unwrap();
         let unlisten = events.add_function(&lua, "tick".into(), bump("first")).unwrap();
         events.add_function(&lua, "tick".into(), bump("second")).unwrap();
-        events.emit_with(&lua, "tick".into(), ()).unwrap();
+        events.emit_with(&lua, "tick", ()).unwrap();
         unlisten.call::<()>(()).unwrap();
         unlisten.call::<()>(()).unwrap();
-        events.emit_with(&lua, "tick".into(), ()).unwrap();
+        events.emit_with(&lua, "tick", ()).unwrap();
         let counts: (i64, i64) = lua.load("return first, second").eval().unwrap();
         assert_eq!(counts, (1, 2));
     }

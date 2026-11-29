@@ -50,7 +50,7 @@ impl WlrLayerShellHandler for Hazel {
         layer.user_data().insert_if_missing(|| LayerOutput(output.downgrade()));
         let _ = layer_map_for_output(&output).map_layer(&layer);
 
-        let _ = self.wm().layers.events.emit("new_layer".to_owned(), LuaLayer(layer));
+        let _ = self.wm().layers.events.emit("new_layer", LuaLayer(layer));
     }
 
     fn layer_destroyed(&mut self, surface: smithay::wayland::shell::wlr_layer::LayerSurface) {

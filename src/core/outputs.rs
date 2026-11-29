@@ -62,7 +62,7 @@ impl Hazel {
 
     pub fn unregister_output(&mut self, output: &Output) {
         info!("Output removed: {}", output.name());
-        let _ = self.wm().outputs.events.emit("removed".to_owned(), LuaOutput::new(output));
+        let _ = self.wm().outputs.events.emit("removed", LuaOutput::new(output));
         for request in self.take_capture_requests(output) {
             self.fail_capture(request);
         }
@@ -104,7 +104,7 @@ impl Hazel {
 
     pub fn add_output(&mut self, output: &Output) {
         self.register_output(output, None);
-        let _ = self.wm().outputs.events.emit("added".to_owned(), LuaOutput::new(output));
+        let _ = self.wm().outputs.events.emit("added", LuaOutput::new(output));
     }
 
     pub fn remove_virtual_output(&mut self, output: &Output) -> Result<(), String> {
@@ -146,7 +146,7 @@ impl Hazel {
             .wm()
             .outputs
             .events
-            .emit("changed".to_owned(), LuaOutput::new(output));
+            .emit("changed", LuaOutput::new(output));
         self.emit_layers_changed(output);
     }
 }

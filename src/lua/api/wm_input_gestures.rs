@@ -60,9 +60,7 @@ impl PointerGestureEvent {
         Self { gesture, pointer, modifiers, default_action: PreventableDefault::default() }
     }
 
-    pub fn name() -> String {
-        String::from("pointer_gesture")
-    }
+    pub const EVENT_NAME: &str = "pointer_gesture";
 }
 
 impl InputEvent for PointerGestureEvent {

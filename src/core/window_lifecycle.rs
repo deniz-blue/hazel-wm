@@ -14,7 +14,7 @@ impl Hazel {
             .wm()
             .windows
             .events
-            .emit(String::from("new_window"), LuaWindow(window));
+            .emit("new_window", LuaWindow(window));
     }
 
     pub fn close_window(&mut self, window: Window) {

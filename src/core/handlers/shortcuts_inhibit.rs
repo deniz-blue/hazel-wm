@@ -16,7 +16,7 @@ impl KeyboardShortcutsInhibitHandler for Hazel {
             .wm()
             .input
             .events
-            .emit(ShortcutsInhibitor::name(), ShortcutsInhibitor(inhibitor));
+            .emit(ShortcutsInhibitor::EVENT_NAME, ShortcutsInhibitor(inhibitor));
     }
 }
 

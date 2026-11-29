@@ -13,7 +13,7 @@ impl Hazel {
     pub fn load_lua(&mut self) {
         let is_reload = self.lua.loaded;
         if is_reload {
-            let _ = self.wm().events.emit("unload".to_owned(), ());
+            let _ = self.wm().events.emit("unload", ());
         }
         let store = match self.lua.snapshot_store() {
             Ok(store) => store,
@@ -41,7 +41,7 @@ impl Hazel {
         self.announce_existing_outputs();
         self.announce_existing_windows();
         self.announce_existing_layers();
-        let _ = self.wm().events.emit("ready".to_owned(), ());
+        let _ = self.wm().events.emit("ready", ());
         info!("{} Lua", if is_reload { "Reloaded" } else { "Loaded" });
     }
 
@@ -51,13 +51,13 @@ impl Hazel {
                 .wm()
                 .outputs
                 .events
-                .emit("added".to_owned(), LuaOutput::new(output));
+                .emit("added", LuaOutput::new(output));
         }
     }
 
     fn announce_existing_windows(&self) {
         for window in self.compositor.all_windows() {
-            let _ = self.wm().windows.events.emit("new_window".to_owned(), LuaWindow(window.clone()));
+            let _ = self.wm().windows.events.emit("new_window", LuaWindow(window.clone()));
             if is_mapped(&window) {
                 self.emit_window_event(&window, "first_content", ());
             }
@@ -68,7 +68,7 @@ impl Hazel {
         let layers: Vec<_> =
             self.compositor.space.outputs().flat_map(|output| layer_map_for_output(output).layers().cloned().collect::<Vec<_>>()).collect();
         for layer in layers {
-            let _ = self.wm().layers.events.emit("new_layer".to_owned(), LuaLayer(layer.clone()));
+            let _ = self.wm().layers.events.emit("new_layer", LuaLayer(layer.clone()));
             if layer_has_content(&layer) {
                 self.emit_layer_event(&layer, "first_content", ());
             }

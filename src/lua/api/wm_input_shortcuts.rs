@@ -11,9 +11,7 @@ use crate::{
 pub struct ShortcutsInhibitor(pub KeyboardShortcutsInhibitor);
 
 impl ShortcutsInhibitor {
-    pub fn name() -> String {
-        String::from("shortcuts_inhibit_request")
-    }
+    pub const EVENT_NAME: &str = "shortcuts_inhibit_request";
 }
 
 impl UserData for ShortcutsInhibitor {
