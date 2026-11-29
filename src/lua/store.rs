@@ -15,7 +15,7 @@ pub enum StoreValue {
     IntegerPoint(Point<i32, Logical>),
     Size(Size<f64, Logical>),
     IntegerSize(Size<i32, Logical>),
-    Rect(Rectangle<i32, Logical>),
+    Rect(Rectangle<f64, Logical>),
     Table(Vec<(StoreValue, StoreValue)>),
 }
 

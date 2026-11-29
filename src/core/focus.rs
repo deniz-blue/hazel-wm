@@ -10,7 +10,7 @@ use smithay::{
 
 use crate::{
     core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow},
-    lua::api::{wm_input_seats::Seat as LuaSeat, wm_windows::Window as LuaWindow},
+    lua::api::wm_input_seats::Seat as LuaSeat,
 };
 
 #[derive(Clone, PartialEq)]
@@ -152,10 +152,10 @@ impl Hazel {
                     continue;
                 }
                 if let Some(before) = focused_before {
-                    self.emit_window_event(&before, "focus", (LuaWindow(before.clone()), LuaSeat(seat.clone()), false));
+                    self.emit_window_event(&before, "focus", (LuaSeat(seat.clone()), false));
                 }
                 if let Some(window) = window {
-                    self.emit_window_event(&window, "focus", (LuaWindow(window.clone()), LuaSeat(seat), true));
+                    self.emit_window_event(&window, "focus", (LuaSeat(seat), true));
                 }
             }
         }

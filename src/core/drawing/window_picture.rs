@@ -16,7 +16,7 @@ use smithay::{
 };
 
 use super::{
-    drawable::Drawable,
+    drawable::DrawablePlacement,
     elements::DrawableParentArea,
     image::{ImageFit, fit_image},
 };
@@ -40,16 +40,17 @@ impl fmt::Debug for ClosedWindowFrame {
 }
 
 #[derive(Clone, Debug)]
-pub struct WindowPictureFields {
+pub struct DrawableWindow {
+    pub placement: DrawablePlacement,
     pub window: Option<Window>,
     pub popups: bool,
     pub fit: ImageFit,
     pub closed_frame: Option<ClosedWindowFrame>,
 }
 
-impl WindowPictureFields {
+impl DrawableWindow {
     pub fn new(window: Option<Window>) -> Self {
-        Self { window, popups: false, fit: ImageFit::Stretch, closed_frame: None }
+        Self { placement: DrawablePlacement::default(), window, popups: false, fit: ImageFit::Stretch, closed_frame: None }
     }
 
     pub fn live_window(&self) -> Option<&Window> {
@@ -177,9 +178,8 @@ struct PicturePlacement {
 }
 
 impl PicturePlacement {
-    fn new(drawable: &Drawable, fit: ImageFit, geometry: Rectangle<i32, Logical>, parent: &DrawableParentArea, now_ms: f64) -> Option<Self> {
-        let size = geometry.size.to_f64();
-        let fitted = fit_image(fit, size, drawable.area_at(now_ms, parent.area, size));
+    fn new(area: Rectangle<f64, Logical>, fit: ImageFit, geometry: Rectangle<i32, Logical>, parent: &DrawableParentArea) -> Option<Self> {
+        let fitted = fit_image(fit, geometry.size.to_f64(), area);
         let crop = parent.physical(fitted.destination);
         if crop.is_empty() || !crop.overlaps(parent.output_area) || fitted.source.size.w <= 0.0 || fitted.source.size.h <= 0.0 {
             return None;
@@ -204,8 +204,7 @@ impl HazelCompositor {
     pub fn window_picture_elements<R>(
         &self,
         renderer: &mut R,
-        drawable: &Drawable,
-        fields: &WindowPictureFields,
+        picture: &DrawableWindow,
         ids: &PictureElementIds,
         parent: &DrawableParentArea,
     ) -> Vec<HazelElement<R>>
@@ -215,12 +214,18 @@ impl HazelCompositor {
     {
         let now_ms = self.frame_clock.now_ms();
         let mut rename = ids.renamer();
-        if let Some(window) = fields.live_window() {
+        let area_for = |geometry: Rectangle<i32, Logical>| {
+            let area = picture.placement.area_at(now_ms, parent.area, geometry.size.to_f64());
+            parent.record_drawn_area(&picture.placement, area);
+            area
+        };
+        if let Some(window) = picture.live_window() {
             let Some(surface) = window.wl_surface() else { return Vec::new() };
-            let Some(placement) = PicturePlacement::new(drawable, fields.fit, window.geometry(), parent, now_ms) else {
+            let geometry = window.geometry();
+            let Some(placement) = PicturePlacement::new(area_for(geometry), picture.fit, geometry, parent) else {
                 return Vec::new();
             };
-            let popups: Vec<HazelElement<R>> = if fields.popups {
+            let popups: Vec<HazelElement<R>> = if picture.popups {
                 popup_elements(renderer, window, &surface, placement.surface_origin, parent.scale, parent.alpha)
                     .into_iter()
                     .map(|element| HazelElement::PicturePopup(PictureElement::renamed(placement.rescaled(element), &mut rename)))
@@ -234,11 +239,11 @@ impl HazelCompositor {
                 .map(|element| HazelElement::PictureSurface(PictureElement::renamed(element, &mut rename)));
             return popups.into_iter().chain(content).collect();
         }
-        let Some(frame) = &fields.closed_frame else { return Vec::new() };
+        let Some(frame) = &picture.closed_frame else { return Vec::new() };
         let Some(snapshot) = frame.snapshot.downcast_ref::<WindowSnapshot<R::TextureId>>() else {
             return Vec::new();
         };
-        let Some(placement) = PicturePlacement::new(drawable, fields.fit, frame.geometry, parent, now_ms) else {
+        let Some(placement) = PicturePlacement::new(area_for(frame.geometry), picture.fit, frame.geometry, parent) else {
             return Vec::new();
         };
         snapshot

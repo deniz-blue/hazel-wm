@@ -292,7 +292,7 @@ function arrange.set_mode(output, mode)
 	state.mode = mode
 	arrange.refresh(output)
 	local focused = arrange.focused_window()
-	if mode == "floating" and focused and arrange.output_of(focused) == output then focused:raise() end
+	if mode == "floating" and focused and arrange.output_of(focused) == output then focused.box:raise() end
 	for _, listener in ipairs(mode_listeners) do listener(output, mode) end
 end
 
@@ -323,7 +323,7 @@ function arrange.focus(window)
 		return
 	end
 	seat():focus(window)
-	if arrange.is_floating(window) then window:raise() end
+	if arrange.is_floating(window) then window.box:raise() end
 end
 
 local function focus_fallback()
@@ -535,7 +535,7 @@ local function adopt(window)
 		arrange.refresh(arrange.output_of(window))
 		arrange.focus(window)
 	end)
-	window:on("focus", function(_, _, focused)
+	window:on("focus", function(_, focused)
 		if not focused then return end
 		remove_value(focus_history, id)
 		focus_history[#focus_history + 1] = id

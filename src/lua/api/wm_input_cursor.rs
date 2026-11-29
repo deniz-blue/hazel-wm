@@ -120,7 +120,7 @@ lua_typedef!(Cursor => Cursor {
     let size: Option<AnimatedOr<number>>;
     let theme: Option<string>;
     let drawables: DrawableList;
-    use app_shape_changed => Cursor;
+    event app_shape_changed(cursor: Cursor);
 });
 
 impl Hazel {
@@ -130,7 +130,7 @@ impl Hazel {
         let Ok(listeners) = CursorListeners::of(lua) else { return };
         for pointer in changed {
             let Some(id) = self.compositor.pointers.get(&pointer).map(|state| state.id) else { continue };
-            let _ = listeners.0.emit(lua, id, "app_shape_changed", Cursor(pointer));
+            let _ = listeners.0.emit(lua, id, "app_shape_changed", (), Cursor(pointer));
         }
     }
 

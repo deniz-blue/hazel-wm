@@ -124,7 +124,7 @@ impl Hazel {
                 LayerSnapshotLuaSaw(Cell::new(LayerSnapshot::of(&layer_map_for_output(output), &layer)))
             })
         {
-            self.emit_layer_event(&layer, "first_content", LuaLayer(layer.clone()));
+            self.emit_layer_event(&layer, "first_content", ());
         }
     }
 
@@ -142,7 +142,7 @@ impl Hazel {
                 .collect()
         };
         for layer in changed {
-            self.emit_layer_event(&layer, "changed", LuaLayer(layer.clone()));
+            self.emit_layer_event(&layer, "changed", ());
         }
     }
 }

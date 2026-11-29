@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use mlua::{Function, IntoLuaMulti, Lua, RegistryKey, UserData};
+use mlua::{Function, IntoLua, IntoLuaMulti, Lua, RegistryKey, UserData};
 use tracing::error;
 
 use crate::{core::GlobalHazel, lua::instruction_budget::run_lua_entry};
@@ -93,8 +93,10 @@ impl ListenersById {
         events.add_function(lua, event_name, handler)
     }
 
-    pub fn emit(&self, lua: &Lua, id: u64, event_name: &str, args: impl IntoLuaMulti) -> mlua::Result<()> {
+    pub fn emit(&self, lua: &Lua, id: u64, event_name: &str, args: impl IntoLuaMulti, source: impl IntoLua) -> mlua::Result<()> {
         let Some(events) = self.handlers.borrow().get(&id).cloned() else { return Ok(()) };
+        let mut args = args.into_lua_multi(lua)?;
+        args.push_back(source.into_lua(lua)?);
         events.emit_with(lua, event_name.to_owned(), args)
     }
 

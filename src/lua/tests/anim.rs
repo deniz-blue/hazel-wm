@@ -33,7 +33,7 @@ fn targets_come_back_as_the_type_they_went_in_as() {
         "##)
         .eval()
         .unwrap();
-    assert_eq!(result, ["1.0,2.0", "3.0x4.0", "3", "#ff0000ff", "5.0", "5.0"]);
+    assert_eq!(result, ["1.0,2.0", "3.0x4.0", "3.0", "#ff0000ff", "5.0", "5.0"]);
 }
 
 #[test]

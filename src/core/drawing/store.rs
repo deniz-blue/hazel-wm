@@ -5,7 +5,7 @@ use smithay::{desktop::Window, input::pointer::PointerHandle, output::Output, wa
 use crate::core::Hazel;
 
 use super::{
-    drawable::{Drawable, DrawableContent, DrawableParent},
+    drawable::{Drawable, DrawableParent},
     image::ImageCache,
     prepared::PreparedByScale,
     text::TextEngine,
@@ -44,7 +44,7 @@ fn refuse_end_anchors(parent: &DrawableParent, drawable: &SharedDrawable) -> Res
         DrawableParent::Cursor(_) => "a cursor",
         DrawableParent::Output(_) | DrawableParent::Window(_) => return Ok(()),
     };
-    if drawable.borrow().anchors_end() {
+    if drawable.borrow().placement().anchors_end() {
         return Err(format!("{edgeless} has no right or bottom edge to anchor to; use left, top, width and height"));
     }
     Ok(())
@@ -107,16 +107,18 @@ impl Drawing {
             if self.is_listed(&drawable) {
                 continue;
             }
-            if let DrawableContent::Window(fields) = &mut drawable.borrow_mut().content {
-                fields.closed_frame = None;
+            let mut drawable = drawable.borrow_mut();
+            drawable.placement().last_drawn_area.set(None);
+            if let Drawable::Window(picture) = &mut *drawable {
+                picture.closed_frame = None;
             }
         }
     }
 
     pub fn window_closed(&self, window: &Window, frame: Option<ClosedWindowFrame>) {
         for listed in self.parents.iter().flat_map(|entry| &entry.listed) {
-            if let DrawableContent::Window(fields) = &mut listed.drawable.borrow_mut().content {
-                fields.window_closed(window, frame.clone());
+            if let Drawable::Window(picture) = &mut *listed.drawable.borrow_mut() {
+                picture.window_closed(window, frame.clone());
             }
         }
     }
@@ -126,8 +128,8 @@ impl Drawing {
         for entry in self.parents.iter().filter(|entry| list_is_drawn(&entry.parent)) {
             for listed in &entry.listed {
                 let drawable = listed.drawable.borrow();
-                let DrawableContent::Window(fields) = &drawable.content else { continue };
-                if let Some(window) = fields.live_window().filter(|window| drawable.visible && !windows.contains(window)) {
+                let Drawable::Window(picture) = &*drawable else { continue };
+                if let Some(window) = picture.live_window().filter(|window| picture.placement.visible && !windows.contains(window)) {
                     windows.push(window.clone());
                 }
             }
@@ -182,15 +184,15 @@ impl Drawing {
             .enumerate()
             .filter(|(_, listed)| {
                 let drawable = listed.drawable.borrow();
-                drawable.visible && keep(&drawable)
+                drawable.placement().visible && keep(&drawable)
             })
             .collect();
-        found.sort_by_key(|(index, listed)| std::cmp::Reverse((listed.drawable.borrow().z, *index)));
+        found.sort_by_key(|(index, listed)| std::cmp::Reverse((listed.drawable.borrow().placement().z, *index)));
         found.into_iter().map(|(_, listed)| listed).collect()
     }
 
     pub fn on_output(&self, output: &Output, layer: Layer) -> Vec<&ListedDrawable> {
-        self.visible_front_first(&DrawableParent::Output(output.downgrade()), |drawable| drawable.layer_or_default() == layer)
+        self.visible_front_first(&DrawableParent::Output(output.downgrade()), |drawable| drawable.placement().layer_or_default() == layer)
     }
 
     pub fn on_desktop(&self) -> Vec<&ListedDrawable> {
@@ -211,6 +213,7 @@ mod tests {
     use smithay::output::{PhysicalProperties, Subpixel};
 
     use super::*;
+    use crate::core::drawing::{drawable::DrawableRect, window_picture::DrawableWindow};
 
     fn output(name: &str) -> Output {
         Output::new(
@@ -220,10 +223,10 @@ mod tests {
     }
 
     fn rectangle(z: i32, layer: Option<Layer>) -> SharedDrawable {
-        let mut drawable = Drawable::rectangle();
-        drawable.z = z;
-        drawable.layer = layer;
-        Rc::new(RefCell::new(drawable))
+        let mut drawable = DrawableRect::default();
+        drawable.placement.z = z;
+        drawable.placement.layer = layer;
+        Rc::new(RefCell::new(Drawable::Rect(drawable)))
     }
 
     fn add_on(drawing: &mut Drawing, output: &Output, z: i32, layer: Layer) -> SharedDrawable {
@@ -299,7 +302,7 @@ mod tests {
     fn the_desktop_refuses_right_and_bottom_anchors() {
         let mut drawing = Drawing::default();
         let drawable = rectangle(0, None);
-        drawable.borrow_mut().horizontal.end = Some(crate::core::drawing::drawable::PlainOrAnimated::Plain(0.0));
+        drawable.borrow_mut().placement_mut().horizontal.end = Some(crate::core::drawing::drawable::PlainOrAnimated::Plain(0.0));
         assert!(drawing.add(&DrawableParent::Desktop, drawable).unwrap_err().contains("no right or bottom"));
     }
 
@@ -314,16 +317,14 @@ mod tests {
     }
 
     fn closed_window_picture() -> SharedDrawable {
-        let mut drawable = Drawable::window_picture(None);
-        if let DrawableContent::Window(fields) = &mut drawable.content {
-            let geometry = smithay::utils::Rectangle::from_size((40, 30).into());
-            fields.closed_frame = Some(ClosedWindowFrame { geometry, snapshot: Rc::new(()) });
-        }
-        Rc::new(RefCell::new(drawable))
+        let mut picture = DrawableWindow::new(None);
+        let geometry = smithay::utils::Rectangle::from_size((40, 30).into());
+        picture.closed_frame = Some(ClosedWindowFrame { geometry, snapshot: Rc::new(()) });
+        Rc::new(RefCell::new(Drawable::Window(picture)))
     }
 
     fn keeps_closed_frame(drawable: &SharedDrawable) -> bool {
-        matches!(&drawable.borrow().content, DrawableContent::Window(fields) if fields.closed_frame.is_some())
+        matches!(&*drawable.borrow(), Drawable::Window(picture) if picture.closed_frame.is_some())
     }
 
     #[test]
@@ -342,10 +343,24 @@ mod tests {
     }
 
     #[test]
+    fn a_drawable_taken_out_of_its_last_list_forgets_where_it_was_drawn() {
+        let (mut drawing, first, second) = (Drawing::default(), output("a"), output("b"));
+        let drawable = add_on(&mut drawing, &first, 0, Layer::Top);
+        let second = DrawableParent::Output(second.downgrade());
+        drawing.add(&second, drawable.clone()).unwrap();
+        let area = smithay::utils::Rectangle::new((1.5, 2.0).into(), (10.0, 20.0).into());
+        drawable.borrow().placement().last_drawn_area.set(Some(area));
+        drawing.remove(&DrawableParent::Output(first.downgrade()), &drawable);
+        assert_eq!(drawable.borrow().placement().drawn_area(), Some(area));
+        drawing.remove(&second, &drawable);
+        assert_eq!(drawable.borrow().placement().drawn_area(), None);
+    }
+
+    #[test]
     fn hidden_drawables_are_not_returned_and_removed_ones_are_gone() {
         let (mut drawing, output) = (Drawing::default(), output("a"));
         let drawable = add_on(&mut drawing, &output, 0, Layer::Top);
-        drawable.borrow_mut().visible = false;
+        drawable.borrow_mut().placement_mut().visible = false;
         assert!(drawing.on_output(&output, Layer::Top).is_empty());
         let parent = DrawableParent::Output(output.downgrade());
         assert!(drawing.remove(&parent, &drawable));

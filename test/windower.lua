@@ -454,7 +454,7 @@ wm.windows:on("new_window", function(window)
 		local made = decorations[key(window)]
 		if made then made.title.text = title_of(window) end
 	end)
-	window:on("focus", function(_, _, focused) set_focus_color(window, focused) end)
+	window:on("focus", function(_, focused) set_focus_color(window, focused) end)
 	window:on("closed", function()
 		decorations[key(window)] = nil
 		if drag and drag.window == window then
@@ -472,11 +472,11 @@ wm.windows:on("new_window", function(window)
 	end)
 	window:on("minimize_request", function() arrange.set_minimized(window, true) end)
 	window:on("unminimize_request", function() arrange.set_minimized(window, false) end)
-	window:on("move_request", function(_, request)
+	window:on("move_request", function(request)
 		if drag or not arrange.is_floating(window) then return end
 		start_move(window, request.pointer, request.pointer:position())
 	end)
-	window:on("resize_request", function(_, request)
+	window:on("resize_request", function(request)
 		if drag or not arrange.is_floating(window) or not request.edges or request.edges == "none" then return end
 		start_resize(window, request.pointer, request.pointer:position(), request.edges)
 	end)

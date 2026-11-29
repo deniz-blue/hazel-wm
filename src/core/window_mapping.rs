@@ -7,7 +7,7 @@ use smithay::{
     utils::{Logical, Size},
 };
 
-use crate::{core::Hazel, lua::api::wm_windows::Window as LuaWindow};
+use crate::core::Hazel;
 
 pub fn is_mapped(window: &Window) -> bool {
     window.user_data().get_or_insert(Cell::<bool>::default).get()
@@ -35,7 +35,7 @@ impl Hazel {
         };
         if mark_mapped(window) {
             window.user_data().get_or_insert(SizeLuaKnows::default).0.set(window.geometry().size);
-            self.emit_window_event(window, "first_content", LuaWindow(window.clone()));
+            self.emit_window_event(window, "first_content", ());
         }
     }
 
@@ -49,7 +49,7 @@ impl Hazel {
         let size = window.geometry().size;
         let known = window.user_data().get_or_insert(SizeLuaKnows::default);
         if known.0.replace(size) != size {
-            self.emit_window_event(window, "resized", LuaWindow(window.clone()));
+            self.emit_window_event(window, "resized", ());
         }
     }
 }

@@ -44,7 +44,8 @@ impl Hazel {
     pub fn emit_window_event(&self, window: &Window, event_name: &str, args: impl IntoLuaMulti) {
         let lua = &self.lua.lua;
         if let Ok(listeners) = WindowListeners::of(lua) {
-            let _ = listeners.0.emit(lua, LuaWindow(window.clone()).id(), event_name, args);
+            let source = LuaWindow(window.clone());
+            let _ = listeners.0.emit(lua, source.id(), event_name, args, source);
         }
     }
 
@@ -70,11 +71,23 @@ mod tests {
         let listeners = WindowListeners::of(&lua).unwrap();
         listeners.0.listen(&lua, 1, "closed".into(), record.clone()).unwrap();
         listeners.0.listen(&lua, 2, "closed".into(), record).unwrap();
-        listeners.0.emit(&lua, 1, "closed", "one").unwrap();
+        listeners.0.emit(&lua, 1, "closed", (), "one").unwrap();
         listeners.0.forget(2);
-        listeners.0.emit(&lua, 2, "closed", "two").unwrap();
+        listeners.0.emit(&lua, 2, "closed", (), "two").unwrap();
         let heard: Vec<String> = lua.load("return heard").eval().unwrap();
         assert_eq!(heard, ["one"]);
+    }
+
+    #[test]
+    fn the_window_comes_after_the_other_arguments() {
+        let lua = Lua::new();
+        WindowListeners::register(&lua);
+        let record: Function = lua.load("return function(...) heard = table.concat({ ... }, ' ') end").eval().unwrap();
+        let listeners = WindowListeners::of(&lua).unwrap();
+        listeners.0.listen(&lua, 1, "focus".into(), record).unwrap();
+        listeners.0.emit(&lua, 1, "focus", ("seat", true.to_string()), "window").unwrap();
+        let heard: String = lua.load("return heard").eval().unwrap();
+        assert_eq!(heard, "seat true window");
     }
 
     #[test]

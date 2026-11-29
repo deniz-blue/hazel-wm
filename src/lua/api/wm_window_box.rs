@@ -6,8 +6,7 @@ use smithay::desktop::Window;
 use crate::{
     core::{
         animation::{animated::Animated, value::{Value, ValueKind}},
-        window_properties::{InputMode, window_properties},
-        window_setters::InputSetting,
+        window_properties::window_properties,
     },
     lua::api::{anim::LuaAnimated, anim_values::animated_from_lua},
     lua_typedef, with_hazel,
@@ -68,30 +67,6 @@ fn corner_radius_into_lua(lua: &Lua, corners: [Option<Animated>; 4]) -> mlua::Re
     [top_left, top_right, bottom_right, bottom_left].map(LuaAnimated).into_lua(lua)
 }
 
-pub fn input_setting(value: LuaValue) -> mlua::Result<InputSetting> {
-    match &value {
-        LuaValue::Nil => Ok(InputSetting::Mode(InputMode::Disabled)),
-        LuaValue::String(name) => match &*name.to_str()? {
-            "drawn" => Ok(InputSetting::Mode(InputMode::Drawn)),
-            "target" => Ok(InputSetting::Mode(InputMode::Target)),
-            other => Err(mlua::Error::external(format!(
-                "input must be \"drawn\", \"target\", a Rect or nil, got {other:?}"
-            ))),
-        },
-        _ => Ok(InputSetting::Region(animated_from_lua(&value, Some(ValueKind::Rect))?)),
-    }
-}
-
-pub fn input_setting_into_lua(lua: &Lua, window: &Window) -> mlua::Result<LuaValue> {
-    let properties = window_properties(window).borrow();
-    match properties.input_mode {
-        InputMode::Drawn => "drawn".into_lua(lua),
-        InputMode::Target => "target".into_lua(lua),
-        InputMode::Disabled => Ok(LuaValue::Nil),
-        InputMode::Region => properties.input_region.animation().map(LuaAnimated).into_lua(lua),
-    }
-}
-
 impl UserData for WindowBox {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("position", |_, this| {
@@ -140,10 +115,21 @@ impl UserData for WindowBox {
         add_field_setter(fields, "visible", |_, this, visible: bool| {
             with_hazel!(hazel => hazel.set_window_visible(&this.0, visible))
         });
+
+        fields.add_field_method_get("z", |_, this| Ok(window_properties(&this.0).borrow().z));
+        add_field_setter(fields, "z", |_, this, z: i32| {
+            with_hazel!(hazel => hazel.compositor.set_window_z(&this.0, z))
+        });
+
+        fields.add_field_method_get("input", |_, this| Ok(!window_properties(&this.0).borrow().click_through));
+        add_field_setter(fields, "input", |_, this, input: bool| {
+            with_hazel!(hazel => hazel.compositor.set_window_click_through(&this.0, !input))
+        });
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "WindowBox");
+        methods.add_method("raise", |_, this, ()| with_hazel!(hazel => hazel.compositor.raise_window(&this.0)));
     }
 }
 
@@ -153,6 +139,9 @@ lua_typedef!(WindowBox => WindowBox {
     let opacity: AnimatedOr<number>;
     let corner_radius: Option<CornerRadius>;
     let visible: boolean;
+    let z: integer;
+    let input: boolean;
+    fn raise() -> nil;
 });
 
 #[cfg(test)]

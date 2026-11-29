@@ -20,7 +20,7 @@ use crate::lua::{
         wm_layers::{Layer as LuaLayer, LayerList},
         wm_output_modes::LuaOutputMode,
         wm_session_lock::{LockSurface, SessionLock},
-        wm_drawables::{DRAWABLE_TYPEDEFS, DrawableList},
+        wm_drawables::{DrawableList, dump_drawable_typedefs},
         wm_outputs::{Output as LuaOutput, OutputList},
         list::LIST_TYPEDEFS,
         text::TEXT_TYPEDEFS,
@@ -127,9 +127,7 @@ pub fn dump_typedefs() {
         "--- @class Window",
         "--- @field box WindowBox the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled",
         "",
-        "---@alias InputSetting \"drawn\"|\"target\"|Rect|Animated",
         "---@alias CornerRadius AnimatedOr<number>|AnimatedOr<number>[] one value, or four in CSS order: top-left, top-right, bottom-right, bottom-left",
-        "---@alias WindowLayerName \"below\"|\"normal\"|\"above\"",
         "---@alias ScreenshotOptions { cursor: boolean? }",
         "---@alias SplitAxis \"horizontal\"|\"vertical\" horizontal puts the two parts side by side, vertical one above the other",
         "---@alias PointOrRect Point|Rect",
@@ -147,9 +145,7 @@ pub fn dump_typedefs() {
     LayerList::dump();
     LuaLayer::dump();
 
-    for line in DRAWABLE_TYPEDEFS {
-        println!("{line}");
-    }
+    dump_drawable_typedefs();
     DrawableList::dump();
     for line in [
         "---@class Font",

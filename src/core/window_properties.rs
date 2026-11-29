@@ -14,15 +14,6 @@ use crate::core::{
     corner_cutout::CornerRadius,
 };
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum InputMode {
-    #[default]
-    Drawn,
-    Target,
-    Region,
-    Disabled,
-}
-
 #[derive(Debug, Default)]
 pub struct AnimatedClientSize {
     property: AnimatedProperty,
@@ -72,8 +63,8 @@ pub struct WindowProperties {
     pub client_size: AnimatedClientSize,
     pub draw_size: AnimatedProperty,
     pub opacity: AnimatedProperty,
-    pub input_mode: InputMode,
-    pub input_region: AnimatedProperty,
+    pub click_through: bool,
+    pub z: i32,
     pub corner_radius: [AnimatedProperty; 4],
 }
 
@@ -83,7 +74,6 @@ impl WindowProperties {
             + self.client_size.assignments()
             + self.draw_size.assignments()
             + self.opacity.assignments()
-            + self.input_region.assignments()
             + self.corner_radius.iter().map(AnimatedProperty::assignments).sum::<u64>()
     }
 

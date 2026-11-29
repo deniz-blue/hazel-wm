@@ -25,7 +25,7 @@ impl Hazel {
         let window_above = self.compositor.window_above(&window);
         let assignments_before = window_properties(&window).borrow().assignments();
         self.compositor.forget_window(&window);
-        self.emit_window_event(&window, "closed", LuaWindow(window.clone()));
+        self.emit_window_event(&window, "closed", ());
         self.forget_window_listeners(&window);
         self.compositor.window_focused_by_seat.retain(|_, focused| focused != &window);
         let properties = window_properties(&window).borrow();

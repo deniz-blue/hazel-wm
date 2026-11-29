@@ -9,7 +9,7 @@ use crate::core::{
     compositor::HazelCompositor,
     corner_cutout::CornerRadius,
     shell_window::ShellWindow,
-    window_properties::{InputMode, point_in_window, window_properties},
+    window_properties::{point_in_window, window_properties},
 };
 
 impl HazelCompositor {
@@ -37,19 +37,7 @@ impl HazelCompositor {
     }
 
     pub fn input_box(&self, window: &Window) -> Option<Rectangle<f64, Logical>> {
-        let properties = window_properties(window).borrow();
-        match properties.input_mode {
-            InputMode::Drawn => Some(self.drawn_box(window)),
-            InputMode::Target => Some(Rectangle::new(
-                self.window_location(window).to_f64(),
-                window.geometry().size.to_f64(),
-            )),
-            InputMode::Region => {
-                let resting = Value::rect(self.drawn_box(window));
-                Some(properties.input_region.drawn(self.frame_clock.now_ms(), resting).as_rect())
-            }
-            InputMode::Disabled => None,
-        }
+        (!window_properties(window).borrow().click_through).then(|| self.drawn_box(window))
     }
 
     /// smithay gives the client `pos - origin` as the surface-local point.

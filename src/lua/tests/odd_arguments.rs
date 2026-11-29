@@ -15,8 +15,8 @@ fn a_rect_cannot_have_a_negative_size() {
 }
 
 #[test]
-fn a_rect_cannot_leave_the_32_bit_range() {
-    assert!(error_text("return Rect(2147483647, 0, 5, 5)").contains("coordinate range"));
+fn a_rect_cannot_have_an_infinite_coordinate() {
+    assert!(error_text("return Rect(math.huge, 0, 5, 5)").contains("coordinate of inf"));
 }
 
 #[test]
@@ -33,11 +33,6 @@ fn insetting_past_the_middle_leaves_an_empty_rect() {
     assert_eq!(size, [0, 0]);
 }
 
-#[test]
-fn merging_rects_that_span_more_than_the_range_is_an_error() {
-    let code = "return Rect(-2147483648, 0, 10, 10):merge(Rect(2147483600, 0, 10, 10))";
-    assert!(error_text(code).contains("coordinate range"));
-}
 
 #[test]
 fn points_are_read_from_tables_by_name_or_position() {

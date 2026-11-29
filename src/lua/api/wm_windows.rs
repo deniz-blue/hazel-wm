@@ -5,10 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use mlua::{Function, UserData, Value as LuaValue};
 use smithay::{
     desktop,
-    reexports::wayland_protocols::xdg::{
-        decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode,
-        shell::server::xdg_toplevel::State,
-    },
+    reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode,
 };
 
 use crate::{
@@ -18,7 +15,6 @@ use crate::{
         animation::value::ValueKind,
         drawing::drawable::DrawableParent,
         shell_window::ShellWindow,
-        window_layers::{WindowLayer, set_window_layer, window_layer},
         window_mapping::is_mapped,
     },
     lua::{
@@ -27,7 +23,7 @@ use crate::{
             utils::{LuaPoint, LuaSize},
             wm_drawables::{DrawableList, replace_drawables},
             wm_input_seats::Seat as LuaSeat,
-            wm_window_box::{WindowBox, input_setting, input_setting_into_lua},
+            wm_window_box::WindowBox,
             wm_window_events::WindowListeners,
             wm_window_states::WindowStates,
         },
@@ -107,10 +103,6 @@ impl Window {
         self.0.request_close();
     }
 
-    pub fn raise(&self) -> mlua::Result<()> {
-        with_hazel!(hazel => hazel.compositor.raise_window(&self.0))
-    }
-
     pub fn id(&self) -> u64 {
         self.0.user_data().get_or_insert(WindowId::next).0
     }
@@ -124,16 +116,6 @@ impl Window {
             }
         }
     }
-
-    fn set_layer(&self, name: &str) -> mlua::Result<()> {
-        let layer = WindowLayer::from_name(name).ok_or_else(|| {
-            mlua::Error::external(format!(
-                "layer must be \"below\", \"normal\" or \"above\", got {name:?}"
-            ))
-        })?;
-        set_window_layer(&self.0, layer);
-        with_hazel!(hazel => hazel.compositor.restack())
-    }
 }
 
 impl UserData for Window {
@@ -145,22 +127,10 @@ impl UserData for Window {
         fields.add_field_method_get("min_size", |_, this| Ok(LuaSize(this.0.size_limits().0)));
         fields.add_field_method_get("max_size", |_, this| Ok(LuaSize(this.0.size_limits().1)));
 
-        fields.add_field_method_get("layer", |_, this| Ok(window_layer(&this.0).name()));
-        add_field_setter(fields, "layer", |_, this, name: String| this.set_layer(&name));
-        fields.add_field_method_get("activated", |_, this| Ok(this.0.has_shell_state(State::Activated)));
-        add_field_setter(fields, "activated", |_, this, active: bool| {
-            this.0.set_activated(active);
-            Ok(())
-        });
         fields.add_field_method_get("decoration", |_, this| Ok(decoration_name(this.0.decoration_mode())));
         add_field_setter(fields, "decoration", |_, this, name: String| {
             this.0.set_decoration_mode(decoration_mode(&name)?);
             Ok(())
-        });
-        fields.add_field_method_get("input", |lua, this| input_setting_into_lua(lua, &this.0));
-        add_field_setter(fields, "input", |_, this, value: LuaValue| {
-            let setting = input_setting(value)?;
-            with_hazel!(hazel => hazel.compositor.set_window_input(&this.0, setting))
         });
 
         fields.add_field_method_get("title", |_, this| Ok(this.0.shell_title()));
@@ -190,7 +160,6 @@ impl UserData for Window {
             this.close();
             Ok(())
         });
-        methods.add_method("raise", |_, this, _: ()| this.raise());
         methods.add_method("request_size", |_, this, value: LuaValue| this.request_size(value));
         methods.add_method("on", |lua, this, (event_name, handler): (String, Function)| {
             WindowListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler)
@@ -206,10 +175,7 @@ lua_typedef!(Window => Window {
     let size: Option<Size>;
     let min_size: Size;
     let max_size: Size;
-    let layer: WindowLayerName;
-    let activated: boolean;
     let decoration: WindowDecoration;
-    let input: Option<InputSetting>;
     let title: Option<string>;
     let app_id: Option<string>;
     let kind: string;
@@ -219,25 +185,24 @@ lua_typedef!(Window => Window {
     let focused_seats: Array<Seat>;
     let states: WindowStates;
     let drawables: DrawableList;
-    use first_content => Window;
-    use closed => Window;
-    use title_changed => Window;
-    use app_id_changed => Window;
-    use parent_changed => Window;
-    use bell => Window;
-    use maximize_request => Window;
-    use unmaximize_request => Window;
-    use unfullscreen_request => Window;
-    use minimize_request => Window;
-    use unminimize_request => Window;
-    use decoration_request => Window;
-    use resized => Window;
-    event focus(window: Window, seat: Seat, focused: boolean);
-    event move_request(window: Window, request: WindowDragRequest);
-    event resize_request(window: Window, request: WindowDragRequest);
-    event fullscreen_request(window: Window, output: Option<Output>);
-    event activation_request(window: Window, token_age_ms: Option<integer>);
+    event first_content(window: Window);
+    event closed(window: Window);
+    event title_changed(window: Window);
+    event app_id_changed(window: Window);
+    event parent_changed(window: Window);
+    event bell(window: Window);
+    event maximize_request(window: Window);
+    event unmaximize_request(window: Window);
+    event unfullscreen_request(window: Window);
+    event minimize_request(window: Window);
+    event unminimize_request(window: Window);
+    event decoration_request(window: Window);
+    event resized(window: Window);
+    event focus(seat: Seat, focused: boolean, window: Window);
+    event move_request(request: WindowDragRequest, window: Window);
+    event resize_request(request: WindowDragRequest, window: Window);
+    event fullscreen_request(output: Option<Output>, window: Window);
+    event activation_request(token_age_ms: Option<integer>, window: Window);
     fn close() -> nil;
-    fn raise() -> nil;
     fn request_size(size: Option<AnimatedOr<Size>>) -> nil;
 });

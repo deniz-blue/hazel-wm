@@ -7,13 +7,8 @@ use crate::core::{
     animation::{animated::Animated, property::AnimatedProperty, value::Value},
     compositor::HazelCompositor,
     shell_window::ShellWindow,
-    window_properties::{InputMode, window_properties},
+    window_properties::window_properties,
 };
-
-pub enum InputSetting {
-    Mode(InputMode),
-    Region(Animated),
-}
 
 impl HazelCompositor {
     fn knows_window(&self, window: &Window) -> bool {
@@ -72,16 +67,8 @@ impl HazelCompositor {
         }
     }
 
-    pub fn set_window_input(&self, window: &Window, setting: InputSetting) {
-        let input_box = self.input_box(window).unwrap_or_else(|| self.drawn_box(window));
-        let mut properties = window_properties(window).borrow_mut();
-        match setting {
-            InputSetting::Mode(mode) => properties.input_mode = mode,
-            InputSetting::Region(region) => {
-                properties.input_mode = InputMode::Region;
-                properties.input_region.assign(region, Value::rect(input_box), self.frame_clock.now_ms());
-            }
-        }
+    pub fn set_window_click_through(&self, window: &Window, click_through: bool) {
+        window_properties(window).borrow_mut().click_through = click_through;
     }
 
     pub fn pin_drawn_box(&self, window: &Window, last_size: Size<i32, Logical>) {

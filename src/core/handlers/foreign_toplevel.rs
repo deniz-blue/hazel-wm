@@ -145,14 +145,11 @@ impl Hazel {
     }
 
     fn emit_toplevel_request(&self, event: &str, window: Window, output: Option<Output>) {
-        let handle = LuaWindow(window.clone());
         match (event, output) {
-            ("fullscreen_request", output) => self.emit_window_event(
-                &window,
-                event,
-                (handle, output.map(|o| crate::lua::api::wm_outputs::Output::new(&o))),
-            ),
-            _ => self.emit_window_event(&window, event, handle),
+            ("fullscreen_request", output) => {
+                self.emit_window_event(&window, event, output.map(|output| crate::lua::api::wm_outputs::Output::new(&output)))
+            }
+            _ => self.emit_window_event(&window, event, ()),
         }
     }
 

@@ -37,7 +37,7 @@ pub mod session_lock;
 pub mod shell_window;
 pub mod window_drawn;
 pub mod window_drag;
-pub mod window_layers;
+pub mod window_stacking;
 pub mod window_lifecycle;
 pub mod layer_properties;
 pub mod window_mapping;

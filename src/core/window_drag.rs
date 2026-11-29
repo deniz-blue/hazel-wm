@@ -14,7 +14,7 @@ impl Hazel {
     ) {
         let name = if edges.is_some() { "resize_request" } else { "move_request" };
         let request = WindowDragRequest { window: LuaWindow(window.clone()), pointer, edges };
-        self.emit_window_event(&window, name, (LuaWindow(window.clone()), request));
+        self.emit_window_event(&window, name, request);
     }
 
     pub fn pointer_with_pressed_button(&self) -> Option<PointerHandle<Hazel>> {

@@ -2,7 +2,7 @@ use std::{path::PathBuf, rc::Rc};
 
 use calloop_notify::notify::{RecursiveMode, Watcher};
 use mlua::{Lua, LuaOptions, Result as LuaResult, StdLib, Table};
-use tracing::info;
+use tracing::{error, info};
 
 use crate::{
     core::{GlobalHazel, HazelEventLoop},
@@ -21,21 +21,22 @@ use crate::{
     },
 };
 
-pub fn compositor_dir() -> PathBuf {
+pub fn compositor_dir() -> Result<PathBuf, String> {
     compositor_dir_from(|name| std::env::var_os(name))
 }
 
-fn compositor_dir_from(variable: impl Fn(&str) -> Option<std::ffi::OsString>) -> PathBuf {
+fn compositor_dir_from(variable: impl Fn(&str) -> Option<std::ffi::OsString>) -> Result<PathBuf, String> {
     if let Some(dir) = variable("HAZEL_COMPOSITOR_DIR") {
-        return PathBuf::from(dir);
+        return Ok(PathBuf::from(dir));
     }
     let user_dir = variable("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .or_else(|| variable("HOME").map(|home| PathBuf::from(home).join(".config")))
         .map(|config| config.join("hazel"));
     match user_dir {
-        Some(dir) if dir.join("main.lua").is_file() => dir,
-        _ => PathBuf::from("./test"),
+        Some(dir) if dir.join("main.lua").is_file() => Ok(dir),
+        Some(dir) => Err(format!("Hazel has no config: {} does not exist; create it, or set HAZEL_COMPOSITOR_DIR", dir.join("main.lua").display())),
+        None => Err("Hazel has no config: neither HAZEL_COMPOSITOR_DIR nor HOME is set".to_owned()),
     }
 }
 
@@ -66,7 +67,7 @@ impl HazelLua {
         let store = StoreValue::table_from(store.unwrap_or_default(), &this.lua)?;
         this.lua.set_named_registry_value(STORE_REGISTRY_KEY, store)?;
 
-        let dir = compositor_dir();
+        let dir = compositor_dir().map_err(mlua::Error::external)?;
         this.lua
             .load(format!(
                 r#"package.path = package.path .. ";{}/?.lua""#,
@@ -126,10 +127,11 @@ impl HazelLua {
         &self,
         event_loop: &mut HazelEventLoop,
     ) -> std::result::Result<(), Box<dyn std::error::Error>> {
+        let dir = compositor_dir().inspect_err(|message| error!("{message}"))?;
         let mut notify_source = calloop_notify::NotifySource::new()
             .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
         notify_source
-            .watch(&compositor_dir(), RecursiveMode::Recursive)
+            .watch(&dir, RecursiveMode::Recursive)
             .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
         event_loop
             .handle()
@@ -152,7 +154,7 @@ mod compositor_dir_tests {
 
     use super::*;
 
-    fn dir_with(home: &Path, config_home: Option<&Path>, override_dir: Option<&str>) -> PathBuf {
+    fn dir_with(home: &Path, config_home: Option<&Path>, override_dir: Option<&str>) -> Result<PathBuf, String> {
         compositor_dir_from(|name| match name {
             "HOME" => Some(home.as_os_str().to_owned()),
             "XDG_CONFIG_HOME" => config_home.map(|path| path.as_os_str().to_owned()),
@@ -166,14 +168,21 @@ mod compositor_dir_tests {
         let home = std::env::temp_dir().join(format!("hazel-compositor-dir-{}", std::process::id()));
         let _ = fs::remove_dir_all(&home);
         fs::create_dir_all(home.join(".config/hazel")).unwrap();
-        assert_eq!(dir_with(&home, None, None), PathBuf::from("./test"));
+        let missing = dir_with(&home, None, None).unwrap_err();
+        assert!(missing.contains(".config/hazel/main.lua does not exist") && missing.contains("HAZEL_COMPOSITOR_DIR"), "{missing}");
         fs::write(home.join(".config/hazel/main.lua"), "").unwrap();
-        assert_eq!(dir_with(&home, None, None), home.join(".config/hazel"));
-        assert_eq!(dir_with(&home, Some(&home.join("elsewhere")), None), PathBuf::from("./test"));
+        assert_eq!(dir_with(&home, None, None), Ok(home.join(".config/hazel")));
+        assert!(dir_with(&home, Some(&home.join("elsewhere")), None).unwrap_err().contains("elsewhere/hazel/main.lua"));
         fs::create_dir_all(home.join("elsewhere/hazel")).unwrap();
         fs::write(home.join("elsewhere/hazel/main.lua"), "").unwrap();
-        assert_eq!(dir_with(&home, Some(&home.join("elsewhere")), None), home.join("elsewhere/hazel"));
-        assert_eq!(dir_with(&home, None, Some("/somewhere")), PathBuf::from("/somewhere"));
+        assert_eq!(dir_with(&home, Some(&home.join("elsewhere")), None), Ok(home.join("elsewhere/hazel")));
+        assert_eq!(dir_with(&home, None, Some("/somewhere")), Ok(PathBuf::from("/somewhere")));
         fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn without_a_home_or_an_override_there_is_no_config() {
+        let missing = compositor_dir_from(|_| None).unwrap_err();
+        assert!(missing.contains("neither HAZEL_COMPOSITOR_DIR nor HOME"), "{missing}");
     }
 }

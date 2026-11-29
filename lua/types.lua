@@ -581,7 +581,7 @@ function PointerScrollEvent:prevent_default() end
 local Cursor = {}
 
 --- @param event "app_shape_changed"
---- @param callback fun(e: Cursor)
+--- @param callback fun(cursor: Cursor)
 --- @return fun() unlisten
 function Cursor:on(event, callback) end
 
@@ -733,10 +733,7 @@ function WindowList:on(event, callback) end
 --- @field size Option<Size>
 --- @field min_size Size
 --- @field max_size Size
---- @field layer WindowLayerName
---- @field activated boolean
 --- @field decoration WindowDecoration
---- @field input Option<InputSetting>
 --- @field title Option<string>
 --- @field app_id Option<string>
 --- @field kind string
@@ -753,101 +750,97 @@ local Window = {}
 function Window:close() end
 
 --- @class Window
---- @return nil
-function Window:raise() end
-
---- @class Window
 --- @param size Option<AnimatedOr<Size>>
 --- @return nil
 function Window:request_size(size) end
 
 --- @param event "first_content"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "closed"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "title_changed"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "app_id_changed"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "parent_changed"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "bell"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "maximize_request"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "unmaximize_request"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "unfullscreen_request"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "minimize_request"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "unminimize_request"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "decoration_request"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "resized"
---- @param callback fun(e: Window)
+--- @param callback fun(window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "focus"
---- @param callback fun(window: Window, seat: Seat, focused: boolean)
+--- @param callback fun(seat: Seat, focused: boolean, window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "move_request"
---- @param callback fun(window: Window, request: WindowDragRequest)
+--- @param callback fun(request: WindowDragRequest, window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "resize_request"
---- @param callback fun(window: Window, request: WindowDragRequest)
+--- @param callback fun(request: WindowDragRequest, window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "fullscreen_request"
---- @param callback fun(window: Window, output: Option<Output>)
+--- @param callback fun(output: Option<Output>, window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
 --- @param event "activation_request"
---- @param callback fun(window: Window, token_age_ms: Option<integer>)
+--- @param callback fun(token_age_ms: Option<integer>, window: Window)
 --- @return fun() unlisten
 function Window:on(event, callback) end
 
@@ -857,14 +850,18 @@ function Window:on(event, callback) end
 --- @field opacity AnimatedOr<number>
 --- @field corner_radius Option<CornerRadius>
 --- @field visible boolean
+--- @field z integer
+--- @field input boolean
 local WindowBox = {}
+
+--- @class WindowBox
+--- @return nil
+function WindowBox:raise() end
 
 --- @class Window
 --- @field box WindowBox the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled
 
----@alias InputSetting "drawn"|"target"|Rect|Animated
 ---@alias CornerRadius AnimatedOr<number>|AnimatedOr<number>[] one value, or four in CSS order: top-left, top-right, bottom-right, bottom-left
----@alias WindowLayerName "below"|"normal"|"above"
 ---@alias ScreenshotOptions { cursor: boolean? }
 ---@alias SplitAxis "horizontal"|"vertical" horizontal puts the two parts side by side, vertical one above the other
 ---@alias PointOrRect Point|Rect
@@ -946,17 +943,17 @@ local Layer = {}
 function Layer:close() end
 
 --- @param event "first_content"
---- @param callback fun(e: Layer)
+--- @param callback fun(layer: Layer)
 --- @return fun() unlisten
 function Layer:on(event, callback) end
 
 --- @param event "changed"
---- @param callback fun(e: Layer)
+--- @param callback fun(layer: Layer)
 --- @return fun() unlisten
 function Layer:on(event, callback) end
 
 --- @param event "closed"
---- @param callback fun(e: Layer)
+--- @param callback fun(layer: Layer)
 --- @return fun() unlisten
 function Layer:on(event, callback) end
 
@@ -964,60 +961,59 @@ function Layer:on(event, callback) end
 ---@alias TextAlign "left"|"center"|"right"
 ---@alias ImageFit "stretch"|"contain"|"cover"
 
---- A rectangle, a line of text, a PNG image or a picture of a window. It draws nothing by itself; it is drawn in each DrawableList it is in,
---- relative to that list's window, output or the desktop. Setting a field changes it everywhere it is drawn.
---- Fields marked Animated take a plain value or an Animated one and read back as Animated; nil clears an anchor.
---- Each axis takes at most two of left, right and width (top, bottom and height).
 ---@class Drawable
----@field kind "rect"|"text"|"image"|"window" read-only
----@field left AnimatedOr<integer>? offset from the parent's left edge
----@field top AnimatedOr<integer>?
----@field right AnimatedOr<integer>? offset from the parent's right edge; not in wm.drawables
----@field bottom AnimatedOr<integer>? not in wm.drawables
----@field width AnimatedOr<integer>? on text, the box the text is aligned in; on an image or window, nil means its own width
----@field height AnimatedOr<integer>? not on text; on an image or window, nil means its own height
----@field z integer higher is in front; equal z keeps list order, later in front. On a window, below 0 is behind the window's surface; in wm.drawables, behind all windows
----@field layer DrawableLayer? only used in an output's list; nil means "top"
+---@field kind "rect"|"text"|"image"|"window"
+---@field left AnimatedOr<number>?
+---@field top AnimatedOr<number>?
+---@field right AnimatedOr<number>?
+---@field bottom AnimatedOr<number>?
+---@field width AnimatedOr<number>?
+---@field z integer
 ---@field visible boolean
----@field fill AnimatedOr<string>? rect only, "#rrggbb[aa]"; nil for none
----@field radius AnimatedOr<integer> rect only, corner radius
----@field border_width AnimatedOr<integer> rect only, drawn inside the rectangle
----@field border_color AnimatedOr<string> rect only
----@field text string text only
----@field font Font text only; setting it replaces the whole font
----@field color AnimatedOr<string> text only
----@field max_width integer? text only; longer text is cut with an ellipsis, or wrapped with wrap = true
----@field wrap boolean text only; with max_width, break lines instead of cutting
----@field align TextAlign text only, where the text sits in its box
----@field path string image only; a PNG file, relative paths are from the config directory. Setting it loads the file, or errors naming the path
----@field fit ImageFit image and window; contain shows the whole image inside the box, cover fills the box and crops the rest
----@field window Window? window only; nil once the window has closed, while its last frame stays drawn
----@field popups boolean window only; draw the window's popups too, default false
-
----@class RectSpec
----@field left AnimatedOr<integer>?
----@field top AnimatedOr<integer>?
----@field right AnimatedOr<integer>?
----@field bottom AnimatedOr<integer>?
----@field width AnimatedOr<integer>?
----@field height AnimatedOr<integer>?
----@field z integer?
 ---@field layer DrawableLayer?
----@field visible boolean?
+---@field drawn_rect fun(self: Drawable): Rect?
+
+---@class DrawableRect : Drawable
+---@field kind "rect"
+---@field height AnimatedOr<number>?
 ---@field fill AnimatedOr<string>?
----@field radius AnimatedOr<integer>?
----@field border_width AnimatedOr<integer>?
+---@field radius AnimatedOr<number>
+---@field border_width AnimatedOr<number>
+---@field border_color AnimatedOr<string>
+
+---@class DrawableRectSpec
+---@field left AnimatedOr<number>?
+---@field top AnimatedOr<number>?
+---@field right AnimatedOr<number>?
+---@field bottom AnimatedOr<number>?
+---@field width AnimatedOr<number>?
+---@field z integer?
+---@field visible boolean?
+---@field layer DrawableLayer?
+---@field height AnimatedOr<number>?
+---@field fill AnimatedOr<string>?
+---@field radius AnimatedOr<number>?
+---@field border_width AnimatedOr<number>?
 ---@field border_color AnimatedOr<string>?
 
----@class TextSpec
----@field left AnimatedOr<integer>?
----@field top AnimatedOr<integer>?
----@field right AnimatedOr<integer>?
----@field bottom AnimatedOr<integer>?
----@field width AnimatedOr<integer>?
+---@class DrawableText : Drawable
+---@field kind "text"
+---@field text string
+---@field font Font
+---@field color AnimatedOr<string>
+---@field max_width integer?
+---@field wrap boolean
+---@field align TextAlign
+
+---@class DrawableTextSpec
+---@field left AnimatedOr<number>?
+---@field top AnimatedOr<number>?
+---@field right AnimatedOr<number>?
+---@field bottom AnimatedOr<number>?
+---@field width AnimatedOr<number>?
 ---@field z integer?
----@field layer DrawableLayer?
 ---@field visible boolean?
+---@field layer DrawableLayer?
 ---@field text string?
 ---@field font Font?
 ---@field color AnimatedOr<string>?
@@ -1025,51 +1021,63 @@ function Layer:on(event, callback) end
 ---@field wrap boolean?
 ---@field align TextAlign?
 
----@class ImageSpec
+---@class DrawableImage : Drawable
+---@field kind "image"
+---@field height AnimatedOr<number>?
+---@field path string
+---@field fit ImageFit
+
+---@class DrawableImageSpec
+---@field left AnimatedOr<number>?
+---@field top AnimatedOr<number>?
+---@field right AnimatedOr<number>?
+---@field bottom AnimatedOr<number>?
+---@field width AnimatedOr<number>?
+---@field z integer?
+---@field visible boolean?
+---@field layer DrawableLayer?
+---@field height AnimatedOr<number>?
 ---@field path string
 ---@field fit ImageFit?
----@field left AnimatedOr<integer>?
----@field top AnimatedOr<integer>?
----@field right AnimatedOr<integer>?
----@field bottom AnimatedOr<integer>?
----@field width AnimatedOr<integer>?
----@field height AnimatedOr<integer>?
----@field z integer?
----@field layer DrawableLayer?
----@field visible boolean?
 
----@class WindowPictureSpec
+---@class DrawableWindow : Drawable
+---@field kind "window"
+---@field height AnimatedOr<number>?
+---@field window Window?
+---@field popups boolean
+---@field fit ImageFit
+
+---@class DrawableWindowSpec
+---@field left AnimatedOr<number>?
+---@field top AnimatedOr<number>?
+---@field right AnimatedOr<number>?
+---@field bottom AnimatedOr<number>?
+---@field width AnimatedOr<number>?
+---@field z integer?
+---@field visible boolean?
+---@field layer DrawableLayer?
+---@field height AnimatedOr<number>?
 ---@field window Window
 ---@field popups boolean?
 ---@field fit ImageFit?
----@field left AnimatedOr<integer>?
----@field top AnimatedOr<integer>?
----@field right AnimatedOr<integer>?
----@field bottom AnimatedOr<integer>?
----@field width AnimatedOr<integer>?
----@field height AnimatedOr<integer>?
----@field z integer?
----@field layer DrawableLayer?
----@field visible boolean?
 
 ---@class DrawableConstructors
 Drawable = {}
 
----@param spec RectSpec?
----@return Drawable
+---@param spec DrawableRectSpec?
+---@return DrawableRect
 function Drawable.rect(spec) end
 
----@param spec TextSpec?
----@return Drawable
+---@param spec DrawableTextSpec?
+---@return DrawableText
 function Drawable.text(spec) end
 
----@param spec ImageSpec
----@return Drawable
+---@param spec DrawableImageSpec
+---@return DrawableImage
 function Drawable.image(spec) end
 
---- A copy of a window's surfaces scaled into the box. It takes no input.
----@param spec WindowPictureSpec
----@return Drawable
+---@param spec DrawableWindowSpec
+---@return DrawableWindow
 function Drawable.window(spec) end
 
 --- @class DrawableList : List<Drawable>

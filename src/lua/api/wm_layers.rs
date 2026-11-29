@@ -226,12 +226,13 @@ impl Hazel {
     pub fn emit_layer_event(&self, layer: &DesktopLayerSurface, event_name: &str, args: impl IntoLuaMulti) {
         let lua = &self.lua.lua;
         if let Ok(listeners) = LayerListeners::of(lua) {
-            let _ = listeners.0.emit(lua, Layer(layer.clone()).id(), event_name, args);
+            let source = Layer(layer.clone());
+            let _ = listeners.0.emit(lua, source.id(), event_name, args, source);
         }
     }
 
     pub fn close_layer_in_lua(&self, layer: &DesktopLayerSurface) {
-        self.emit_layer_event(layer, "closed", Layer(layer.clone()));
+        self.emit_layer_event(layer, "closed", ());
         if let Ok(listeners) = LayerListeners::of(&self.lua.lua) {
             listeners.0.forget(Layer(layer.clone()).id());
         }
@@ -297,8 +298,8 @@ lua_typedef!(Layer => Layer {
     let exclusive_edge: Option<string>;
     let keyboard_interactivity: string;
     let has_content: boolean;
-    use first_content => Layer;
-    use changed => Layer;
-    use closed => Layer;
+    event first_content(layer: Layer);
+    event changed(layer: Layer);
+    event closed(layer: Layer);
     fn close() -> nil;
 });

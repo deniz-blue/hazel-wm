@@ -167,14 +167,14 @@ impl Output {
         let Some(output) = self.0.upgrade() else {
             return Ok(None);
         };
-        GlobalHazel::with(|hazel| hazel.compositor.usable_area(&output).map(LuaRect))
+        GlobalHazel::with(|hazel| hazel.compositor.usable_area(&output).map(|area| LuaRect(area.to_f64())))
     }
 
     pub fn area(&self) -> mlua::Result<Option<LuaRect>> {
         let Some(output) = self.0.upgrade() else {
             return Ok(None);
         };
-        GlobalHazel::with(|hazel| hazel.compositor.space.output_geometry(&output).map(LuaRect))
+        GlobalHazel::with(|hazel| hazel.compositor.space.output_geometry(&output).map(|area| LuaRect(area.to_f64())))
     }
 
     pub fn scale(&self) -> Option<f64> {

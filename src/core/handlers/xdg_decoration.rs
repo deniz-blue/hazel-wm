@@ -3,12 +3,12 @@ use smithay::{
     wayland::shell::xdg::{ToplevelSurface, decoration::XdgDecorationHandler},
 };
 
-use crate::{core::Hazel, lua::api::wm_windows::Window as LuaWindow};
+use crate::core::Hazel;
 
 impl Hazel {
     fn emit_decoration_request(&self, toplevel: &ToplevelSurface) {
         if let Some(window) = self.window_for_toplevel(toplevel) {
-            self.emit_window_event(&window, "decoration_request", LuaWindow(window.clone()));
+            self.emit_window_event(&window, "decoration_request", ());
         }
     }
 }

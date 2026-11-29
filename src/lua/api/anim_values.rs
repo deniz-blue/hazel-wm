@@ -93,7 +93,7 @@ fn plain_value(value: &LuaValue, expected: Option<ValueKind>) -> mlua::Result<Va
                 return Ok(Value::size(size.0.to_f64()));
             }
             if let Ok(rect) = data.borrow::<LuaRect>() {
-                return Ok(Value::rect(rect.0.to_f64()));
+                return Ok(Value::rect(rect.0));
             }
             Err(mlua::Error::external("this userdata cannot be animated"))
         }
@@ -134,7 +134,7 @@ pub fn value_into_lua(lua: &Lua, value: Value) -> mlua::Result<LuaValue> {
         ValueKind::Number => value.as_number().into_lua(lua),
         ValueKind::Point => LuaPoint(value.as_point()).into_lua(lua),
         ValueKind::Size => LuaSize(value.as_size()).into_lua(lua),
-        ValueKind::Rect => LuaRect(value.as_rect().to_i32_round()).into_lua(lua),
+        ValueKind::Rect => LuaRect(value.as_rect()).into_lua(lua),
         ValueKind::Color => hex_color(&value).into_lua(lua),
     }
 }

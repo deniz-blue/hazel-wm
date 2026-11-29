@@ -21,7 +21,7 @@ use tracing::{error, info};
 use crate::{
     core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow},
     lua::api::{
-        wm_outputs::Output as LuaOutput, wm_windows::Window as LuaWindow,
+        wm_outputs::Output as LuaOutput,
     },
 };
 
@@ -58,7 +58,7 @@ impl XdgShellHandler for Hazel {
             .as_ref()
             .and_then(Output::from_resource)
             .map(|output| LuaOutput::new(&output));
-        self.emit_window_event(&window, "fullscreen_request", (LuaWindow(window.clone()), output));
+        self.emit_window_event(&window, "fullscreen_request", output);
     }
 
     fn unfullscreen_request(&mut self, surface: ToplevelSurface) {
@@ -187,7 +187,7 @@ impl Hazel {
 
     fn emit_toplevel_event(&self, name: &str, surface: &ToplevelSurface) {
         if let Some(window) = self.window_for_toplevel(surface) {
-            self.emit_window_event(&window, name, LuaWindow(window.clone()));
+            self.emit_window_event(&window, name, ());
         }
     }
 }

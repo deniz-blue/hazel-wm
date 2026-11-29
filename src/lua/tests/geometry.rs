@@ -50,19 +50,20 @@ fn the_center_of_a_rect_can_be_fractional() {
 }
 
 #[test]
-fn adding_a_point_moves_a_rect_to_whole_pixels() {
+fn adding_a_point_moves_a_rect_by_fractions_too() {
     assert_eq!(text_of("return Rect(10, 20, 30, 40) + Point(5, -5)"), "Rect { x: 15, y: 15, width: 30, height: 40 }");
-    assert_eq!(text_of("return Point(0.4, 0.6) + Rect(10, 20, 30, 40)"), "Rect { x: 10, y: 21, width: 30, height: 40 }");
+    assert_eq!(text_of("return Point(0.4, 0.6) + Rect(10, 20, 30, 40)"), "Rect { x: 10.4, y: 20.6, width: 30, height: 40 }");
 }
 
 #[test]
-fn scaling_a_rect_rounds_its_edges_so_neighbours_stay_touching() {
+fn scaling_a_rect_scales_position_and_size_and_neighbours_stay_touching() {
     assert_eq!(text_of("return Rect(10, 20, 30, 40) * 2"), "Rect { x: 20, y: 40, width: 60, height: 80 }");
     assert_eq!(
         text_of("local a, b = Rect(0, 0, 3, 3) * 0.5, Rect(3, 0, 3, 3) * 0.5 return a.x + a.width == b.x"),
         "true"
     );
-    assert_eq!(text_of("return 0.5 * Rect(0, 0, 3, 3)"), "Rect { x: 0, y: 0, width: 2, height: 2 }");
+    assert_eq!(text_of("return 0.5 * Rect(0, 0, 3, 3)"), "Rect { x: 0, y: 0, width: 1.5, height: 1.5 }");
+    assert_eq!(text_of("return Rect(10, 0, 4, 4) * -1"), "Rect { x: -14, y: -4, width: 4, height: 4 }");
     assert!(error_text("return Rect(0, 0, 3, 3) * Rect(0, 0, 1, 1)").contains("multiplied by a number"));
 }
 
@@ -90,15 +91,15 @@ fn insetting_each_side_and_growing_with_negative_amounts() {
 }
 
 #[test]
-fn a_rect_rounds_to_whole_pixels_and_copies_another_rect() {
-    assert_eq!(text_of("return Rect(1.5, 0.4, 10.6, 10)"), "Rect { x: 2, y: 0, width: 11, height: 10 }");
+fn a_rect_keeps_fractions_and_copies_another_rect() {
+    assert_eq!(text_of("return Rect(1.5, 0.4, 10.6, 10)"), "Rect { x: 1.5, y: 0.4, width: 10.6, height: 10 }");
     assert!(error_text("return Rect(0 / 0, 0, 10, 10)").contains("coordinate of NaN"));
     assert_eq!(text_of("return Rect(Rect(1, 2, 3, 4))"), "Rect { x: 1, y: 2, width: 3, height: 4 }");
 }
 
 #[test]
 fn a_rect_is_made_from_a_point_and_a_size() {
-    assert_eq!(text_of("return Rect(Point(10.4, 20), { width = 30, height = 40.5 })"), "Rect { x: 10, y: 20, width: 30, height: 41 }");
+    assert_eq!(text_of("return Rect(Point(10.4, 20), { width = 30, height = 40.5 })"), "Rect { x: 10.4, y: 20, width: 30, height: 40.5 }");
     assert!(error_text("return Rect(Point(0, 0), { width = -1, height = 1 })").contains("negative"));
     assert!(error_text("return Rect(1, 2, 3)").contains("a Point and a Size"));
 }
@@ -107,4 +108,15 @@ fn a_rect_is_made_from_a_point_and_a_size() {
 fn contains_compares_fractional_points_without_truncating() {
     assert_eq!(text_of("return Rect(0, 0, 10, 10):contains(Point(-0.5, 5))"), "false");
     assert_eq!(text_of("return Rect(0, 0, 10, 10):contains(Point(9.5, 5))"), "true");
+}
+
+#[test]
+fn rect_operations_keep_fractions() {
+    assert_eq!(text_of("return Rect(0, 0, 10, 10):inset(0.5)"), "Rect { x: 0.5, y: 0.5, width: 9, height: 9 }");
+    assert_eq!(
+        text_of("local a, b = Rect(0, 0, 11, 4):split('horizontal', 0.5, 2) return tostring(a) .. ' ' .. tostring(b)"),
+        "Rect { x: 0, y: 0, width: 4.5, height: 4 } Rect { x: 6.5, y: 0, width: 4.5, height: 4 }"
+    );
+    assert_eq!(text_of("return Rect(0.5, 0, 2, 2):merge(Rect(4, 1.25, 1, 1))"), "Rect { x: 0.5, y: 0, width: 4.5, height: 2.25 }");
+    assert_eq!(text_of("return Rect(0, 0, 10, 10):constrain(Rect(8.5, 0, 3, 3))"), "Rect { x: 7, y: 0, width: 3, height: 3 }");
 }
