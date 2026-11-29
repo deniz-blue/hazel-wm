@@ -25,7 +25,7 @@ use smithay::{
             LoopHandle,
             timer::{TimeoutAction, Timer},
         },
-        drm::control::crtc,
+        drm::control::{connector, crtc},
         input::Libinput,
         rustix::fs::OFlags,
         wayland_server::DisplayHandle,
@@ -250,85 +250,9 @@ impl HazelTtyBackend {
                     connector,
                     crtc: Some(crtc),
                 } => {
-                    let connector_name = format_connector_name(&connector);
-                    info!("Connector connected: {} (CRTC: {crtc:?})", connector_name);
-
-                    let Some(drm_mode) = pick_mode(&connector) else {
-                        error!("No valid mode for connector {connector_name}");
-                        continue;
-                    };
-
-                    info!(
-                        "Picked mode: {}x{}@{}",
-                        drm_mode.size().0,
-                        drm_mode.size().1,
-                        drm_mode.vrefresh()
-                    );
-
-                    let (physical_width, physical_height) = connector.size().unwrap_or((0, 0));
-                    let output = Output::new(
-                        connector_name.clone(),
-                        PhysicalProperties {
-                            size: (physical_width as i32, physical_height as i32).into(),
-                            subpixel: connector.subpixel().into(),
-                            make: "Unknown".to_owned(),
-                            model: "Unknown".to_owned(),
-                            serial_number: "Unknown".to_owned(),
-                        },
-                    );
-
-                    let wl_mode = OutputMode::from(drm_mode);
-                    output.change_current_state(Some(wl_mode), None, None, None);
-                    output.set_preferred(wl_mode);
-                    for mode in connector.modes() {
-                        output.add_mode(OutputMode::from(*mode));
+                    if let Some(output) = create_connector_output(device, &connector, crtc) {
+                        changes.push(ConnectorChange::Connected { output, crtc });
                     }
-
-                    let drm_surface =
-                        match device
-                            .drm
-                            .create_surface(crtc, drm_mode, &[connector.handle()])
-                        {
-                            Ok(s) => s,
-                            Err(e) => {
-                                error!("Failed to create DRM surface: {e}");
-                                continue;
-                            }
-                        };
-
-                    let render_formats = SUPPORTED_COLOR_FORMATS.iter().map(|&code| Format {
-                        code,
-                        modifier: Modifier::Invalid,
-                    });
-
-                    let compositor = match DrmCompositor::new(
-                        OutputModeSource::Auto(output.downgrade()),
-                        drm_surface,
-                        None, // auto-detect planes
-                        device.allocator.clone(),
-                        GbmFramebufferExporter::new(device.gbm.clone(), device.render_node.into()),
-                        SUPPORTED_COLOR_FORMATS,
-                        render_formats,
-                        device.drm.cursor_size(),
-                        Some(device.gbm.clone()),
-                    ) {
-                        Ok(c) => c,
-                        Err(e) => {
-                            error!("Failed to create DRM compositor: {e:?}");
-                            continue;
-                        }
-                    };
-
-                    let surface = Surface {
-                        compositor,
-                        connector: connector.handle(),
-                        output: output.clone(),
-                        drm_modes: connector.modes().to_vec(),
-                    };
-
-                    device.surfaces.insert(crtc, surface);
-                    info!("Output created for connector {connector_name}");
-                    changes.push(ConnectorChange::Connected { output, crtc });
                 }
                 DrmScanEvent::Connected { .. } => {
                     info!("Connector connected but no CRTC assigned yet");
@@ -387,7 +311,89 @@ impl Hazel {
     }
 }
 
-fn pick_mode(connector: &smithay::reexports::drm::control::connector::Info) -> Option<DrmMode> {
+fn create_connector_output(device: &mut OutputDevice, connector: &connector::Info, crtc: crtc::Handle) -> Option<Output> {
+    let connector_name = format_connector_name(connector);
+    info!("Connector connected: {} (CRTC: {crtc:?})", connector_name);
+
+    let Some(drm_mode) = pick_mode(connector) else {
+        error!("No valid mode for connector {connector_name}");
+        return None;
+    };
+
+    info!(
+        "Picked mode: {}x{}@{}",
+        drm_mode.size().0,
+        drm_mode.size().1,
+        drm_mode.vrefresh()
+    );
+
+    let (physical_width, physical_height) = connector.size().unwrap_or((0, 0));
+    let output = Output::new(
+        connector_name.clone(),
+        PhysicalProperties {
+            size: (physical_width as i32, physical_height as i32).into(),
+            subpixel: connector.subpixel().into(),
+            make: "Unknown".to_owned(),
+            model: "Unknown".to_owned(),
+            serial_number: "Unknown".to_owned(),
+        },
+    );
+
+    let wl_mode = OutputMode::from(drm_mode);
+    output.change_current_state(Some(wl_mode), None, None, None);
+    output.set_preferred(wl_mode);
+    for mode in connector.modes() {
+        output.add_mode(OutputMode::from(*mode));
+    }
+
+    let drm_surface =
+        match device
+            .drm
+            .create_surface(crtc, drm_mode, &[connector.handle()])
+        {
+            Ok(s) => s,
+            Err(e) => {
+                error!("Failed to create DRM surface: {e}");
+                return None;
+            }
+        };
+
+    let render_formats = SUPPORTED_COLOR_FORMATS.iter().map(|&code| Format {
+        code,
+        modifier: Modifier::Invalid,
+    });
+
+    let compositor = match DrmCompositor::new(
+        OutputModeSource::Auto(output.downgrade()),
+        drm_surface,
+        None, // auto-detect planes
+        device.allocator.clone(),
+        GbmFramebufferExporter::new(device.gbm.clone(), device.render_node.into()),
+        SUPPORTED_COLOR_FORMATS,
+        render_formats,
+        device.drm.cursor_size(),
+        Some(device.gbm.clone()),
+    ) {
+        Ok(c) => c,
+        Err(e) => {
+            error!("Failed to create DRM compositor: {e:?}");
+            return None;
+        }
+    };
+
+    let surface = Surface {
+        compositor,
+        connector: connector.handle(),
+        output: output.clone(),
+        drm_modes: connector.modes().to_vec(),
+    };
+
+    device.surfaces.insert(crtc, surface);
+    info!("Output created for connector {connector_name}");
+    Some(output)
+}
+
+fn pick_mode(connector: &connector::Info) -> Option<DrmMode> {
     let modes = connector.modes();
     modes
         .iter()
@@ -396,7 +402,7 @@ fn pick_mode(connector: &smithay::reexports::drm::control::connector::Info) -> O
         .or_else(|| modes.iter().next().copied())
 }
 
-fn format_connector_name(connector: &smithay::reexports::drm::control::connector::Info) -> String {
+fn format_connector_name(connector: &connector::Info) -> String {
     format!(
         "{}-{}",
         connector.interface().as_str(),

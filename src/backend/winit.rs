@@ -109,6 +109,29 @@ fn advertise_dmabuf(
     support
 }
 
+fn create_window_output(size: Size<i32, Physical>) -> Output {
+    let mode = Mode {
+        size,
+        refresh: 60_000,
+    };
+
+    let output = Output::new(
+        "winit".to_string(),
+        PhysicalProperties {
+            size: (0, 0).into(),
+            subpixel: Subpixel::Unknown,
+            make: "Smithay".into(),
+            model: "Winit".into(),
+            serial_number: "Unknown".into(),
+        },
+    );
+
+    output.change_current_state(Some(mode), Some(Transform::Normal), None, Some((0, 0).into()));
+
+    output.set_preferred(mode);
+    output
+}
+
 #[derive(Debug)]
 pub struct HazelWinitBackend {
     pub output: Output,
@@ -127,25 +150,7 @@ impl HazelWinitBackend {
 
         let dmabuf_capture = advertise_dmabuf(display_handle, dmabuf_state, backend.renderer());
 
-        let mode = Mode {
-            size: backend.window_size(),
-            refresh: 60_000,
-        };
-
-        let output = Output::new(
-            "winit".to_string(),
-            PhysicalProperties {
-                size: (0, 0).into(),
-                subpixel: Subpixel::Unknown,
-                make: "Smithay".into(),
-                model: "Winit".into(),
-                serial_number: "Unknown".into(),
-            },
-        );
-
-        output.change_current_state(Some(mode), Some(Transform::Normal), None, Some((0, 0).into()));
-
-        output.set_preferred(mode);
+        let output = create_window_output(backend.window_size());
 
         let mut window_tracker = WindowTracker::default();
         let mut next_buffer_age = 0;
