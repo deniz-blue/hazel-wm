@@ -146,12 +146,12 @@ fn absent(value: &Value) -> bool {
     matches!(value, Value::Nil | Value::Boolean(false))
 }
 
-fn anchor(previous: &Option<PlainOrAnimated<f64>>, value: &Value, name: &str, is_length: bool, now_ms: f64) -> mlua::Result<Option<PlainOrAnimated<f64>>> {
+fn anchor(previous: Option<&PlainOrAnimated<f64>>, value: &Value, name: &str, is_length: bool, now_ms: f64) -> mlua::Result<Option<PlainOrAnimated<f64>>> {
     if absent(value) {
         return Ok(None);
     }
     let (minimum, maximum) = if is_length { (0, MAXIMUM_SIZE) } else { (-MAXIMUM_OFFSET, MAXIMUM_OFFSET) };
-    number_or_animated(previous.as_ref(), value, name, minimum, maximum, now_ms).map(Some)
+    number_or_animated(previous, value, name, minimum, maximum, now_ms).map(Some)
 }
 
 fn anchor_slot<'a>(placement: &'a mut DrawablePlacement, has_height: bool, name: &str) -> Option<(&'a mut Option<PlainOrAnimated<f64>>, bool)> {
@@ -301,7 +301,7 @@ fn boolean(value: &Value, name: &str) -> mlua::Result<bool> {
 pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64, images: &mut ImageCache) -> mlua::Result<()> {
     let has_height = !matches!(drawable, Drawable::Text(_));
     if let Some((slot, is_length)) = anchor_slot(drawable.placement_mut(), has_height, name) {
-        *slot = anchor(slot, value, name, is_length, now_ms)?;
+        *slot = anchor(slot.as_ref(), value, name, is_length, now_ms)?;
         return Ok(());
     }
     if set_placement_field(drawable.placement_mut(), name, value)? {

@@ -264,7 +264,7 @@ impl Hazel {
         &mut self,
         node: DrmNode,
         crtc: CrtcHandle,
-        handle: LoopHandle<Hazel>,
+        handle: &LoopHandle<Hazel>,
     ) {
         let Backend::Udev(tty) = &mut self.backend else { return };
 
@@ -309,7 +309,7 @@ impl Hazel {
             let timer = Timer::from_duration(interval);
             let h = handle.clone();
             let _ = handle.insert_source(timer, move |_, (), state: &mut Hazel| {
-                state.render_tty_output(node, crtc, h.clone());
+                state.render_tty_output(node, crtc, &h);
                 TimeoutAction::Drop
             });
         }

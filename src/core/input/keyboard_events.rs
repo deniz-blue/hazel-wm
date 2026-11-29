@@ -15,7 +15,7 @@ use crate::{
 impl Hazel {
     pub fn on_keyboard_key<B: InputBackend>(
         &mut self,
-        event: B::KeyboardKeyEvent,
+        event: &B::KeyboardKeyEvent,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
         let Some((_, keyboard)) = self.compositor.get_keyboard_handle(&device_id) else {

@@ -36,8 +36,8 @@ impl WmProcesses {
 
     pub fn dispatch(&self, lua: &Lua, event: ProcessEvent) {
         match event {
-            ProcessEvent::Stdout(pid, chunk) => self.deliver_lines(lua, pid, chunk, true),
-            ProcessEvent::Stderr(pid, chunk) => self.deliver_lines(lua, pid, chunk, false),
+            ProcessEvent::Stdout(pid, chunk) => self.deliver_lines(lua, pid, &chunk, true),
+            ProcessEvent::Stderr(pid, chunk) => self.deliver_lines(lua, pid, &chunk, false),
             ProcessEvent::Exited(pid, report) => self.deliver_exit(lua, pid, report),
         }
     }
@@ -48,12 +48,12 @@ impl WmProcesses {
         lua.registry_value(key).ok()
     }
 
-    fn deliver_lines(&self, lua: &Lua, pid: u32, chunk: Vec<u8>, is_stdout: bool) {
+    fn deliver_lines(&self, lua: &Lua, pid: u32, chunk: &[u8], is_stdout: bool) {
         let lines = {
             let mut observed = self.observed.borrow_mut();
             let Some(observed) = observed.get_mut(&pid) else { return };
             let buffer = if is_stdout { &mut observed.stdout } else { &mut observed.stderr };
-            buffer.push(&chunk)
+            buffer.push(chunk)
         };
         self.call_with_lines(lua, pid, is_stdout, lines);
     }

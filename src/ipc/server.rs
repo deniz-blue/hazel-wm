@@ -8,7 +8,7 @@ use std::{
             net::{UnixListener, UnixStream},
         },
     },
-    path::PathBuf,
+    path::{Path, PathBuf},
 };
 
 use smithay::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, generic::Generic};
@@ -59,7 +59,7 @@ fn answer(handle: &LoopHandle<'static, Hazel>, stream: UnixStream) -> io::Result
     })
 }
 
-fn remove_stale_socket(path: &PathBuf) -> io::Result<()> {
+fn remove_stale_socket(path: &Path) -> io::Result<()> {
     if !path.exists() {
         return Ok(());
     }
@@ -69,11 +69,11 @@ fn remove_stale_socket(path: &PathBuf) -> io::Result<()> {
     fs::remove_file(path)
 }
 
-pub fn listen(handle: &LoopHandle<'static, Hazel>, path: PathBuf) -> io::Result<ChunkSocket> {
-    remove_stale_socket(&path)?;
-    let listener = UnixListener::bind(&path)?;
-    let socket = ChunkSocket { path: path.clone() };
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
+pub fn listen(handle: &LoopHandle<'static, Hazel>, path: &Path) -> io::Result<ChunkSocket> {
+    remove_stale_socket(path)?;
+    let listener = UnixListener::bind(path)?;
+    let socket = ChunkSocket { path: path.to_owned() };
+    fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
     listener.set_nonblocking(true)?;
     let connections = handle.clone();
     handle

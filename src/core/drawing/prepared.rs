@@ -31,13 +31,13 @@ pub struct Bitmap {
 }
 
 impl Bitmap {
-    fn new(pixels: Vec<u8>, physical: (u32, u32), scale: f64) -> Self {
+    fn new(pixels: &[u8], physical: (u32, u32), scale: f64) -> Self {
         let size = (physical.0 as i32, physical.1 as i32);
         let logical = (logical_length_holding(physical.0, scale).0, logical_length_holding(physical.1, scale).0);
         Self {
-            buffer: MemoryRenderBuffer::from_slice(&pixels, Fourcc::Argb8888, size, 1, Transform::Normal, None),
+            buffer: MemoryRenderBuffer::from_slice(pixels, Fourcc::Argb8888, size, 1, Transform::Normal, None),
             #[cfg(test)]
-            pixels,
+            pixels: pixels.to_vec(),
             logical: Size::from(logical),
             physical: Size::from(size),
         }
@@ -122,7 +122,7 @@ impl Slices {
             border: style.border_color,
         };
         let far = corner + 1;
-        let tile = |left, top| Bitmap::new(model.region_pixels(left, top, corner, corner), (corner, corner), scale);
+        let tile = |left, top| Bitmap::new(&model.region_pixels(left, top, corner, corner), (corner, corner), scale);
         let middle = model.pixel(corner, corner);
         Self {
             corners: [tile(0, 0), tile(far, 0), tile(0, far), tile(far, far)],
@@ -195,7 +195,7 @@ impl PreparedRectangle {
         if self.whole.as_ref().is_none_or(|(drawn, _)| *drawn != size) {
             self.bitmaps_drawn += 1;
             let pixels = RoundedRectangle { width, height, radius, border_width, fill: self.style.fill, border: self.style.border_color }.pixels();
-            self.whole = Some((size, Bitmap::new(pixels, (width, height), self.scale)));
+            self.whole = Some((size, Bitmap::new(&pixels, (width, height), self.scale)));
         }
         let (_, bitmap) = self.whole.as_ref().expect("prepared above");
         vec![RectanglePiece::Bitmap { bitmap, location: Point::default() }]
@@ -296,7 +296,7 @@ fn prepare_text(style: &TextStyle, scale: f64, engine: &mut TextEngine) -> Optio
         return None;
     }
     match engine.rasterize(&shown, &style.font, style.color, scale as f32, (width, height), style.align) {
-        Ok(text) => Some(Bitmap::new(text.pixels, (text.width, text.height), scale)),
+        Ok(text) => Some(Bitmap::new(&text.pixels, (text.width, text.height), scale)),
         Err(error) => {
             warn!("not drawing text: {error}");
             None

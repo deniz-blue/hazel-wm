@@ -27,8 +27,8 @@ fn state_from_name(name: &str) -> Option<xdg_toplevel::State> {
     value_named(&WINDOW_STATES, name)
 }
 
-fn state_name(state: &xdg_toplevel::State) -> &'static str {
-    name_of(&WINDOW_STATES, *state).unwrap_or("unknown")
+fn state_name(state: xdg_toplevel::State) -> &'static str {
+    name_of(&WINDOW_STATES, state).unwrap_or("unknown")
 }
 
 impl WindowStates {
@@ -46,7 +46,7 @@ impl WindowStates {
         self.0
             .shell_states()
             .iter()
-            .map(|state| state_name(state).to_string())
+            .map(|state| state_name(*state).to_string())
             .collect()
     }
 }

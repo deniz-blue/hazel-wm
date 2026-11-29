@@ -252,7 +252,7 @@ impl Dispatch<ExtImageCopyCaptureFrameV1, FrameData> for Hazel {
                 };
                 *captured = true;
                 drop(captured);
-                state.queue_capture(frame, &data.session, buffer);
+                state.queue_capture(frame, &data.session, &buffer);
             }
             _ => {}
         }
@@ -264,7 +264,7 @@ impl Dispatch<ExtImageCopyCaptureFrameV1, FrameData> for Hazel {
 }
 
 impl Hazel {
-    fn queue_capture(&mut self, frame: &ExtImageCopyCaptureFrameV1, session: &ExtImageCopyCaptureSessionV1, buffer: WlBuffer) {
+    fn queue_capture(&mut self, frame: &ExtImageCopyCaptureFrameV1, session: &ExtImageCopyCaptureSessionV1, buffer: &WlBuffer) {
         let session = session.clone();
         let Some(data) = session.data::<SessionData>() else {
             return;
@@ -284,7 +284,7 @@ impl Hazel {
             return;
         }
         let support = self.backend.dmabuf_capture_support();
-        let Ok(target) = classify_buffer(&buffer, announced, &ACCEPTED_FORMATS, support) else {
+        let Ok(target) = classify_buffer(buffer, announced, &ACCEPTED_FORMATS, support) else {
             fail(frame, &session, FailureReason::BufferConstraints);
             return;
         };

@@ -260,10 +260,10 @@ fn drawables_in(value: Value) -> mlua::Result<Vec<SharedDrawable>> {
     }
 }
 
-pub fn replace_drawables(parent: DrawableParent, value: Value) -> mlua::Result<()> {
-    check_parent_alive(&parent)?;
+pub fn replace_drawables(parent: &DrawableParent, value: Value) -> mlua::Result<()> {
+    check_parent_alive(parent)?;
     let drawables = drawables_in(value)?;
-    GlobalHazel::try_with(|hazel| hazel.compositor.drawing.replace(&parent, drawables).map_err(mlua::Error::external))
+    GlobalHazel::try_with(|hazel| hazel.compositor.drawing.replace(parent, drawables).map_err(mlua::Error::external))
 }
 
 impl UserData for DrawableList {

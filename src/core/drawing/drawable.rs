@@ -411,11 +411,8 @@ impl Drawable {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use super::PlainOrAnimated::Plain;
     use crate::core::animation::animated::Motion;
-
-    fn plain(value: f64) -> Option<PlainOrAnimated<f64>> {
-        Some(PlainOrAnimated::Plain(value))
-    }
 
     #[test]
     fn each_axis_takes_any_two_of_start_end_and_length() {
@@ -435,16 +432,16 @@ mod tests {
     #[test]
     fn an_axis_with_all_three_set_is_refused() {
         let mut drawable = Drawable::Rect(DrawableRect::default());
-        drawable.placement_mut().horizontal = AxisAnchors { start: plain(0.0), end: plain(0.0), length: None };
+        drawable.placement_mut().horizontal = AxisAnchors { start: Some(Plain(0.0)), end: Some(Plain(0.0)), length: None };
         drawable.check().unwrap();
-        drawable.placement_mut().horizontal.length = plain(10.0);
+        drawable.placement_mut().horizontal.length = Some(Plain(10.0));
         assert!(drawable.check().unwrap_err().contains("clear one with nil"));
     }
 
     #[test]
     fn a_border_anchored_outside_follows_the_drawn_box_mid_spring() {
         let mut drawable = DrawablePlacement::default();
-        let outside = AxisAnchors { start: plain(-2.0), end: plain(-2.0), length: None };
+        let outside = AxisAnchors { start: Some(Plain(-2.0)), end: Some(Plain(-2.0)), length: None };
         drawable.horizontal = outside.clone();
         drawable.vertical = outside;
         let drawn = Rectangle::<f64, Logical>::new((101.37, 52.5).into(), (640.81, 411.2).into());
@@ -456,7 +453,7 @@ mod tests {
     #[test]
     fn text_sits_at_the_left_centre_or_right_of_its_box() {
         let drawable = DrawablePlacement {
-            horizontal: AxisAnchors { start: None, end: plain(0.0), length: plain(24.0) },
+            horizontal: AxisAnchors { start: None, end: Some(Plain(0.0)), length: Some(Plain(24.0)) },
             ..DrawablePlacement::default()
         };
         let parent = Rectangle::<f64, Logical>::new((100.0, 50.0).into(), (300.0, 200.0).into());
@@ -470,7 +467,7 @@ mod tests {
     #[test]
     fn text_is_placed_by_top_or_bottom_but_not_both() {
         let mut drawable = Drawable::Text(DrawableText::default());
-        drawable.placement_mut().vertical = AxisAnchors { start: plain(0.0), end: plain(0.0), length: None };
+        drawable.placement_mut().vertical = AxisAnchors { start: Some(Plain(0.0)), end: Some(Plain(0.0)), length: None };
         assert!(drawable.check().unwrap_err().contains("top or bottom"));
     }
 
@@ -483,7 +480,7 @@ mod tests {
             start: None,
         });
         let left = PlainOrAnimated::animated_from(Some(&PlainOrAnimated::Plain(0.0)), tween, 0.0, 1000.0);
-        let anchors = AxisAnchors { start: Some(left), end: None, length: plain(10.0) };
+        let anchors = AxisAnchors { start: Some(left), end: None, length: Some(Plain(10.0)) };
         assert_eq!(anchors.offsets_at(1000.0).start, Some(0.0));
         assert!((anchors.offsets_at(1033.5).start.unwrap() - 33.5).abs() < 1e-9);
         assert_eq!(anchors.offsets_at(1100.0).start, Some(100.0));

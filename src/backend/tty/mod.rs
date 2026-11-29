@@ -200,7 +200,7 @@ impl HazelTtyBackend {
                     let h_clone = h.clone();
                     let timer = Timer::immediate();
                     let _ = h.insert_source(timer, move |_, (), state: &mut Hazel| {
-                        state.render_tty_output(node, crtc, h_clone.clone());
+                        state.render_tty_output(node, crtc, &h_clone);
                         TimeoutAction::Drop
                     });
                 }
@@ -362,7 +362,7 @@ pub enum ConnectorChange {
 pub fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::Handle) {
     let handle = loop_handle.clone();
     let _ = loop_handle.insert_source(Timer::immediate(), move |_, (), state: &mut Hazel| {
-        state.render_tty_output(node, crtc, handle.clone());
+        state.render_tty_output(node, crtc, &handle);
         TimeoutAction::Drop
     });
 }

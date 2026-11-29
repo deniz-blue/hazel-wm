@@ -112,10 +112,10 @@ impl Drawing {
         }
     }
 
-    pub fn window_closed(&self, window: &Window, frame: Option<ClosedWindowFrame>) {
+    pub fn window_closed(&self, window: &Window, frame: Option<&ClosedWindowFrame>) {
         for listed in self.parents.iter().flat_map(|entry| &entry.listed) {
             if let Drawable::Window(picture) = &mut *listed.drawable.borrow_mut() {
-                picture.window_closed(window, frame.clone());
+                picture.window_closed(window, frame.cloned());
             }
         }
     }
@@ -233,7 +233,7 @@ mod tests {
         drawable
     }
 
-    fn same(found: Vec<&ListedDrawable>, expected: &[&SharedDrawable]) -> bool {
+    fn same(found: &[&ListedDrawable], expected: &[&SharedDrawable]) -> bool {
         found.len() == expected.len() && found.iter().zip(expected).all(|(listed, drawable)| Rc::ptr_eq(&listed.drawable, drawable))
     }
 
@@ -243,7 +243,7 @@ mod tests {
         let low = add_on(&mut drawing, &output, 0, Layer::Top);
         let high = add_on(&mut drawing, &output, 5, Layer::Top);
         let later = add_on(&mut drawing, &output, 0, Layer::Top);
-        assert!(same(drawing.on_output(&output, Layer::Top), &[&high, &later, &low]));
+        assert!(same(&drawing.on_output(&output, Layer::Top), &[&high, &later, &low]));
     }
 
     #[test]
@@ -261,7 +261,7 @@ mod tests {
         let shared = add_on(&mut drawing, &first, 0, Layer::Top);
         drawing.add(&DrawableParent::Output(second.downgrade()), shared.clone()).unwrap();
         let (on_first, on_second) = (drawing.on_output(&first, Layer::Top), drawing.on_output(&second, Layer::Top));
-        assert!(same(on_first, &[&shared]) && same(on_second, &[&shared]));
+        assert!(same(&on_first, &[&shared]) && same(&on_second, &[&shared]));
         let first_cache = drawing.on_output(&first, Layer::Top)[0].prepared.as_ptr();
         assert_ne!(first_cache, drawing.on_output(&second, Layer::Top)[0].prepared.as_ptr());
     }
@@ -279,9 +279,9 @@ mod tests {
         let parent = DrawableParent::Output(output.downgrade());
         let (a, b) = (rectangle(0, None), rectangle(0, None));
         drawing.replace(&parent, vec![a.clone(), b.clone()]).unwrap();
-        assert!(same(drawing.on_output(&output, Layer::Top), &[&b, &a]));
+        assert!(same(&drawing.on_output(&output, Layer::Top), &[&b, &a]));
         drawing.replace(&parent, vec![b.clone(), a.clone()]).unwrap();
-        assert!(same(drawing.on_output(&output, Layer::Top), &[&a, &b]));
+        assert!(same(&drawing.on_output(&output, Layer::Top), &[&a, &b]));
         assert!(drawing.replace(&parent, vec![a.clone(), a.clone()]).is_err());
         assert_eq!(drawing.drawables_of(&parent).len(), 2);
     }
@@ -322,7 +322,7 @@ mod tests {
         let saved = drawing.take_all();
         assert!(drawing.on_output(&output, Layer::Top).is_empty());
         drawing.restore_all(saved);
-        assert!(same(drawing.on_output(&output, Layer::Top), &[&kept]));
+        assert!(same(&drawing.on_output(&output, Layer::Top), &[&kept]));
     }
 
     fn closed_window_picture() -> SharedDrawable {

@@ -19,25 +19,49 @@ impl Hazel {
         event: InputEvent<B>,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         match event {
-            InputEvent::DeviceAdded { device } => self.on_device_added(device),
-            InputEvent::DeviceRemoved { device } => self.on_device_removed(device),
-            InputEvent::Keyboard { event } => self.on_keyboard_key::<B>(event),
+            InputEvent::DeviceAdded { device } => self.on_device_added(&device),
+            InputEvent::DeviceRemoved { device } => self.on_device_removed(&device),
+            InputEvent::Keyboard { event } => self.on_keyboard_key::<B>(&event),
 
-            InputEvent::PointerMotion { event } => self.on_pointer_motion::<B>(event),
-            InputEvent::PointerMotionAbsolute { event } => self.on_pointer_absolute::<B>(event),
+            InputEvent::PointerMotion { event } => self.on_pointer_motion::<B>(&event),
+            InputEvent::PointerMotionAbsolute { event } => self.on_pointer_absolute::<B>(&event),
 
-            InputEvent::PointerAxis { event } => self.on_pointer_axis::<B>(event),
+            InputEvent::PointerAxis { event } => self.on_pointer_axis::<B>(&event),
 
-            InputEvent::PointerButton { event } => self.on_pointer_button::<B>(event),
+            InputEvent::PointerButton { event } => self.on_pointer_button::<B>(&event),
 
-            InputEvent::GestureSwipeBegin { event } => Ok(self.on_gesture_begin::<_, B>(GestureKind::Swipe, &event)),
-            InputEvent::GestureSwipeUpdate { event } => Ok(self.on_swipe_update::<B>(&event)),
-            InputEvent::GestureSwipeEnd { event } => Ok(self.on_gesture_end::<_, B>(GestureKind::Swipe, &event)),
-            InputEvent::GesturePinchBegin { event } => Ok(self.on_gesture_begin::<_, B>(GestureKind::Pinch, &event)),
-            InputEvent::GesturePinchUpdate { event } => Ok(self.on_pinch_update::<B>(&event)),
-            InputEvent::GesturePinchEnd { event } => Ok(self.on_gesture_end::<_, B>(GestureKind::Pinch, &event)),
-            InputEvent::GestureHoldBegin { event } => Ok(self.on_gesture_begin::<_, B>(GestureKind::Hold, &event)),
-            InputEvent::GestureHoldEnd { event } => Ok(self.on_gesture_end::<_, B>(GestureKind::Hold, &event)),
+            InputEvent::GestureSwipeBegin { event } => {
+                self.on_gesture_begin::<_, B>(GestureKind::Swipe, &event);
+                Ok(())
+            }
+            InputEvent::GestureSwipeUpdate { event } => {
+                self.on_swipe_update::<B>(&event);
+                Ok(())
+            }
+            InputEvent::GestureSwipeEnd { event } => {
+                self.on_gesture_end::<_, B>(GestureKind::Swipe, &event);
+                Ok(())
+            }
+            InputEvent::GesturePinchBegin { event } => {
+                self.on_gesture_begin::<_, B>(GestureKind::Pinch, &event);
+                Ok(())
+            }
+            InputEvent::GesturePinchUpdate { event } => {
+                self.on_pinch_update::<B>(&event);
+                Ok(())
+            }
+            InputEvent::GesturePinchEnd { event } => {
+                self.on_gesture_end::<_, B>(GestureKind::Pinch, &event);
+                Ok(())
+            }
+            InputEvent::GestureHoldBegin { event } => {
+                self.on_gesture_begin::<_, B>(GestureKind::Hold, &event);
+                Ok(())
+            }
+            InputEvent::GestureHoldEnd { event } => {
+                self.on_gesture_end::<_, B>(GestureKind::Hold, &event);
+                Ok(())
+            }
 
             _ => Ok(()),
         }

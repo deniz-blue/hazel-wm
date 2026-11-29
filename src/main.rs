@@ -60,7 +60,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     debug!("WAYLAND_DISPLAY set to {}", state.compositor.socket_name.display());
 
     let _chunk_socket = match ipc::socket_path_from_environment() {
-        Ok(path) => ipc::server::listen(&event_loop.handle(), path).map_err(|e| warn!("No Lua chunk socket: {e}")).ok(),
+        Ok(path) => ipc::server::listen(&event_loop.handle(), &path).map_err(|e| warn!("No Lua chunk socket: {e}")).ok(),
         Err(e) => {
             warn!("No Lua chunk socket: {e}");
             None

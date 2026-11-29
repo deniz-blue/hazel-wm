@@ -125,7 +125,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
             }
             _ => return,
         };
-        state.emit_toplevel_request(event, window, output);
+        state.emit_toplevel_request(event, &window, output.as_ref());
     }
 
     fn destroyed(state: &mut Self, _: ClientId, handle: &ZwlrForeignToplevelHandleV1, _: &u64) {
@@ -144,13 +144,13 @@ impl Hazel {
         }
     }
 
-    fn emit_toplevel_request(&self, event: &str, window: Window, output: Option<Output>) {
+    fn emit_toplevel_request(&self, event: &str, window: &Window, output: Option<&Output>) {
         match (event, output) {
             ("fullscreen_request", output) => {
-                self.emit_window_event(&window, event, output.map(|output| crate::lua::api::wm_outputs::Output::new(&output)));
+                self.emit_window_event(window, event, output.map(crate::lua::api::wm_outputs::Output::new));
             }
-            ("activation_request", _) => self.emit_window_event(&window, event, None::<u64>),
-            _ => self.emit_window_event(&window, event, ()),
+            ("activation_request", _) => self.emit_window_event(window, event, None::<u64>),
+            _ => self.emit_window_event(window, event, ()),
         }
     }
 

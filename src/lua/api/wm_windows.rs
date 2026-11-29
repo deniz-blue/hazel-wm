@@ -152,7 +152,7 @@ impl UserData for Window {
         });
         fields.add_typed_field("states: WindowStates", |_, this| Ok(WindowStates(this.0.clone())));
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Window(this.0.clone()))));
-        add_field_setter(fields, "drawables", |_, this, value: LuaValue| replace_drawables(DrawableParent::Window(this.0.clone()), value));
+        add_field_setter(fields, "drawables", |_, this, value: LuaValue| replace_drawables(&DrawableParent::Window(this.0.clone()), value));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {

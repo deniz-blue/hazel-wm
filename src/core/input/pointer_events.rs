@@ -30,7 +30,7 @@ use crate::{
 impl Hazel {
     pub fn on_pointer_button<B: InputBackend>(
         &mut self,
-        event: B::PointerButtonEvent,
+        event: &B::PointerButtonEvent,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
         let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
@@ -94,7 +94,7 @@ impl Hazel {
 
     pub fn on_pointer_motion<B: InputBackend>(
         &mut self,
-        event: B::PointerMotionEvent,
+        event: &B::PointerMotionEvent,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
         let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
@@ -186,7 +186,7 @@ impl Hazel {
 
     pub fn on_pointer_absolute<B: InputBackend>(
         &mut self,
-        event: B::PointerMotionAbsoluteEvent,
+        event: &B::PointerMotionAbsoluteEvent,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
         let Some((_, pointer_handle)) = self.compositor.get_pointer_handle(&device_id) else {
@@ -251,7 +251,7 @@ impl Hazel {
 
     pub fn on_pointer_axis<B: InputBackend>(
         &mut self,
-        event: B::PointerAxisEvent,
+        event: &B::PointerAxisEvent,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
 

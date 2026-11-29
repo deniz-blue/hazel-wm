@@ -56,14 +56,14 @@ impl Cursor {
         self.with_state(|state, now_ms| f(&mut state.cursor, now_ms))
     }
 
-    fn set_size(&self, value: LuaValue) -> mlua::Result<()> {
+    fn set_size(&self, value: &LuaValue) -> mlua::Result<()> {
         if value.is_nil() {
             return self.with_settings(|settings, _| {
                 settings.size.clear();
                 Ok(())
             });
         }
-        let size = animated_from_lua(&value, Some(ValueKind::Number))?;
+        let size = animated_from_lua(value, Some(ValueKind::Number))?;
         let target = size.target().as_number();
         if !(target.is_finite() && target > 0.0) {
             return Err(mlua::Error::external(format!("cursor.size is more than 0, got {target}")));
@@ -91,7 +91,7 @@ impl UserData for Cursor {
         });
         fields.add_typed_field("app_shape: CursorShapeName|\"surface\"", |_, this| this.with_state(|state, _| Ok(app_shape_name(&state.app_cursor_image))));
         fields.add_typed_field("size: AnimatedOr<number>?", |_, this| this.with_settings(|settings, _| Ok(settings.size.animation().map(LuaAnimated))));
-        add_field_setter(fields, "size", |_, this, value: LuaValue| this.set_size(value));
+        add_field_setter(fields, "size", |_, this, value: LuaValue| this.set_size(&value));
         fields.add_typed_field("theme: string?", |_, this| this.with_settings(|settings, _| Ok(settings.theme.clone())));
         add_field_setter(fields, "theme", |_, this, theme: Option<String>| {
             if theme.as_deref().is_some_and(|theme| theme.trim().is_empty()) {
@@ -103,7 +103,7 @@ impl UserData for Cursor {
             })
         });
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(this.drawable_parent())));
-        add_field_setter(fields, "drawables", |_, this, value: LuaValue| replace_drawables(this.drawable_parent(), value));
+        add_field_setter(fields, "drawables", |_, this, value: LuaValue| replace_drawables(&this.drawable_parent(), value));
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {

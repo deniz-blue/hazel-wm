@@ -38,6 +38,7 @@ pub fn copy_region_to_shm(
     })
 }
 
+#[derive(Clone, Copy)]
 struct BufferLayout {
     offset: usize,
     stride: usize,

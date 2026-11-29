@@ -20,7 +20,7 @@ impl Hazel {
     pub fn close_window(&mut self, window: Window) {
         let (geometry, snapshot) = self.compositor.closing_windows.take_last_frame(&window);
         let closed_frame = snapshot.clone().map(|snapshot| ClosedWindowFrame { geometry, snapshot });
-        self.compositor.drawing.window_closed(&window, closed_frame);
+        self.compositor.drawing.window_closed(&window, closed_frame.as_ref());
         self.compositor.pin_drawn_box(&window, geometry.size);
         let window_above = self.compositor.window_above(&window);
         let assignments_before = window_properties(&window).borrow().assignments();

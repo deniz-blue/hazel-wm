@@ -182,7 +182,7 @@ impl Hazel {
         if !pointer.has_grab(serial) {
             return;
         }
-        self.emit_window_drag_request(window, pointer, edges);
+        self.emit_window_drag_request(&window, pointer, edges);
     }
 
     fn emit_toplevel_event(&self, name: &str, surface: &ToplevelSurface) {

@@ -8,13 +8,13 @@ use crate::{
 impl Hazel {
     pub fn emit_window_drag_request(
         &self,
-        window: Window,
+        window: &Window,
         pointer: PointerHandle<Hazel>,
         edges: Option<&'static str>,
     ) {
         let name = if edges.is_some() { "resize_request" } else { "move_request" };
         let request = WindowDragRequest { window: LuaWindow(window.clone()), pointer, edges };
-        self.emit_window_event(&window, name, request);
+        self.emit_window_event(window, name, request);
     }
 
     pub fn pointer_with_pressed_button(&self) -> Option<PointerHandle<Hazel>> {

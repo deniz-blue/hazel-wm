@@ -77,7 +77,7 @@ fn seat_named(name: &str) -> Option<LuaSeat> {
         .flatten()
 }
 
-fn contents_from_table(table: mlua::Table) -> mlua::Result<Vec<(String, Vec<u8>)>> {
+fn contents_from_table(table: &mlua::Table) -> mlua::Result<Vec<(String, Vec<u8>)>> {
     let mut entries = table
         .pairs::<String, mlua::String>()
         .map(|pair| pair.map(|(mime_type, data)| (mime_type, data.as_bytes().to_vec())))
@@ -101,7 +101,7 @@ impl UserData for SeatClipboard {
         });
 
         methods.add_typed_method("set(contents: table<string, string>) # mime type to data", |_, this, contents: mlua::Table| {
-            let entries = contents_from_table(contents)?;
+            let entries = contents_from_table(&contents)?;
             GlobalHazel::try_with(|hazel| {
                 hazel.set_clipboard_contents(&this.0, entries);
                 Ok(())

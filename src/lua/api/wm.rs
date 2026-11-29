@@ -94,7 +94,7 @@ impl UserData for Wm {
         fields.add_typed_field("layers: LayerList", |_, this| Ok(this.layers.clone()));
         fields.add_typed_field("outputs: OutputList", |_, this| Ok(this.outputs.clone()));
         fields.add_typed_field("drawables: DrawableList", |_, _| Ok(DrawableList(DrawableParent::Desktop)));
-        add_field_setter(fields, "drawables", |_, _, value: mlua::Value| replace_drawables(DrawableParent::Desktop, value));
+        add_field_setter(fields, "drawables", |_, _, value: mlua::Value| replace_drawables(&DrawableParent::Desktop, value));
         fields.add_typed_field("is_reload: boolean", |_, this| Ok(this.is_reload));
         fields.add_typed_field("wayland_display: string", |_, _| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.socket_name.to_string_lossy().into_owned()))

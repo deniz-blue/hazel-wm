@@ -3,7 +3,10 @@ use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::collections::HashMap;
 
 use mlua::{IntoLua, MetaMethod, UserData, Value};
-use smithay::{output::WeakOutput, utils::Logical};
+use smithay::{
+    output::{Mode, WeakOutput},
+    utils::{Logical, Point},
+};
 
 use crate::{
     lua::api::list::add_list_methods,
@@ -133,11 +136,11 @@ impl Output {
         output.modes().into_iter().map(|mode| Self::describe(&output, mode)).collect()
     }
 
-    pub fn set_mode(&self, wanted: LuaOutputMode) -> mlua::Result<()> {
+    pub fn set_mode(&self, mode: Mode) -> mlua::Result<()> {
         let Some(output) = self.0.upgrade() else {
             return Ok(());
         };
-        GlobalHazel::try_with(|hazel| hazel.set_output_mode(&output, wanted.mode).map_err(mlua::Error::external))
+        GlobalHazel::try_with(|hazel| hazel.set_output_mode(&output, mode).map_err(mlua::Error::external))
     }
 
     pub fn set_transform(&self, name: &str) -> mlua::Result<()> {
@@ -188,12 +191,12 @@ impl Output {
         Ok(())
     }
 
-    pub fn set_position(&self, point: LuaPoint<f64, Logical>) -> mlua::Result<()> {
+    pub fn set_position(&self, point: Point<f64, Logical>) -> mlua::Result<()> {
         let Some(output) = self.0.upgrade() else {
             return Ok(());
         };
         GlobalHazel::try_with(|hazel| {
-            hazel.set_output_position(&output, point.0.to_i32_round());
+            hazel.set_output_position(&output, point.to_i32_round());
             Ok(())
         })
     }
@@ -209,17 +212,17 @@ impl UserData for Output {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("name: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
         fields.add_typed_field("position: Point # nil once the output is gone", |_, this| Ok(this.position()));
-        add_field_setter(fields, "position", |_, this, point: LuaPoint<f64, Logical>| this.set_position(point));
+        add_field_setter(fields, "position", |_, this, point: LuaPoint<f64, Logical>| this.set_position(point.0));
         fields.add_typed_field("scale: number # nil once the output is gone", |_, this| Ok(this.scale()));
         add_field_setter(fields, "scale", |_, this, scale: f64| this.set_scale(scale));
         fields.add_typed_field("mode: OutputMode?", |_, this| Ok(this.current_mode()));
-        add_field_setter(fields, "mode", |_, this, mode: LuaOutputMode| this.set_mode(mode));
+        add_field_setter(fields, "mode", |_, this, mode: LuaOutputMode| this.set_mode(mode.mode));
         fields.add_typed_field("transform: OutputTransform # nil once the output is gone", |_, this| {
             Ok(this.0.upgrade().map(|output| transform_name(output.current_transform())))
         });
         add_field_setter(fields, "transform", |_, this, name: String| this.set_transform(&name));
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Output(this.0.clone()))));
-        add_field_setter(fields, "drawables", |_, this, value: mlua::Value| replace_drawables(DrawableParent::Output(this.0.clone()), value));
+        add_field_setter(fields, "drawables", |_, this, value: mlua::Value| replace_drawables(&DrawableParent::Output(this.0.clone()), value));
         fields.add_typed_field("description: string # nil once the output is gone", |_, this| {
             Ok(this.0.upgrade().map(|o| o.description()))
         });
@@ -264,10 +267,7 @@ impl UserData for Output {
 
 #[cfg(test)]
 mod tests {
-    use smithay::{
-        output::{Mode, PhysicalProperties, Subpixel},
-        utils::Point,
-    };
+    use smithay::output::{PhysicalProperties, Subpixel};
 
     use super::*;
 
@@ -295,10 +295,9 @@ mod tests {
     #[test]
     fn changing_a_removed_output_does_nothing_and_fails_nothing() {
         let handle = removed_output();
-        let mode = LuaOutputMode { mode: Mode { size: (800, 600).into(), refresh: 60000 }, is_current: false, is_preferred: false };
-        assert!(handle.set_mode(mode).is_ok());
+        assert!(handle.set_mode(Mode { size: (800, 600).into(), refresh: 60000 }).is_ok());
         assert!(handle.set_transform("90").is_ok());
         assert!(handle.set_scale(2.0).is_ok());
-        assert!(handle.set_position(LuaPoint(Point::from((1.0, 2.0)))).is_ok());
+        assert!(handle.set_position(Point::from((1.0, 2.0))).is_ok());
     }
 }

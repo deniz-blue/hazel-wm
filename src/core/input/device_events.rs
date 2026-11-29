@@ -13,7 +13,7 @@ use crate::{
 impl Hazel {
     pub fn on_device_added(
         &mut self,
-        device: impl Device,
+        device: &impl Device,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let id = device.id();
         info!("Device added: {id}");
@@ -75,7 +75,7 @@ impl Hazel {
 
     pub fn on_device_removed(
         &mut self,
-        device: impl Device,
+        device: &impl Device,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let id = device.id();
         info!("Device removed: {id}");
