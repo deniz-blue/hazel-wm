@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use mlua::{Function, Lua, MultiValue, Table, Value};
+use mlua::{Function, Lua, Table, Value};
 
 use crate::lua::instruction_budget::run_lua_entry;
 
@@ -19,12 +19,23 @@ pub fn compile_remote_chunk(lua: &Lua, chunk: &str) -> mlua::Result<Function> {
 pub fn run_remote_chunk(lua: &Lua, chunk: &str) -> Result<String, String> {
     run_lua_entry(lua, REMOTE_CHUNK_SOURCE, || {
         let function = compile_remote_chunk(lua, chunk)?;
-        let results: MultiValue = function.call(())?;
+        let results = call_packing_results(lua, &function)?;
         let tostring: Function = lua.globals().get("tostring")?;
         let shown = results.iter().map(|value| show_value(&tostring, value, true)).collect::<mlua::Result<Vec<_>>>()?;
         Ok(shown.join("\t"))
     })
     .map_err(|error| error.to_string())
+}
+
+// mlua 0.11 reads a call's results without growing the Lua stack, so many string or table results abort Lua's stack check.
+fn call_packing_results(lua: &Lua, function: &Function) -> mlua::Result<Vec<Value>> {
+    let packer: Function = lua
+        .load("local chunk = ... return (function(...) return { n = select('#', ...), ... } end)(chunk())")
+        .set_name("=socket results")
+        .into_function()?;
+    let packed: Table = packer.call(function)?;
+    let count: usize = packed.raw_get("n")?;
+    (1..=count).map(|index| packed.raw_get(index)).collect()
 }
 
 fn show_value(tostring: &Function, value: &Value, at_top: bool) -> mlua::Result<String> {
@@ -134,6 +145,16 @@ mod tests {
         assert_eq!(cyclic, "{ self = { <cycle> } }");
         assert_eq!(run_remote_chunk(&lua, "{{{{1}}}}").unwrap(), "{ { { { ... } } } }");
         assert!(run_remote_chunk(&lua, "local t = {} for i = 1, 80 do t[i] = i end return t").unwrap().ends_with("50, ... 30 more }"));
+    }
+
+    #[test]
+    fn a_chunk_may_return_many_strings_and_tables() {
+        let lua = lua();
+        let shown = run_remote_chunk(&lua, "local words = {} for i = 1, 300 do words[i] = 'w' .. i end return table.unpack(words)").unwrap();
+        assert_eq!(shown.split('\t').count(), 300);
+        assert!(shown.ends_with("w299\tw300"), "{shown}");
+        let tables = run_remote_chunk(&lua, "local all = {} for i = 1, 40 do all[i] = { i } end return table.unpack(all)").unwrap();
+        assert!(tables.starts_with("{ 1 }\t{ 2 }") && tables.ends_with("{ 40 }"), "{tables}");
     }
 
     #[test]

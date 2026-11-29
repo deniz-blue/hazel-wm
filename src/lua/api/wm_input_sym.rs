@@ -18,24 +18,8 @@ impl UserData for LuaKeysym {
             Ok(keysym_get_name(this.0))
         });
 
-        methods.add_meta_method(MetaMethod::Eq, |_, this, other: Value| match other {
-            Value::String(lua_str) => {
-                let str_val = lua_str.to_str()?;
-                let target_sym = keysym_from_name(&str_val, KEYSYM_CASE_INSENSITIVE);
-                Ok(this.0 == target_sym)
-            }
-            Value::Integer(int) => {
-                let target_sym = Keysym::new(int as u32);
-                Ok(this.0 == target_sym)
-            }
-            Value::UserData(ud) => {
-                if let Ok(other_sym) = ud.borrow::<Self>() {
-                    Ok(this.0 == other_sym.0)
-                } else {
-                    Ok(false)
-                }
-            }
-            _ => Ok(false),
+        methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| {
+            Ok(other.borrow::<Self>().is_ok_and(|other| this.0 == other.0))
         });
     }
 }
@@ -63,6 +47,10 @@ impl LuaMouseButton {
             _ => None,
         }
     }
+
+    pub fn same_button(&self, other: &LuaMouseButton) -> bool {
+        self.0 == other.0 || self.name().is_some_and(|name| other.name().as_ref() == Some(&name))
+    }
 }
 
 lua_typedef!(MouseButton => LuaMouseButton {});
@@ -86,23 +74,8 @@ impl UserData for LuaMouseButton {
         add_unknown_field_errors(methods, "MouseButton");
         lua_concat!(methods);
 
-        methods.add_meta_method(MetaMethod::Eq, |_, this, other: Value| match other {
-            Value::String(lua_str) => {
-                let str_val = lua_str.to_str()?;
-                Ok(str_val
-                    == this
-                        .name()
-                        .unwrap_or_else(|| format!("Unknown({})", this.0)))
-            }
-            Value::Integer(int) => Ok(this.0 == int as u32),
-            Value::UserData(ud) => {
-                if let Ok(other_btn) = ud.borrow::<Self>() {
-                    Ok(this.0 == other_btn.0)
-                } else {
-                    Ok(false)
-                }
-            }
-            _ => Ok(false),
+        methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| {
+            Ok(other.borrow::<Self>().is_ok_and(|other| this.same_button(&other)))
         });
 
         methods.add_meta_method(MetaMethod::ToString, |_, this, _: ()| {

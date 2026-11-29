@@ -46,3 +46,9 @@ fn points_are_read_from_tables_by_name_or_position() {
     let y: f64 = evaluate("return Point({ x = 3, y = 4 }).y").unwrap();
     assert_eq!(y, 4.0);
 }
+
+#[test]
+fn many_string_arguments_to_a_constructor_are_an_error() {
+    let code = "local words = {} for i = 1, 300 do words[i] = 'w' .. i end return Rect(table.unpack(words))";
+    assert!(error_text(code).contains("expected a Rect"));
+}

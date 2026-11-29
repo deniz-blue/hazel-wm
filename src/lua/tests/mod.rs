@@ -7,6 +7,7 @@ mod geometry;
 mod layouts;
 mod odd_arguments;
 mod points;
+mod buttons_and_keys;
 
 pub fn lua_with_points_and_rects() -> Lua {
     let lua = Lua::new();
