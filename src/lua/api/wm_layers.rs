@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use mlua::{AppDataRef, IntoLuaMulti, Lua, Table, UserData};
 use smithay::{
     desktop::{LayerSurface as DesktopLayerSurface, layer_map_for_output},
-    utils::Logical,
+    utils::{Logical, Point, Size},
     wayland::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer as LayerDepth},
 };
 
@@ -187,7 +187,7 @@ impl Layer {
                     return LuaPoint(geo.loc);
                 }
             }
-            LuaPoint(Default::default())
+            LuaPoint(Point::default())
         })
     }
 
@@ -199,7 +199,7 @@ impl Layer {
                     return LuaSize(geo.size);
                 }
             }
-            LuaSize(Default::default())
+            LuaSize(Size::default())
         })
     }
 

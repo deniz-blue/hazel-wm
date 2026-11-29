@@ -29,7 +29,7 @@ impl HazelCompositor {
                 .outputs_for_element(window)
                 .iter()
                 .filter_map(|output| self.space.output_geometry(output))
-                .reduce(|a, b| a.merge(b))?;
+                .reduce(smithay::utils::Rectangle::merge)?;
             let origin = self.space.element_geometry(window)?.loc;
             return Some(PopupRoot { origin, bounds });
         }

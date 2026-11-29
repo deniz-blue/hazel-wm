@@ -10,7 +10,7 @@ use smithay::{
     },
 };
 
-use crate::core::{Hazel, input::pointer::PointerState};
+use crate::core::Hazel;
 
 impl SeatHandler for Hazel {
     type KeyboardFocus = WlSurface;
@@ -28,7 +28,7 @@ impl SeatHandler for Hazel {
     fn cursor_image(&mut self, seat: &SmithaySeat<Self>, image: CursorImageStatus) {
         tracing::trace!(?image, "cursor image updated");
         if let Some(pointer) = seat.get_pointer() {
-            let state = self.compositor.pointers.entry(pointer.clone()).or_insert_with(PointerState::new);
+            let state = self.compositor.pointers.entry(pointer.clone()).or_default();
             if state.app_cursor_image == image {
                 return;
             }

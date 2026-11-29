@@ -24,13 +24,13 @@ fn region_bounds(region: &RegionAttributes) -> Option<Rectangle<i32, Logical>> {
         .iter()
         .filter(|(kind, _)| matches!(kind, RectangleKind::Add))
         .map(|(_, rect)| *rect)
-        .reduce(|a, b| a.merge(b))
+        .reduce(smithay::utils::Rectangle::merge)
 }
 
 fn surface_bounds(surface: &WlSurface) -> Option<Rectangle<i32, Logical>> {
     with_renderer_surface_state(surface, |state| state.surface_size())
         .flatten()
-        .map(|size| Rectangle::from_size(size))
+        .map(Rectangle::from_size)
 }
 
 const SMALLEST_STEP: f64 = 1.0 / 256.0;

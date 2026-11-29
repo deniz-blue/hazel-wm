@@ -392,8 +392,8 @@ fn pick_mode(connector: &smithay::reexports::drm::control::connector::Info) -> O
     modes
         .iter()
         .find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED))
-        .cloned()
-        .or_else(|| modes.iter().next().cloned())
+        .copied()
+        .or_else(|| modes.iter().next().copied())
 }
 
 fn format_connector_name(connector: &smithay::reexports::drm::control::connector::Info) -> String {
@@ -457,14 +457,13 @@ fn choose_primary_gpu(seat: &str) -> Result<DrmNode, Box<dyn std::error::Error>>
 fn primary_device_id(device_list: &[(u64, PathBuf)], primary_gpu: DrmNode) -> Option<u64> {
     let primary_node = primary_gpu
         .node_with_type(NodeType::Primary)
-        .and_then(|node| node.ok());
+        .and_then(std::result::Result::ok);
     device_list
         .iter()
         .map(|(device_id, _)| *device_id)
         .find(|device_id| {
             primary_node
-                .map(|primary_node| *device_id == primary_node.dev_id())
-                .unwrap_or(false)
+                .is_some_and(|primary_node| *device_id == primary_node.dev_id())
                 || *device_id == primary_gpu.dev_id()
         })
 }

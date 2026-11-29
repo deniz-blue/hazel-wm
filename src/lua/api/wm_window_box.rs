@@ -102,7 +102,7 @@ impl UserData for WindowBox {
         });
 
         fields.add_typed_field("corner_radius: CornerRadius?", |lua, this| {
-            let corners = window_properties(&this.0).borrow().corner_radius.each_ref().map(|corner| corner.animation());
+            let corners = window_properties(&this.0).borrow().corner_radius.each_ref().map(crate::core::animation::property::AnimatedProperty::animation);
             corner_radius_into_lua(lua, corners)
         });
         add_field_setter(fields, "corner_radius", |_, this, value: LuaValue| {

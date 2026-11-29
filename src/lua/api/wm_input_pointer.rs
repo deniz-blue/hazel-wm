@@ -143,7 +143,7 @@ impl UserData for Pointer {
                     .compositor
                     .seats
                     .values()
-                    .find(|seat| seat.get_pointer().map(|p| p == this.0).unwrap_or(false))
+                    .find(|seat| seat.get_pointer().is_some_and(|p| p == this.0))
                     .map(|s| LuaSeat(s.clone())))
             })
         });

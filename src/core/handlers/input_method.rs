@@ -26,7 +26,7 @@ impl InputMethodHandler for Hazel {
     fn parent_geometry(&self, parent: &WlSurface) -> Rectangle<i32, Logical> {
         self.compositor
             .window_with_root_surface(parent)
-            .map(|window| window.geometry())
+            .map(smithay::desktop::Window::geometry)
             .unwrap_or_default()
     }
 }

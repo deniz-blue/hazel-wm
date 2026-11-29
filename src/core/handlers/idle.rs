@@ -1,5 +1,5 @@
 use smithay::{
-    reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
     wayland::{
         idle_inhibit::IdleInhibitHandler,
         idle_notify::{IdleNotifierHandler, IdleNotifierState},
@@ -28,7 +28,7 @@ impl IdleInhibitHandler for Hazel {
 
 impl Hazel {
     pub fn update_idle_inhibition(&mut self) {
-        self.compositor.idle_inhibitors.retain(|surface| surface.is_alive());
+        self.compositor.idle_inhibitors.retain(smithay::reexports::wayland_server::Resource::is_alive);
         let inhibited = !self.compositor.idle_inhibitors.is_empty();
         self.compositor
             .smithay

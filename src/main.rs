@@ -70,7 +70,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let session_environment = matches!(state.backend, Backend::Udev(_))
         .then(|| PublishedSessionEnvironment::publish(&state.compositor.socket_name));
 
-    GlobalHazel::execute(&mut state, |hazel| hazel.load_lua());
+    GlobalHazel::execute(&mut state, core::Hazel::load_lua);
 
     info!("Starting event loop...");
 

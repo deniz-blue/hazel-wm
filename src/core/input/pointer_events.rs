@@ -16,7 +16,7 @@ use crate::{
     core::{
         Hazel,
         input::{
-            pointer::{PointerAbsoluteMapping, PointerState},
+            pointer::PointerAbsoluteMapping,
             pointer_constraints::{ConstraintEffect, clamp_to},
             scroll::Scroll,
         },
@@ -54,7 +54,7 @@ impl Hazel {
             .compositor
             .pointers
             .entry(pointer.clone())
-            .or_insert_with(PointerState::new)
+            .or_default()
             .pressed_buttons;
 
         if state == ButtonState::Pressed {
@@ -125,7 +125,7 @@ impl Hazel {
         self.compositor
             .pointers
             .entry(pointer.clone())
-            .or_insert_with(PointerState::new)
+            .or_default()
             .previous_absolute_position = position;
         self.send_pointer_motion(PointerMoveEvent {
             default_action: PreventableDefault::default(),
@@ -196,16 +196,13 @@ impl Hazel {
         let previous_output_position = self
             .compositor
             .pointers
-            .get(&pointer_handle)
-            .map(|s| s.previous_absolute_position)
-            .unwrap_or_else(|| pointer_handle.current_location());
+            .get(&pointer_handle).map_or_else(|| pointer_handle.current_location(), |s| s.previous_absolute_position);
 
         let mapping = self
             .compositor
             .pointers
             .get(&pointer_handle)
-            .map(|s| &s.absolute_mapping)
-            .unwrap_or(&PointerAbsoluteMapping::FirstContainingOutput);
+            .map_or(&PointerAbsoluteMapping::FirstContainingOutput, |s| &s.absolute_mapping);
 
         let coordinate_space = match mapping {
             PointerAbsoluteMapping::FirstContainingOutput => self
@@ -236,7 +233,7 @@ impl Hazel {
         self.compositor
             .pointers
             .entry(pointer_handle.clone())
-            .or_insert_with(PointerState::new)
+            .or_default()
             .previous_absolute_position = location_output;
 
         self.send_pointer_motion(PointerMoveEvent {

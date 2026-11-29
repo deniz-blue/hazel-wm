@@ -74,7 +74,7 @@ impl UserData for Keyboard {
                     .compositor
                     .seats
                     .values()
-                    .find(|seat| seat.get_keyboard().map(|k| k == this.0).unwrap_or(false))
+                    .find(|seat| seat.get_keyboard().is_some_and(|k| k == this.0))
                     .map(|s| LuaSeat(s.clone())))
             })
         });

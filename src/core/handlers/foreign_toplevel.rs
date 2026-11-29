@@ -169,7 +169,7 @@ impl Hazel {
         let dh = self.display_handle.clone();
         let state = &mut self.compositor.smithay.foreign_toplevels;
 
-        state.managers.retain(|manager| manager.is_alive());
+        state.managers.retain(smithay::reexports::wayland_server::Resource::is_alive);
         state.entries.retain(|entry| {
             let open = windows.contains(&entry.window);
             if !open {

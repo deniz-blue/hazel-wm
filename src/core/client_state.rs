@@ -59,12 +59,10 @@ impl ClientData for ClientState {
 
 pub fn compositor_client_state(client: &Client) -> &CompositorClientState {
     client
-        .get_data::<ClientState>()
-        .map(|data| &data.compositor_state)
-        .unwrap_or_else(|| {
+        .get_data::<ClientState>().map_or_else(|| {
             error!("a client has no Hazel client data, treating it as a new client");
             FALLBACK.with(|state| *state)
-        })
+        }, |data| &data.compositor_state)
 }
 
 thread_local! {

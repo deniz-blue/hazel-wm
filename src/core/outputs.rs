@@ -1,4 +1,3 @@
-use crate::core::shell_window::ShellWindow;
 use smithay::{
     desktop::layer_map_for_output,
     output::{Mode, Output, PhysicalProperties, Scale, Subpixel},
@@ -175,7 +174,7 @@ impl HazelCompositor {
     pub fn refresh_fractional_scales(&self) {
         let toplevels = self
             .windows()
-            .filter_map(|window| window.root_surface());
+            .filter_map(super::shell_window::ShellWindow::root_surface);
         let layers = self.space.outputs().flat_map(|output| {
             layer_map_for_output(output)
                 .layers()

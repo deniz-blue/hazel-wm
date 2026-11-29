@@ -73,7 +73,7 @@ impl UserData for OutputList {
                     .compositor
                     .space
                     .outputs()
-                    .map(|o| o.downgrade())
+                    .map(smithay::output::Output::downgrade)
                     .collect())
             })?;
             let mut iter = vec.into_iter();
@@ -84,9 +84,7 @@ impl UserData for OutputList {
                         Some(
                             lua.create_string(
                                 weak_output
-                                    .upgrade()
-                                    .map(|o| o.name())
-                                    .unwrap_or_else(|| "Unknown".into()),
+                                    .upgrade().map_or_else(|| "Unknown".into(), |o| o.name()),
                             )?,
                         ),
                         Some(handle),

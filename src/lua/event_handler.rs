@@ -22,7 +22,7 @@ pub struct LuaEventHandler {
 
 impl LuaEventHandler {
     pub fn new() -> Self {
-        Default::default()
+        LuaEventHandler::default()
     }
 
     pub fn set_source(&self, lua: &Lua, source: impl IntoLua) -> mlua::Result<()> {
@@ -91,7 +91,7 @@ pub struct ListenersById {
 
 impl ListenersById {
     pub fn new(owner: &'static str, events: EventList) -> Self {
-        Self { owner, events, handlers: Default::default() }
+        Self { owner, events, handlers: RefCell::default() }
     }
 
     pub fn listen(&self, lua: &Lua, id: u64, event_name: String, handler: Function) -> mlua::Result<Function> {

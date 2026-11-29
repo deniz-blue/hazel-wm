@@ -158,8 +158,8 @@ impl Drawing {
     }
 
     pub fn check_change_fits_lists(&self, drawable: &SharedDrawable, changed: &Drawable) -> Result<(), String> {
-        let lists = self.parents.iter().filter(|entry| entry.listed.iter().any(|listed| Rc::ptr_eq(&listed.drawable, drawable)));
-        lists.map(|entry| refuse_end_anchors(&entry.parent, changed)).collect()
+        let mut lists = self.parents.iter().filter(|entry| entry.listed.iter().any(|listed| Rc::ptr_eq(&listed.drawable, drawable)));
+        lists.try_for_each(|entry| refuse_end_anchors(&entry.parent, changed))
     }
 
     pub fn forget_window(&mut self, window: &Window) {

@@ -93,11 +93,11 @@ impl HazelCompositor {
     }
 
     pub fn shortcuts_inhibited(&self, keyboard: &smithay::input::keyboard::KeyboardHandle<Hazel>) -> bool {
-        use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat;
+        
         self.seats
             .values()
             .find(|seat| seat.get_keyboard().as_ref() == Some(keyboard))
-            .is_some_and(|seat| seat.keyboard_shortcuts_inhibited())
+            .is_some_and(smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitorSeat::keyboard_shortcuts_inhibited)
     }
 
     pub fn topmost_window(&self) -> Option<Window> {

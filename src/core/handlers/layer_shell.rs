@@ -163,8 +163,7 @@ pub fn handle_commit(output: &smithay::output::Output, surface: &WlSurface) -> b
         states
             .data_map
             .get::<LayerSurfaceData>()
-            .map(|data| crate::core::locking::LockRecovering::lock_recovering(data).initial_configure_sent)
-            .unwrap_or(false)
+            .is_some_and(|data| crate::core::locking::LockRecovering::lock_recovering(data).initial_configure_sent)
     });
 
     if !initial_configure_sent {

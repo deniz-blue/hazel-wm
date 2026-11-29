@@ -7,7 +7,10 @@ use std::error::Error as StdError;
 use tracing::{error, info, warn};
 
 use crate::core::compositor::KeyRepeat;
-use crate::{core::Hazel, lua::api::wm_input_keyboard::KeyEvent};
+use crate::{
+    core::Hazel,
+    lua::api::{wm_input_events::PreventableDefault, wm_input_keyboard::KeyEvent},
+};
 
 impl Hazel {
     pub fn on_keyboard_key<B: InputBackend>(
@@ -54,7 +57,7 @@ impl Hazel {
                     state,
                     serial,
                     time,
-                    default_action: Default::default(),
+                    default_action: PreventableDefault::default(),
                     shortcuts_inhibited: hazel.compositor.shortcuts_inhibited(&event_keyboard),
                 };
 

@@ -157,7 +157,7 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
         match request {
             Request::CreateSession { session, source, .. } => {
                 let output = source.data::<Option<OutputSource>>().and_then(|source| source.as_ref()).map(|source| source.0.clone());
-                let size = output.as_ref().and_then(|output| output.current_mode()).map(|mode| mode.size);
+                let size = output.as_ref().and_then(smithay::output::Output::current_mode).map(|mode| mode.size);
                 match (output, size) {
                     (Some(output), Some(size)) if state.backend.supports_screencopy() => {
                         let session = data_init.init(

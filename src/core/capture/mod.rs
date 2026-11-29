@@ -61,7 +61,7 @@ impl Hazel {
     pub fn fail_pending_captures(&mut self) {
         let screencopies = self.compositor.smithay.screencopy.take_all();
         let image_copies = self.compositor.smithay.image_capture.take_all();
-        screencopies.into_iter().for_each(|request| request.pending.fail());
-        image_copies.into_iter().for_each(|pending| pending.fail());
+        for request in screencopies.into_iter() { request.pending.fail(); }
+        for pending in image_copies.into_iter() { pending.fail(); }
     }
 }

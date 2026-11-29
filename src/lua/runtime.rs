@@ -51,7 +51,7 @@ impl HazelLua {
     pub fn new_uninit() -> Self {
         Self {
             lua: Lua::new(),
-            wm: Default::default(),
+            wm: Rc::default(),
             loaded: false,
         }
     }
@@ -140,7 +140,7 @@ impl HazelLua {
                     return;
                 }
 
-                GlobalHazel::execute(state, |hazel| hazel.load_lua());
+                GlobalHazel::execute(state, super::super::core::Hazel::load_lua);
             })
             .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 

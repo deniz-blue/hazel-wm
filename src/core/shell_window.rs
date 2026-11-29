@@ -47,7 +47,7 @@ fn toplevel_of(window: &Window) -> &ToplevelSurface {
 
 impl ShellWindow for Window {
     fn root_surface(&self) -> Option<WlSurface> {
-        self.wl_surface().map(|surface| surface.into_owned())
+        self.wl_surface().map(std::borrow::Cow::into_owned)
     }
 
     fn is_shell_alive(&self) -> bool {

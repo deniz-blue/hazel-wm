@@ -11,7 +11,7 @@ use smithay::{
         utils::{CommitCounter, DamageSet, OpaqueRegions},
     },
     desktop::Window,
-    utils::{Buffer, IsAlive, Logical, Physical, Point, Rectangle, Scale, Transform, user_data::UserDataMap},
+    utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Transform, user_data::UserDataMap},
     wayland::seat::WaylandFocus,
 };
 
@@ -54,7 +54,7 @@ impl DrawableWindow {
     }
 
     pub fn live_window(&self) -> Option<&Window> {
-        self.window.as_ref().filter(|window| window.alive())
+        self.window.as_ref().filter(smithay::utils::IsAlive::alive)
     }
 
     pub fn show_window(&mut self, window: Option<Window>) {
