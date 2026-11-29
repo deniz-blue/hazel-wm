@@ -1,58 +1,71 @@
 # Class `Layer`
 
-A layer surface: a bar, wallpaper, launcher or notification placed with wlr-layer-shell, from [`wm.layers`](./LayerList).
+A layer surface: a panel, wallpaper, launcher or notification, from [`wm.layers`](./LayerList).
 
-The client asks for an output, a depth, anchors, margins, a size and an exclusive zone, and Hazel places the layer from those. The fields are read only: the client sets them and Lua reads them. `position`, `size` and `output:usable_area()` are the result of the placement.
+Hazel places the layer from what the app asks for: an output, a depth, anchors, margins, a size and an exclusive zone. `position`, `size` and [`output:usable_area()`](./Output#usable_area) are the result.
 
-A client that names no output gets the first one. With no outputs at all the layer is closed right away.
+- An app that names no output gets the first one. With no outputs at all the layer is closed straight away.
+- Two `Layer` values for the same layer are equal with `==`.
 
 ```lua
 wm.layers:on("new_layer", function(layer)
 	layer:on("first_content", function(layer)
 		if layer.keyboard_interactivity == "exclusive" then
-			seat:focus(layer)
+			wm.input.seats:get(1):focus(layer)
 		end
 	end)
 end)
 ```
 
-Two `Layer` values for the same layer compare equal with `==`.
-
 ## Properties
 
 ### `layer.kind: "layer"` <Badge type="info" text="read only" /> {#kind}
 
-Always `"layer"`. Windows read `"window"`, so code that gets either one, such as `seat:focused()`, can tell them apart.
+Always `"layer"`. A window reads `"window"`, which tells the two apart where either can come back, such as [`seat:focused()`](./Seat#focused).
 
 ### `layer.namespace: string` <Badge type="info" text="read only" /> {#namespace}
 
-The name the client gave, such as `"waybar"` or `"wallpaper"`. Clients pick it themselves, so it is not unique. [`wm.layers:namespace`](./LayerList#namespace) finds layers by it.
+The name the app gave, such as `"waybar"` or `"wallpaper"`. Apps pick it themselves, so it isn't unique.
+
+- [`wm.layers:namespace`](./LayerList#namespace) finds layers by it.
 
 ### `layer.depth: "background" | "bottom" | "top" | "overlay"` <Badge type="info" text="read only" /> {#depth}
 
-Which layer-shell layer it is in. From the front, Hazel draws `overlay` layers, then fullscreen windows, then `top` layers, then the other windows, then `bottom` and `background` layers.
+Which of the four depths it is drawn at. From the front: `overlay` layers, fullscreen windows, `top` layers, other windows, `bottom` layers, `background` layers.
 
 ### `layer.position: Point` <Badge type="info" text="read only" /> {#position}
 
-The top-left corner, relative to the top-left of its output. 0,0 once it has closed.
+The top-left corner, relative to the top-left of its output.
+
+- 0,0 once it has closed.
 
 ### `layer.size: Size` <Badge type="info" text="read only" /> {#size}
 
-The size the layer got after placement: the size of the buffer the client last committed. 0x0 once it has closed.
+The size the app last drew the layer at.
+
+- 0x0 once it has closed.
 
 ### `layer.output: Output?` <Badge type="info" text="read only" /> {#output}
 
-The output the layer was created on, also after it is closed. nil once that output is gone.
+The output the layer was made on. It still answers after the layer has closed.
+
+- nil once that output is gone.
 
 ### `layer.keyboard_interactivity: "none" | "exclusive" | "on_demand"` <Badge type="info" text="read only" /> {#keyboard_interactivity}
 
-Whether the client wants keyboard input. `"none"` never wants it, `"exclusive"` wants all of it while shown (a launcher, for example), and `"on_demand"` wants it when the user picks the layer, by clicking it for example.
+Whether the app wants keyboard input.
 
-Hazel doesn't act on it by itself. Give the layer focus with `seat:focus(layer)` when it fits.
+- `"none"`: never.
+- `"exclusive"`: all of it while shown, like a launcher.
+- `"on_demand"`: when the user picks the layer, by clicking it for example.
+
+Hazel doesn't act on it. Give the layer focus with [`seat:focus(layer)`](./Seat#focus) when it fits.
 
 ### `layer.anchor: { top: boolean, bottom: boolean, left: boolean, right: boolean }` <Badge type="info" text="read only" /> {#anchor}
 
-The output edges the layer is attached to, as a new table. Anchored to two opposite edges with a requested size of 0 on that axis, it stretches between them.
+The output edges the layer is attached to, in a new table each read.
+
+- Anchored to two opposite edges with a requested size of 0 on that axis, it stretches between them.
 
 ```lua
 local function is_top_bar(layer)
@@ -63,29 +76,37 @@ end
 
 ### `layer.margin: { top: integer, right: integer, bottom: integer, left: integer }` <Badge type="info" text="read only" /> {#margin}
 
-The distance the client wants from each anchored edge, as a new table.
+The distance the app wants from each anchored edge, in a new table each read.
 
 ### `layer.exclusive_zone: integer` <Badge type="info" text="read only" /> {#exclusive_zone}
 
-The protocol value. Above 0 reserves that many pixels along an edge, which `output:usable_area()` then leaves out. 0 moves the layer out of the way of other layers' reserved space, and -1 ignores it.
+How much of an edge the layer reserves.
+
+- Above 0: that many pixels, which [`output:usable_area()`](./Output#usable_area) leaves out.
+- 0: the layer moves clear of space other layers reserve.
+- -1: the layer ignores reserved space and reaches the edges it is anchored to.
 
 ### `layer.exclusive_edge: "top" | "bottom" | "left" | "right" | nil` <Badge type="info" text="read only" /> {#exclusive_edge}
 
-Only what the client set with `set_exclusive_edge`; nil when it did not. Without it the zone applies to the edge the anchors imply: the single anchored edge, or the one opposite the missing edge when three are anchored; none with zero, two or four anchors.
+The edge the app picked for its exclusive zone.
+
+- nil when it picked none. The zone then goes on the edge the anchors imply: the one anchored edge, or the one opposite the free edge when three are anchored.
 
 ### `layer.requested_size: Size` <Badge type="info" text="read only" /> {#requested_size}
 
-The size the client asked for. 0 on an axis means stretch between the anchors. [`size`](#size) is what the layer got.
+The size the app asked for. [`size`](#size) is the size it got.
+
+- 0 on an axis means stretch between the anchors.
 
 ### `layer.has_content: boolean` <Badge type="info" text="read only" /> {#has_content}
 
-True once the layer has committed a buffer. It turns true just before [`first_content`](#first_content) fires and stays true.
+Whether the layer has drawn anything yet. It turns true just before [`first_content`](#first_content) fires and stays true.
 
 ## Methods
 
 ### `layer:close() -> nil` {#close}
 
-Asks the client to close the layer. It goes away when the client destroys it, and then [`closed`](#closed) fires.
+Asks the app to close the layer. [`closed`](#closed) fires when it does.
 
 ```lua
 wm.input:on("key", function(event)
@@ -95,25 +116,29 @@ wm.input:on("key", function(event)
 end)
 ```
 
-### `layer:on(event: string, fn: function) -> function` {#on}
+### `layer:on(event: "first_content" | "changed" | "closed", fn: function) -> function` {#on}
 
-Listens for one of the [events](#events) of this layer. The returned function stops listening. An unknown event name raises an error that lists the known ones. Listeners are dropped after [`closed`](#closed).
+Listens for one of this layer's [events](#events).
+
+- Listeners are dropped after [`closed`](#closed).
+
+**Errors** for any other event name. The message lists the valid ones.
 
 ## Events
 
-Listen with `layer:on(name, fn)`, which returns a function that stops listening. Every handler gets the layer.
+Listen with `layer:on(name, fn)`, which returns a function that stops listening.
 
 ### `"first_content" (layer: Layer)` {#first_content}
 
-The first buffer arrived. `position` and `size` are known from here on.
+The layer drew for the first time. `position` and `size` are known from here on.
 
 ### `"changed" (layer: Layer)` {#changed}
 
-The layer's anchor, exclusive zone, exclusive edge, margin, requested size, keyboard interactivity, depth, `position` or `size` differs from what Lua last saw (from `first_content` or the previous `changed`). One event covers all of them; compare the fields yourself to see which.
+Something about the layer differs from what the config last saw: anchor, margin, exclusive zone or edge, requested size, keyboard interactivity, depth, `position` or `size`. Compare the fields yourself to see which.
 
-It fires after the layers are placed, so `position`, `size` and `output:usable_area()` are already the new ones. A layer that another layer or an output change moved gets one too.
-
-`size` is the size of the buffer the client last committed, so a change that resizes the layer usually fires twice: once when Hazel places it, once when the client draws at the new size.
+- `position`, `size` and `output:usable_area()` already have their new values.
+- It also fires for a layer that moved because another layer or the output changed.
+- A resize usually fires it twice: once when Hazel places the layer, once when the app draws at the new size.
 
 ```lua
 wm.layers:on("new_layer", function(layer)
@@ -129,4 +154,9 @@ end)
 
 ### `"closed" (layer: Layer)` {#closed}
 
-The layer is already gone from `wm.layers` and from `output:usable_area()`. `layer.output` still answers; `position` and `size` are 0. Its listeners go after this event.
+The layer is gone from `wm.layers`.
+
+- Its reserved space is back in `output:usable_area()`.
+
+- `layer.output` still answers. `position` and `size` read 0.
+- Its listeners are dropped after this.

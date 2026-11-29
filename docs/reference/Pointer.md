@@ -1,8 +1,8 @@
 # Class `Pointer`
 
-A seat's pointer: where it is, which buttons are down, and a way to send it synthetic input or keep it away from clients.
+A seat's pointer. Get one from [`seat:pointer()`](./Seat#pointer) or the [`new_pointer`](./Input#new_pointer) event.
 
-Get one from `seat:pointer()` or the [`new_pointer`](./Input#new_pointer) event. That event fires when a seat first gets a pointer and does not fire again after a reload, so a config that sets something up per pointer does both:
+`new_pointer` doesn't fire again after a reload, so set up the pointers that are already there as well:
 
 ```lua
 local function set_up_pointer(pointer)
@@ -16,7 +16,7 @@ end
 wm.input:on("new_pointer", set_up_pointer)
 ```
 
-Moving a window with Super and the left button, cut down from `test/windower.lua`. The press starts the drag and grabs the pointer so the app under it sees nothing, each move places the window, and the release lets go:
+Moving a window with Super and the left button, with the pointer grabbed for the drag:
 
 ```lua
 local drag
@@ -40,8 +40,7 @@ end)
 
 wm.input:on("pointer_move", function(event)
 	if not drag then return end
-	local offset = event.position - drag.start
-	drag.window.box.position = drag.from + Point(math.floor(offset.x), math.floor(offset.y))
+	drag.window.box.position = drag.from + (event.position - drag.start)
 end)
 ```
 
@@ -49,26 +48,30 @@ end)
 
 ### `pointer.cursor: Cursor` <Badge type="info" text="read only" /> {#cursor}
 
-What this pointer shows on screen: its shape, size, theme and drawables. Each pointer has its own.
+What this pointer shows on screen. Each pointer has its own.
 
 ## Methods
 
 ### `pointer:seat() -> Seat?` {#seat}
 
-The seat this pointer belongs to, or nil when no seat has it any more.
+The seat this pointer belongs to.
+
+- nil once the seat no longer has it.
 
 ### `pointer:position() -> Point` {#position}
 
-Where the pointer is, in the global layout coordinates windows and outputs use. The values can be fractional, since a device can move it by less than a pixel.
+Where the pointer is, in global coordinates. Fractions are kept.
 
 ```lua
-local here = pointer:position()
-local target = wm.input:target_under(here)
+local target = wm.input:target_under(pointer:position())
 ```
 
 ### `pointer:buttons() -> integer[]` {#buttons}
 
-The buttons held down, as Linux input codes (272 is the left button), in the order they were pressed. A press is added before the [`pointer_button`](./Input#pointer_button) handlers run, and stays added even when a handler prevents it from reaching the client; a release removes it the same way. Presses made with [`pointer:button`](#button) count too.
+The buttons held down, as Linux input codes (272 is the left button), in the order they were pressed.
+
+- A press is added before the [`pointer_button`](./Input#pointer_button) handlers run, and counts even when a handler prevents it. A release removes it the same way.
+- Presses from [`pointer:button`](#button) count too.
 
 ```lua
 local held = #pointer:buttons() > 0
@@ -76,23 +79,33 @@ local held = #pointer:buttons() > 0
 
 ### `pointer:window_under() -> Window?` {#window_under}
 
-The topmost window under the pointer, judged by each window's [`input`](./Window#input) box rather than where it is drawn. Hidden windows and windows whose `input` is nil are skipped, and so are the rounded-off corners of a window with [`corner_radius`](./WindowBox) unless one of its popups is there. Layers are not counted: [`wm.input:target_under`](./Input#target_under) finds windows and layers both.
+The frontmost window drawn under the pointer.
+
+- Skips hidden windows and windows with [`box.input`](./WindowBox#input) false.
+- Skips the cut-away corners of a window with [`corner_radius`](./WindowBox#corner_radius), unless one of its popups is there.
+- Ignores layers. [`wm.input:target_under`](./Input#target_under) finds both.
 
 ### `pointer:move(point: Point) -> nil` {#move}
 
-Moves the pointer to `point` as if the device had moved it there. It fires [`pointer_move`](./Input#pointer_move) with a `delta` from the old position, so a handler can still prevent it, and the client under the new position gets the motion. An active pointer lock on the surface under the pointer keeps it where it is, and a confinement clamps it to the confined area.
+Moves the pointer to `point` as if the device had.
 
-Calling it from a `pointer_move` handler fires `pointer_move` again, so guard against moving in a loop.
+- Fires [`pointer_move`](./Input#pointer_move) first, which can prevent it. `delta` is the distance from the old position.
+- An active [pointer lock](./PointerConstraint) under the pointer keeps it in place. A confinement clamps it.
+- Calling it from a `pointer_move` handler fires `pointer_move` again. Guard against a loop.
 
 ```lua
 pointer:move(output:area():center())
 ```
 
-### `pointer:button(button: MouseButton, state: "pressed" | "released") -> nil` {#button}
+### `pointer:button(button: MouseButton | integer, state: "pressed" | "released") -> nil` {#button}
 
-Presses or releases a button as if the device had. `button` is a `Button.*` value or a Linux input code, and `state` may also be `"Pressed"` or `"Released"`; anything else is an error.
+Presses or releases a button as if the device had. `button` is a `Button.*` value or a Linux input code.
 
-It goes through the same path as a real click: [`pointer:buttons`](#buttons) is updated, [`pointer_button`](./Input#pointer_button) fires, and unless a handler prevents it the client under the pointer gets it and [`pointer_button_forwarded`](./Input#pointer_button_forwarded) fires. Release every button you press, or the client keeps thinking it is held.
+- Updates [`pointer:buttons`](#buttons), then fires [`pointer_button`](./Input#pointer_button). Unless a handler prevents it, the app under the pointer gets it and [`pointer_button_forwarded`](./Input#pointer_button_forwarded) fires.
+- `state` may also be `"Pressed"` or `"Released"`.
+- Release every button you press, or the app thinks it is still held.
+
+**Errors** for any other `state`.
 
 ```lua
 pointer:move(window.box.position:target() + Point(40, 40))
@@ -102,13 +115,13 @@ pointer:button(Button.Left, "released")
 
 ### `pointer:scroll(horizontal: number, vertical: number, source: "wheel" | "finger" | "continuous" | nil) -> nil` {#scroll}
 
-Scrolls as if the device had. Positive `vertical` scrolls down and positive `horizontal` scrolls right. [`pointer_scroll`](./Input#pointer_scroll) fires first and can prevent it.
+Scrolls as if the device had. Positive `vertical` scrolls down, positive `horizontal` scrolls right. [`pointer_scroll`](./Input#pointer_scroll) fires first and can prevent it.
 
-- `"wheel"`, the default: the amounts are wheel notches. Each notch is 15 pixels for the client, and it gets the high-resolution wheel value as well, so `0.5` is half a notch.
-- `"finger"`: the amounts are pixels, as from a touchpad. A 0 on an axis tells the client that scrolling on that axis stopped, which ends kinetic scrolling.
-- `"continuous"`: the amounts are pixels, as from a trackball or a scroll button held down.
+- `"wheel"` (the default): amounts are wheel notches. A notch is 15 pixels. Fractions work.
+- `"finger"`: amounts are pixels, as from a touchpad. A 0 on an axis tells the app scrolling stopped there, which ends kinetic scrolling.
+- `"continuous"`: amounts are pixels, as from a trackball.
 
-Any other source is an error.
+**Errors** for any other source.
 
 ```lua
 pointer:scroll(0, 3)
@@ -117,17 +130,19 @@ pointer:scroll(0, -40, "finger")
 
 ### `pointer:gesture(kind: "swipe" | "pinch" | "hold", phase: "begin" | "update" | "end", options: table?) -> nil` {#gesture}
 
-Sends one step of a touchpad gesture as if the device had. [`pointer_gesture`](./Input#pointer_gesture) fires for it, and the client gets it unless a handler prevented the gesture's `"begin"`.
+Sends one step of a touchpad gesture as if the device had. [`pointer_gesture`](./Input#pointer_gesture) fires for it. The app gets it unless a handler prevented the gesture's `"begin"`.
 
 `options` may hold:
 
-- `fingers`: how many fingers, default 0. Only `"begin"` reads it; the later steps keep the begin's count.
-- `delta`: a `Point`, how far the fingers moved since the last step, default (0, 0).
-- `scale`: for a pinch, the distance between the fingers relative to the start, default 1.
-- `rotation`: for a pinch, degrees turned since the last step, default 0.
-- `cancelled`: for `"end"`, whether the gesture was called off, default false.
+- `fingers`: default 0. Only `"begin"` reads it. Later steps keep the begin's count.
+- `delta`: a Point, how far the fingers moved since the last step. Default 0,0.
+- `scale`: for a pinch, the finger spread relative to the start. Default 1.
+- `rotation`: for a pinch, degrees turned since the last step. Default 0.
+- `cancelled`: for `"end"`, whether the gesture was called off. Default false.
 
-The steps must come in order, and anything else is an error: `"begin"` while a gesture is in progress, `"update"` or `"end"` without one, a different kind from the one in progress, or an `"update"` for a hold, which has none.
+::: warning Errors
+Steps must come in order. It errors for a `"begin"` while a gesture is in progress, an `"update"` or `"end"` with none in progress, a kind other than the one in progress, an `"update"` for a hold, and an unknown kind or phase.
+:::
 
 ```lua
 pointer:gesture("swipe", "begin", { fingers = 3 })
@@ -137,19 +152,17 @@ pointer:gesture("swipe", "end")
 
 ### `pointer:grab() -> nil` {#grab}
 
-Takes the pointer away from clients. While it is grabbed, no client has pointer focus: the app that had it gets a leave, and no app gets motion, buttons, scrolling or gestures. The pointer still moves and the [input events](./Input#events) still fire, so Lua sees everything. Use it for compositor drags and overlays, so the app under the pointer does not react to them.
+Takes the pointer away from apps, for compositor drags and overlays. The pointer leaves the app under it. No app gets motion, buttons, scrolling or gestures.
 
-A grab lasts until [`pointer:ungrab`](#ungrab) or the next reload, which lets go of every grab.
+- The pointer still moves and the [input events](./Input#events) still fire.
+- Lasts until [`pointer:ungrab`](#ungrab) or the next reload.
 
 ### `pointer:ungrab() -> nil` {#ungrab}
 
-Ends a [`pointer:grab`](#grab). The surface under the pointer gets pointer focus again straight away, without waiting for the pointer to move. Does nothing when the pointer is not grabbed.
+Ends a [`pointer:grab`](#grab). Whatever is under the pointer gets it back straight away, without waiting for a move.
+
+- Does nothing when the pointer isn't grabbed.
 
 ### `pointer:grabbed() -> boolean` {#grabbed}
 
-True while a [`pointer:grab`](#grab) is in place. A client's own grab, such as an open popup menu or a drag and drop, does not count.
-
-```lua
-if not pointer:grabbed() then pointer:grab() end
-pointer:ungrab()
-```
+Whether a [`pointer:grab`](#grab) is in place. An app's own grab, such as an open popup menu or a drag and drop, doesn't count.

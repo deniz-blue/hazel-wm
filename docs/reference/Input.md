@@ -2,7 +2,7 @@
 
 Keyboard and pointer input from every seat, reached as `wm.input`.
 
-Key bindings are a `key` handler that checks the key and the modifiers, and calls `prevent_default()` so the focused window never sees the keys it used. This one is cut down from `test/keys.lua`:
+A key binding is a `key` handler that checks the key and modifiers and calls `prevent_default()`:
 
 ```lua
 wm.input:on("key", function(event)
@@ -18,9 +18,10 @@ end)
 
 ### `wm.input.seats: SeatList` <Badge type="info" text="read only" /> {#seats}
 
-Every seat, sorted by name. Hazel puts every input device on one seat, `seat0`, which is made when the first device appears.
+Every seat, sorted by name. Hazel puts every input device on one seat, `seat0`.
 
-The config runs before Hazel has read any input device, so on a fresh start this list is empty while the config runs, and the devices arrive afterwards through [`new_keyboard`](#new_keyboard) and [`new_pointer`](#new_pointer). After a reload the seat is already there.
+- Empty while the config first runs. Devices arrive afterwards through [`new_keyboard`](#new_keyboard) and [`new_pointer`](#new_pointer).
+- After a reload the seat is already there.
 
 ```lua
 local first_seat = wm.input.seats:get(1)
@@ -31,28 +32,30 @@ local keyboard_of_first_seat = first_seat and first_seat:keyboard()
 
 ### `wm.input:target_under(point: Point) -> Window | Layer | nil` {#target_under}
 
-What would get pointer input at `point`, in global coordinates. Overlay and top layers come first, then windows, then bottom and background layers, the same order the pointer uses. Windows are matched by their [`input`](./Window#input) box, so a window whose `input` is nil is never found.
+What would get pointer input at `point`, in global coordinates. Check `kind` to tell a window from a layer.
 
-While the session is locked, only lock surfaces take input, and the result is nil.
+- Order: overlay and top layers, then windows, then bottom and background layers.
+- Windows count where they are drawn. Windows with [`box.input`](./WindowBox#input) false and hidden windows are skipped.
+- nil while the session is locked.
 
 ```lua
 local under_pointer = wm.input:target_under(pointer:position())
 if under_pointer and under_pointer.kind == "window" then
-	under_pointer:raise()
+	under_pointer.box:raise()
 end
 ```
 
 ## Events
 
-Listen with `wm.input:on(name, fn)`. It returns a function that stops listening. Handlers run in the order they were added, and one that raises an error is logged while the rest still run.
+Listen with `wm.input:on(name, fn)`, which returns a function that stops listening. Handlers run in the order they were added. One that raises an error is logged and the rest still run.
 
 ### `"key" (event: KeyEvent)` {#key}
 
-A key was pressed or released on any keyboard. Handlers run before the focused client gets the key, and `event:prevent_default()` keeps it from that client.
+A key was pressed or released on any keyboard, before the focused app gets it. `event:prevent_default()` keeps it from the app.
 
-It also fires while the session is locked or locking, and then the key would go to the lock screen. Check `wm.is_session_locked` so bindings don't run behind it. `prevent_default()` would keep the key from the lock screen too.
-
-Keys sent with [`keyboard:key`](./Keyboard#key) fire it as well, before `keyboard:key` returns.
+- It also fires while the session is locked, when the key would go to the lock screen. Check `wm.is_session_locked` so bindings don't run behind it.
+- Keys sent with [`keyboard:key`](./Keyboard#key) fire it before `keyboard:key` returns.
+- Keys that produce `XF86Switch_VT_1` to `XF86Switch_VT_12` (Ctrl+Alt+F1 to F12 on most layouts) switch virtual terminal whatever the handlers do.
 
 ```lua
 wm.input:on("key", function(event)
@@ -65,54 +68,67 @@ end)
 
 ### `"pointer_move" (event: PointerMoveEvent)` {#pointer_move}
 
-The pointer moved, from a device or from [`pointer:move`](./Pointer). Handlers run before the move reaches any client, and `event:prevent_default()` keeps the pointer where it was.
-
-When a client has locked the pointer, `event.position` is the position it is held at. When it is confined, the position is already clamped to the confining region.
+The pointer moved, from a device or from [`pointer:move`](./Pointer#move), before any app sees it. `event:prevent_default()` keeps the pointer where it was.
 
 ### `"pointer_button" (event: PointerButtonEvent)` {#pointer_button}
 
-A pointer button was pressed or released. Handlers run before the client gets it, and `event:prevent_default()` keeps it from the client, so this is where pointer bindings such as super-drag go.
+A pointer button was pressed or released, before the app gets it. `event:prevent_default()` keeps it from the app.
+
+- Pointer bindings such as Super-drag go here.
 
 ### `"pointer_button_forwarded" (event: PointerButtonEvent)` {#pointer_button_forwarded}
 
-A button event after it was delivered to the client. It does not fire for a button that a `pointer_button` handler stopped with `prevent_default()`. Use it to react to clicks without taking them, such as focusing the window that was clicked.
+A button after the app got it. Use it to react to clicks without taking them.
+
+- Doesn't fire for a button a `pointer_button` handler prevented.
 
 ```lua
 wm.input:on("pointer_button_forwarded", function(event)
 	if event.state ~= "Pressed" then return end
 	local clicked = event.pointer:window_under()
-	if clicked then seat:focus(clicked) end
+	local seat = event.pointer:seat()
+	if clicked and seat then seat:focus(clicked) end
 end)
 ```
 
 ### `"pointer_scroll" (event: PointerScrollEvent)` {#pointer_scroll}
 
-Scrolling from a device or from [`pointer:scroll`](./Pointer). Handlers run before the client gets it, and `event:prevent_default()` keeps it from the client.
+Scrolling from a device or from [`pointer:scroll`](./Pointer#scroll), before the app gets it. `event:prevent_default()` keeps it from the app.
 
 ### `"pointer_gesture" (event: PointerGestureEvent)` {#pointer_gesture}
 
-A touchpad swipe, pinch or hold, once for each of its phases. Calling `event:prevent_default()` on the `"begin"` phase keeps the whole gesture from the client. The later phases follow what happened to the begin, so calling it on them changes nothing.
+A touchpad swipe, pinch or hold, once for each step.
+
+- `event:prevent_default()` on `"begin"` keeps the whole gesture from the app. On later steps it does nothing.
 
 ### `"new_keyboard" (keyboard: Keyboard)` {#new_keyboard}
 
-A keyboard device was added. The seat's keyboard is made again with the default layout each time, so a layout set earlier is lost. Set it again here (see the example on [Keyboard](./Keyboard)). The repeat rate and delay are kept.
+A keyboard device was added.
 
-The keyboards found at startup fire it too, just after the config has run. After a reload it does not fire for keyboards that are already there, so set those up directly as well.
+- The layout goes back to the default each time. Set it again here (see [Keyboard](./Keyboard)). The repeat rate and delay are kept.
+- Fires for the keyboards found at startup, just after the config has run.
+- Doesn't fire again for them after a reload, so set those up directly too.
 
 ### `"new_pointer" (pointer: Pointer)` {#new_pointer}
 
-A pointer device was added. Like `new_keyboard`, it fires for the pointers found at startup, after the config has run, and not again for them after a reload.
+A pointer device was added.
+
+- Fires for the pointers found at startup, just after the config has run.
+- Doesn't fire again for them after a reload.
 
 ## Requests
 
-These are asks from a client. Listen for them the same way, with `wm.input:on(name, fn)`.
+Asks from an app. Listen for them with `wm.input:on(name, fn)` too.
 
 ### `"shortcuts_inhibit_request" (inhibitor: ShortcutsInhibitor)` {#shortcuts_inhibit_request}
 
-A client asked to get the keys that would otherwise be the compositor's shortcuts, as a remote desktop viewer or a virtual machine does. Nothing is granted unless a handler calls `inhibitor:activate()`.
+An app such as a remote desktop viewer or a virtual machine wants the keys that would otherwise be the compositor's shortcuts.
 
-Hazel doesn't skip any handler while an inhibitor is active. It sets [`event.shortcuts_inhibited`](./KeyEvent#shortcuts_inhibited) on key events, and key handlers decide what to leave alone. An active inhibitor counts for the whole seat, whichever window is focused, so see [ShortcutsInhibitor](./ShortcutsInhibitor) for granting it only while its window has focus.
+- Nothing is granted until a handler calls `inhibitor:activate()`.
+- Granting it sets [`event.shortcuts_inhibited`](./KeyEvent#shortcuts_inhibited) on key events. Key handlers still run and decide what to leave alone.
 
 ### `"pointer_constraint" (constraint: PointerConstraint)` {#pointer_constraint}
 
-A client asked to lock the pointer in place or confine it to a region, as games do. See [PointerConstraint](./PointerConstraint) for granting it.
+An app, usually a game, wants to lock the pointer in place or keep it inside an area.
+
+- Nothing happens until a handler calls `constraint:activate()`. See [PointerConstraint](./PointerConstraint).

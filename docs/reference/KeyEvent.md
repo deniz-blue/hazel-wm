@@ -2,7 +2,7 @@
 
 One key press or release, passed to [`key`](./Input#key) handlers.
 
-For bindings, compare [`raw_key`](#raw_key) and [`modifiers`](#modifiers), and call [`prevent_default`](#prevent_default) on both the press and the release, so the client sees neither. `test/keys.lua` matches its bindings like this:
+For bindings, compare [`raw_key`](#raw_key) and [`modifiers`](#modifiers), and prevent both the press and the release:
 
 ```lua
 local function matches(binding, event)
@@ -38,40 +38,46 @@ Capitalised, unlike the state [`keyboard:key`](./Keyboard#key) takes.
 
 ### `event.key: Keysym` <Badge type="info" text="read only" /> {#key}
 
-The symbol the key produces with the current layout and modifiers, so shift and A gives `A`. It is `NoSymbol` when the key produces several symbols at once; [`keys`](#keys) has them all.
+The symbol the key produces with the current layout and modifiers. Shift and A gives `A`.
+
+- `NoSymbol` when the key produces several symbols at once. [`keys`](#keys) has them all.
 
 ### `event.raw_key: Keysym` <Badge type="info" text="read only" /> {#raw_key}
 
-The symbol without modifiers, so shift and A gives `a`. When the active layout has no Latin letters, it comes from the first layout that has them, so a binding on `Key.q` still works with a Russian layout active. Use it for bindings.
+The symbol without modifiers. Shift and A gives `a`. Use it for bindings.
+
+- When the active layout has no Latin letters, it comes from the first layout that has them, so a binding on `Key.q` still works with a Russian layout.
 
 ### `event.keys: Keysym[]` <Badge type="info" text="read only" /> {#keys}
 
-Every symbol the key produces with the current layout and modifiers, in a new table. Usually one.
+Every symbol the key produces with the current layout and modifiers. Usually one.
 
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
-The modifiers after this key took effect: pressing shift gives `shift = true` on that same event, and releasing it gives false.
+The modifiers after this key took effect. Pressing Shift gives `shift = true` on that same event, releasing it gives false.
 
 ### `event.keycode: number` <Badge type="info" text="read only" /> {#keycode}
 
-The xkb keycode, which is the evdev code plus 8, so A is 38. [`keyboard:key`](./Keyboard#key) takes the evdev code.
+The xkb keycode, which is the evdev code plus 8. A is 38. [`keyboard:key`](./Keyboard#key) takes the evdev code.
 
 ### `event.time: number` <Badge type="info" text="read only" /> {#time}
 
-The device's timestamp in milliseconds. Keys sent with `keyboard:key` have 0.
+The device's timestamp in milliseconds.
+
+- 0 for keys sent with `keyboard:key`.
 
 ### `event.serial: number` <Badge type="info" text="read only" /> {#serial}
 
-The Wayland serial the event got.
+A number that grows with each input event.
 
 ### `event.shortcuts_inhibited: boolean` <Badge type="info" text="read only" /> {#shortcuts_inhibited}
 
-True while a [ShortcutsInhibitor](./ShortcutsInhibitor) on this keyboard's seat is active. Hazel does not act on it; key handlers check it and leave the key to the client.
+Whether a [ShortcutsInhibitor](./ShortcutsInhibitor) is active on this keyboard's seat. Hazel doesn't act on it. Key handlers check it and leave the key to the app.
 
 ## Methods
 
 ### `event:prevent_default() -> nil` {#prevent_default}
 
-Keeps the key from the focused client, or from the lock screen while the session is locked. Handlers that run after it still see the event.
+Keeps the key from the focused app, or from the lock screen while the session is locked. Later handlers still see the event.
 
-Prevent the press and the release together. A client that got only one of them thinks the key is still held, or sees a release it never saw pressed.
+- Prevent the press and the release together. An app that gets only one of them thinks the key is held, or sees a release it never saw pressed.

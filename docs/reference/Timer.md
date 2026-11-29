@@ -1,18 +1,19 @@
 # Class `Timer`
 
-A callback scheduled with `Timer.after` or `Timer.every`. The returned handle cancels it.
+A callback scheduled with `Timer.after` or `Timer.every`. Keep the handle to cancel it.
 
-Timers run on Hazel's event loop, at the first pass at or after their time. The loop passes at least every 20 ms, so a timer can run up to about that much late when nothing else is happening. Each callback gets no arguments and runs with its own [instruction budget](./instruction-budget); an error in it is logged.
-
-A reload drops every timer of the old config. Their callbacks never run again, so the new config starts its own.
+- A timer can run up to about 20 ms late.
+- The callback gets no arguments and has its own [instruction budget](./instruction-budget). An error in it is logged.
+- A reload drops every timer of the old config. The new config starts its own.
 
 ## Functions
 
 ### `Timer.after(delay_ms: number, callback: function) -> Timer` {#after}
 
-Runs `callback` once, `delay_ms` milliseconds from now. A negative delay counts as 0, and fractions of a millisecond are dropped.
+Runs `callback` once, `delay_ms` milliseconds from now.
 
-A delay of 0 runs the callback on the next pass of the loop, after the current event is done. `test/map.lua` uses that to rebuild its view once an output has been removed:
+- A delay of 0 runs it after the current event is done.
+- A negative delay counts as 0.
 
 ```lua
 wm.outputs:on("removed", function()
@@ -24,9 +25,12 @@ end)
 
 ### `Timer.every(interval_ms: number, callback: function) -> Timer` {#every}
 
-Runs `callback` every `interval_ms` milliseconds until the timer is cancelled. The next run is planned from when the callback ran, so a run that comes late shifts the ones after it instead of causing a burst. An interval of 0 counts as 1 ms.
+Runs `callback` every `interval_ms` milliseconds until the timer is cancelled.
 
-An error in the callback is logged and the timer keeps going.
+- The first run is `interval_ms` from now.
+- Each next run is counted from when the last one ran. A late run pushes back the ones after it; they don't bunch up to catch up.
+- An interval below 1 counts as 1.
+- An error in the callback is logged and the timer keeps going.
 
 ```lua
 local seconds = 0
@@ -38,7 +42,7 @@ Timer.after(5000, function() ticker:cancel() end)
 
 ### `Timer.now() -> integer` {#now}
 
-Milliseconds since Hazel started, the clock timers use. It keeps counting across reloads. Use it to time things between events, such as a double click:
+Milliseconds since Hazel started, on the clock timers use. It keeps counting across reloads.
 
 ```lua
 local last_click_ms
@@ -50,10 +54,11 @@ local function is_double_click()
 end
 ```
 
-Animations read a different clock, the frame clock; see [Animated](./Animated#how-values-move).
-
 ## Methods
 
 ### `timer:cancel() -> boolean` {#cancel}
 
-Stops the timer. True when it was still waiting, false when a one-shot timer has already run or the timer was cancelled before. A repeating timer can cancel itself from its own callback.
+Stops the timer. A repeating timer can cancel itself from its own callback.
+
+- true when it was still scheduled.
+- false when a one-shot timer has already run, or the timer was already cancelled.

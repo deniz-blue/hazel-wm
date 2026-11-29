@@ -1,8 +1,8 @@
 # Class `SessionLock`
 
-The state of the screen lock, as [`wm.session_lock`](./Wm).
+The lock screen, as [`wm.session_lock`](./Wm#session_lock).
 
-Lua doesn't lock the session itself. A lock client such as swaylock does, through ext-session-lock-v1, and the config usually starts one from a key binding:
+The config doesn't lock the session itself. A lock client such as swaylock does, usually started from a key binding:
 
 ```lua
 wm.session_lock:set_backdrop_color("#1d2021")
@@ -13,16 +13,19 @@ wm.input:on("key", function(event)
 end)
 ```
 
-While the session is locked or locking, Hazel draws only the lock surfaces on a backdrop, and the cursor. It sends pointer and keyboard focus to the lock client and ignores `seat:focus`. Every input event still reaches Lua first; `prevent_default()` keeps one from the lock client.
+While the session is locked or locking:
 
-A second lock client is turned away while the session is locked or locking, unless the first one died. Then the session stays locked, showing the backdrop, and a new lock client can take over.
+- Hazel draws only the lock client's surfaces on a backdrop, and the cursor.
+- Pointer and keyboard go to the lock client. [`seat:focus`](./Seat#focus) does nothing.
+- Input events still reach the config first. `prevent_default()` keeps one from the lock client.
+- A second lock client is turned away, unless the first one died after locking. The session then stays locked on the backdrop until a new one takes over.
 
-When the lock client unlocks, every seat loses its keyboard focus. Give it back in a `session_unlocked` handler on [`wm`](./Wm):
+When the lock client unlocks, no seat has keyboard focus. Give it back in [`wm`](./Wm#session_unlocked)'s `session_unlocked` event:
 
 ```lua
 wm:on("session_unlocked", function()
 	local top = wm.windows:get(wm.windows:count())
-	if top and top.box.visible then seat:focus(top) end
+	if top and top.box.visible then wm.input.seats:get(1):focus(top) end
 end)
 ```
 
@@ -30,7 +33,11 @@ end)
 
 ### `wm.session_lock:state() -> "unlocked" | "locking" | "locked"` {#state}
 
-`"locking"` from the moment a lock client asks until every output shows a lock surface that has drawn something. Then it is `"locked"`, and `wm:on("session_locked")` fires. [`wm.is_session_locked`](./Wm) is true in both.
+Where the lock is.
+
+- `"locking"`: a lock client has asked, and not every output shows a lock surface that has drawn yet.
+- `"locked"`: every output does. [`session_locked`](./Wm#session_locked) fires on the change.
+- [`wm.is_session_locked`](./Wm#is_session_locked) is true in both.
 
 ```lua
 local fully_locked = wm.session_lock:state() == "locked"
@@ -38,10 +45,15 @@ local fully_locked = wm.session_lock:state() == "locked"
 
 ### `wm.session_lock:surfaces() -> LockSurface[]` {#surfaces}
 
-The lock client's surfaces that still exist, usually one per output. Empty when unlocked. Each is sized to its output.
+The lock client's surfaces that still exist, usually one per output. Each is the size of its output.
+
+- Empty when unlocked.
 
 ### `wm.session_lock:set_backdrop_color(color: string) -> nil` {#set_backdrop_color}
 
-The colour drawn behind the lock surfaces, as `#rrggbb` or `#rrggbbaa`. It shows on an output until its lock surface has drawn, and on every output if the lock client dies. Black until set. Anything else raises an error.
+The colour behind the lock surfaces, as `#rrggbb` or `#rrggbbaa`. It shows on an output until its lock surface draws, and everywhere if the lock client dies.
 
-The colour stays set across locks and reloads.
+- Default: black.
+- It stays set across locks and reloads.
+
+**Errors** for any other colour format.

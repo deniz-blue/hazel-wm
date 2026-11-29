@@ -12,8 +12,8 @@ end
 
 ### `surface:output() -> Output` {#output}
 
-The output the surface covers. Hazel sizes the surface to it.
+The output the surface covers. It is the size of that output.
 
 ### `surface:has_buffer() -> boolean` {#has_buffer}
 
-Whether the lock client has drawn on it yet. The session counts as `"locked"` only when the surface on every output has.
+Whether the lock client has drawn on it yet. The session is `"locked"` only once the surface on every output has.

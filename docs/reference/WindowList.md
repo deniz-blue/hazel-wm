@@ -1,10 +1,11 @@
 # Class `WindowList`
 
-Every window Hazel knows about, as [`wm.windows`](./Wm).
+Every open window, as [`wm.windows`](./Wm#windows).
 
 Implements: [`List<Window>`](./List)
 
-`all()` and `get()` list the visible windows from the bottom of the stack to the top, then the hidden ones. A window is in the list from the moment the app creates it, before it has content, until it closes.
+- `all()` and `get()` list the visible windows from back to front, then the hidden ones.
+- A window is in the list from when the app creates it, before it has content, until it closes.
 
 ```lua
 for _, window in ipairs(wm.windows:all()) do
@@ -18,16 +19,22 @@ end
 
 ### `wm.windows:under(point: Point) -> Window?` {#under}
 
-The topmost visible window whose input box contains `point`, in global coordinates. It uses the same rules as pointer input: each window's [`input`](./Window#input) box, and its rounded corners cut away unless a popup is there. nil when there is none.
+The frontmost window that would get a click at `point`, in global coordinates.
+
+- Windows with [`box.input`](./WindowBox#input) false are skipped.
+- A rounded corner's cut-away part doesn't count, unless a popup is there.
+- nil when there is none.
 
 ```lua
 local hovered = wm.windows:under(pointer:position())
-if hovered then hovered:raise() end
+if hovered then hovered.box:raise() end
 ```
 
 ### `wm.windows:on(event: "new_window", fn: function) -> function` {#on}
 
-Listens for [`new_window`](#new_window), the only event here; the others are on each window. Any other name raises an error. The returned function stops listening.
+Other window events are on each [window](./Window#on).
+
+**Errors** for any other event name.
 
 ## Events
 
@@ -35,9 +42,10 @@ Listen with `wm.windows:on(name, fn)`, which returns a function that stops liste
 
 ### `"new_window" (window: Window)` {#new_window}
 
-An app created a window. It has no content yet: `window.size` is nil until [`first_content`](./Window#first_content). Hazel has put it at 0,0 and nothing more, so this is where per-window listeners and settings go.
+An app created a window. Add per-window listeners and settings here.
 
-After a reload it fires once for each window that already exists, so per-window listeners only need adding here. Those windows already have content; a new one does not yet.
+- It has no content yet: [`window.size`](./Window#size) is nil until [`first_content`](./Window#first_content).
+- After a reload it fires once for each window that already exists. Those may already have content. `first_content` won't fire again for them. Check [`window.has_content`](./Window#has_content).
 
 ```lua
 wm.windows:on("new_window", function(window)

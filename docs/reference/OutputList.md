@@ -1,8 +1,10 @@
 # Class `OutputList`
 
-The outputs Hazel draws to, as [`wm.outputs`](./Wm).
+The outputs Hazel draws to, as [`wm.outputs`](./Wm#outputs).
 
 Implements: [`List<Output>`](./List)
+
+`pairs(wm.outputs)` goes over them by name.
 
 ```lua
 for name, output in pairs(wm.outputs) do
@@ -15,7 +17,9 @@ end
 
 ### `wm.outputs:name(name: string) -> Output?` {#name}
 
-The output called `name`, such as `"eDP-1"` or `"winit"`, or nil when there is none. Use it to find an output again from a name you saved, since an Output handle stops answering once its output is gone.
+The output called `name`, such as `"eDP-1"` or `"winit"`. Use it to find an output again from a saved name.
+
+- nil when there is none.
 
 ```lua
 local saved_name = output.name
@@ -25,7 +29,10 @@ assert(same_output == output)
 
 ### `wm.outputs:under(point: Point) -> Output[]` {#under}
 
-Every output whose area contains `point`, in global coordinates. The table is empty when the point is between or outside the outputs, and holds more than one output where outputs overlap.
+Every output whose area contains `point`, in global coordinates.
+
+- Empty when the point is outside every output.
+- More than one where outputs overlap.
 
 ```lua
 local output_under_pointer = wm.outputs:under(pointer:position())[1] or wm.outputs:get(1)
@@ -33,9 +40,14 @@ local output_under_pointer = wm.outputs:under(pointer:position())[1] or wm.outpu
 
 ### `wm.outputs:add_virtual(name: string, size: Size) -> Output` {#add_virtual}
 
-Adds an output with no monitor behind it, drawn by the same renderer as the others. It goes right of the rightmost output, at y 0, with a 60 Hz mode of `size`, and fires [`added`](#added). Its `properties` read make `"Hazel"` and model `"Virtual"`.
+Adds an output with no monitor behind it. It is drawn like any other and fires [`added`](#added).
 
-It works only under the nested (winit) backend; the tty backend raises. `size` must be 1x1 to 16384x16384, and an output called `name` must not exist yet. A virtual output can be shot with `wm:screenshot(path, output)`, and taken away with [`output:remove()`](./Output#remove).
+- It goes right of the rightmost output, at y 0.
+- Its one mode is `size` at 60 Hz.
+- Its [`properties`](./Output#output_properties) have make `"Hazel"` and model `"Virtual"`.
+- Take a picture of it with [`wm:screenshot`](./Wm#screenshot) and remove it with [`output:remove()`](./Output#remove).
+
+**Errors** on a tty, for a size outside 1x1 to 16384x16384, and when an output called `name` already exists.
 
 ```lua
 wm.input:on("key", function(event)
@@ -47,11 +59,14 @@ end)
 
 ## Events
 
-Listen with `wm.outputs:on(name, fn)`; it returns a function that stops listening.
+Listen with `wm.outputs:on(name, fn)`, which returns a function that stops listening.
 
 ### `"added" (output: Output)` {#added}
 
-An output is there to be used. After the config loads, and after each reload, it fires once for every output that already exists, so a script that sets up outputs in this handler covers the outputs at startup too. It also fires when a virtual output is added.
+An output is ready to use.
+
+- After each load of the config, it fires once for every output that already exists. Setting outputs up here covers the ones there at startup.
+- Also fires for a new virtual output.
 
 ```lua
 wm.outputs:on("added", function(added)
@@ -62,7 +77,11 @@ end)
 
 ### `"changed" (output: Output)` {#changed}
 
-The output's scale, position, transform or mode changed, so its `area()` and `usable_area()` may have too. Setting `output.scale`, `output.position` or `output.transform` fires it straight away. Setting `output.mode` fires it once the new mode is in use: at once on a tty, and when the host window has taken the new size under the nested backend. Resizing the nested Hazel's window fires it too.
+The output's scale, position, transform or mode changed. Its `area()` and `usable_area()` may have too.
+
+- Setting `scale`, `position` or `transform` fires it straight away.
+- Setting `mode` fires it once the new mode is in use: at once on a tty, and once the window has resized when nested.
+- Resizing nested Hazel's window fires it too.
 
 ```lua
 local last_area = {}
@@ -78,9 +97,10 @@ end)
 
 ### `"removed" (output: Output)` {#removed}
 
-The output is about to go. The handler runs before it is taken away, so its name, `area()` and the windows on it can still be read, and windows can be moved to another output from here. After the handler, the output's layer surfaces are closed and its drawables are dropped.
+The output is about to go. Its name, `area()` and the windows on it can still be read, so move windows to another output here.
 
-Only virtual outputs are removed today: the tty backend does not handle unplugging.
+- After the handler, its layers are closed and its drawables dropped.
+- Only virtual outputs are removed for now. Unplugging a monitor on a tty doesn't fire it.
 
 ```lua
 wm.outputs:on("removed", function(removed)

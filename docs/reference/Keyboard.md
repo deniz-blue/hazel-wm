@@ -2,7 +2,12 @@
 
 A seat's keyboard, from [`seat:keyboard()`](./Seat#keyboard), [`event.keyboard`](./KeyEvent#keyboard) or the [`new_keyboard`](./Input#new_keyboard) event.
 
-All keyboard devices on a seat share one keyboard. Plugging in another keyboard device gives the seat a new one with the default layout, so a config sets the layout in `new_keyboard`. That event fires for the keyboards found at startup but not again after a reload, so it also sets up the keyboards that are already there:
+All keyboard devices on a seat share one keyboard.
+
+- Plugging in another device gives the seat a new keyboard with the default layout.
+- `new_keyboard` doesn't fire again after a reload.
+
+Set up new keyboards and the ones already there:
 
 ```lua
 local function set_up_keyboard(new_keyboard)
@@ -18,43 +23,55 @@ end
 wm.input:on("new_keyboard", set_up_keyboard)
 ```
 
-The layout and the repeat settings stay through a reload.
+The layout and repeat settings stay through a reload.
 
 ## Properties
 
 ### `keyboard.layout: string` {#layout}
 
-Set it to an xkb layout name, such as `"us"` or `"de"`, the names `setxkbmap` takes. A comma list such as `"us,de"` loads several layouts.
+The keyboard layout. Set it to an xkb layout name such as `"us"` or `"de"`, the names `setxkbmap` takes.
 
-It reads back as the display name of the active layout, such as `"English (US)"` or `"German"`, not the name it was set to.
+- A comma list such as `"us,de"` loads several layouts.
+- Reads back as the active layout's display name, such as `"English (US)"`, not the name it was set to.
 
-A name xkb cannot load raises an error and leaves the layout as it was.
+**Errors** for a name xkb can't load. The layout stays as it was.
 
 ### `keyboard.repeat_rate: integer` {#repeat_rate}
 
-How many times a second a held key repeats, 0 or more. The default is 25, and 0 turns repeating off.
+How many times a second a held key repeats.
 
-Hazel keeps one repeat setting for every keyboard, so setting it on one keyboard sets it on all of them, and new keyboards get it too. Assigning it keeps the delay. A negative value raises an error.
+- Default: 25. 0 turns repeat off.
+- One setting for every keyboard, new ones included.
+
+**Errors** for a negative value.
 
 ### `keyboard.repeat_delay: integer` {#repeat_delay}
 
-How many milliseconds a key is held before it starts repeating, 0 or more. The default is 200.
+How many milliseconds a key is held before it starts repeating.
 
-Like the rate, it is one setting for every keyboard. Assigning it keeps the rate, and a negative value raises an error.
+- Default: 200.
+- One setting for every keyboard, like the rate.
+
+**Errors** for a negative value.
 
 ## Methods
 
 ### `keyboard:seat() -> Seat?` {#seat}
 
-The seat this keyboard is on, or nil when the seat has had a new keyboard since and this one is not in use any more.
+The seat this keyboard is on.
+
+- nil once the seat has a newer keyboard or none.
 
 ### `keyboard:key(evdev_code: integer, state: "pressed" | "released") -> nil` {#key}
 
-Presses or releases a key as if it came from the device. `evdev_code` is the value from linux `input-event-codes.h`, so 30 is A, 42 is left shift and 125 is left super.
+Presses or releases a key as if it came from the device. `evdev_code` is the value from Linux `input-event-codes.h`: 30 is A, 42 is left Shift, 125 is left Super.
 
-The [`key`](./Input#key) handlers run before it returns, and then the key goes to the focused client unless a handler called `prevent_default()`. The event's `time` is 0. Any other `state` raises an error.
+- The [`key`](./Input#key) handlers run before it returns. The focused app then gets the key unless a handler prevented it.
+- `state` may also be `"Pressed"` or `"Released"`.
+- The event's `time` is 0.
+- Release every key you press, or the app thinks it is still held.
 
-Release every key you press, or the client keeps it held.
+**Errors** for any other `state`.
 
 ```lua
 local KEY_LEFTCTRL, KEY_C = 29, 46

@@ -1,23 +1,30 @@
 # Class `DrawableList`
 
-The drawables drawn against one window, output, cursor or the desktop.
+The drawables drawn against one window, output, cursor or the desktop. A list holds any kind of [Drawable](./Drawable).
 
 Implements: [`List<Drawable>`](./List)
 
-There are four kinds of list, and they differ in what their drawables are placed against:
+What each list's drawables are placed against:
 
-- [`window.drawables`](./Window#drawables): the box the window is drawn in this frame, so drawables follow animated moves and sizes. `z` below 0 is behind the window, 0 or more is in front of it and below its popups.
-- [`output.drawables`](./Output#drawables): the output's whole area. Each drawable's [`layer`](./Drawable#layer) places it among the layer surfaces and windows.
-- `wm.drawables`: the global layout, the coordinates windows have. Drawables are placed by `left`, `top`, `width` and `height` only, since the layout has no right or bottom edge, and drawn on every output they overlap. `z` of 0 or more is in front of every window, below 0 behind every window; both are between the `bottom` and `top` layers, and fullscreen windows cover them.
-- [`cursor.drawables`](./Cursor): the pointer's hotspot, a box of size 0, so `left` and `top` are offsets from it. They are drawn on every output they reach, in front of everything including the cursor image.
+- [`window.drawables`](./Window#drawables): the window's box as drawn, animations included.
+- [`output.drawables`](./Output#drawables): the whole output. Each drawable's [`layer`](./Drawable#layer) places it among windows and layer surfaces.
+- `wm.drawables`: global coordinates, the ones windows have. Drawn on every output they overlap.
+- [`cursor.drawables`](./Cursor#drawables): the pointer's hotspot. Drawn on every output they reach, in front of everything including the cursor image.
 
-A window's list goes when the window does, after its close animation, and an output's goes with the output. A reload empties every list so the new script can fill them again; if the new script fails to load, the old lists come back.
+`wm.drawables` and cursor lists have no right or bottom edge, so their drawables are placed with `left`, `top`, `width` and `height` only.
+
+- A window's list goes when the window does, after its close animation. An output's list goes with the output.
+- A reload empties every list for the new config to fill. If the new config fails to load, the old lists come back.
 
 ## Properties
 
-### `window.drawables = { a, b }` {#assign}
+### `window.drawables = drawables: Drawable[] | DrawableList | nil` {#assign}
 
-Assigning a table of drawables, or another DrawableList, replaces the list's contents, in that order. Drawables that were already in the list keep the pixels already drawn for them, so assigning a reordered copy of the list redraws nothing. A drawable listed twice raises, and so does an item that is not a Drawable; either way nothing changes. Assigning nil empties the list.
+Replaces the list's contents with `drawables`, in that order. Works the same on an output's, a cursor's and `wm.drawables`.
+
+- nil empties the list.
+
+**Errors** for a drawable listed twice, an item that isn't a Drawable, a drawable using `right` or `bottom` in `wm.drawables` or a cursor's list, and an output that is gone. Nothing changes.
 
 ```lua
 local shadow = Drawable.rect({ left = -8, right = -8, top = -8, bottom = -8, z = -2, radius = 14, fill = "#00000040" })
@@ -31,7 +38,9 @@ window.drawables = before
 
 ### `drawables:add(drawable: Drawable) -> nil` {#add}
 
-Adds `drawable` at the end of the list, which puts it in front of the others with the same `z`. Adding one that is already in this list raises; it can be in other lists at the same time. Adding to the list of an output that is gone raises, and so does adding a drawable that uses `right` or `bottom` to `wm.drawables`.
+Adds `drawable` at the end of the list, in front of the others with the same [`z`](./Drawable#z). It can be in other lists at the same time.
+
+**Errors** when it is already in this list, when the list's output is gone, and for a drawable using `right` or `bottom` added to `wm.drawables` or a cursor's list.
 
 ```lua
 local snap_preview = Drawable.rect({
@@ -39,13 +48,14 @@ local snap_preview = Drawable.rect({
 	fill = "#88c0d040", border_width = 2, border_color = "#88c0d0", radius = 8,
 })
 wm.drawables:add(snap_preview)
-wm.drawables:remove(snap_preview)
 ```
 
 ### `drawables:remove(drawable: Drawable) -> boolean` {#remove}
 
-Takes `drawable` out of this list. Returns true when it was in the list and false when it was not, so removing twice is safe. A window picture that is in no list any more lets go of the last frame of a closed window.
+Takes `drawable` out of this list.
+
+- false when it wasn't in the list.
 
 ### `drawables:clear() -> nil` {#clear}
 
-Empties the list. The drawables themselves are not changed and can be added again.
+Empties the list. The drawables themselves don't change and can be added again.

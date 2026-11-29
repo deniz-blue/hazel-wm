@@ -1,28 +1,45 @@
 # Class `Output`
 
-A monitor, the nested Hazel's window, or a virtual output, from [`wm.outputs`](./OutputList).
+A monitor, nested Hazel's window, or a virtual output, from [`wm.outputs`](./OutputList).
 
-An Output is a handle. Once its output is gone, every property reads nil, `area()` and `usable_area()` return nil, `modes()` returns an empty table, and setting a property does nothing and raises nothing. Two handles to the same output are equal with `==`.
+Two handles to the same output are equal with `==`.
+
+Once the output is gone:
+
+- every property reads nil, and `area()`, `usable_area()` and `size()` return nil
+- `modes()` returns an empty table
+- setting `mode`, `transform`, `position` or `scale` does nothing
+- assigning or adding to `drawables` raises an error
 
 ## Properties
 
 ### `output.name: string` <Badge type="info" text="read only" /> {#name}
 
-The connector name, such as `"eDP-1"` or `"HDMI-A-1"`, `"winit"` for the nested Hazel's window, or the name a virtual output was given. It stays the same for as long as the output exists, so it is the key to save per-output settings under.
+The connector name, such as `"eDP-1"` or `"HDMI-A-1"`. Nested Hazel's window is `"winit"`, and a virtual output has the name it was given.
+
+- It doesn't change while the output exists, so save per-output settings under it.
 
 ### `output.description: string` <Badge type="info" text="read only" /> {#description}
 
-A longer name for people, `"make - model - name"`, such as `"Hazel - Virtual - preview"`.
+A longer name for people, such as `"Hazel - Virtual - preview"`.
 
 ### `output.properties: table` <Badge type="info" text="read only" /> {#output_properties}
 
-What the monitor says about itself: `make` and `model` strings, `size` (a Size in millimetres, 0x0 when unknown) and `subpixel`, the subpixel layout's name, such as `"Unknown"` or `"HorizontalRgb"`. A virtual output has make `"Hazel"` and model `"Virtual"`.
+What the monitor says about itself.
+
+- `make` and `model`: strings. A virtual output has `"Hazel"` and `"Virtual"`.
+- `size`: a Size in millimetres, 0x0 when unknown.
+- `subpixel`: the subpixel layout, such as `"Unknown"` or `"HorizontalRgb"`.
 
 ### `output.mode: OutputMode?` {#mode}
 
-The mode in use. Assign one of [`output:modes()`](#modes), or a table with `size` and an optional `refresh`, to switch to it. On a tty the closest match is used: the same size, the same refresh if one is given, and otherwise the highest refresh at that size, and a size the monitor does not have raises. Under the nested backend, the size asks the host to resize Hazel's window, and the mode changes when it does.
+The mode in use. Assign one of [`output:modes()`](#modes), or a table with `size` and an optional `refresh`, to switch.
 
-[`changed`](./OutputList#changed) fires once the new mode is in use.
+- On a tty it takes the mode with that size and refresh. Without a refresh, the highest one at that size.
+- Under the nested backend it asks the host to resize Hazel's window. The mode changes when the window does.
+- [`changed`](./OutputList#changed) fires once the new mode is in use.
+
+**Errors** on a tty when the monitor has no mode of that size and refresh. Under the nested backend, for a size outside 1x1 to 16384x16384.
 
 ```lua
 local function use_highest_refresh(target)
@@ -40,11 +57,17 @@ wm.outputs:on("added", use_highest_refresh)
 
 ### `output.transform: "normal" | "90" | "180" | "270" | "flipped" | "flipped_90" | "flipped_180" | "flipped_270"` {#transform}
 
-How the picture is turned for a rotated or mirrored monitor. Assigning another name turns it and fires `changed`; a name not in the list raises with the valid ones. With `"90"`, `"270"`, `"flipped_90"` or `"flipped_270"` the output's area swaps its width and height.
+How the picture is turned for a rotated or mirrored monitor. Assigning it fires `changed`.
+
+- `"90"`, `"270"`, `"flipped_90"` and `"flipped_270"` swap the width and height of [`area()`](#area).
+
+**Errors** for any other name. The message lists the valid ones.
 
 ### `output.position: Point` {#position}
 
-The output's top-left corner in the global layout, the coordinates windows are placed in. Assigning a Point moves it there, rounded to whole pixels, and fires `changed`. Outputs are not moved apart for you, so leaving two overlapping makes both show the same part of the layout.
+The output's top-left corner in global coordinates, the ones windows are placed in. Assigning it moves the output and fires `changed`.
+
+- Outputs aren't moved apart for you. Two that overlap show the same part of the layout.
 
 ```lua
 local function place_side_by_side()
@@ -59,11 +82,18 @@ place_side_by_side()
 
 ### `output.scale: number` {#scale}
 
-How many physical pixels one logical pixel takes. Assigning it changes the output's logical size, tells clients on it the new preferred scale, and fires `changed`. It must be between 0.25 and 8; anything else raises. Fractional scales such as 1.25 or 1.5 work.
+How many physical pixels make one logical pixel. Fractions such as 1.25 or 1.5 work.
+
+- Assigning it changes the size of [`area()`](#area) and fires `changed`. Apps on the output are told the new scale.
+
+**Errors** outside 0.25 to 8.
 
 ### `output.drawables: DrawableList` {#drawables}
 
-Drawables drawn on this output, placed against `output:area()` (not the usable area), so `left = 0, right = 0, top = 0, bottom = 0` covers the whole output. Each drawable's `layer` decides where it goes among the layer surfaces and windows; see [Drawable layer](./Drawable#layer). The list is dropped when the output goes, and adding to the list of an output that is gone raises.
+Drawables on this output, placed against [`area()`](#area), not the usable area. `left = 0, right = 0, top = 0, bottom = 0` covers the whole output.
+
+- A drawable's [`layer`](./Drawable#layer) puts it among the layer surfaces and windows.
+- The list is dropped when the output goes.
 
 ```lua
 local dimmer = Drawable.rect({ left = 0, right = 0, top = 0, bottom = 0, fill = "#00000060", layer = "overlay" })
@@ -75,19 +105,27 @@ output.drawables:remove(dimmer)
 
 ### `output:modes() -> OutputMode[]` {#modes}
 
-Every mode the output offers, as a new table each call. Under the nested backend there is a single mode, the window's current size.
+Every mode the output offers, in a new table each call.
+
+- Under the nested backend there is one mode: the window's current size.
 
 ### `output:size() -> Size?` {#size}
 
-The size of the current mode, in physical pixels. nil when there is no mode or the output is gone.
+The size of the current mode, in physical pixels.
+
+- nil when there is no mode.
 
 ### `output:area() -> Rect?` {#area}
 
-The output's place in the global layout: `position`, and the mode's size divided by the scale (rounded up) and turned by the transform. A 2560x1440 mode at scale 1.5 gives a 1707x960 area. A fullscreen window usually takes this whole box.
+Where the output is in global coordinates. Starts at `position`; the size is the mode's size divided by the scale and turned by the transform.
+
+- A 2560x1440 mode at scale 1.5 gives a 1707x960 area.
 
 ### `output:usable_area() -> Rect?` {#usable_area}
 
-`area()` without the strips that layer surfaces such as bars keep for themselves with an exclusive zone. Place windows inside it so bars don't cover them. It is what you get by subtracting each layer's `exclusive_zone`, plus its margin on that edge, from the area of [`wm.layers:on_output(name)`](./LayerList).
+[`area()`](#area) without the strips that panels reserve along its edges. Place windows inside it so panels don't cover them.
+
+- A layer reserves its [`exclusive_zone`](./Layer#exclusive_zone) plus its margin on that edge.
 
 ```lua
 local function maximize_on(target_window, target_output)
@@ -99,7 +137,11 @@ end
 
 ### `output:remove() -> nil` {#remove}
 
-Takes a virtual output away. [`removed`](./OutputList#removed) fires first, then its layer surfaces are closed and its drawables dropped. Calling it on any other output raises; calling it on one already gone does nothing.
+Removes a virtual output. [`removed`](./OutputList#removed) fires first, then its layers are closed and its drawables dropped.
+
+- Does nothing on an output that is already gone.
+
+**Errors** for an output that isn't virtual.
 
 ```lua
 local preview = wm.outputs:name("preview")

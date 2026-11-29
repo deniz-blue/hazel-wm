@@ -1,6 +1,6 @@
 # Enum `Keysym`
 
-An xkb keysym, the symbol a key produces, taken from the `Key` table or from a [KeyEvent](./KeyEvent).
+An xkb keysym, the symbol a key produces. Get one from the `Key` table or a [KeyEvent](./KeyEvent).
 
 ```lua
 local quit_key = Key.Escape
@@ -12,17 +12,20 @@ local same = Key.escape == quit_key
 
 ### `Key.<name> -> Keysym` {#key}
 
-The keysym with this xkb name, such as `Key.Return`, `Key.a`, `Key.F1`, `Key.KP_Add` or `Key.XF86AudioRaiseVolume`. An unknown name raises an error.
+The keysym with this xkb name, such as `Key.Return`, `Key.a`, `Key.F1`, `Key.KP_Add` or `Key.XF86AudioRaiseVolume`.
 
-Names are matched without regard to case, and when that matches two keysyms the lowercase one wins: `Key.A` is `a`, and `Key.f1` is `F1`. To match a shifted letter, compare `event.raw_key` with the lowercase key and check `event.modifiers.shift`.
+- Names ignore case. When that matches two keysyms the lowercase one wins: `Key.A` is `a`, and `Key.f1` is `F1`.
+- To match a shifted letter, compare `event.raw_key` with the lowercase key and check `event.modifiers.shift`.
+
+**Errors** for an unknown name.
 
 ## Operators
 
-### `keysym == keysym -> boolean` {#equals}
+### `keysym == other -> boolean` {#equals}
 
 True when both are the same keysym.
 
-Lua only compares two userdata this way, so `keysym == "a"` and `keysym == 97` are always false. Compare names with `tostring(keysym) == "a"`.
+- Lua only calls this when both sides are userdata, so `keysym == "a"` and `keysym == 97` are always false. Compare names with `tostring(keysym) == "a"`.
 
 ### `tostring(keysym) -> string` {#tostring}
 
@@ -30,4 +33,4 @@ The xkb name, such as `"Return"` or `"A"`.
 
 ### `keysym .. value -> string` {#concat}
 
-Joins the name with a string or another keysym, on either side: `"key " .. Key.Return` is `"key Return"`.
+The name joined with `value` turned into text, on either side: `"key " .. Key.Return` is `"key Return"`.

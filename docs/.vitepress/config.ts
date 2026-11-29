@@ -12,7 +12,7 @@ const referenceGroups: [string, string[]][] = [
 	['Windows', ['WindowList', 'Window', 'WindowBox', 'WindowStates', 'WindowDragRequest']],
 	['Layers and locking', ['LayerList', 'Layer', 'SessionLock', 'LockSurface']],
 	['Outputs', ['OutputList', 'Output', 'OutputMode']],
-	['Drawing', ['Drawable', 'DrawableList', 'Text', 'TextMetrics', 'Font']],
+	['Drawing', ['Drawable', 'DrawableRect', 'DrawableText', 'DrawableImage', 'DrawableWindow', 'DrawableList', 'Text', 'TextMetrics', 'Font']],
 	['Input', ['Input', 'SeatList', 'Seat', 'SeatClipboard', 'ClipboardOffer', 'ShortcutsInhibitor', 'Keyboard', 'KeyEvent', 'Modifiers', 'Keysym']],
 	['Pointer', ['Pointer', 'Cursor', 'PointerMoveEvent', 'PointerButtonEvent', 'PointerScrollEvent', 'PointerGestureEvent', 'PointerConstraint', 'MouseButton']],
 ]

@@ -2,7 +2,7 @@
 
 A value that moves over time, made with the `Anim` functions and assigned to a window or drawable property that takes one.
 
-This is how `test/arrange.lua` moves a window into its tile with a spring, and fades a window out when it closes:
+A window springs into its tile, and fades out when it closes:
 
 ```lua
 local spring = { stiffness = 220, damping_ratio = 0.78 }
@@ -22,21 +22,32 @@ end)
 
 ## How values move
 
-A property takes a plain value or an animated one. A plain value never moves. Values are numbers, Points, Sizes, Rects and colours (`"#rrggbb"` or `"#rrggbbaa"`). A table with `x` and `y` is a Point, one with `width` and `height` a Size, and one with all four a Rect. Colours blend in OKLab.
+A property takes a plain value or an animated one. A plain value never moves.
 
-An animation starts when it is first assigned to a property. It starts from the value the property is drawn at in that moment, and a spring also keeps the speed the property was moving at, so interrupting one animation with another carries on smoothly. Assigning the same animated value to a second property does not restart it: both follow the one motion. Before it is assigned anywhere, an animated value reads as its target.
+- Values are numbers, Points, Sizes, Rects and colours (`"#rrggbb"` or `"#rrggbbaa"`).
+- A table with `x` and `y` is a Point, one with `width` and `height` a Size, and one with all four a Rect.
+- Colours blend in OKLab.
 
-Hazel samples every value once per output frame, from the frame clock. `now()` and `settled()` read the same clock, so they give the same answer through a whole frame.
+An animation starts when it is first assigned to a property, from the value on screen at that moment.
 
-Animated values have no arithmetic: `a + 1` raises an error. Use `Anim.mix` to combine them.
+- A spring also keeps the speed the property was moving at.
+
+- Assigning the same animated value to a second property doesn't restart it. Both follow the one motion.
+- `now()` and `settled()` give the same answer all through one frame.
+
+**Errors** for arithmetic on an animated value: `a + 1` raises. Use [`Anim.mix`](#mix) to combine them.
 
 ## Functions
 
 ### `Anim.spring(to: value, options: { stiffness: number?, damping_ratio: number? }?) -> Animated` {#spring}
 
-Moves toward `to` like a weight on a spring. `stiffness` (default 400) sets how fast; `damping_ratio` (default 1) sets how it arrives: 1 arrives without overshooting when it starts from rest, below 1 bounces, above 1 creeps in more slowly. Both must be above 0, and any other option raises an error.
+Moves toward `to` like a weight on a spring.
 
-`to` must be plain; an animated `to` raises an error. A spring counts as settled once it is within a thousandth of the distance it travelled and nearly still, and after 60 seconds in any case.
+- `stiffness` sets how fast. Default 400.
+- `damping_ratio` sets how it arrives. Default 1: no overshoot from rest. Below 1 bounces, above 1 creeps in.
+- It counts as settled once it is within a thousandth of the distance it travelled and nearly still, or after 60 seconds.
+
+**Errors** for an option that is 0 or less, any other option, and an animated `to`.
 
 ```lua
 window.box.position = Anim.spring(Point(100, 80), { stiffness = 300, damping_ratio = 0.7 })
@@ -44,9 +55,13 @@ window.box.position = Anim.spring(Point(100, 80), { stiffness = 300, damping_rat
 
 ### `Anim.tween(to: value, ms: number, easing: "linear" | "ease_in" | "ease_out" | "ease_in_out"?) -> Animated` {#tween}
 
-Moves to `to` in exactly `ms` milliseconds along an easing curve, `"ease_out"` by default. The eased curves are cubic. A tween starts from the property's drawn value but not its speed, so it suits fades and colours more than motion that may be interrupted.
+Moves to `to` in exactly `ms` milliseconds along an easing curve. The eased curves are cubic.
 
-`ms` must be 0 or more; 0 jumps straight to `to`. `to` must be plain.
+- `easing` defaults to `"ease_out"`.
+- `ms` of 0 jumps straight to `to`.
+- A tween starts from where the property is but not from its speed. It suits fades and colours better than motion that may be interrupted.
+
+**Errors** for a negative `ms` and an animated `to`.
 
 ```lua
 window.box.opacity = Anim.tween(0.85, 220, "ease_in_out")
@@ -54,7 +69,11 @@ window.box.opacity = Anim.tween(0.85, 220, "ease_in_out")
 
 ### `Anim.throttle(value: value | Animated, ms: number) -> Animated` {#throttle}
 
-`value`, held still and updated at most every `ms` milliseconds while it moves, then once more when it settles so it ends on the exact target. Use it where every change costs something, such as the size sent to an app with `window:request_size`. A throttled plain value is just that value.
+`value`, updated at most every `ms` milliseconds while it moves, then once more on the exact target when it settles. Use it where every change costs something, such as the size sent to an app with [`window:request_size`](./Window#request_size).
+
+- A throttled plain value is just that value.
+
+**Errors** for a negative `ms`.
 
 ```lua
 local size = Anim.spring({ width = 900, height = 600 })
@@ -63,7 +82,11 @@ window:request_size(Anim.throttle(size, 50))
 
 ### `Anim.delay(value: value | Animated, ms: number) -> Animated` {#delay}
 
-`value`, held still for `ms` milliseconds after it is assigned, then started from where the property is with no speed. Only an animation waits: a plain value, or a tween of 0 ms, is at its target at once.
+`value`, held still for `ms` milliseconds after it is assigned. Then it starts from where the property is, with no speed.
+
+- Only an animation waits. A plain value, or a tween of 0 ms, is at its target at once.
+
+**Errors** for a negative `ms`.
 
 ```lua
 other.box.opacity = Anim.delay(Anim.tween(1, 200), 120)
@@ -71,9 +94,13 @@ other.box.opacity = Anim.delay(Anim.tween(1, 200), 120)
 
 ### `Anim.mix(a: value | Animated, b: value | Animated, t: number | Animated) -> Animated` {#mix}
 
-`a` blended toward `b` by `t`: 0 is `a`, 1 is `b`. `t` is not clamped, so 2 goes as far past `b` as `a` is behind it. `a` and `b` must be the same kind of value, or it raises an error.
+`a` blended toward `b` by `t`: 0 is `a`, 1 is `b`.
 
-When the mix is assigned, `a` and `b` start from the property like any animation, and an animated `t` starts from 0.
+- `t` isn't clamped, so 2 goes as far past `b` as `a` is behind it.
+- `a` and `b` start from the property when the mix is assigned, like any animation.
+- An animated `t` starts from 0.
+
+**Errors** when `a` and `b` are different kinds of value.
 
 ```lua
 local progress = Anim.spring(1)
@@ -84,7 +111,9 @@ window.box.position = Anim.mix(Point(0, 0), Point(400, 0), progress)
 
 ### `animated:now() -> value` {#now}
 
-The value at the current frame. Before the animation is assigned to a property this is its target. A Rect comes back rounded to whole pixels, and a colour as `"#rrggbbaa"`.
+The value at the current frame. A colour comes back as `"#rrggbbaa"`.
+
+- Before the animation is assigned to a property, its target.
 
 ```lua
 local drawn_at = window.box.position:now()
@@ -92,8 +121,12 @@ local drawn_at = window.box.position:now()
 
 ### `animated:target() -> value` {#target}
 
-Where it ends. For a mix, the mix of the targets of `a` and `b` by the target of `t`. Use it to lay out against where a window is going rather than where it is drawn.
+Where it ends. Use it to lay out against where a window is going rather than where it is now.
+
+- For a mix, the mix of the targets of `a` and `b` by the target of `t`.
 
 ### `animated:settled() -> boolean` {#settled}
 
-True once it has stopped moving, and always true for a plain value or one not yet assigned.
+Whether it has stopped moving.
+
+- Always true for a plain value, and for one not yet assigned.

@@ -1,8 +1,11 @@
 # Class `WindowStates`
 
-The xdg_toplevel states a window's app is told about, read from [`window.states`](./Window#states).
+The states a window's app is told about, read from [`window.states`](./Window#states).
 
-States are hints to the app about how it is shown. They don't move or resize the window: a config that maximizes a window sets `"maximized"` and also moves and sizes it. Changes reach the app with the next configure, which Hazel sends at the end of the current turn of its event loop, so several changes in one handler go out together.
+States tell the app how it is shown. They don't move or resize the window: to maximize, set `"maximized"` and also move and size the window.
+
+- Hazel never sets a state by itself.
+- Several changes in one handler reach the app together.
 
 ```lua
 local function show_as_tiled(window)
@@ -17,20 +20,22 @@ show_as_tiled(window)
 
 ## States
 
-- `maximized`: the app should drop its shadows and rounded corners and fill the size it is given.
-- `fullscreen`: the window covers an output, and the app leaves out its own title bar and borders. Hazel draws a window with this state above `top` layers such as bars, and below `overlay` layers.
-- `resizing`: an interactive resize is going on. `test/windower.lua` sets it for the length of a drag.
-- `activated`: the app draws itself as the active window. The same flag as [`window.activated`](./Window#activated).
-- `tiled_left`, `tiled_right`, `tiled_top`, `tiled_bottom`: that edge touches something, so the app should draw it square and without a shadow.
-- `suspended`: the window can't be seen, so the app may stop drawing. Hazel never sets it by itself.
+- `maximized`: the app fills the size it is given, without its shadows and rounded corners.
+- `fullscreen`: the app leaves out its own title bar and borders. Hazel draws the window in front of `top` layers such as bars, and behind `overlay` layers.
+- `resizing`: an interactive resize is going on, such as during a [`resize_request`](./Window#resize_request) drag.
+- `activated`: the app draws itself as the active window, with a highlighted title bar for example. It is separate from keyboard focus.
+- `tiled_left`, `tiled_right`, `tiled_top`, `tiled_bottom`: that edge touches something, so the app draws it square and without a shadow.
+- `suspended`: the window can't be seen, so the app may stop drawing.
 
-Taskbars see `maximized`, `fullscreen` and `activated` through wlr-foreign-toplevel.
+Taskbars see `maximized`, `fullscreen` and `activated`.
 
 ## Methods
 
 ### `states:has(name: string) -> boolean` {#has}
 
-Whether the state is set. It reads what Hazel will send or has sent, not what the app has acknowledged. An unknown name gives false.
+Whether the state is set, even if the app hasn't caught up yet.
+
+- false for an unknown name.
 
 ```lua
 local maximized = window.states:has("maximized")
@@ -46,9 +51,12 @@ print(table.concat(window.states:list(), ", "))
 
 ### `states:set(name: string, enabled: boolean) -> nil` {#set}
 
-Sets or clears one state. An unknown name is ignored without an error, so check the spelling against the [list above](#states).
+Sets or clears one state.
+
+- An unknown name is ignored without an error.
 
 ```lua
-window.states:set("resizing", true)
-window.states:set("resizing", false)
+window:on("focus", function(seat, focused, window)
+	window.states:set("activated", #window.focused_seats > 0)
+end)
 ```

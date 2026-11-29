@@ -1,6 +1,6 @@
 # Class `PointerScrollEvent`
 
-What a [`pointer_scroll`](./Input#pointer_scroll) handler gets when a pointer scrolls, from a device or from [`pointer:scroll`](./Pointer#scroll). Handlers run before the client under the pointer gets the scroll.
+A scroll, from a device or from [`pointer:scroll`](./Pointer#scroll), passed to [`pointer_scroll`](./Input#pointer_scroll) handlers before the app under the pointer gets it.
 
 Super and the wheel changing a window's opacity, with the scroll kept from the app:
 
@@ -23,18 +23,26 @@ The pointer that scrolled.
 
 ### `event.delta: Point` <Badge type="info" text="read only" /> {#delta}
 
-How far to scroll, in the pixels the client gets: `x` across, positive to the right, and `y` down, positive downwards. A wheel notch is 15. A touchpad gives a 0 on an axis when the fingers lift, which ends kinetic scrolling in the client.
+How far to scroll, in pixels. Positive `x` is right, positive `y` is down.
+
+- A wheel notch is 15.
+- A touchpad gives 0 on an axis when the fingers lift. Apps end kinetic scrolling on it.
 
 ### `event.source: "wheel" | "finger" | "continuous"` <Badge type="info" text="read only" /> {#source}
 
-What did the scrolling: a mouse wheel, fingers on a touchpad, or a continuous source such as a trackball. A tilted wheel is `"wheel"`. For [`pointer:scroll`](./Pointer#scroll) it is the source it was given.
+What did the scrolling: a mouse wheel, fingers on a touchpad, or a continuous source such as a trackball.
+
+- A tilted wheel is `"wheel"`.
+- For [`pointer:scroll`](./Pointer#scroll), the source it was given.
 
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
-The modifier keys held on the keyboard of the pointer's seat. All false when the seat has no keyboard.
+The modifiers on the keyboard of the pointer's seat.
+
+- All false when the seat has no keyboard.
 
 ## Methods
 
 ### `event:prevent_default() -> nil` {#prevent_default}
 
-Keeps the scroll from the client. The other `pointer_scroll` handlers still run.
+Keeps the scroll from the app. Later `pointer_scroll` handlers still run.

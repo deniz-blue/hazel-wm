@@ -1,10 +1,8 @@
 # Class `ClipboardOffer`
 
-One thing put on a seat's clipboard, from [`seat.clipboard:current()`](./SeatClipboard#current) or the [`changed`](./SeatClipboard#changed) event.
+One thing put on a seat's clipboard, from [`seat.clipboard:current()`](./SeatClipboard#current) or the [`changed`](./SeatClipboard#changed) event. Once something else is copied, the old offer can no longer be read.
 
-An offer stays the same thing after the clipboard moves on: [`is_current`](#is_current) turns false, and reading it fails.
-
-This keeps the last 20 texts copied in clients, newest first:
+This keeps the last 20 texts copied in apps, newest first:
 
 ```lua
 local clipboard_history = {}
@@ -31,17 +29,22 @@ end)
 
 ### `offer.origin: "wayland" | "lua"` <Badge type="info" text="read only" /> {#origin}
 
-`"wayland"` when a client copied it, `"lua"` when it came from [`seat.clipboard:set`](./SeatClipboard#set).
+Who put it on the clipboard: `"wayland"` for an app, `"lua"` for [`seat.clipboard:set`](./SeatClipboard#set).
 
 ### `offer.seat: Seat?` <Badge type="info" text="read only" /> {#seat}
 
-The seat whose clipboard it is on, or nil when that seat is gone.
+The seat whose clipboard it is on.
+
+- nil when that seat is gone.
 
 ## Methods
 
 ### `offer:mime_types() -> string[]` {#mime_types}
 
-The types the data is offered in, such as `text/plain;charset=utf-8` or `image/png`, in a new table. For an offer from Lua they are sorted.
+The types the data can be read in, such as `text/plain;charset=utf-8` or `image/png`.
+
+- A new table on every call.
+- Sorted for an offer from Lua. An app's offer keeps the app's order.
 
 ### `offer:is_current() -> boolean` {#is_current}
 
@@ -49,12 +52,13 @@ Whether this offer is still what is on its seat's clipboard.
 
 ### `offer:read(mime_type: string, max_bytes: integer, callback: function(data: string?, err: string?)) -> nil` {#read}
 
-Asks for the data in one of the offered types. `callback` always runs later, from the main loop, never before `read` returns, with the data as a Lua string or with `err`.
+Asks for the data in one of the offered types. `callback` gets the data as a Lua string, or nil and `err`.
+
+- `callback` always runs later, never before `read` returns.
+- An app's data can take a moment to arrive.
 
 `err` is set when:
 
-- the type is not one of the offered ones;
-- the data is longer than `max_bytes`;
-- the offer is not current any more, or the clipboard changed before the data arrived.
-
-The data of a client's offer comes from that client, so it can take a moment. The data of a Lua offer is already in Hazel.
+- the type isn't one of the offered ones
+- the data is longer than `max_bytes`
+- the offer isn't current any more, or something else was copied before the data arrived

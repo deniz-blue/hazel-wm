@@ -1,10 +1,11 @@
 # Class `PointerConstraint`
 
-A client's request to lock the pointer in place or confine it to an area of one of its surfaces, as games and remote desktop viewers ask for. It arrives with the [`pointer_constraint`](./Input#pointer_constraint) request.
+An app's request to lock the pointer in place or keep it inside an area, as games and remote desktop viewers ask for. It arrives with the [`pointer_constraint`](./Input#pointer_constraint) request.
 
-Hazel does nothing with a constraint on its own: it stays inactive until a handler calls [`activate`](#activate). An active constraint only acts while the pointer is over the surface that asked for it.
+- Inactive until a handler calls [`activate`](#activate).
+- An active constraint only acts while the pointer is over the surface that asked.
 
-Granting constraints only to the window that has keyboard focus:
+Granting constraints only to the window with keyboard focus:
 
 ```lua
 wm.input:on("pointer_constraint", function(constraint)
@@ -17,35 +18,41 @@ end)
 
 ### `constraint:alive() -> boolean` {#alive}
 
-False once the client has destroyed the constraint. After that `activate` and `deactivate` do nothing, `kind` gives nil and `is_active` false.
+False once the app has destroyed the constraint.
 
 ### `constraint:kind() -> "locked" | "confined" | nil` {#kind}
 
-`"locked"` keeps the pointer where it is, `"confined"` keeps it inside an area. nil once the client has destroyed the constraint.
+`"locked"` keeps the pointer where it is. `"confined"` keeps it inside an area.
+
+- nil once the app has destroyed the constraint.
 
 ### `constraint:is_active() -> boolean` {#is_active}
 
 Whether the constraint is in effect.
 
+- false once the app has destroyed the constraint.
+
 ### `constraint:activate() -> nil` {#activate}
 
-Puts the constraint in effect, and the client is told. While the pointer is over the surface:
+Puts the constraint in effect and tells the app. While the pointer is over the surface:
 
-- a lock stops the pointer moving. The client still gets the relative motion, which is what a game uses to turn the camera.
-- a confinement keeps the pointer inside the area the client gave, or inside the whole surface when it gave none. An area made of several rectangles is treated as the smallest rectangle that holds them all.
+- A lock stops the pointer moving. The app still gets relative motion, which a game uses to turn the camera.
+- A confinement keeps the pointer inside the area the app gave, or the whole surface when it gave none. An area of several rectangles counts as the smallest rectangle around them all.
 
-Does nothing when the constraint is already active or has been destroyed.
+Does nothing when already active or destroyed.
 
 ### `constraint:deactivate() -> nil` {#deactivate}
 
-Takes the constraint out of effect and tells the client, for example when its window loses focus. Does nothing when it is not active or has been destroyed.
+Takes the constraint out of effect and tells the app, for example when its window loses focus.
+
+- Does nothing when not active or destroyed.
 
 ```lua
 wm.input:on("pointer_constraint", function(constraint)
 	local asking = constraint:window()
 	if not asking then return end
 	constraint:activate()
-	asking:on("focus", function(_, _, focused)
+	asking:on("focus", function(_, focused)
 		if focused then constraint:activate() else constraint:deactivate() end
 	end)
 end)
@@ -53,8 +60,10 @@ end)
 
 ### `constraint:pointer() -> Pointer` {#pointer}
 
-The pointer the client wants to constrain.
+The pointer the app wants to constrain.
 
 ### `constraint:window() -> Window?` {#window}
 
-The window whose surface asked, including when the surface is one of the window's subsurfaces or popups. nil for a layer surface, or once the window has closed.
+The window that asked, also when one of its popups asked.
+
+- nil for a layer, and once the window has closed.

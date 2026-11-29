@@ -1,16 +1,17 @@
 # Interface `List<T>`
 
-A generic list interface for the compositor's live collections. A list is not a table: `list[1]` and `#list` raise an error that points to `:get` and `:count`, and `table.insert(list, x)` fails too.
+One of the compositor's live collections, such as `wm.windows`. A list kept in a local stays up to date.
 
-Implementers: [WindowList](./WindowList), [OutputList](./OutputList), [LayerList](./LayerList), [SeatList](./SeatList), [DrawableList](./DrawableList)
+Implemented by [`WindowList`](./WindowList), [`OutputList`](./OutputList), [`LayerList`](./LayerList), [`SeatList`](./SeatList) and [`DrawableList`](./DrawableList).
 
-A list reads the compositor's state each time it is called, so one kept in a local stays current:
+::: warning
+A list is not a table. `list[1]` and `#list` raise an error that points to `:get`, `:count` and `:all`. `table.insert(list, x)` fails too.
+:::
 
 ```lua
 local windows = wm.windows
 for index = 1, windows:count() do
-	local listed = windows:get(index)
-	print(index, listed.app_id)
+	print(index, windows:get(index).app_id)
 end
 ```
 
@@ -18,13 +19,16 @@ end
 
 ### `list:get(index: integer) -> T?` {#get}
 
-Get an element of the list by its 1-based index. Returns nil when out of range, including for 0 and negative indexes.
+The element at `index`, counting from 1.
 
-The order is the list's own; each list's page says what it is. Windows, for one, come bottom of the stack first.
+- nil when out of range, including 0 and negative indexes.
 
 ### `list:all() -> T[]` {#all}
 
-Every element, in a new plain table, in the same order as `get`. Changing the table changes nothing else, and it does not follow later changes. Use it to loop with `ipairs` or to sort.
+Every element, in a new plain table, in the same order as `get`. Use it to loop with `ipairs` or to sort.
+
+- Changing the table changes nothing else.
+- The table doesn't follow later changes.
 
 ```lua
 local by_title = wm.windows:all()

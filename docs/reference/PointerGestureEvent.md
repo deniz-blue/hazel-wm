@@ -1,8 +1,8 @@
 # Class `PointerGestureEvent`
 
-What a [`pointer_gesture`](./Input#pointer_gesture) handler gets for each step of a touchpad gesture, from a device or from [`pointer:gesture`](./Pointer#gesture). A gesture is a `"begin"`, any number of `"update"`s, and an `"end"`, all of the same [`kind`](#kind).
+One step of a touchpad gesture, from a device or from [`pointer:gesture`](./Pointer#gesture), passed to [`pointer_gesture`](./Input#pointer_gesture) handlers. A gesture is a `"begin"`, any number of `"update"`s, and an `"end"`, all of the same [`kind`](#kind).
 
-Pinching to zoom, cut down from `test/map.lua`. The begin is prevented so the app under the pointer gets none of the gesture, and `scale` is measured from the start:
+Pinching to zoom with Super held:
 
 ```lua
 local zoom = 1
@@ -29,38 +29,52 @@ The pointer whose device made the gesture.
 
 ### `event.kind: "swipe" | "pinch" | "hold"` <Badge type="info" text="read only" /> {#kind}
 
-A swipe moves fingers together, a pinch moves them apart or together and can turn them, and a hold is fingers resting on the touchpad without moving.
+A swipe moves the fingers together. A pinch spreads or closes them and can turn them. A hold is fingers resting without moving.
 
 ### `event.phase: "begin" | "update" | "end"` <Badge type="info" text="read only" /> {#phase}
 
-Which step of the gesture this is. A hold has no updates.
+Which step this is.
+
+- A hold has no updates.
 
 ### `event.fingers: number` <Badge type="info" text="read only" /> {#fingers}
 
-How many fingers. The updates and the end carry the count from the begin.
+How many fingers. Updates and the end carry the begin's count.
 
 ### `event.delta: Point` <Badge type="info" text="read only" /> {#delta}
 
-How far the fingers' centre moved since the last step, for swipe and pinch updates. (0, 0) on a begin, an end and a hold.
+How far the fingers' centre moved since the last step.
+
+- 0,0 on a begin, an end and a hold.
 
 ### `event.scale: number` <Badge type="info" text="read only" /> {#scale}
 
-For a pinch update, the distance between the fingers relative to where the pinch began: 2 is twice as far apart, 0.5 half. 1 on the other steps and kinds.
+For a pinch update, the finger spread relative to the begin: 2 is twice as far apart, 0.5 half.
+
+- 1 on other steps and kinds.
 
 ### `event.rotation: number` <Badge type="info" text="read only" /> {#rotation}
 
-For a pinch update, how many degrees the fingers turned since the last step, clockwise. 0 on the other steps and kinds.
+For a pinch update, degrees the fingers turned clockwise since the last step.
+
+- 0 on other steps and kinds.
 
 ### `event.cancelled: boolean` <Badge type="info" text="read only" /> {#cancelled}
 
-On an end, true when the gesture was called off rather than finished, for example because a finger was added or lifted part way. False on the other steps.
+On an end, whether the gesture was called off rather than finished, for example because a finger was added or lifted part way.
+
+- False on other steps.
 
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
-The modifier keys held on the keyboard of the pointer's seat. All false when the seat has no keyboard.
+The modifiers on the keyboard of the pointer's seat.
+
+- All false when the seat has no keyboard.
 
 ## Methods
 
 ### `event:prevent_default() -> nil` {#prevent_default}
 
-On a begin, keeps the whole gesture from the client: the begin, its updates and its end. On an update or an end it does nothing; whether the client gets those was decided at the begin.
+On a begin, keeps the whole gesture from the app: the begin, its updates and its end.
+
+- Does nothing on an update or an end.

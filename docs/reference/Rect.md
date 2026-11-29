@@ -1,10 +1,11 @@
 # Class `Rect`
 
-A rectangle of whole logical pixels, made with [`Rect(...)`](./globals#rect-numbers). Every method returns a new rect; a rect never changes after it is made.
+A rectangle in logical pixels, made with [`Rect(...)`](./globals#rect-numbers). Methods return a new rect; a rect never changes once made.
 
-Wherever a Rect is expected, a table with `x`, `y`, `width` and `height`, or four numbers in a row, works too.
+- Coordinates and sizes can have fractions.
+- Where a Rect is expected, a table with `x`, `y`, `width` and `height`, or four numbers, works too.
 
-A layout is mostly splitting and insetting rects. This is the master and stack layout from `test/layouts/master.lua`, cut down to one window on the left and two on the right:
+One window on the left and two stacked on the right:
 
 ```lua
 local gap = 8
@@ -20,7 +21,7 @@ end
 
 ### `rect.x: number` <Badge type="info" text="read only" /> {#x}
 
-The left edge. Assigning to any field raises an error; make a new rect instead, for example with `rect + Point(dx, dy)` or `Rect(x, y, width, height)`.
+The left edge.
 
 ### `rect.y: number` <Badge type="info" text="read only" /> {#y}
 
@@ -28,7 +29,7 @@ The top edge.
 
 ### `rect.width: number` <Badge type="info" text="read only" /> {#width}
 
-Never negative: making a rect with a negative size raises an error. The right edge is `x + width`, and the column at `x + width` is outside the rect.
+Never negative. The right edge is `x + width`.
 
 ### `rect.height: number` <Badge type="info" text="read only" /> {#height}
 
@@ -38,7 +39,9 @@ Never negative. The bottom edge is `y + height`.
 
 ### `rect:contains(point: Point) -> boolean` {#contains}
 
-Whether the point is inside. The left and top edges are inside, the right and bottom ones are not, so two rects that touch never both contain the same point. The point can be fractional.
+Whether the point is inside the rect.
+
+- The left and top edges are inside, the right and bottom edges are not. Two rects that touch never both contain a point.
 
 ```lua
 local function output_under(point)
@@ -50,15 +53,17 @@ end
 
 ### `rect:intersects(other: Rect) -> boolean` {#intersects}
 
-Whether the two overlap. Rects that only touch along an edge do not.
+Whether the two rects overlap. Rects that only touch along an edge don't.
 
 ### `rect:intersection(other: Rect) -> Rect?` {#intersection}
 
-The part both cover, or nil when they don't overlap, including when they only touch.
+The area both rects cover.
+
+- nil when they don't overlap, including when they only touch.
 
 ### `rect:merge(other: Rect) -> Rect` {#merge}
 
-The smallest rect that contains both, gaps between them included. Raises if the result is outside the 32-bit range.
+The smallest rect that contains both, with any gap between them.
 
 ```lua
 local bounds
@@ -69,9 +74,12 @@ end
 
 ### `rect:inset(top: number, right: number, bottom: number, left: number) -> Rect` {#inset}
 
-Moves each side inwards by its amount, in the order CSS uses. A negative amount moves a side outwards, which turns a window's content box into its frame. The size never goes below 0x0. Amounts are whole pixels; fractions are dropped toward zero.
+Moves each side inwards by its amount, in CSS order.
 
-Two or three amounts raise an error.
+- A negative amount moves a side outwards.
+- The size stops at 0.
+
+**Errors** for two or three amounts.
 
 ```lua
 local content = Rect(100, 100, 800, 600)
@@ -81,19 +89,23 @@ local frame = content:inset(-titlebar, -2, -2, -2)
 
 ### `rect:inset(amount: number) -> Rect` {#inset-all}
 
-The same amount on every side. `rect:inset(-3)` grows the rect by 3 pixels all round, which makes a small target easier to hit.
+The same amount on every side. `rect:inset(-3)` grows a small target by 3 pixels all round.
 
 ### `rect:center() -> Point` {#center}
 
-The middle of the rect. It can be halfway between pixels, such as `x = 2.5` for a rect 5 wide at 0.
+The middle of the rect.
 
 ### `rect:constrain(point: Point) -> Point` {#constrain-point}
 
-The nearest point inside. A point already inside comes back unchanged, and one past the right or bottom edge lands on the last pixel inside, so `rect:contains` is true for the result. A rect with no width or height pins that coordinate to its `x` or `y`.
+The nearest point inside the rect.
+
+- A point already inside comes back unchanged.
+- A point past the right or bottom edge lands 1 pixel inside it, so `rect:contains` is true for the result.
+- With no width or height, that coordinate is pinned to `x` or `y`.
 
 ### `rect:constrain(other: Rect) -> Rect` {#constrain-rect}
 
-`other` moved the least distance that puts it inside. On any axis where it is bigger than this rect, it is first shrunk to fit. Use it to keep a floating window on its output:
+`other`, moved the shortest distance that puts it inside. On an axis where it is bigger than this rect, it is shrunk to fit first.
 
 ```lua
 local wanted = Rect(1700, 900, 640, 480)
@@ -102,11 +114,12 @@ local placed = output:usable_area():constrain(wanted)
 
 ### `rect:split(axis: "horizontal" | "vertical", ratio: number, gap: number?) -> Rect, Rect` {#split}
 
-Two parts with `gap` (default 0) between them: `"horizontal"` side by side, `"vertical"` one above the other.
+Two parts with `gap` between them: `"horizontal"` side by side, `"vertical"` one above the other.
 
-The first part gets `ratio` of the room left after the gap, rounded to a whole pixel, and the second gets the rest, so the two always add up. A gap wider than the rect leaves both parts 0 wide, the second at the far edge.
+- The first part gets `ratio` of the room left after the gap. The second gets the rest.
+- `gap` defaults to 0. A gap wider than the rect leaves both parts empty, the second at the far edge.
 
-A ratio outside 0 to 1, a negative gap or another axis name raises an error.
+**Errors** for a ratio outside 0 to 1, a negative gap, or another axis name.
 
 ```lua
 local left, right = Rect(0, 0, 1000, 600):split("horizontal", 0.3, 10)
@@ -116,16 +129,20 @@ local left, right = Rect(0, 0, 1000, 600):split("horizontal", 0.3, 10)
 
 ### `rect + point -> Rect` {#add}
 
-Also `point + rect`. The rect moved by the point. The new position rounds to whole pixels, and the size stays.
+The rect moved by the point. `point + rect` works too.
 
 ```lua
-local shifted = Rect(0, 0, 200, 100) + Point(15.6, -4)
+local shifted = Rect(0, 0, 200, 100) + Point(15.5, -4)
 ```
 
 ### `rect * number -> Rect` {#multiply}
 
-Also `number * rect`. Position and size scaled. Each edge is scaled and rounded on its own, so rects that touched still touch. Multiplying a rect by anything but a number raises an error.
+Position and size scaled by the number. `number * rect` works too.
+
+- A negative number mirrors the rect through 0,0.
+
+**Errors** when the other side isn't a number.
 
 ### `rect == other -> boolean` {#equals}
 
-True only when both sides are the same rect. Two rects with the same edges made separately are not equal, so compare the fields.
+True only for the same rect object. Two rects made separately with the same edges are not equal, so compare the fields.
