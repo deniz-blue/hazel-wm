@@ -2,7 +2,7 @@ use mlua::{IntoLua, MetaMethod, UserData, UserDataMethods};
 
 use crate::lua::typedefs::{luals::ClassTypedef, signature::signature_name, typed_registration::describe_parent};
 
-const LIST_GET: &str = "get(index: integer): T? # The item at `index`, counting from 1; nil out of range.";
+const LIST_GET: &str = "get(index: integer): T # The item at `index`, counting from 1; nil out of range.";
 const LIST_ALL: &str = "all(): T[] # A new plain array of the items; changing it changes nothing else.";
 const LIST_COUNT: &str = "count(): integer";
 

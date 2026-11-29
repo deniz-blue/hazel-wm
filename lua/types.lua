@@ -279,7 +279,7 @@ local List = {}
 
 --- The item at `index`, counting from 1; nil out of range.
 ---@param index integer
----@return T?
+---@return T
 function List:get(index) end
 
 --- A new plain array of the items; changing it changes nothing else.
@@ -380,7 +380,7 @@ local SeatList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
 ---@param index integer
----@return Seat?
+---@return Seat
 function SeatList:get(index) end
 
 --- A new plain array of the items; changing it changes nothing else.
@@ -412,7 +412,7 @@ local OutputList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
 ---@param index integer
----@return Output?
+---@return Output
 function OutputList:get(index) end
 
 --- A new plain array of the items; changing it changes nothing else.
@@ -690,26 +690,29 @@ function KeyEvent:prevent_default() end
 ---@field preferred boolean
 
 ---@class Output
----@field name string? nil once the output is gone
----@field position Point?
----@field scale number?
+---@field name string nil once the output is gone
+---@field position Point nil once the output is gone
+---@field scale number nil once the output is gone
 ---@field mode OutputMode?
----@field transform OutputTransform?
+---@field transform OutputTransform nil once the output is gone
 ---@field drawables DrawableList
----@field description string?
----@field properties { make: string, model: string, size: Size, subpixel: string }?
+---@field description string nil once the output is gone
+---@field properties { make: string, model: string, size: Size, subpixel: string } nil once the output is gone
 local Output = {}
 
----@return Rect?
+--- nil once the output is gone
+---@return Rect
 function Output:usable_area() end
 
----@return Rect?
+--- nil once the output is gone
+---@return Rect
 function Output:area() end
 
 ---@return OutputMode[]
 function Output:modes() end
 
----@return Size?
+--- nil once the output is gone
+---@return Size
 function Output:size() end
 
 function Output:remove() end
@@ -719,7 +722,7 @@ local WindowList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
 ---@param index integer
----@return Window?
+---@return Window
 function WindowList:get(index) end
 
 --- A new plain array of the items; changing it changes nothing else.
@@ -886,7 +889,7 @@ local LayerList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
 ---@param index integer
----@return Layer?
+---@return Layer
 function LayerList:get(index) end
 
 --- A new plain array of the items; changing it changes nothing else.
@@ -1074,7 +1077,7 @@ local DrawableList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
 ---@param index integer
----@return Drawable?
+---@return Drawable
 function DrawableList:get(index) end
 
 --- A new plain array of the items; changing it changes nothing else.

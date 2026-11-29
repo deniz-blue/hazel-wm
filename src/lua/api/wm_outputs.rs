@@ -209,23 +209,23 @@ impl mlua::FromLua for Output {
 
 impl UserData for Output {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("name: string? # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
-        fields.add_typed_field("position: Point?", |_, this| Ok(this.position()));
+        fields.add_typed_field("name: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
+        fields.add_typed_field("position: Point # nil once the output is gone", |_, this| Ok(this.position()));
         add_field_setter(fields, "position", |_, this, point: LuaPoint<f64, Logical>| this.set_position(point));
-        fields.add_typed_field("scale: number?", |_, this| Ok(this.scale()));
+        fields.add_typed_field("scale: number # nil once the output is gone", |_, this| Ok(this.scale()));
         add_field_setter(fields, "scale", |_, this, scale: f64| this.set_scale(scale));
         fields.add_typed_field("mode: OutputMode?", |_, this| Ok(this.current_mode()));
         add_field_setter(fields, "mode", |_, this, mode: LuaOutputMode| this.set_mode(mode));
-        fields.add_typed_field("transform: OutputTransform?", |_, this| {
+        fields.add_typed_field("transform: OutputTransform # nil once the output is gone", |_, this| {
             Ok(this.0.upgrade().map(|output| transform_name(output.current_transform())))
         });
         add_field_setter(fields, "transform", |_, this, name: String| this.set_transform(&name));
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Output(this.0.clone()))));
         add_field_setter(fields, "drawables", |_, this, value: mlua::Value| replace_drawables(DrawableParent::Output(this.0.clone()), value));
-        fields.add_typed_field("description: string?", |_, this| {
+        fields.add_typed_field("description: string # nil once the output is gone", |_, this| {
             Ok(this.0.upgrade().map(|o| o.description()))
         });
-        fields.add_typed_field("properties: { make: string, model: string, size: Size, subpixel: string }?", |lua, this| {
+        fields.add_typed_field("properties: { make: string, model: string, size: Size, subpixel: string } # nil once the output is gone", |lua, this| {
             this.0
                 .upgrade()
                 .map(|o| -> Result<_, mlua::Error> {
@@ -247,10 +247,10 @@ impl UserData for Output {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Output");
-        methods.add_typed_method("usable_area(): Rect?", |_, this, _: ()| this.usable_area());
-        methods.add_typed_method("area(): Rect?", |_, this, _: ()| this.area());
+        methods.add_typed_method("usable_area(): Rect # nil once the output is gone", |_, this, _: ()| this.usable_area());
+        methods.add_typed_method("area(): Rect # nil once the output is gone", |_, this, _: ()| this.area());
         methods.add_typed_method("modes(): OutputMode[]", |lua, this, _: ()| mode_list(lua, this.modes()));
-        methods.add_typed_method("size(): Size?", |_, this, _: ()| {
+        methods.add_typed_method("size(): Size # nil once the output is gone", |_, this, _: ()| {
             Ok(this.current_mode().map(|mode| LuaSize(mode.mode.size)))
         });
         methods.add_typed_method("remove()", |_, this, _: ()| {
