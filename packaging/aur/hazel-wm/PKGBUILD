@@ -1,5 +1,5 @@
 pkgname=hazel-wm
-pkgver=0.1.0
+pkgver=0.0.1
 pkgrel=1
 pkgdesc='Wayland compositor you write in Lua'
 arch=('x86_64' 'aarch64')
