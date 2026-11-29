@@ -5,11 +5,9 @@
 	"scripts": {
 		"docs:dev": "vitepress dev",
 		"docs:build": "vitepress build",
-		"docs:preview": "vitepress preview",
-		"docs:deploy": "vitepress build && wrangler deploy"
+		"docs:preview": "vitepress preview"
 	},
 	"devDependencies": {
-		"vitepress": "^1.6.4",
-		"wrangler": "^4.0.0"
+		"vitepress": "^1.6.4"
 	}
 }
