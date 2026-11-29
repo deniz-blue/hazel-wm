@@ -1,0 +1,38 @@
+pkgname=hazel-wm
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Wayland compositor you write in Lua'
+arch=('x86_64' 'aarch64')
+url='https://hazel.deniz.blue'
+license=('MIT OR Apache-2.0')
+depends=('gcc-libs' 'glibc' 'libglvnd' 'libinput' 'libxkbcommon' 'mesa' 'seatd' 'systemd-libs' 'wayland')
+makedepends=('cargo')
+optdepends=(
+	'xwayland-satellite: X apps'
+	'xdg-desktop-portal-wlr: screen sharing'
+)
+conflicts=('hazel-wm-git')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/deniz-blue/hazel-wm/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+	cd "$pkgname-$pkgver"
+	export RUSTUP_TOOLCHAIN=stable
+	cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+	cd "$pkgname-$pkgver"
+	export RUSTUP_TOOLCHAIN=stable
+	export CARGO_TARGET_DIR=target
+	cargo build --frozen --release
+}
+
+package() {
+	cd "$pkgname-$pkgver"
+	install -Dm755 target/release/hazel "$pkgdir/usr/bin/hazel"
+	install -Dm755 packaging/hazel-session "$pkgdir/usr/bin/hazel-session"
+	install -Dm644 packaging/hazel.desktop "$pkgdir/usr/share/wayland-sessions/hazel.desktop"
+	install -Dm644 LICENSE-MIT "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
+	install -Dm644 LICENSE-APACHE "$pkgdir/usr/share/licenses/$pkgname/LICENSE-APACHE"
+}

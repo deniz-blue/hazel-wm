@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+out="$1"
+name="hazel-$(uname -m)-linux"
+stage="$out/$name"
+
+mkdir -p "$stage"
+cp target/release/hazel packaging/hazel-session packaging/hazel.desktop LICENSE-MIT LICENSE-APACHE README.md "$stage/"
+strip "$stage/hazel"
+tar -C "$out" -czf "$out/$name.tar.gz" "$name"
+rm -r "$stage"
+(cd "$out" && sha256sum "$name.tar.gz" > SHA256SUMS)

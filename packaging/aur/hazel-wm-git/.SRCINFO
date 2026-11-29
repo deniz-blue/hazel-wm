@@ -1,0 +1,27 @@
+pkgbase = hazel-wm-git
+	pkgdesc = Wayland compositor you write in Lua (latest commit)
+	pkgver = r0.0000000
+	pkgrel = 1
+	url = https://hazel.deniz.blue
+	arch = x86_64
+	arch = aarch64
+	license = MIT OR Apache-2.0
+	makedepends = cargo
+	makedepends = git
+	depends = gcc-libs
+	depends = glibc
+	depends = libglvnd
+	depends = libinput
+	depends = libxkbcommon
+	depends = mesa
+	depends = seatd
+	depends = systemd-libs
+	depends = wayland
+	optdepends = xwayland-satellite: X apps
+	optdepends = xdg-desktop-portal-wlr: screen sharing
+	provides = hazel-wm
+	conflicts = hazel-wm
+	source = hazel-wm-git::git+https://github.com/deniz-blue/hazel-wm.git
+	sha256sums = SKIP
+
+pkgname = hazel-wm-git

@@ -1,0 +1,7 @@
+#!/bin/sh
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/hazel"
+mkdir -p "$log_dir"
+if [ -f "$log_dir/hazel.log" ]; then
+	mv -f "$log_dir/hazel.log" "$log_dir/hazel.log.old"
+fi
+exec "$(dirname "$0")/hazel" >"$log_dir/hazel.log" 2>&1
