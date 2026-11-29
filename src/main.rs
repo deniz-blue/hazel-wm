@@ -46,18 +46,18 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
-	info!("Initializing event loop...");
+    info!("Initializing event loop...");
 
     let mut event_loop: HazelEventLoop =
         EventLoop::try_new().map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 
-	info!("Before Hazel::new()...");
+    info!("Before Hazel::new()...");
     let mut state = Hazel::new(&mut event_loop)?;
-	info!("After Hazel::new()...");
+    info!("After Hazel::new()...");
 
     // Safety: single threaded
     unsafe { std::env::set_var("WAYLAND_DISPLAY", &state.compositor.socket_name) };
-	debug!("WAYLAND_DISPLAY set to {}", state.compositor.socket_name.display());
+    debug!("WAYLAND_DISPLAY set to {}", state.compositor.socket_name.display());
 
     let _chunk_socket = match ipc::socket_path_from_environment() {
         Ok(path) => ipc::server::listen(&event_loop.handle(), path).map_err(|e| warn!("No Lua chunk socket: {e}")).ok(),
@@ -72,7 +72,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     GlobalHazel::execute(&mut state, |hazel| hazel.load_lua());
 
-	info!("Starting event loop...");
+    info!("Starting event loop...");
 
     event_loop
         .run(Some(LOOP_INTERVAL), &mut state, move |hazel| {
@@ -98,7 +98,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         })
         .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 
-	info!("Event loop exited, shutting down...");
+    info!("Event loop exited, shutting down...");
     if let Some(published) = session_environment {
         published.withdraw();
     }

@@ -7,29 +7,29 @@ const MASTER: &str = include_str!("../../../test/layouts/master.lua");
 
 const CHECKS: &str = r#"
 local function inside(rect, area)
-	return rect.x >= area.x and rect.y >= area.y
-		and rect.x + rect.width <= area.x + area.width and rect.y + rect.height <= area.y + area.height
+    return rect.x >= area.x and rect.y >= area.y
+        and rect.x + rect.width <= area.x + area.width and rect.y + rect.height <= area.y + area.height
 end
 local function apart(a, b, gap)
-	return a.x + a.width + gap <= b.x or b.x + b.width + gap <= a.x
-		or a.y + a.height + gap <= b.y or b.y + b.height + gap <= a.y
+    return a.x + a.width + gap <= b.x or b.x + b.width + gap <= a.x
+        or a.y + a.height + gap <= b.y or b.y + b.height + gap <= a.y
 end
 function check_tiling(layout, state, area, count, gap)
-	local rects = layout.arrange(area, count, state, gap)
-	assert(#rects == count, layout.name .. " gave " .. #rects .. " rects for " .. count .. " windows")
-	local used = 0
-	for index, rect in ipairs(rects) do
-		assert(inside(rect, area), layout.name .. " put window " .. index .. " outside the area")
-		assert(rect.width > 0 and rect.height > 0, layout.name .. " gave window " .. index .. " no room")
-		for other = index + 1, count do
-			assert(apart(rect, rects[other], gap), layout.name .. " left less than the gap between " .. index .. " and " .. other)
-		end
-		used = used + rect.width * rect.height
-	end
-	return rects, used
+    local rects = layout.arrange(area, count, state, gap)
+    assert(#rects == count, layout.name .. " gave " .. #rects .. " rects for " .. count .. " windows")
+    local used = 0
+    for index, rect in ipairs(rects) do
+        assert(inside(rect, area), layout.name .. " put window " .. index .. " outside the area")
+        assert(rect.width > 0 and rect.height > 0, layout.name .. " gave window " .. index .. " no room")
+        for other = index + 1, count do
+            assert(apart(rect, rects[other], gap), layout.name .. " left less than the gap between " .. index .. " and " .. other)
+        end
+        used = used + rect.width * rect.height
+    end
+    return rects, used
 end
 function same(rect, x, y, width, height)
-	return rect.x == x and rect.y == y and rect.width == width and rect.height == height
+    return rect.x == x and rect.y == y and rect.width == width and rect.height == height
 end
 "#;
 

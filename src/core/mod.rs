@@ -71,7 +71,7 @@ impl Hazel {
         let lua = HazelLua::new_uninit();
         let loop_signal = event_loop.get_signal();
 
-		debug!("Creating backend...");
+        debug!("Creating backend...");
 
         let backend = if std::env::var("WAYLAND_DISPLAY").is_err() {
             Backend::create_tty(&display_handle, event_loop)
@@ -79,7 +79,7 @@ impl Hazel {
             Backend::create_winit(&display_handle, &mut compositor.smithay.dmabuf_state, event_loop)
         }?;
 
-		debug!("Backend created: {:?}", backend);
+        debug!("Backend created: {:?}", backend);
 
         event_loop
             .handle()
@@ -96,11 +96,11 @@ impl Hazel {
             )
             .map_err(|e| Box::new(e) as Box<dyn StdError>)?;
 
-		debug!("Display source inserted into event loop");
-		
+        debug!("Display source inserted into event loop");
+        
         lua.listen(event_loop)?;
 
-		debug!("Lua notify listener inserted into event loop");
+        debug!("Lua notify listener inserted into event loop");
 
         let mut this = Self {
             start_time,
@@ -115,7 +115,7 @@ impl Hazel {
 
         this.backend_post_init()?;
 
-		debug!("Backend post-init completed");
+        debug!("Backend post-init completed");
 
         Ok(this)
     }

@@ -256,7 +256,7 @@ impl UserData for Output {
             GlobalHazel::try_with(|hazel| hazel.remove_virtual_output(&output).map_err(mlua::Error::external))
         });
 
-		lua_eq!(methods);
+        lua_eq!(methods);
     }
 }
 
