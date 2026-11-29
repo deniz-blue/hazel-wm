@@ -22,7 +22,7 @@ impl Hazel {
                     self.register_output(output, None);
                 }
             }
-        };
+        }
 
         Ok(())
     }

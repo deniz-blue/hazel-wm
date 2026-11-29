@@ -97,12 +97,12 @@ mod tests {
     fn modifiers_are_listed_per_code() {
         assert_eq!(support().modifiers_for(Fourcc::Argb8888), [Modifier::Linear, Modifier::Invalid]);
         assert_eq!(support().modifiers_for(Fourcc::Xrgb8888), [Modifier::Linear]);
-        assert_eq!(support().modifiers_for(Fourcc::Nv12), [] as [smithay::backend::allocator::Modifier; 0]);
+        assert_eq!(support().modifiers_for(Fourcc::Nv12), [] as [Modifier; 0]);
     }
 
     #[test]
     fn nothing_is_announced_when_no_format_is_renderable() {
         let none = DmabufCaptureSupport { device: 1, formats: FormatSet::default() };
-        assert_eq!(none.codes(), [] as [smithay::backend::allocator::Fourcc; 0]);
+        assert_eq!(none.codes(), [] as [Fourcc; 0]);
     }
 }

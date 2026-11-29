@@ -174,7 +174,7 @@ impl Output {
     }
 
     pub fn set_scale(&self, scale: f64) -> Result<(), mlua::Error> {
-        if !(scale.is_finite() && scale >= 0.25 && scale <= 8.0) {
+        if !(scale.is_finite() && (0.25..=8.0).contains(&scale)) {
             return Err(mlua::Error::external(format!(
                 "scale must be between 0.25 and 8, got {scale}"
             )));

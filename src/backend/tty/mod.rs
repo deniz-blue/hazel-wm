@@ -415,7 +415,7 @@ fn suspend_input_with_session(
             session::Event::ActivateSession => {
                 if libinput.resume().is_err() {
                     error!("Failed to resume libinput!");
-                };
+                }
 
                 info!("Session activated");
             }

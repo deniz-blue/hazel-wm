@@ -455,8 +455,10 @@ mod tests {
 
     #[test]
     fn text_sits_at_the_left_centre_or_right_of_its_box() {
-        let mut drawable = DrawablePlacement::default();
-        drawable.horizontal = AxisAnchors { start: None, end: plain(0.0), length: plain(24.0) };
+        let drawable = DrawablePlacement {
+            horizontal: AxisAnchors { start: None, end: plain(0.0), length: plain(24.0) },
+            ..DrawablePlacement::default()
+        };
         let parent = Rectangle::<f64, Logical>::new((100.0, 50.0).into(), (300.0, 200.0).into());
         let glyph = Size::from((9.0, 20.0));
         let x = |align| drawable.text_location_at(0.0, parent, glyph, align).x;
@@ -510,6 +512,6 @@ mod tests {
         });
         let colour = PlainOrAnimated::animated_from(None, tween, [0.0, 0.0, 1.0, 1.0], 0.0);
         let [r, g, b, a] = colour.value_at(50.0);
-        assert!((r - 1.0).abs() < 1e-4 && g.abs() < 1e-4 && b.abs() < 1e-4 && a == 1.0);
+        assert!((r - 1.0).abs() < 1e-4 && g.abs() < 1e-4 && b.abs() < 1e-4 && (a - 1.0).abs() < 1e-4);
     }
 }

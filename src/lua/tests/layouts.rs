@@ -51,14 +51,14 @@ fn run(code: &str) {
 
 #[test]
 fn every_layout_keeps_windows_inside_the_area_and_apart() {
-    run(r#"
+    run(r"
         local area = Rect(12, 40, 1000, 700)
         for _, layout in ipairs({ dwindle, master }) do
             for count = 0, 9 do
                 for _, gap in ipairs({ 0, 8 }) do check_tiling(layout, layout.new_state(), area, count, gap) end
             end
         end
-    "#);
+    ");
 }
 
 #[test]
@@ -76,17 +76,17 @@ fn without_gaps_the_windows_cover_the_whole_area() {
 
 #[test]
 fn dwindle_splits_along_the_longer_side_each_time() {
-    run(r#"
+    run(r"
         local rects = dwindle.arrange(Rect(0, 0, 1000, 600), 3, dwindle.new_state(), 8)
         assert(same(rects[1], 0, 0, 496, 600))
         assert(same(rects[2], 504, 0, 496, 296))
         assert(same(rects[3], 504, 304, 496, 296))
-    "#);
+    ");
 }
 
 #[test]
 fn dwindle_resizing_grows_the_window_on_either_side_of_its_split() {
-    run(r#"
+    run(r"
         local area = Rect(0, 0, 1000, 600)
         local state = dwindle.new_state()
         dwindle.resize(state, 1, 3, 0.1)
@@ -97,12 +97,12 @@ fn dwindle_resizing_grows_the_window_on_either_side_of_its_split() {
         for _ = 1, 20 do dwindle.resize(state, 1, 3, 0.1) end
         assert(state.ratios[1] == 0.9)
         dwindle.resize(state, 1, 1, 0.1)
-    "#);
+    ");
 }
 
 #[test]
 fn master_keeps_one_column_and_stacks_the_rest() {
-    run(r#"
+    run(r"
         local area = Rect(0, 0, 1000, 600)
         local state = master.new_state()
         local rects = master.arrange(area, 3, state, 0)
@@ -115,5 +115,5 @@ fn master_keeps_one_column_and_stacks_the_rest() {
         master.change_masters(state, 1)
         local two = master.arrange(area, 3, state, 0)
         assert(same(two[1], 0, 0, 500, 300) and same(two[2], 0, 300, 500, 300) and same(two[3], 500, 0, 500, 600))
-    "#);
+    ");
 }

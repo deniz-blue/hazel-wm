@@ -47,7 +47,7 @@ impl Backend {
 
     pub fn switch_vt(&mut self, vt: u32) -> Result<(), Box<dyn std::error::Error>> {
         if let Self::Udev(backend) = self {
-            backend.session.change_vt(vt as i32)?
+            backend.session.change_vt(vt as i32)?;
         }
 
         Ok(())
@@ -63,7 +63,7 @@ impl Backend {
     pub fn as_tty(&mut self) -> Option<&mut HazelTtyBackend> {
         match self {
             Self::Udev(backend) => Some(backend),
-            _ => None,
+            Self::Winit(_) => None,
         }
     }
 }

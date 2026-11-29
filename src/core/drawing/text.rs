@@ -185,7 +185,7 @@ impl TextEngine {
         let with_ellipsis = |count: usize| characters[..count].iter().chain([&ELLIPSIS]).collect::<String>();
         let (mut fits, mut too_long) = (0, characters.len());
         while too_long - fits > 1 {
-            let middle = (fits + too_long) / 2;
+            let middle = usize::midpoint(fits, too_long);
             if self.width(&with_ellipsis(middle), font, scale)? <= max_width {
                 fits = middle;
             } else {

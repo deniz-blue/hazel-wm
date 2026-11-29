@@ -146,7 +146,7 @@ impl HazelCompositor {
             match entry {
                 StackEntry::Live(index) => elements.extend(self.live_window_elements(renderer, live[index], output, origin, scale)),
                 StackEntry::Closing(index) => {
-                    elements.extend(self.closing_window_elements(renderer, &self.closing_windows.windows[index], output, origin, scale))
+                    elements.extend(self.closing_window_elements(renderer, &self.closing_windows.windows[index], output, origin, scale));
                 }
             }
         }

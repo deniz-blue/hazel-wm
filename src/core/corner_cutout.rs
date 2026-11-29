@@ -277,7 +277,8 @@ impl CornerCutout {
         let (previous, other_outputs): (HashMap<_, _>, HashMap<_, _>) =
             std::mem::take(&mut ids.by_inner).into_iter().partition(|((_, name), _)| *name == output_name);
         ids.by_inner = other_outputs;
-        let elements = elements
+        
+        elements
             .into_iter()
             .map(|inner| {
                 let key = (inner.id().clone(), output_name.clone());
@@ -288,8 +289,7 @@ impl CornerCutout {
                 ids.by_inner.insert(key, (shape, id.clone()));
                 CornerCutoutElement { inner, id, area: self.area, radii: self.radii, program: self.program.clone() }
             })
-            .collect();
-        elements
+            .collect()
     }
 }
 
@@ -303,7 +303,7 @@ mod tests {
 
     fn fragment_of(projection: &Matrix3, viewport: Size<i32, Physical>, position: (f32, f32)) -> (f32, f32) {
         let (x, y) = transform_point(projection, position);
-        ((x + 1.0) / 2.0 * viewport.w as f32, (y + 1.0) / 2.0 * viewport.h as f32)
+        (f32::midpoint(x, 1.0) * viewport.w as f32, f32::midpoint(y, 1.0) * viewport.h as f32)
     }
 
     fn assert_maps_back(projection: Matrix3, viewport: Size<i32, Physical>) {

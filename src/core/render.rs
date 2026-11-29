@@ -266,10 +266,7 @@ impl Hazel {
         crtc: CrtcHandle,
         handle: LoopHandle<Hazel>,
     ) {
-        let tty = match &mut self.backend {
-            Backend::Udev(tty) => tty,
-            _ => return,
-        };
+        let Backend::Udev(tty) = &mut self.backend else { return };
 
         let Some(device) = tty.output_devices.get_mut(&node) else {
             return;

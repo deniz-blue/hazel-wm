@@ -114,11 +114,10 @@ impl InstructionBudget {
             Err(payload) => return Err(mlua::Error::external(format!("{source} panicked: {}", panic_message(payload.as_ref())))),
         }
         let overrun = Overrun { source: source.to_owned(), traceback: traceback.unwrap_or_default(), instructions: self.used.get(), limit: self.limit.get() };
-        if source != OVERRUN_EVENT {
-            if let Ok(info) = overrun.into_lua_table(lua) {
+        if source != OVERRUN_EVENT
+            && let Ok(info) = overrun.into_lua_table(lua) {
                 let _ = self.overrun_listeners.emit_with(lua, OVERRUN_EVENT, info);
             }
-        }
         Err(mlua::Error::external(overrun.message()))
     }
 }

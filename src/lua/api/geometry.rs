@@ -327,11 +327,10 @@ impl LuaRect {
 
 impl FromLua for LuaRect {
     fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
-        if let mlua::Value::UserData(ud) = &value {
-            if let Ok(rect) = ud.borrow::<LuaRect>() {
+        if let mlua::Value::UserData(ud) = &value
+            && let Ok(rect) = ud.borrow::<LuaRect>() {
                 return Ok(LuaRect(rect.0));
             }
-        }
         let mlua::Value::Table(table) = value else {
             return Err(mlua::Error::FromLuaConversionError {
                 from: value.type_name(),

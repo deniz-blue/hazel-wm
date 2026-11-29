@@ -30,12 +30,9 @@ fn run_with_arguments(base: &[&str], arguments: &[String]) -> Result<(), String>
     if completed.report.timed_out {
         return Err(format!("{program}: no answer after {} ms", TIMEOUT.as_millis()));
     }
-    match completed.report.code {
-        Some(0) => Ok(()),
-        _ => {
-            let stderr = String::from_utf8_lossy(&completed.stderr);
-            Err(format!("{program}: {}", stderr.lines().next().unwrap_or("failed")))
-        }
+    if let Some(0) = completed.report.code { Ok(()) } else {
+        let stderr = String::from_utf8_lossy(&completed.stderr);
+        Err(format!("{program}: {}", stderr.lines().next().unwrap_or("failed")))
     }
 }
 

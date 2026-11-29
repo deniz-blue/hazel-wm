@@ -56,12 +56,9 @@ impl Drawing {
     }
 
     fn listed_mut(&mut self, parent: &DrawableParent) -> &mut Vec<ListedDrawable> {
-        let index = match self.parents.iter().position(|entry| entry.parent == *parent) {
-            Some(index) => index,
-            None => {
-                self.parents.push(ParentDrawables { parent: parent.clone(), listed: Vec::new() });
-                self.parents.len() - 1
-            }
+        let index = if let Some(index) = self.parents.iter().position(|entry| entry.parent == *parent) { index } else {
+            self.parents.push(ParentDrawables { parent: parent.clone(), listed: Vec::new() });
+            self.parents.len() - 1
         };
         &mut self.parents[index].listed
     }

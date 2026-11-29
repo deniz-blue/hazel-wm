@@ -207,11 +207,10 @@ pub fn handle_commit(compositor: &mut HazelCompositor, surface: &WlSurface) {
     if let Some(popup) = popups.find_popup(surface) {
         match popup {
             PopupKind::Xdg(ref xdg) => {
-                if !xdg.is_initial_configure_sent() {
-                    if let Err(e) = xdg.send_configure() {
+                if !xdg.is_initial_configure_sent()
+                    && let Err(e) = xdg.send_configure() {
                         error!("Initial popup configure failed: {e:?}");
                     }
-                }
             }
             PopupKind::InputMethod(ref _input_method) => {}
         }

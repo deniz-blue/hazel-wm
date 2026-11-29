@@ -87,7 +87,7 @@ fn advertise_dmabuf(
     renderer: &mut GlesRenderer,
 ) -> Option<DmabufCaptureSupport> {
     let formats = renderer.dmabuf_formats();
-    let render_node = EGLDevice::device_for_display(&renderer.egl_context().display())
+    let render_node = EGLDevice::device_for_display(renderer.egl_context().display())
         .ok()
         .and_then(|device| device.try_get_render_node().ok().flatten());
     let support = render_node.as_ref().zip(Bind::<Dmabuf>::supported_formats(renderer)).map(|(node, formats)| {
@@ -231,8 +231,8 @@ impl HazelWinitBackend {
                     WinitEvent::CloseRequested => {
                         state.loop_signal.stop();
                     }
-                    _ => (),
-                };
+                    WinitEvent::Focus(_) => (),
+                }
             })
             .map_err(|e| Box::new(e) as Box<dyn StdError>)?;
 

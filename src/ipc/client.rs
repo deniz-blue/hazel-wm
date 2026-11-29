@@ -38,16 +38,13 @@ fn print_reply(reply: Result<String, String>) -> bool {
 }
 
 pub fn eval(chunk: Option<String>) -> ExitCode {
-    let chunk = match chunk {
-        Some(chunk) => chunk,
-        None => {
-            let mut chunk = String::new();
-            if let Err(error) = io::stdin().read_to_string(&mut chunk) {
-                eprintln!("could not read the chunk from stdin: {error}");
-                return ExitCode::from(UNREACHABLE_EXIT);
-            }
-            chunk
+    let chunk = if let Some(chunk) = chunk { chunk } else {
+        let mut chunk = String::new();
+        if let Err(error) = io::stdin().read_to_string(&mut chunk) {
+            eprintln!("could not read the chunk from stdin: {error}");
+            return ExitCode::from(UNREACHABLE_EXIT);
         }
+        chunk
     };
     let sent = socket_path_from_environment().and_then(|path| send_chunk(&path, &chunk));
     match sent {

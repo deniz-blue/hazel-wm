@@ -86,12 +86,9 @@ impl Hazel {
             gesture.fingers = active.fingers;
         }
         self.notify_idle_activity();
-        let forwarded = match gesture.phase {
-            GesturePhase::Begin => !self.emit_gesture_event(pointer, gesture),
-            _ => {
-                self.emit_gesture_event(pointer, gesture);
-                active.is_some_and(|active| active.forwarded)
-            }
+        let forwarded = if gesture.phase == GesturePhase::Begin { !self.emit_gesture_event(pointer, gesture) } else {
+            self.emit_gesture_event(pointer, gesture);
+            active.is_some_and(|active| active.forwarded)
         };
         self.track_gesture(pointer, gesture, forwarded);
         if forwarded {
@@ -123,29 +120,29 @@ impl Hazel {
         let (fingers, delta, cancelled) = (gesture.fingers, gesture.delta, gesture.cancelled);
         match (gesture.kind, gesture.phase) {
             (GestureKind::Swipe, GesturePhase::Begin) => {
-                pointer.gesture_swipe_begin(self, &GestureSwipeBeginEvent { serial, time, fingers })
+                pointer.gesture_swipe_begin(self, &GestureSwipeBeginEvent { serial, time, fingers });
             }
             (GestureKind::Swipe, GesturePhase::Update) => {
-                pointer.gesture_swipe_update(self, &SwipeUpdate { time, delta })
+                pointer.gesture_swipe_update(self, &SwipeUpdate { time, delta });
             }
             (GestureKind::Swipe, GesturePhase::End) => {
-                pointer.gesture_swipe_end(self, &GestureSwipeEndEvent { serial, time, cancelled })
+                pointer.gesture_swipe_end(self, &GestureSwipeEndEvent { serial, time, cancelled });
             }
             (GestureKind::Pinch, GesturePhase::Begin) => {
-                pointer.gesture_pinch_begin(self, &GesturePinchBeginEvent { serial, time, fingers })
+                pointer.gesture_pinch_begin(self, &GesturePinchBeginEvent { serial, time, fingers });
             }
             (GestureKind::Pinch, GesturePhase::Update) => pointer.gesture_pinch_update(
                 self,
                 &PinchUpdate { time, delta, scale: gesture.scale, rotation: gesture.rotation },
             ),
             (GestureKind::Pinch, GesturePhase::End) => {
-                pointer.gesture_pinch_end(self, &GesturePinchEndEvent { serial, time, cancelled })
+                pointer.gesture_pinch_end(self, &GesturePinchEndEvent { serial, time, cancelled });
             }
             (GestureKind::Hold, GesturePhase::Begin) => {
-                pointer.gesture_hold_begin(self, &GestureHoldBeginEvent { serial, time, fingers })
+                pointer.gesture_hold_begin(self, &GestureHoldBeginEvent { serial, time, fingers });
             }
             (GestureKind::Hold, GesturePhase::End) => {
-                pointer.gesture_hold_end(self, &GestureHoldEndEvent { serial, time, cancelled })
+                pointer.gesture_hold_end(self, &GestureHoldEndEvent { serial, time, cancelled });
             }
             (GestureKind::Hold, GesturePhase::Update) => {}
         }

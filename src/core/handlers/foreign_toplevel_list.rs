@@ -35,18 +35,15 @@ impl Hazel {
         for window in &windows {
             let title = window.shell_title().unwrap_or_default();
             let app_id = window.shell_app_id().unwrap_or_default();
-            match listed.iter().find(|(listed_window, _)| listed_window == window) {
-                Some((_, handle)) => {
-                    if handle.title() != title || handle.app_id() != app_id {
-                        handle.send_title(&title);
-                        handle.send_app_id(&app_id);
-                        handle.send_done();
-                    }
+            if let Some((_, handle)) = listed.iter().find(|(listed_window, _)| listed_window == window) {
+                if handle.title() != title || handle.app_id() != app_id {
+                    handle.send_title(&title);
+                    handle.send_app_id(&app_id);
+                    handle.send_done();
                 }
-                None => {
-                    let handle = list.new_toplevel::<Hazel>(title, app_id);
-                    listed.push((window.clone(), handle));
-                }
+            } else {
+                let handle = list.new_toplevel::<Hazel>(title, app_id);
+                listed.push((window.clone(), handle));
             }
         }
     }

@@ -39,7 +39,7 @@ impl CompositorHandler for Hazel {
             if let Some(window) = self.compositor.window_with_root_surface(&root) {
                 window.on_commit();
             }
-        };
+        }
 
         xdg_shell::handle_commit(&mut self.compositor, surface);
         self.emit_window_mapped(surface);
