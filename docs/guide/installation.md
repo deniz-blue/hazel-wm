@@ -1,6 +1,6 @@
 # Installation
 
-Hazel runs on Linux. Pick one of the three ways below, then [start it](#starting-hazel).
+Hazel runs on Linux. Pick one of the two ways below, then [start it](#starting-hazel).
 
 ## Install script
 
@@ -16,14 +16,6 @@ It downloads the latest release build for your machine from GitHub, checks it ag
 It asks before it uses `sudo`, and prints what it put where and how to remove it. [Read it first](https://hazel.deniz.blue/install.sh) if you like. `HAZEL_BIN_DIR` and `HAZEL_SESSION_DIR` change where the files go.
 
 Release builds are for x86_64. On other machines, build from source.
-
-## Arch Linux (AUR)
-
-```sh
-paru -S hazel-wm
-```
-
-`hazel-wm` builds the latest release. `hazel-wm-git` builds the latest commit. Use `yay` or any other AUR helper the same way.
 
 ## From source
 
