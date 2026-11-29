@@ -19,7 +19,7 @@ use crate::{
     lua::api::{
         wm_input_cursor::Cursor,
         wm_input_gestures::parse_gesture,
-        utils::LuaPoint,
+        geometry::LuaPoint,
         wm_input_keyboard::Modifiers,
         wm_input_seats::Seat as LuaSeat,
         wm_input_sym::LuaMouseButton,

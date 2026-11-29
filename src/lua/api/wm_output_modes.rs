@@ -4,7 +4,7 @@ use smithay::{
     utils::{Physical, Transform},
 };
 
-use crate::lua::{api::utils::LuaSize, typedefs::TableShape};
+use crate::lua::{api::geometry::LuaSize, typedefs::TableShape};
 
 pub const OUTPUT_MODE: TableShape = TableShape {
     name: "OutputMode",

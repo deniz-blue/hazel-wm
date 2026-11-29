@@ -5,7 +5,7 @@ use crate::{
     core::{GlobalHazel, focus::FocusTarget},
     lua::{
         api::{
-            utils::LuaPoint, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer,
+            geometry::LuaPoint, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer,
             wm_windows::Window as LuaWindow,
         },
         event_handler::{LuaEventHandler, add_checked_events},

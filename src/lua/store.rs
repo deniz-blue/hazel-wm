@@ -1,7 +1,7 @@
 use mlua::{AnyUserData, IntoLua, Lua, Table, Value};
 use smithay::utils::{Logical, Point, Rectangle, Size};
 
-use crate::lua::api::utils::{LuaPoint, LuaRect, LuaSize};
+use crate::lua::api::geometry::{LuaPoint, LuaRect, LuaSize};
 
 const MAX_DEPTH: usize = 32;
 

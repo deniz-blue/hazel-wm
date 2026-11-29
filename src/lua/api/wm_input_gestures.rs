@@ -13,7 +13,7 @@ use crate::{
         input::gestures::{Gesture, GestureKind, GesturePhase},
     },
     lua::{
-        api::{utils::LuaPoint, wm_input_keyboard::Modifiers, wm_input_pointer::Pointer as LuaPointer},
+        api::{geometry::LuaPoint, wm_input_keyboard::Modifiers, wm_input_pointer::Pointer as LuaPointer},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

@@ -10,7 +10,7 @@ use crate::{
     core::{GlobalHazel, drawing::drawable::DrawableParent},
     lua::{
         api::{
-            utils::{LuaPoint, LuaRect, LuaSize},
+            geometry::{LuaPoint, LuaRect, LuaSize},
             wm_drawables::{DrawableList, replace_drawables},
             wm_output_modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
         },

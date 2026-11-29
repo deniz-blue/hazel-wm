@@ -3,7 +3,7 @@ use mlua::{Lua, Table, Value};
 use crate::{
     core::{GlobalHazel, drawing::text::TextWidthLimit},
     lua::{
-        api::{drawable_fields::font_spec, utils::boolean_option},
+        api::{drawable_fields::font_spec, option_tables::single_boolean_option},
         typedefs::{TableShape, typed_registration::GlobalTable},
     },
 };
@@ -25,7 +25,7 @@ fn measure(lua: &Lua, (text, font, max_width, options): (mlua::String, Value, Op
     }
     let font = font_spec(font)?;
     let text = text.to_string_lossy();
-    let limit = match (max_width, boolean_option(options, "Text.measure", "wrap")?) {
+    let limit = match (max_width, single_boolean_option(options, "Text.measure", "wrap")?) {
         (None, _) => TextWidthLimit::None,
         (Some(width), true) => TextWidthLimit::WrapLines(width),
         (Some(width), false) => TextWidthLimit::CutWithEllipsis(width),

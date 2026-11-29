@@ -1,6 +1,6 @@
 use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use crate::lua::api::utils::boolean_option;
+use crate::lua::api::option_tables::single_boolean_option;
 use std::rc::Rc;
 
 use mlua::{Table, UserData};
@@ -118,7 +118,7 @@ impl UserData for Wm {
         });
 
         methods.add_typed_method("screenshot(path: string, output: Output?, options: { cursor: boolean? }?)", |_, _this, (path, output, options): (String, Option<LuaOutput>, Option<mlua::Table>)| {
-            let with_cursor = boolean_option(options, "wm:screenshot", "cursor")?;
+            let with_cursor = single_boolean_option(options, "wm:screenshot", "cursor")?;
             GlobalHazel::try_with(|hazel| {
                 let output = output.map(|handle| handle.0);
                 hazel.compositor.screenshot_requests.push(ScreenshotRequest { path: path.into(), output, with_cursor });

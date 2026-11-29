@@ -20,7 +20,7 @@ use crate::{
     lua::{
         api::{
             anim_values::animated_from_lua,
-            utils::{LuaPoint, LuaSize},
+            geometry::{LuaPoint, LuaSize},
             wm_drawables::{DrawableList, replace_drawables},
             wm_input_seats::Seat as LuaSeat,
             wm_window_box::WindowBox,

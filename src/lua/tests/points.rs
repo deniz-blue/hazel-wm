@@ -1,7 +1,7 @@
 use mlua::Lua;
 use smithay::utils::{Logical, Point, Size};
 
-use crate::lua::api::utils::{LuaPoint, LuaSize};
+use crate::lua::api::geometry::{LuaPoint, LuaSize};
 
 #[test]
 fn integer_points_are_accepted_where_float_points_are_expected() {

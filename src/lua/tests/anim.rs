@@ -2,7 +2,7 @@ use mlua::Lua;
 
 use smithay::utils::Point;
 
-use crate::lua::api::{anim, anim_values::animated_from_lua, utils::LuaPoint};
+use crate::lua::api::{anim, anim_values::animated_from_lua, geometry::LuaPoint};
 
 fn lua_with_anim() -> Lua {
     let lua = Lua::new();

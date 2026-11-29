@@ -18,7 +18,7 @@ use crate::{
     lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
     lua::{
         api::{
-            utils::{LuaPoint, LuaSize},
+            geometry::{LuaPoint, LuaSize},
             wm_outputs::Output as LuaOutput,
         },
         event_handler::{ListenersById, LuaEventHandler},

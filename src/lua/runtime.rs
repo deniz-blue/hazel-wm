@@ -11,7 +11,7 @@ use crate::{
         wm_layers::LayerListeners,
         wm_input_cursor::CursorListeners,
         wm_window_events::WindowListeners,
-        utils::{LuaPoint, LuaRect, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS},
+        geometry::{LuaPoint, LuaRect, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS},
         wm::{STORE_REGISTRY_KEY, Wm},
         wm_input_sym::{LuaKeys, LuaMouseButtons},
     },

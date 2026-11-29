@@ -10,7 +10,7 @@ use crate::{
             process::{EXIT_REPORT, PROCESS_OPTIONS},
             text::TEXT_METRICS,
             drawable_fields::FONT,
-            utils::{LuaPoint, LuaRect, LuaSize},
+            geometry::{LuaPoint, LuaRect, LuaSize},
             wm::Wm,
             wm_clipboard::{ClipboardOffer, SeatClipboard},
             wm_drawables::{DrawableList, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class, drawable_spec_classes},

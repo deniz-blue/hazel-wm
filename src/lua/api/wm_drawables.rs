@@ -18,7 +18,7 @@ use crate::{
             image_path, load_image, pictured_window, set_field,
         },
         list::add_list_methods,
-        utils::LuaRect,
+        geometry::LuaRect,
     },
     lua::typedefs::{
         descriptions::{Description, describe},

@@ -11,7 +11,7 @@ use crate::{
     },
     lua::api::{
         anim::LuaAnimated,
-        utils::{LuaPoint, LuaRect, LuaSize},
+        geometry::{LuaPoint, LuaRect, LuaSize},
     },
 };
 

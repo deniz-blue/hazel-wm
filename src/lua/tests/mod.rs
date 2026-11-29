@@ -1,6 +1,6 @@
 use mlua::Lua;
 
-use crate::lua::api::utils::{LuaPoint, LuaRect};
+use crate::lua::api::geometry::{LuaPoint, LuaRect};
 
 mod anim;
 mod geometry;
