@@ -1,9 +1,14 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use mlua::{Function, Lua, RegistryKey, UserData};
 use tracing::error;
 
-use crate::{lua::timers::Timers, lua_typedef};
+use crate::{
+    core::GlobalHazel,
+    lua::{instruction_budget::run_lua_entry, timers::Timers},
+    lua_typedef,
+};
 
 #[derive(Default)]
 pub struct WmTimers {
@@ -40,7 +45,7 @@ impl WmTimers {
             let Some(callback) = self.callback_for(lua, timer.id, timer.repeats) else {
                 continue;
             };
-            if let Err(e) = callback.call::<()>(()) {
+            if let Err(e) = run_lua_entry(lua, "timer", || callback.call::<()>(())) {
                 error!("Error in timer callback: {e}");
             }
         }
@@ -58,22 +63,68 @@ impl WmTimers {
     }
 }
 
-pub struct WmTimer {
+pub struct Timer {
     pub id: u64,
     pub timers: Rc<WmTimers>,
 }
 
-impl UserData for WmTimer {
+impl UserData for Timer {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "Timer");
         methods.add_method("cancel", |lua, this, _: ()| {
             Ok(this.timers.cancel(lua, this.id))
         });
     }
 }
 
-lua_typedef!(Timer => WmTimer {
+lua_typedef!(Timer => Timer {
+    extern Timer;
     fn cancel() -> boolean;
 });
+
+fn now_ms() -> mlua::Result<u64> {
+    GlobalHazel::try_with(|hazel| Ok(hazel.start_time.elapsed().as_millis() as u64))
+}
+
+fn start(lua: &Lua, timers: &Rc<WmTimers>, delay_ms: f64, callback: Function, repeats: bool) -> mlua::Result<Timer> {
+    let delay = delay_ms.max(0.0) as u64;
+    let id = timers.add(lua, now_ms()?, delay, repeats, callback)?;
+    Ok(Timer { id, timers: timers.clone() })
+}
+
+pub fn register(lua: &Lua, timers: Rc<WmTimers>) -> mlua::Result<()> {
+    let timer = lua.create_table()?;
+    let after = timers.clone();
+    timer.set(
+        "after",
+        lua.create_function(move |lua, (delay_ms, callback): (f64, Function)| start(lua, &after, delay_ms, callback, false))?,
+    )?;
+    timer.set(
+        "every",
+        lua.create_function(move |lua, (interval_ms, callback): (f64, Function)| start(lua, &timers, interval_ms, callback, true))?,
+    )?;
+    timer.set("now", lua.create_function(|_, ()| now_ms())?)?;
+    lua.globals().set("Timer", timer)
+}
+
+pub const TIMER_TYPEDEFS: &[&str] = &[
+    "--- Runs `callback` once, `delay_ms` from now.",
+    "---@param delay_ms number",
+    "---@param callback fun()",
+    "---@return Timer",
+    "function Timer.after(delay_ms, callback) end",
+    "",
+    "--- Runs `callback` every `interval_ms` until the timer is cancelled.",
+    "---@param interval_ms number",
+    "---@param callback fun()",
+    "---@return Timer",
+    "function Timer.every(interval_ms, callback) end",
+    "",
+    "--- Milliseconds since the compositor started.",
+    "---@return integer",
+    "function Timer.now() end",
+    "",
+];
 
 #[cfg(test)]
 mod tests {

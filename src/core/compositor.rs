@@ -61,15 +61,18 @@ use smithay::output::WeakOutput;
 use crate::core::handlers::{foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, screencopy::ScreencopyState};
 use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
 use crate::core::drawing::Drawing;
+use crate::core::animation::FrameClock;
+use crate::core::closing_windows::ClosingWindows;
 use crate::core::session_lock::SessionLock;
 use crate::core::{
-    Hazel, HazelEventLoop, client_state::ClientState, input::pointer::PointerState,
+    Hazel, HazelEventLoop, client_state::ClientState, input::{cursor::CursorImages, pointer::PointerState},
     clipboard::ClipboardState,
 };
 
 pub struct ScreenshotRequest {
     pub path: PathBuf,
     pub output: Option<WeakOutput>,
+    pub with_cursor: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -100,10 +103,15 @@ pub struct HazelCompositor {
     pub pending_dmabuf_imports: Vec<(Dmabuf, ImportNotifier)>,
     pub hidden_windows: Vec<(Window, Point<i32, Logical>)>,
     pub pending_focus_changes: Vec<(String, Option<Window>)>,
+    pub pending_cursor_shape_changes: Vec<PointerHandle<Hazel>>,
+    pub cursor_images: CursorImages,
+    pub window_focused_by_seat: HashMap<String, Window>,
     pub idle_inhibitors: Vec<WlSurface>,
     pub presentation_clock: Clock<Monotonic>,
     pub presentation_sequence: u64,
     pub drawing: Drawing,
+    pub frame_clock: FrameClock,
+    pub closing_windows: ClosingWindows,
 }
 
 pub struct HazelSmithay {
@@ -230,10 +238,15 @@ impl HazelCompositor {
             pending_dmabuf_imports: Vec::new(),
             hidden_windows: Vec::new(),
             pending_focus_changes: Vec::new(),
+            pending_cursor_shape_changes: Vec::new(),
+            cursor_images: CursorImages::default(),
+            window_focused_by_seat: HashMap::new(),
             idle_inhibitors: Vec::new(),
             presentation_clock: Clock::new(),
             presentation_sequence: 0,
             drawing: Drawing::default(),
+            frame_clock: FrameClock::default(),
+            closing_windows: ClosingWindows::default(),
         })
     }
 
@@ -258,13 +271,13 @@ impl HazelCompositor {
     }
 
     /// The screenshots asked for this output; one asked for no output in particular goes to the main output of the backend.
-    pub fn take_screenshots(&mut self, output: &Output, is_main: bool) -> Vec<PathBuf> {
+    pub fn take_screenshots(&mut self, output: &Output, is_main: bool) -> Vec<ScreenshotRequest> {
         let (wanted, others): (Vec<_>, Vec<_>) = std::mem::take(&mut self.screenshot_requests).into_iter().partition(|request| match &request.output {
             Some(weak) => weak.upgrade().as_ref() == Some(output),
             None => is_main,
         });
         self.screenshot_requests = others;
-        wanted.into_iter().map(|request| request.path).collect()
+        wanted
     }
 
     pub fn get_seat_of(&self, device_id: &str) -> Option<Seat<Hazel>> {
@@ -301,10 +314,6 @@ impl HazelCompositor {
     ) -> Option<(Seat<Hazel>, KeyboardHandle<Hazel>)> {
         self.get_seat_of(device_id)
             .and_then(|seat| seat.get_keyboard().map(|keyboard| (seat, keyboard)))
-    }
-
-    pub fn window_under(&self, pos: Point<f64, Logical>) -> Option<(&Window, Point<i32, Logical>)> {
-        self.space.element_under(pos)
     }
 
     /// Returns the topmost layer surface and its position under the given point.
@@ -358,18 +367,5 @@ impl HazelCompositor {
                     .map(|(_, surface, pt)| (surface, pt))
             })
             .or_else(|| self.layer_under(pos, &[Layer::Bottom, Layer::Background]))
-    }
-
-    pub fn surface_under(
-        &self,
-        pos: Point<f64, Logical>,
-    ) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
-        self.space
-            .element_under(pos)
-            .and_then(|(window, location)| {
-                window
-                    .surface_under(pos - location.to_f64(), WindowSurfaceType::ALL)
-                    .map(|(s, p)| (window.clone(), s, (p + location).to_f64()))
-            })
     }
 }

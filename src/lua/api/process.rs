@@ -13,9 +13,9 @@ use rustix::process::Signal;
 use crate::{
     core::{
         GlobalHazel,
-        processes::{Watch, run_to_completion},
+        processes::Watch,
     },
-    lua::api::wm_processes::{Callbacks, WmProcesses, exit_table},
+    lua::api::wm_processes::{Callbacks, WmProcesses},
 };
 
 #[derive(Default)]
@@ -109,9 +109,8 @@ pub fn command(program: &mlua::String, args: &[mlua::String], options: &ProcessO
 }
 
 pub fn register(lua: &Lua, processes: Rc<WmProcesses>) -> mlua::Result<()> {
-    let globals = lua.globals();
-
-    globals.set(
+    let process = lua.create_table()?;
+    process.set(
         "spawn",
         lua.create_function(
             move |lua, (program, args, options): (mlua::String, Option<Vec<mlua::String>>, ProcessOptions)| {
@@ -125,10 +124,8 @@ pub fn register(lua: &Lua, processes: Rc<WmProcesses>) -> mlua::Result<()> {
             },
         )?,
     )?;
-
-    globals.set("exec", lua.create_function(exec)?)?;
-    globals.set("kill", lua.create_function(kill)?)?;
-    Ok(())
+    process.set("kill", lua.create_function(kill)?)?;
+    lua.globals().set("Process", process)
 }
 
 fn kill(_: &Lua, (pid, signal): (u32, Option<String>)) -> mlua::Result<bool> {
@@ -142,67 +139,43 @@ fn kill(_: &Lua, (pid, signal): (u32, Option<String>)) -> mlua::Result<bool> {
     GlobalHazel::try_with(|hazel| Ok(hazel.processes.signal(pid, signal)))
 }
 
-fn exec(
-    lua: &Lua,
-    (program, args, options): (mlua::String, Option<Vec<mlua::String>>, ProcessOptions),
-) -> mlua::Result<Table> {
-    let command = command(&program, &args.unwrap_or_default(), &options);
-    let completed = run_to_completion(command, options.timeout).map_err(mlua::Error::external)?;
-    let result = exit_table(lua, completed.report)?;
-    result.set("stdout", lua.create_string(&completed.stdout)?)?;
-    result.set("stderr", lua.create_string(&completed.stderr)?)?;
-    Ok(result)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::processes::{Completed, run_to_completion};
 
-    fn lua_with_exec() -> Lua {
+    fn run(lua: &Lua, program: &str, args: &[&str], options: &str) -> Completed {
+        let program = lua.create_string(program).unwrap();
+        let args: Vec<mlua::String> = args.iter().map(|arg| lua.create_string(arg).unwrap()).collect();
+        let options: ProcessOptions = lua.load(options).eval().unwrap();
+        run_to_completion(command(&program, &args, &options), options.timeout).unwrap()
+    }
+
+    #[test]
+    fn a_command_keeps_bytes_that_are_not_utf8() {
         let lua = Lua::new();
-        lua.globals()
-            .set("exec", lua.create_function(exec).unwrap())
-            .unwrap();
-        lua
+        let completed = run(&lua, "printf", &["\\303\\251\\377"], "return nil");
+        assert_eq!(completed.stdout, [0xc3, 0xa9, 0xff]);
     }
 
     #[test]
-    fn exec_keeps_bytes_that_are_not_utf8() {
-        let lua = lua_with_exec();
-        let bytes: Vec<u8> = lua
-            .load(r#"return exec("printf", { "\\303\\251\\377" }).stdout"#)
-            .eval::<mlua::String>()
-            .unwrap()
-            .as_bytes()
-            .to_vec();
-        assert_eq!(bytes, [0xc3, 0xa9, 0xff]);
+    fn a_command_gets_the_env_and_cwd_from_its_options() {
+        let lua = Lua::new();
+        let completed = run(&lua, "sh", &["-c", "echo $GREETING; pwd"], r#"return { env = { GREETING = "hi" }, cwd = "/tmp" }"#);
+        assert_eq!(completed.stdout, b"hi\n/tmp\n");
     }
 
     #[test]
-    fn exec_passes_env_and_cwd() {
-        let lua = lua_with_exec();
-        let out: String = lua
-            .load(r#"return exec("sh", { "-c", "echo $GREETING; pwd" }, { env = { GREETING = "hi" }, cwd = "/tmp" }).stdout"#)
-            .eval()
-            .unwrap();
-        assert_eq!(out, "hi\n/tmp\n");
+    fn a_completed_command_reports_its_exit_status() {
+        let lua = Lua::new();
+        assert_eq!(run(&lua, "sh", &["-c", "exit 3"], "return nil").report.code, Some(3));
     }
 
     #[test]
-    fn exec_reports_the_exit_status() {
-        let lua = lua_with_exec();
-        let status: i64 = lua.load(r#"return exec("sh", { "-c", "exit 3" }).status"#).eval().unwrap();
-        assert_eq!(status, 3);
-    }
-
-    #[test]
-    fn exec_stops_a_process_that_outlives_its_timeout() {
-        let lua = lua_with_exec();
-        let (timed_out, status, signal): (bool, Option<i64>, Option<i64>) = lua
-            .load(r#"local r = exec("sleep", { "30" }, { timeout = 50 }); return r.timed_out, r.status, r.signal"#)
-            .eval()
-            .unwrap();
-        assert_eq!((timed_out, status, signal), (true, None, Some(15)));
+    fn a_command_that_outlives_its_timeout_is_stopped() {
+        let lua = Lua::new();
+        let report = run(&lua, "sleep", &["30"], "return { timeout = 50 }").report;
+        assert_eq!((report.timed_out, report.code, report.signal), (true, None, Some(15)));
     }
 
     #[test]

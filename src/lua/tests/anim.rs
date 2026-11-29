@@ -1,0 +1,92 @@
+use mlua::Lua;
+
+use smithay::utils::Point;
+
+use crate::lua::api::{anim, anim_values::animated_from_lua, utils::LuaPoint};
+
+fn lua_with_anim() -> Lua {
+    let lua = Lua::new();
+    lua.globals().set("Point", LuaPoint::<f64, _>::create_ctor(&lua).unwrap()).unwrap();
+    anim::register(&lua).unwrap();
+    lua
+}
+
+fn error_of(code: &str) -> String {
+    lua_with_anim().load(code).exec().unwrap_err().to_string()
+}
+
+#[test]
+fn targets_come_back_as_the_type_they_went_in_as() {
+    let result: Vec<String> = lua_with_anim()
+        .load(r##"
+            local point = Anim.spring(Point(1, 2)):target()
+            local size = Anim.tween({ width = 3, height = 4 }, 100):target()
+            local rect = Anim.spring({ x = 1, y = 2, width = 3, height = 4 }):target()
+            return {
+                tostring(point.x) .. "," .. tostring(point.y),
+                tostring(size.width) .. "x" .. tostring(size.height),
+                tostring(rect.width),
+                Anim.tween("#ff0000", 100):target(),
+                tostring(Anim.delay(5, 10):target()),
+                tostring(Anim.mix(0, 10, Anim.tween(0.5, 100)):target()),
+            }
+        "##)
+        .eval()
+        .unwrap();
+    assert_eq!(result, ["1.0,2.0", "3.0x4.0", "3", "#ff0000ff", "5.0", "5.0"]);
+}
+
+#[test]
+fn mixing_different_kinds_is_an_error() {
+    assert!(error_of("Anim.mix(Point(0, 0), { width = 1, height = 1 }, 0.5)").contains("expected a Point here, got a Size"));
+    assert!(error_of("Anim.mix(0, 1, Point(0, 0))").contains("expected a number here, got a Point"));
+}
+
+#[test]
+fn a_spring_needs_a_plain_target_and_known_options() {
+    assert!(error_of("Anim.spring(Anim.spring(1))").contains("plain value"));
+    assert!(error_of("Anim.spring(1, { bounce = 2 })").contains("stiffness and damping_ratio"));
+    assert!(error_of("Anim.spring(1, { stiffness = 0 })").contains("above 0"));
+}
+
+#[test]
+fn durations_and_easings_are_checked() {
+    assert!(error_of("Anim.tween(1, -5)").contains("0 or more"));
+    assert!(error_of("Anim.tween(1, 100, 'bouncy')").contains("ease_in_out"));
+    assert!(error_of("Anim.throttle(1, 0/0)").contains("finite"));
+}
+
+#[test]
+fn a_table_that_is_neither_a_point_nor_a_size_is_refused() {
+    assert!(error_of("Anim.spring({ 1, 2 })").contains("x and y, width and height"));
+    assert!(error_of("Anim.tween('#12', 100)").contains("#rrggbb"));
+}
+
+#[test]
+fn a_table_is_read_as_the_kind_the_property_expects() {
+    use crate::{core::animation::value::ValueKind, lua::api::anim_values::animated_from_lua};
+    let lua = lua_with_anim();
+    let area: mlua::Value = lua.load("return { x = 5, y = 6, width = 7, height = 8 }").eval().unwrap();
+    let pair: mlua::Value = lua.load("return { 9, 10 }").eval().unwrap();
+    let point = animated_from_lua(&area, Some(ValueKind::Point)).unwrap().target();
+    let size = animated_from_lua(&pair, Some(ValueKind::Size)).unwrap().target();
+    assert_eq!((point.kind, point.components[..2].to_vec()), (ValueKind::Point, vec![5.0, 6.0]));
+    assert_eq!((size.kind, size.components[..2].to_vec()), (ValueKind::Size, vec![9.0, 10.0]));
+    let wrong: mlua::Value = lua.load("return { width = 1, height = 2 }").eval().unwrap();
+    assert!(animated_from_lua(&wrong, Some(ValueKind::Point)).is_err());
+}
+
+#[test]
+fn a_value_read_before_any_window_has_it_gives_its_target() {
+    let lua = lua_with_anim();
+    let values: Vec<mlua::Value> = lua
+        .load("return { Anim.spring(Point(3, 4)), Anim.tween(10, 500), Anim.delay(Anim.spring(7), 1000) }")
+        .eval()
+        .unwrap();
+    let animated: Vec<_> = values.iter().map(|value| animated_from_lua(value, None).unwrap()).collect();
+    for time_ms in [0.0, 250.0, 10_000.0] {
+        assert_eq!(animated[0].value_at(time_ms).as_point(), Point::new(3.0, 4.0));
+        assert_eq!(animated[1].value_at(time_ms).as_number(), 10.0);
+        assert_eq!(animated[2].value_at(time_ms).as_number(), 7.0);
+    }
+}

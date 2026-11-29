@@ -1,27 +1,33 @@
 use smithay::utils::Logical;
 
+use crate::core::input::cursor::CursorShape;
 use crate::lua::{
     api::{
+        anim::{ANIM_TYPEDEFS, LuaAnimated},
         utils::{LuaPoint, LuaRect, LuaSize},
         wm::Wm,
-        wm_clipboard::{WmClipboard, WmClipboardOffer},
-        wm_input::WmInput,
-        wm_input_keyboard::{KeyEvent, ModifiersStateUserData, WmInputKeyboard},
+        wm_clipboard::{SeatClipboard, ClipboardOffer},
+        wm_input::Input,
+        wm_input_keyboard::{KeyEvent, Modifiers, Keyboard as LuaKeyboard},
         wm_window_requests::WindowDragRequest,
-        wm_input_constraints::WmPointerConstraint,
+        wm_input_constraints::PointerConstraint,
         wm_input_gestures::PointerGestureEvent,
-        wm_input_pointer::{PointerButtonEvent, PointerMoveEvent, WmInputPointer},
-        wm_input_seats::{WmInputSeats, WmSeat},
-        wm_input_shortcuts::WmShortcutsInhibitor,
+        wm_input_cursor::Cursor,
+        wm_input_pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent, Pointer as LuaPointer},
+        wm_input_seats::{SeatList, Seat as LuaSeat},
+        wm_input_shortcuts::ShortcutsInhibitor,
         wm_input_sym::{LuaKeys, LuaKeysym, LuaMouseButton, LuaMouseButtons},
-        wm_layers::{LayerHandle, WmLayers},
+        wm_layers::{Layer as LuaLayer, LayerList},
         wm_output_modes::LuaOutputMode,
-        wm_session_lock::{WmLockSurface, WmSessionLock},
-        wm_shapes::{WmShape, WmText},
-        wm_outputs::{WmOutputHandle, WmOutputs},
-        wm_timers::WmTimer,
+        wm_session_lock::{LockSurface, SessionLock},
+        wm_drawables::{DRAWABLE_TYPEDEFS, DrawableList},
+        wm_outputs::{Output as LuaOutput, OutputList},
+        list::LIST_TYPEDEFS,
+        text::TEXT_TYPEDEFS,
+        wm_timers::{TIMER_TYPEDEFS, Timer},
+        wm_window_box::WindowBox,
         wm_window_states::WindowStates,
-        wm_windows::{WmWindow, WmWindows},
+        wm_windows::{Window as LuaWindow, WindowList},
     },
     typedefs::LuaTypeDef,
 };
@@ -48,20 +54,37 @@ pub fn dump_typedefs() {
     println!("Rect = Rect\n");
 
     Wm::dump();
-    WmTimer::dump();
+    Timer::dump();
+    for line in TIMER_TYPEDEFS {
+        println!("{line}");
+    }
+    for line in LIST_TYPEDEFS {
+        println!("{line}");
+    }
+    for line in crate::lua::instruction_budget::OVERRUN_TYPEDEFS {
+        println!("{line}");
+    }
+    for line in TEXT_TYPEDEFS {
+        println!("{line}");
+    }
+
+    LuaAnimated::dump();
+    for line in ANIM_TYPEDEFS {
+        println!("{line}");
+    }
 
     println!("--- @alias FocusTarget Window|Layer\n");
-    WmInput::dump();
-    WmInputSeats::dump();
-    WmShortcutsInhibitor::dump();
-    WmOutputs::dump();
-    WmClipboard::dump();
-    WmSessionLock::dump();
-    WmLockSurface::dump();
-    WmClipboardOffer::dump();
+    Input::dump();
+    SeatList::dump();
+    ShortcutsInhibitor::dump();
+    OutputList::dump();
+    SeatClipboard::dump();
+    SessionLock::dump();
+    LockSurface::dump();
+    ClipboardOffer::dump();
 
-    WmSeat::dump();
-    WmInputPointer::dump();
+    LuaSeat::dump();
+    LuaPointer::dump();
     // Manual: "move" is a Rust keyword, can't use in macro
     println!("--- @class Pointer");
     println!("--- @param point Point");
@@ -81,39 +104,55 @@ pub fn dump_typedefs() {
     LuaMouseButtons::dump();
     PointerButtonEvent::dump();
     PointerMoveEvent::dump();
+    PointerScrollEvent::dump();
+    Cursor::dump();
+    let shape_names: Vec<String> = CursorShape::all().map(|shape| format!("{:?}", shape.name())).collect();
+    println!("---@alias CursorShapeName {}\n", shape_names.join("|"));
     PointerGestureEvent::dump();
-    WmPointerConstraint::dump();
+    PointerConstraint::dump();
 
     LuaKeysym::dump();
     LuaKeys::dump();
-    WmInputKeyboard::dump();
+    LuaKeyboard::dump();
     KeyEvent::dump();
-    ModifiersStateUserData::dump();
+    Modifiers::dump();
 
     LuaOutputMode::dump();
-    WmOutputHandle::dump();
+    LuaOutput::dump();
 
-    WmWindows::dump();
-    println!("--- @param event \"activation_request\"");
-    println!("--- @param callback fun(window: Window, token_age_ms: integer)");
-    println!("function WmWindows:on(event, callback) end\n");
-    println!("--- @param event \"fullscreen_request\"");
-    println!("--- @param callback fun(window: Window, output: WmOutput?)");
-    println!("function WmWindows:on(event, callback) end\n");
-    println!("--- @param event \"bell\"");
-    println!("--- @param callback fun(window: Window?)");
-    println!("function WmWindows:on(event, callback) end\n");
-    WmWindow::dump();
+    WindowList::dump();
+    LuaWindow::dump();
+    WindowBox::dump();
+    for line in [
+        "--- @class Window",
+        "--- @field box WindowBox the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled",
+        "",
+        "---@alias InputSetting \"drawn\"|\"target\"|Rect|Animated",
+        "---@alias CornerRadius AnimatedOr<number>|AnimatedOr<number>[] one value, or four in CSS order: top-left, top-right, bottom-right, bottom-left",
+        "---@alias WindowLayerName \"below\"|\"normal\"|\"above\"",
+        "---@alias ScreenshotOptions { cursor: boolean? }",
+        "---@alias SplitAxis \"horizontal\"|\"vertical\" horizontal puts the two parts side by side, vertical one above the other",
+        "---@alias PointOrRect Point|Rect",
+        "---@alias PointerScrollSource \"wheel\"|\"finger\"|\"continuous\"",
+        "---@alias OutputTransform \"normal\"|\"90\"|\"180\"|\"270\"|\"flipped\"|\"flipped_90\"|\"flipped_180\"|\"flipped_270\"",
+        "---@alias LayerDepth \"background\"|\"bottom\"|\"top\"|\"overlay\"",
+        "---@alias WindowDecoration \"server\"|\"client\"|\"none\"",
+        "",
+    ] {
+        println!("{line}");
+    }
     WindowStates::dump();
     WindowDragRequest::dump();
 
-    WmLayers::dump();
-    LayerHandle::dump();
+    LayerList::dump();
+    LuaLayer::dump();
 
-    WmShape::dump();
-    WmText::dump();
+    for line in DRAWABLE_TYPEDEFS {
+        println!("{line}");
+    }
+    DrawableList::dump();
     for line in [
-        "---@class FontSpec",
+        "---@class Font",
         "---@field family string? a family name, or \"sans-serif\", \"serif\", \"monospace\"; the default is \"sans-serif\"",
         "---@field file string? path of a font file, instead of a family",
         "---@field size number? logical pixels, above 0 and at most 1024; the default is 14",
@@ -137,26 +176,6 @@ pub fn dump_typedefs() {
         "---@field bottom integer",
         "---@field left integer",
         "",
-        "---@alias ShapeLayer \"background\"|\"bottom\"|\"top\"|\"overlay\"",
-        "",
-        "---@class ShapeSpec",
-        "---@field kind \"rect\"|\"text\" required when creating, not allowed in update",
-        "---@field x integer? left edge, relative to the window's top left or the output's top left",
-        "---@field y integer?",
-        "---@field z integer? higher is in front; on a window, below 0 is behind the window's surface",
-        "---@field layer ShapeLayer? outputs only; the default is \"top\"",
-        "---@field visible boolean?",
-        "---@field width integer? rect only",
-        "---@field height integer? rect only",
-        "---@field fill string? rect only, \"#rrggbb[aa]\", or false for none",
-        "---@field radius integer? rect only, corner radius",
-        "---@field border_width integer? rect only, drawn inside the rectangle",
-        "---@field border_color string? rect only",
-        "---@field text string? text only",
-        "---@field font FontSpec? text only; fields not given keep their value",
-        "---@field color string? text only",
-        "---@field max_width integer|false? text only; longer text is cut with an ellipsis",
-        "",
     ] {
         println!("{line}");
     }
@@ -167,10 +186,6 @@ pub fn dump_typedefs() {
         "---@field signal integer? the signal that killed the process",
         "---@field timed_out boolean",
         "",
-        "---@class ExecResult : ExitReport",
-        "---@field stdout string",
-        "---@field stderr string",
-        "",
         "---@class ProcessOptions",
         "---@field env table<string, string>?",
         "---@field cwd string?",
@@ -180,25 +195,20 @@ pub fn dump_typedefs() {
         "---@field on_exit fun(report: ExitReport)?",
         "---@field survives_reload boolean? keep the process running through a reload; its callbacks are dropped",
         "",
+        "Process = {}",
+        "",
         "--- Starts a process without waiting for it. Processes with an on_* callback are stopped on reload unless survives_reload is set.",
         "---@param program string",
         "---@param args string[]?",
         "---@param options ProcessOptions?",
         "---@return integer pid",
-        "function spawn(program, args, options) end",
+        "function Process.spawn(program, args, options) end",
         "",
-        "--- Runs a process to completion, blocking the compositor meanwhile. Use timeout to bound that.",
-        "---@param program string",
-        "---@param args string[]?",
-        "---@param options ProcessOptions?",
-        "---@return ExecResult",
-        "function exec(program, args, options) end",
-        "",
-        "--- Signals a process started with spawn.",
+        "--- Signals a process started with Process.spawn.",
         "---@param pid integer",
         "---@param signal \"term\"|\"kill\"|\"int\"|\"hup\"?",
         "---@return boolean found",
-        "function kill(pid, signal) end",
+        "function Process.kill(pid, signal) end",
     ] {
         println!("{line}");
     }

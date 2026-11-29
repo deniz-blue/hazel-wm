@@ -42,9 +42,20 @@ impl Scroll {
             .unwrap_or_default()
     }
 
+    pub fn pixel_amounts(&self) -> (f64, f64) {
+        (Self::amount(self.horizontal, self.horizontal_v120), Self::amount(self.vertical, self.vertical_v120))
+    }
+
+    pub fn source_name(&self) -> &'static str {
+        match self.source {
+            AxisSource::Wheel | AxisSource::WheelTilt => "wheel",
+            AxisSource::Finger => "finger",
+            AxisSource::Continuous => "continuous",
+        }
+    }
+
     pub fn axis_frame(&self, time: u32) -> AxisFrame {
-        let horizontal = Self::amount(self.horizontal, self.horizontal_v120);
-        let vertical = Self::amount(self.vertical, self.vertical_v120);
+        let (horizontal, vertical) = self.pixel_amounts();
         let is_wheel = self.source == AxisSource::Wheel;
         let has_v120 = self.horizontal_v120.is_some() || self.vertical_v120.is_some();
         let v120 = (is_wheel && has_v120).then(|| {

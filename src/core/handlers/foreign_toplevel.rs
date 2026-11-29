@@ -15,7 +15,7 @@ use smithay::{
 
 use crate::{
     core::{Hazel, shell_window::ShellWindow, window_mapping::is_mapped},
-    lua::api::wm_windows::WmWindow,
+    lua::api::wm_windows::Window as LuaWindow,
 };
 
 const VERSION: u32 = 3;
@@ -105,7 +105,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
         _: &mut DataInit<'_, Self>,
     ) {
         use zwlr_foreign_toplevel_handle_v1::Request;
-        let Some(window) = state.compositor.windows().find(|w| WmWindow((*w).clone()).id() == *window_id).cloned() else {
+        let Some(window) = state.compositor.windows().find(|w| LuaWindow((*w).clone()).id() == *window_id).cloned() else {
             return;
         };
         let (event, output) = match request {
@@ -120,7 +120,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
             Request::UnsetFullscreen => ("unfullscreen_request", None),
             Request::Activate { .. } => ("activation_request", None),
             Request::Close => {
-                WmWindow(window).close();
+                LuaWindow(window).close();
                 return;
             }
             _ => return,
@@ -145,15 +145,15 @@ impl Hazel {
     }
 
     fn emit_toplevel_request(&self, event: &str, window: Window, output: Option<Output>) {
-        let events = &self.wm().windows.events;
-        let window = WmWindow(window);
-        let _ = match (event, output) {
-            ("fullscreen_request", output) => events.emit(
-                event.to_owned(),
-                (window, output.map(|o| crate::lua::api::wm_outputs::WmOutputHandle::new(&o))),
+        let handle = LuaWindow(window.clone());
+        match (event, output) {
+            ("fullscreen_request", output) => self.emit_window_event(
+                &window,
+                event,
+                (handle, output.map(|o| crate::lua::api::wm_outputs::Output::new(&o))),
             ),
-            _ => events.emit(event.to_owned(), window),
-        };
+            _ => self.emit_window_event(&window, event, handle),
+        }
     }
 
     pub fn sync_foreign_toplevels(&mut self) {
@@ -195,7 +195,7 @@ impl Hazel {
                     continue;
                 }
                 let Some(client) = manager.client() else { continue };
-                let id = WmWindow(entry.window.clone()).id();
+                let id = LuaWindow(entry.window.clone()).id();
                 let Ok(handle) = client.create_resource::<ZwlrForeignToplevelHandleV1, u64, Hazel>(&dh, manager.version(), id) else {
                     continue;
                 };
@@ -210,8 +210,6 @@ impl Hazel {
 
     fn toplevel_snapshot(&self, window: &Window) -> Snapshot {
         use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::State;
-        let wm_window = WmWindow(window.clone());
-        
         let flags = [
             (STATE_MAXIMIZED, self.compositor.window_has_state(window, State::Maximized)),
             (STATE_MINIMIZED, !self.compositor.is_window_visible(window)),
@@ -223,8 +221,8 @@ impl Hazel {
             .filter_map(|(code, set)| set.then_some(code))
             .collect();
         Snapshot {
-            title: wm_window.title().unwrap_or_default(),
-            app_id: wm_window.app_id().unwrap_or_default(),
+            title: window.shell_title().unwrap_or_default(),
+            app_id: window.shell_app_id().unwrap_or_default(),
             states,
             output: self.compositor.output_of_window(window),
         }

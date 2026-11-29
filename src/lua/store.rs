@@ -1,4 +1,7 @@
-use mlua::{Lua, Table, Value};
+use mlua::{AnyUserData, IntoLua, Lua, Table, Value};
+use smithay::utils::{Logical, Point, Rectangle, Size};
+
+use crate::lua::api::utils::{LuaPoint, LuaRect, LuaSize};
 
 const MAX_DEPTH: usize = 32;
 
@@ -8,6 +11,11 @@ pub enum StoreValue {
     Integer(i64),
     Number(f64),
     String(Vec<u8>),
+    Point(Point<f64, Logical>),
+    IntegerPoint(Point<i32, Logical>),
+    Size(Size<f64, Logical>),
+    IntegerSize(Size<i32, Logical>),
+    Rect(Rectangle<i32, Logical>),
     Table(Vec<(StoreValue, StoreValue)>),
 }
 
@@ -19,6 +27,7 @@ impl StoreValue {
             Value::Integer(value) => Self::Integer(*value),
             Value::Number(value) => Self::Number(*value),
             Value::String(value) => Self::String(value.as_bytes().to_vec()),
+            Value::UserData(data) => Self::geometry_of(data).ok_or_else(|| unsupported(path, &userdata_name(data)))?,
             Value::Table(table) if depth < MAX_DEPTH => {
                 Self::Table(Self::entries_of(table, path, depth)?)
             }
@@ -27,6 +36,22 @@ impl StoreValue {
             }
             other => return Err(unsupported(path, other.type_name())),
         }))
+    }
+
+    fn geometry_of(data: &AnyUserData) -> Option<Self> {
+        if let Ok(point) = data.borrow::<LuaPoint<f64, Logical>>() {
+            return Some(Self::Point(point.0));
+        }
+        if let Ok(point) = data.borrow::<LuaPoint<i32, Logical>>() {
+            return Some(Self::IntegerPoint(point.0));
+        }
+        if let Ok(size) = data.borrow::<LuaSize<f64, Logical>>() {
+            return Some(Self::Size(size.0));
+        }
+        if let Ok(size) = data.borrow::<LuaSize<i32, Logical>>() {
+            return Some(Self::IntegerSize(size.0));
+        }
+        data.borrow::<LuaRect>().ok().map(|rect| Self::Rect(rect.0))
     }
 
     fn entries_of(
@@ -54,6 +79,11 @@ impl StoreValue {
             Self::Integer(value) => Value::Integer(value),
             Self::Number(value) => Value::Number(value),
             Self::String(bytes) => Value::String(lua.create_string(&bytes)?),
+            Self::Point(point) => LuaPoint(point).into_lua(lua)?,
+            Self::IntegerPoint(point) => LuaPoint(point).into_lua(lua)?,
+            Self::Size(size) => LuaSize(size).into_lua(lua)?,
+            Self::IntegerSize(size) => LuaSize(size).into_lua(lua)?,
+            Self::Rect(rect) => LuaRect(rect).into_lua(lua)?,
             Self::Table(entries) => Value::Table(Self::table_from(entries, lua)?),
         })
     }
@@ -79,9 +109,14 @@ fn describe_key(key: &Value) -> String {
     }
 }
 
+fn userdata_name(data: &AnyUserData) -> String {
+    let name = data.type_name().ok().flatten().unwrap_or_else(|| "userdata".to_owned());
+    format!("a {}", name.rsplit("::").next().unwrap_or(&name))
+}
+
 fn unsupported(path: &str, found: &str) -> mlua::Error {
     mlua::Error::external(format!(
-        "{path} is {found}; wm.store keeps booleans, numbers, strings and tables of those"
+        "{path} is {found}; wm.store keeps booleans, numbers, strings, Points, Sizes, Rects and tables of those"
     ))
 }
 
@@ -130,6 +165,50 @@ mod tests {
         assert!(message.contains("wm.store.tiling.hook"), "{message}");
         assert!(message.contains("function"), "{message}");
     }
+
+    #[test]
+    fn points_sizes_and_rects_survive_into_another_state() {
+        let source = crate::lua::tests::lua_with_points_and_rects();
+        source
+            .globals()
+            .set("whole", LuaPoint::<i32, Logical>(Point::new(3, 4)))
+            .unwrap();
+        source
+            .globals()
+            .set("committed", LuaSize::<i32, Logical>(Size::new(640, 480)))
+            .unwrap();
+        let table: Table = source
+            .load("return { at = Point(1.5, -2), whole = whole, committed = committed, floating = { Rect(10, 20, 300, 200) } }")
+            .eval()
+            .unwrap();
+        let entries = snapshot(&table).unwrap();
+
+        let target = crate::lua::tests::lua_with_points_and_rects();
+        let copy = StoreValue::table_from(entries, &target).unwrap();
+        target.globals().set("copy", copy).unwrap();
+        let text: String = target
+            .load("return tostring(copy.at) .. tostring(copy.whole) .. tostring(copy.committed) .. tostring(copy.floating[1])")
+            .eval()
+            .unwrap();
+        assert_eq!(
+            text,
+            "Point { x: 1.5, y: -2 }Point { x: 3, y: 4 }Size { width: 640, height: 480 }Rect { x: 10, y: 20, width: 300, height: 200 }"
+        );
+        let moved: i32 = target.load("return (copy.floating[1] + Point(5, 0)).x").eval().unwrap();
+        assert_eq!(moved, 15);
+    }
+
+    #[test]
+    fn other_userdata_is_rejected_by_name() {
+        let lua = Lua::new();
+        lua.globals().set("thing", Unstorable).unwrap();
+        let table: Table = lua.load("return { label = thing }").eval().unwrap();
+        let message = snapshot(&table).unwrap_err().to_string();
+        assert!(message.contains("wm.store.label is a Unstorable"), "{message}");
+    }
+
+    struct Unstorable;
+    impl mlua::UserData for Unstorable {}
 
     #[test]
     fn cycles_are_rejected_instead_of_looping() {

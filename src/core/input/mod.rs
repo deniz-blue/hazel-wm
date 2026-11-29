@@ -10,6 +10,7 @@ pub mod pointer;
 pub mod pointer_constraints;
 pub mod pointer_events;
 pub mod pointer_grab;
+pub mod cursor;
 pub mod scroll;
 
 impl Hazel {

@@ -1,0 +1,251 @@
+use std::{any::Any, cell::RefCell, collections::HashMap, fmt, rc::Rc};
+
+use smithay::{
+    backend::renderer::{
+        Renderer, RendererSuper,
+        element::{
+            Element, Id, Kind, RenderElement, UnderlyingStorage,
+            surface::render_elements_from_surface_tree,
+            utils::{CropRenderElement, RescaleRenderElement},
+        },
+        utils::{CommitCounter, DamageSet, OpaqueRegions},
+    },
+    desktop::Window,
+    utils::{Buffer, IsAlive, Logical, Physical, Point, Rectangle, Scale, Transform, user_data::UserDataMap},
+    wayland::seat::WaylandFocus,
+};
+
+use super::{
+    drawable::Drawable,
+    elements::DrawableParentArea,
+    image::{ImageFit, fit_image},
+};
+use crate::core::{
+    closing_windows::WindowSnapshot,
+    compositor::HazelCompositor,
+    render::{HazelElement, HazelRenderer},
+    window_rendering::popup_elements,
+};
+
+#[derive(Clone)]
+pub struct ClosedWindowFrame {
+    pub geometry: Rectangle<i32, Logical>,
+    pub snapshot: Rc<dyn Any>,
+}
+
+impl fmt::Debug for ClosedWindowFrame {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "ClosedWindowFrame({}x{})", self.geometry.size.w, self.geometry.size.h)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct WindowPictureFields {
+    pub window: Option<Window>,
+    pub popups: bool,
+    pub fit: ImageFit,
+    pub closed_frame: Option<ClosedWindowFrame>,
+}
+
+impl WindowPictureFields {
+    pub fn new(window: Option<Window>) -> Self {
+        Self { window, popups: false, fit: ImageFit::Stretch, closed_frame: None }
+    }
+
+    pub fn live_window(&self) -> Option<&Window> {
+        self.window.as_ref().filter(|window| window.alive())
+    }
+
+    pub fn show_window(&mut self, window: Option<Window>) {
+        self.window = window;
+        self.closed_frame = None;
+    }
+
+    pub fn window_closed(&mut self, closed: &Window, frame: Option<ClosedWindowFrame>) {
+        if self.window.as_ref() == Some(closed) {
+            self.window = None;
+            self.closed_frame = frame;
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct PictureElementIds(RefCell<HashMap<Id, Id>>);
+
+impl PictureElementIds {
+    fn renamer(&self) -> impl FnMut(&Id) -> Id + '_ {
+        let previous = std::mem::take(&mut *self.0.borrow_mut());
+        move |original: &Id| {
+            let id = previous.get(original).cloned().unwrap_or_else(Id::new);
+            self.0.borrow_mut().insert(original.clone(), id.clone());
+            id
+        }
+    }
+}
+
+pub struct PictureElement<E> {
+    element: E,
+    id: Id,
+}
+
+impl<E: Element> PictureElement<E> {
+    fn renamed(element: E, rename: &mut impl FnMut(&Id) -> Id) -> Self {
+        let id = rename(element.id());
+        Self { element, id }
+    }
+}
+
+impl<E: Element> Element for PictureElement<E> {
+    fn id(&self) -> &Id {
+        &self.id
+    }
+
+    fn current_commit(&self) -> CommitCounter {
+        self.element.current_commit()
+    }
+
+    fn location(&self, scale: Scale<f64>) -> Point<i32, Physical> {
+        self.element.location(scale)
+    }
+
+    fn src(&self) -> Rectangle<f64, Buffer> {
+        self.element.src()
+    }
+
+    fn transform(&self) -> Transform {
+        self.element.transform()
+    }
+
+    fn geometry(&self, scale: Scale<f64>) -> Rectangle<i32, Physical> {
+        self.element.geometry(scale)
+    }
+
+    fn damage_since(&self, scale: Scale<f64>, commit: Option<CommitCounter>) -> DamageSet<i32, Physical> {
+        self.element.damage_since(scale, commit)
+    }
+
+    fn opaque_regions(&self, scale: Scale<f64>) -> OpaqueRegions<i32, Physical> {
+        self.element.opaque_regions(scale)
+    }
+
+    fn alpha(&self) -> f32 {
+        self.element.alpha()
+    }
+
+    fn kind(&self) -> Kind {
+        self.element.kind()
+    }
+
+    fn is_framebuffer_effect(&self) -> bool {
+        self.element.is_framebuffer_effect()
+    }
+}
+
+impl<R: Renderer, E: RenderElement<R>> RenderElement<R> for PictureElement<E> {
+    fn draw(
+        &self,
+        frame: &mut R::Frame<'_, '_>,
+        src: Rectangle<f64, Buffer>,
+        dst: Rectangle<i32, Physical>,
+        damage: &[Rectangle<i32, Physical>],
+        opaque_regions: &[Rectangle<i32, Physical>],
+        cache: Option<&UserDataMap>,
+    ) -> Result<(), R::Error> {
+        self.element.draw(frame, src, dst, damage, opaque_regions, cache)
+    }
+
+    fn underlying_storage(&self, renderer: &mut R) -> Option<UnderlyingStorage<'_>> {
+        self.element.underlying_storage(renderer)
+    }
+
+    fn capture_framebuffer(
+        &self,
+        frame: &mut R::Frame<'_, '_>,
+        src: Rectangle<f64, Buffer>,
+        dst: Rectangle<i32, Physical>,
+        cache: &UserDataMap,
+    ) -> Result<(), R::Error> {
+        self.element.capture_framebuffer(frame, src, dst, cache)
+    }
+}
+
+struct PicturePlacement {
+    geometry_origin: Point<i32, Physical>,
+    surface_origin: Point<i32, Physical>,
+    stretch: Scale<f64>,
+    crop: Rectangle<i32, Physical>,
+}
+
+impl PicturePlacement {
+    fn new(drawable: &Drawable, fit: ImageFit, geometry: Rectangle<i32, Logical>, parent: &DrawableParentArea, now_ms: f64) -> Option<Self> {
+        let size = geometry.size.to_f64();
+        let fitted = fit_image(fit, size, drawable.area_at(now_ms, parent.area, size));
+        let crop = parent.physical(fitted.destination);
+        if crop.is_empty() || !crop.overlaps(parent.output_area) || fitted.source.size.w <= 0.0 || fitted.source.size.h <= 0.0 {
+            return None;
+        }
+        let stretch = Scale { x: fitted.destination.size.w / fitted.source.size.w, y: fitted.destination.size.h / fitted.source.size.h };
+        let shown_from = Point::from((fitted.source.loc.x * stretch.x, fitted.source.loc.y * stretch.y));
+        let geometry_origin = (fitted.destination.loc - shown_from).to_physical(parent.scale).to_i32_round();
+        let surface_origin = geometry_origin - geometry.loc.to_physical_precise_round(parent.scale);
+        Some(Self { geometry_origin, surface_origin, stretch, crop })
+    }
+
+    fn rescaled<E: Element>(&self, element: E) -> RescaleRenderElement<E> {
+        RescaleRenderElement::from_element(element, self.geometry_origin, self.stretch)
+    }
+
+    fn cropped<E: Element>(&self, element: E, scale: Scale<f64>) -> Option<CropRenderElement<RescaleRenderElement<E>>> {
+        CropRenderElement::from_element(self.rescaled(element), scale, self.crop)
+    }
+}
+
+impl HazelCompositor {
+    pub fn window_picture_elements<R>(
+        &self,
+        renderer: &mut R,
+        drawable: &Drawable,
+        fields: &WindowPictureFields,
+        ids: &PictureElementIds,
+        parent: &DrawableParentArea,
+    ) -> Vec<HazelElement<R>>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let now_ms = self.frame_clock.now_ms();
+        let mut rename = ids.renamer();
+        if let Some(window) = fields.live_window() {
+            let Some(surface) = window.wl_surface() else { return Vec::new() };
+            let Some(placement) = PicturePlacement::new(drawable, fields.fit, window.geometry(), parent, now_ms) else {
+                return Vec::new();
+            };
+            let popups: Vec<HazelElement<R>> = if fields.popups {
+                popup_elements(renderer, window, &surface, placement.surface_origin, parent.scale, parent.alpha)
+                    .into_iter()
+                    .map(|element| HazelElement::PicturePopup(PictureElement::renamed(placement.rescaled(element), &mut rename)))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let content = render_elements_from_surface_tree(renderer, &surface, placement.surface_origin, parent.scale, parent.alpha, Kind::Unspecified)
+                .into_iter()
+                .filter_map(|element| placement.cropped(element, parent.scale))
+                .map(|element| HazelElement::PictureSurface(PictureElement::renamed(element, &mut rename)));
+            return popups.into_iter().chain(content).collect();
+        }
+        let Some(frame) = &fields.closed_frame else { return Vec::new() };
+        let Some(snapshot) = frame.snapshot.downcast_ref::<WindowSnapshot<R::TextureId>>() else {
+            return Vec::new();
+        };
+        let Some(placement) = PicturePlacement::new(drawable, fields.fit, frame.geometry, parent, now_ms) else {
+            return Vec::new();
+        };
+        snapshot
+            .elements(placement.surface_origin, parent.scale, parent.alpha)
+            .into_iter()
+            .filter_map(|element| placement.cropped(element, parent.scale))
+            .map(|element| HazelElement::PictureSnapshot(PictureElement::renamed(element, &mut rename)))
+            .collect()
+    }
+}

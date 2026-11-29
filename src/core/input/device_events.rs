@@ -7,7 +7,7 @@ use tracing::{error, info};
 
 use crate::{
     core::{Hazel, input::pointer::PointerState},
-    lua::api::{wm_input_keyboard::WmInputKeyboard, wm_input_pointer::WmInputPointer},
+    lua::api::{wm_input_keyboard::Keyboard as LuaKeyboard, wm_input_pointer::Pointer as LuaPointer},
 };
 
 impl Hazel {
@@ -46,7 +46,7 @@ impl Hazel {
                     .wm()
                     .input
                     .events
-                    .emit(String::from("new_keyboard"), WmInputKeyboard(keyboard))?,
+                    .emit(String::from("new_keyboard"), LuaKeyboard(keyboard))?,
                 Err(e) => error!("Could not add keyboard to seat {seat_to_assign}: {e}"),
             }
         }
@@ -60,7 +60,7 @@ impl Hazel {
             self.wm()
                 .input
                 .events
-                .emit(String::from("new_pointer"), WmInputPointer(pointer))?;
+                .emit(String::from("new_pointer"), LuaPointer(pointer))?;
         }
 
         info!("Assigning device {id} to seat {seat_to_assign}");

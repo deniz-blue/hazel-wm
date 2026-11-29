@@ -1,22 +1,23 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{
     input::pointer::PointerHandle,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    wayland::pointer_constraints::{PointerConstraint, with_pointer_constraint},
+    wayland::pointer_constraints::{self, with_pointer_constraint},
 };
 
 use crate::{
     core::{GlobalHazel, Hazel},
-    lua::api::{wm_input_pointer::WmInputPointer, wm_windows::WmWindow},
+    lua::api::{wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow},
     lua_typedef,
 };
 
-pub struct WmPointerConstraint {
+pub struct PointerConstraint {
     pub surface: WlSurface,
     pub pointer: PointerHandle<Hazel>,
 }
 
-impl WmPointerConstraint {
+impl PointerConstraint {
     pub fn name() -> String {
         String::from("pointer_constraint")
     }
@@ -28,13 +29,13 @@ impl WmPointerConstraint {
     fn kind(&self) -> Option<&'static str> {
         with_pointer_constraint(&self.surface, &self.pointer, |constraint| {
             constraint.map(|constraint| match &*constraint {
-                PointerConstraint::Locked(_) => "locked",
-                PointerConstraint::Confined(_) => "confined",
+                pointer_constraints::PointerConstraint::Locked(_) => "locked",
+                pointer_constraints::PointerConstraint::Confined(_) => "confined",
             })
         })
     }
 
-    fn active(&self) -> bool {
+    fn is_active(&self) -> bool {
         with_pointer_constraint(&self.surface, &self.pointer, |constraint| {
             constraint.is_some_and(|constraint| constraint.is_active())
         })
@@ -64,32 +65,33 @@ impl WmPointerConstraint {
     }
 }
 
-impl UserData for WmPointerConstraint {
+impl UserData for PointerConstraint {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "PointerConstraint");
         methods.add_method("alive", |_, this, _: ()| Ok(this.alive()));
         methods.add_method("kind", |_, this, _: ()| Ok(this.kind()));
-        methods.add_method("active", |_, this, _: ()| Ok(this.active()));
+        methods.add_method("is_active", |_, this, _: ()| Ok(this.is_active()));
         methods.add_method("activate", |_, this, _: ()| {
             this.activate();
             Ok(())
         });
         methods.add_method("deactivate", |_, this, _: ()| this.deactivate());
-        methods.add_method("pointer", |_, this, _: ()| Ok(WmInputPointer(this.pointer.clone())));
+        methods.add_method("pointer", |_, this, _: ()| Ok(LuaPointer(this.pointer.clone())));
         methods.add_method("window", |_, this, _: ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor
                     .window_of_surface(&this.surface)
-                    .map(WmWindow))
+                    .map(LuaWindow))
             })
         });
     }
 }
 
-lua_typedef!(PointerConstraint => WmPointerConstraint {
+lua_typedef!(PointerConstraint => PointerConstraint {
     fn alive() -> boolean;
     fn kind() -> Option<string>;
-    fn active() -> boolean;
+    fn is_active() -> boolean;
     fn activate() -> nil;
     fn deactivate() -> nil;
     fn pointer() -> Pointer;

@@ -16,7 +16,7 @@ use rustix::{
 
 pub use lines::LineBuffer;
 pub use run::{Completed, run_to_completion};
-pub use session_environment::{import_environment, is_valid_name};
+pub use session_environment::{PublishedSessionEnvironment, import_environment, is_valid_name};
 
 const GRACE_BEFORE_KILL: Duration = Duration::from_secs(1);
 

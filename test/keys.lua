@@ -1,101 +1,67 @@
-require("seats")
-local M = {}
+local arrange = require("arrange")
+local windower = require("windower")
+local map = require("map")
 
-local MODIFIER_ALIASES = {
-	super = "logo",
-	logo = "logo",
-	mod4 = "logo",
-	ctrl = "ctrl",
-	control = "ctrl",
-	alt = "alt",
-	shift = "shift",
-}
-
-local MODIFIER_NAMES = { "logo", "ctrl", "alt", "shift" }
+local keys = {}
 
 local bindings = {}
-local locked_bindings = {}
-local swallowed_releases = {}
 
-function M.parse(spec)
-	local parts = {}
-	for part in spec:gmatch("[^+]+") do
-		table.insert(parts, part)
-	end
-	local key = table.remove(parts)
-	if not key then
-		error("empty key binding: " .. spec)
-	end
-
-	local modifiers = {}
-	for _, name in ipairs(parts) do
-		local modifier = MODIFIER_ALIASES[name:lower()]
-		if not modifier then
-			error("unknown modifier '" .. name .. "' in key binding: " .. spec)
-		end
-		modifiers[modifier] = true
-	end
-	return { key = key, modifiers = modifiers }
+function keys.bind(modifiers, name, action, works_over_map)
+	local wanted = {}
+	for modifier in modifiers:gmatch("%a+") do wanted[modifier] = true end
+	bindings[#bindings + 1] = { modifiers = wanted, key = Key[name], action = action, works_over_map = works_over_map }
 end
 
-local function modifiers_match(wanted, held)
-	for _, name in ipairs(MODIFIER_NAMES) do
-		if (wanted[name] or false) ~= (held[name] or false) then
-			return false
-		end
+local function matches(binding, event)
+	if event.raw_key ~= binding.key then return false end
+	for _, modifier in ipairs({ "super", "shift", "ctrl", "alt" }) do
+		if (binding.modifiers[modifier] or false) ~= event.modifiers[modifier] then return false end
 	end
 	return true
 end
 
-function M.matches(binding, event)
-	return event.state == "Pressed"
-		and event.raw_key == Key[binding.key]
-		and modifiers_match(binding.modifiers, event.modifiers)
-end
-
-function M.bind(spec, action)
-	local binding = M.parse(spec)
-	binding.action = action
-	table.insert(bindings, binding)
-end
-
-function M.bind_locked(spec, action)
-	local binding = M.parse(spec)
-	binding.action = action
-	table.insert(locked_bindings, binding)
-end
-
-function M.clear()
-	bindings = {}
-	locked_bindings = {}
-	swallowed_releases = {}
-end
-
-local function dispatch(list, event)
-	if event.state == "Released" and swallowed_releases[event.keycode] then
-		swallowed_releases[event.keycode] = nil
-		return true
-	end
-	if event.shortcuts_inhibited then return false end
-	for _, binding in ipairs(list) do
-		if M.matches(binding, event) then
-			swallowed_releases[event.keycode] = true
-			binding.action()
-			return true
-		end
-	end
-	return false
-end
-
-function M.handle(event) return dispatch(bindings, event) end
-
-function M.handle_locked(event) return dispatch(locked_bindings, event) end
-
 wm.input:on("key", function(event)
-	local handle = wm.is_session_locked and M.handle_locked or M.handle
-	if handle(event) then
-		event:prevent_default()
+	if wm.is_session_locked or event.shortcuts_inhibited then return end
+	local map_open = map.is_open()
+	for _, binding in ipairs(bindings) do
+		if matches(binding, event) and (binding.works_over_map or not map_open) then
+			event:prevent_default()
+			if event.state == "Pressed" then binding.action() end
+			return
+		end
 	end
 end)
 
-return M
+local function close_focused()
+	local window = arrange.focused_window()
+	if window then window:close() end
+end
+
+local function toggle_fullscreen()
+	local window = arrange.focused_window()
+	if window then arrange.set_fullscreen(window, not arrange.entry(window).fullscreen) end
+end
+
+local directions = { h = "left", j = "down", k = "up", l = "right", Left = "left", Down = "down", Up = "up", Right = "right" }
+
+function keys.default_bindings(terminal)
+	keys.bind("super", "Return", function() Process.spawn(terminal or "foot") end)
+	keys.bind("super", "q", close_focused)
+	keys.bind("super", "space", function() arrange.cycle_mode() end)
+	for name, direction in pairs(directions) do
+		keys.bind("super", name, function() arrange.focus_direction(direction) end)
+		keys.bind("super shift", name, function() arrange.swap_direction(direction) end)
+	end
+	keys.bind("super ctrl", "l", function() arrange.resize_split(0.05) end)
+	keys.bind("super ctrl", "h", function() arrange.resize_split(-0.05) end)
+	keys.bind("super", "minus", function() arrange.change_gaps(-4) end)
+	keys.bind("super", "equal", function() arrange.change_gaps(4) end)
+	keys.bind("super", "f", function() windower.toggle_maximized() end)
+	keys.bind("super shift", "f", toggle_fullscreen)
+	keys.bind("super", "n", function() windower.minimize() end)
+	keys.bind("super shift", "n", function() windower.restore_minimized() end)
+	keys.bind("super", "o", map.toggle, true)
+	keys.bind("super shift", "r", function() wm:reload() end)
+end
+
+return keys

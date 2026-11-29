@@ -15,7 +15,7 @@ use smithay::reexports::wayland_server::Resource;
 
 use std::cell::Cell;
 
-use crate::{core::{Hazel, layer_properties::LayerProperties}, lua::api::wm_layers::LayerHandle};
+use crate::{core::{Hazel, layer_properties::LayerProperties}, lua::api::wm_layers::Layer as LuaLayer};
 
 impl WlrLayerShellHandler for Hazel {
     fn shell_state(&mut self) -> &mut WlrLayerShellState {
@@ -50,11 +50,7 @@ impl WlrLayerShellHandler for Hazel {
         layer.user_data().insert_if_missing(|| LayerOutput(output.downgrade()));
         let _ = layer_map_for_output(&output).map_layer(&layer);
 
-        let _ = self
-            .wm()
-            .layers
-            .events
-            .emit("new_surface".to_owned(), LayerHandle(layer));
+        let _ = self.wm().layers.events.emit("new_layer".to_owned(), LuaLayer(layer));
     }
 
     fn layer_destroyed(&mut self, surface: smithay::wayland::shell::wlr_layer::LayerSurface) {
@@ -71,11 +67,7 @@ impl WlrLayerShellHandler for Hazel {
             };
             if let Some(layer) = layer {
                 layer_map_for_output(output).unmap_layer(&layer);
-                let _ = self
-                    .wm()
-                    .layers
-                    .events
-                    .emit("remove_surface".to_owned(), LayerHandle(layer));
+                self.close_layer_in_lua(&layer);
                 self.emit_layers_changed(output);
                 break;
             }
@@ -114,6 +106,10 @@ impl LayerSnapshot {
 
 struct LayerSnapshotLuaSaw(Cell<LayerSnapshot>);
 
+pub fn layer_has_content(layer: &LayerSurface) -> bool {
+    layer.user_data().get::<LayerSnapshotLuaSaw>().is_some()
+}
+
 impl Hazel {
     pub fn emit_layer_mapped(&mut self, output: &Output, surface: &WlSurface) {
         let Some(layer) = layer_map_for_output(output).layer_for_surface(surface, WindowSurfaceType::TOPLEVEL).cloned() else {
@@ -128,11 +124,7 @@ impl Hazel {
                 LayerSnapshotLuaSaw(Cell::new(LayerSnapshot::of(&layer_map_for_output(output), &layer)))
             })
         {
-            let _ = self
-                .wm()
-                .layers
-                .events
-                .emit("mapped".to_owned(), LayerHandle(layer));
+            self.emit_layer_event(&layer, "first_content", LuaLayer(layer.clone()));
         }
     }
 
@@ -150,11 +142,7 @@ impl Hazel {
                 .collect()
         };
         for layer in changed {
-            let _ = self
-                .wm()
-                .layers
-                .events
-                .emit("changed".to_owned(), LayerHandle(layer));
+            self.emit_layer_event(&layer, "changed", LuaLayer(layer.clone()));
         }
     }
 }

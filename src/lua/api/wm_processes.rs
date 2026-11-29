@@ -3,7 +3,10 @@ use std::{cell::RefCell, collections::HashMap};
 use mlua::{Function, Lua, RegistryKey};
 use tracing::error;
 
-use crate::core::processes::{ExitReport, LineBuffer, ProcessEvent};
+use crate::{
+    core::processes::{ExitReport, LineBuffer, ProcessEvent},
+    lua::instruction_budget::run_lua_entry,
+};
 
 #[derive(Default)]
 pub struct Callbacks {
@@ -62,7 +65,7 @@ impl WmProcesses {
         let Some(callback) = callback else { return };
         for line in lines {
             let Ok(line) = lua.create_string(&line) else { continue };
-            if let Err(e) = callback.call::<()>(line) {
+            if let Err(e) = run_lua_entry(lua, "process", || callback.call::<()>(line)) {
                 error!("Error in process output callback: {e}");
             }
         }
@@ -78,7 +81,7 @@ impl WmProcesses {
         self.call_with_lines(lua, pid, false, rest.1.into_iter().collect());
         let callback = self.callback(lua, pid, |callbacks| callbacks.on_exit.as_ref());
         if let Some(callback) = callback {
-            let result = exit_table(lua, report).and_then(|table| callback.call::<()>(table));
+            let result = exit_table(lua, report).and_then(|table| run_lua_entry(lua, "process", || callback.call::<()>(table)));
             if let Err(e) = result {
                 error!("Error in process exit callback: {e}");
             }

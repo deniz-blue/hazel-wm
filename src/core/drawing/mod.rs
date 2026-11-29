@@ -1,8 +1,10 @@
 pub mod elements;
+pub mod image;
 pub mod pixels;
 pub mod prepared;
-pub mod shape;
+pub mod drawable;
 pub mod store;
 pub mod text;
+pub mod window_picture;
 
 pub use store::Drawing;

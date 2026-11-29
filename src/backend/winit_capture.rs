@@ -17,6 +17,7 @@ use tracing::{error, info, warn};
 use super::winit::CLEAR_COLOR;
 use crate::core::{
     Hazel,
+    compositor::ScreenshotRequest,
     capture::{
         CaptureRequest,
         shm::copy_region_to_shm,
@@ -34,7 +35,7 @@ fn blit_to_dmabuf(
     let mut dmabuf = dmabuf.clone();
     let mut destination = renderer.bind(&mut dmabuf)?;
     let to = Rectangle::from_size(region.size);
-    renderer.blit(rendered, &mut destination, region, to, TextureFilter::Nearest)?;
+    let _ = renderer.blit(rendered, &mut destination, region, to, TextureFilter::Nearest)?;
     Ok(())
 }
 
@@ -109,7 +110,8 @@ pub fn serve_capture_requests(
     if requests.is_empty() && screenshots.is_empty() {
         return;
     }
-    let served = match serve(state, renderer, output, size, requests, !screenshots.is_empty()) {
+    let (with_cursor, without_cursor): (Vec<_>, Vec<_>) = screenshots.into_iter().partition(|shot| shot.with_cursor);
+    let served = match serve(state, renderer, output, size, requests, !without_cursor.is_empty()) {
         Ok(served) => served,
         Err(e) => {
             error!("Capturing the output failed: {e}");
@@ -123,13 +125,39 @@ pub fn serve_capture_requests(
     for request in served.finished_requests {
         state.finish_capture(request, output, size);
     }
-    let Some(pixels) = served.pixels else {
+    if let Some(pixels) = served.pixels {
+        write_screenshots(&without_cursor, size, &pixels);
+    }
+    if with_cursor.is_empty() {
         return;
-    };
-    for path in screenshots {
-        match write_png(&path, size.w as u32, size.h as u32, &pixels) {
+    }
+    match render_pixels(state, renderer, output, size, true) {
+        Ok(pixels) => write_screenshots(&with_cursor, size, &pixels),
+        Err(e) => error!("Rendering the output with its cursor failed: {e}"),
+    }
+}
+
+fn write_screenshots(screenshots: &[ScreenshotRequest], size: Size<i32, Physical>, pixels: &[u8]) {
+    for ScreenshotRequest { path, .. } in screenshots {
+        match write_png(path, size.w as u32, size.h as u32, pixels) {
             Ok(()) => info!("Screenshot saved to {}", path.display()),
             Err(e) => error!("Screenshot to {} failed: {e}", path.display()),
         }
     }
+}
+
+fn render_pixels(
+    state: &Hazel,
+    renderer: &mut GlesRenderer,
+    output: &Output,
+    size: Size<i32, Physical>,
+    with_cursor: bool,
+) -> Result<Vec<u8>, Box<dyn StdError>> {
+    let buffer_size = Size::<i32, Buffer>::from((size.w, size.h));
+    let mut texture: GlesTexture = renderer.create_buffer(Fourcc::Abgr8888, buffer_size)?;
+    let mut rendered = renderer.bind(&mut texture)?;
+    let elements = state.compositor.output_elements(renderer, output, with_cursor);
+    OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform())
+        .render_output(renderer, &mut rendered, 0, &elements, CLEAR_COLOR)?;
+    read_pixels(renderer, &rendered, size)
 }

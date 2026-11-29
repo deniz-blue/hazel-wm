@@ -7,6 +7,7 @@ pub trait LuaTypeDef {
 macro_rules! lua_typedef {
     (
         $class:ident => $impl_into:ty {
+            $( extends $parent:literal ; )?
             $( extern $global:ident ; )*
             $( fn( $($staticparam:ident : $staticparam_tt:tt),* $(,)? ) -> $staticret:ty ; )*
             $( let $field:ident : $field_ty:ty ; )*
@@ -21,7 +22,9 @@ macro_rules! lua_typedef {
             }
 
             fn dump() {
-                println!("--- @class {}", stringify!($class));
+                print!("--- @class {}", stringify!($class));
+                $( print!(" : {}", $parent); )?
+                println!();
                 $(
                     println!("--- @field {} {}", stringify!($field), stringify!($field_ty));
                 )*
@@ -49,7 +52,8 @@ macro_rules! lua_typedef {
                     $(
                         println!("--- @param {} {}", stringify!($param), stringify!($param_tt));
                     )*
-                    println!("--- @return {}", stringify!($ret));
+                    let returned = stringify!($ret);
+                    println!("--- @return {}", returned.strip_prefix('(').and_then(|inner| inner.strip_suffix(')')).unwrap_or(returned));
                     print!("function {}:{}(", stringify!($class), stringify!($method));
 
                     let mut _first = true;
@@ -64,6 +68,7 @@ macro_rules! lua_typedef {
                 $(
                     println!("--- @param event \"{}\"", stringify!($name));
                     println!("--- @param callback fun(e: {})", stringify!($type));
+                    println!("--- @return fun() unlisten");
                     println!("function {}:on(event, callback) end\n", stringify!($class));
                 )*
 
@@ -77,6 +82,7 @@ macro_rules! lua_typedef {
                         __first = false;
                     )*
                     println!(")");
+                    println!("--- @return fun() unlisten");
                     println!("function {}:on(event, callback) end\n", stringify!($class));
                 )*
             }

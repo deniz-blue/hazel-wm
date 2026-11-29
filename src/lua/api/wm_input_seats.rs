@@ -1,61 +1,65 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
-use smithay::input::Seat;
 
 use crate::{
+    lua::api::list::add_list_methods,
     core::{GlobalHazel, Hazel},
-    lua::api::{wm_input::LuaFocusTarget, wm_input_keyboard::WmInputKeyboard, wm_input_pointer::WmInputPointer},
+    lua::api::{
+        wm_clipboard::SeatClipboard, wm_input::LuaFocusTarget, wm_input_keyboard::Keyboard as LuaKeyboard,
+        wm_input_pointer::Pointer as LuaPointer,
+    },
     lua_typedef,
 };
 
 #[derive(Default)]
-pub struct WmInputSeats;
+pub struct SeatList;
 
-impl UserData for WmInputSeats {
+impl UserData for SeatList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("count", |_, _, _: ()| {
-            GlobalHazel::with(|hazel| hazel.compositor.seats.len())
-        });
-
-        methods.add_method("all", |_, _, _: ()| {
-            GlobalHazel::with(|hazel| {
-                let mut seats: Vec<_> = hazel.compositor.seats.values().cloned().map(WmSeat).collect();
+        add_unknown_field_errors(methods, "SeatList");
+        add_list_methods(methods, "SeatList", |_| {
+            GlobalHazel::try_with(|hazel| {
+                let mut seats: Vec<_> = hazel.compositor.seats.values().cloned().map(Seat).collect();
                 seats.sort_by_key(|seat| seat.0.name().to_owned());
-                seats
+                Ok(seats)
             })
         });
 
-        methods.add_method("get", |_, _, name: String| {
+        methods.add_method("name", |_, _, name: String| {
             GlobalHazel::with(|hazel| {
                 hazel
                     .compositor
                     .seats
                     .get(&name)
-                    .map(|seat| WmSeat(seat.clone()))
+                    .map(|seat| Seat(seat.clone()))
             })
         });
     }
 }
 
-lua_typedef!(WmSeats => WmInputSeats {
-    fn count() -> integer;
-    fn all() -> Array<Seat>;
-    fn get(name: string) -> Option<Seat>;
+lua_typedef!(SeatList => SeatList {
+    extends "List<Seat>";
+    fn name(name: string) -> Option<Seat>;
 });
 
-pub struct WmSeat(pub Seat<Hazel>);
+#[derive(PartialEq)]
+pub struct Seat(pub smithay::input::Seat<Hazel>);
 
-impl UserData for WmSeat {
+impl UserData for Seat {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("name", |_, this| Ok(this.0.name().to_string()));
+        fields.add_field_method_get("clipboard", |_, this| Ok(SeatClipboard(this.0.clone())));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "Seat");
+        crate::lua_eq!(methods);
         methods.add_method("pointer", |_, this, _: ()| {
-            Ok(this.0.get_pointer().map(WmInputPointer))
+            Ok(this.0.get_pointer().map(LuaPointer))
         });
 
         methods.add_method("keyboard", |_, this, _: ()| {
-            Ok(this.0.get_keyboard().map(WmInputKeyboard))
+            Ok(this.0.get_keyboard().map(LuaKeyboard))
         });
 
         methods.add_method("focused", |_, this, _: ()| {
@@ -73,8 +77,9 @@ impl UserData for WmSeat {
     }
 }
 
-lua_typedef!(Seat => WmSeat {
+lua_typedef!(Seat => Seat {
     let name: string;
+    let clipboard: SeatClipboard;
     fn pointer() -> Option<Pointer>;
     fn keyboard() -> Option<Keyboard>;
     fn focused() -> Option<FocusTarget>;

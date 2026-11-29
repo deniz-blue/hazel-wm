@@ -13,10 +13,13 @@ use crate::{
     lua::{api::wm::Wm, runtime::HazelLua},
 };
 
+pub mod animation;
 pub mod backend_post_init;
 pub mod capture;
+pub mod closing_windows;
 pub mod client_state;
 pub mod compositor;
+pub mod corner_cutout;
 pub mod drawing;
 pub mod fd_transfer;
 pub mod focus;
@@ -32,12 +35,15 @@ pub mod render;
 pub mod screenshot;
 pub mod session_lock;
 pub mod shell_window;
-pub mod window_borders;
+pub mod window_drawn;
 pub mod window_drag;
 pub mod window_layers;
 pub mod window_lifecycle;
 pub mod layer_properties;
 pub mod window_mapping;
+pub mod window_properties;
+pub mod window_rendering;
+pub mod window_setters;
 pub mod window_state;
 pub mod window_visibility;
 pub mod clipboard;

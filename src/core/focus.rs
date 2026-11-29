@@ -10,7 +10,7 @@ use smithay::{
 
 use crate::{
     core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow},
-    lua::api::{wm_input_seats::WmSeat, wm_windows::WmWindow},
+    lua::api::{wm_input_seats::Seat as LuaSeat, wm_windows::Window as LuaWindow},
 };
 
 #[derive(Clone, PartialEq)]
@@ -144,11 +144,19 @@ impl Hazel {
             let changes = std::mem::take(&mut self.compositor.pending_focus_changes);
             for (seat_name, window) in changes {
                 let Some(seat) = self.compositor.seats.get(&seat_name).cloned() else { continue };
-                let _ = self
-                    .wm()
-                    .windows
-                    .events
-                    .emit("focus".to_owned(), (window.map(WmWindow), WmSeat(seat)));
+                let focused_before = match &window {
+                    Some(window) => self.compositor.window_focused_by_seat.insert(seat_name, window.clone()),
+                    None => self.compositor.window_focused_by_seat.remove(&seat_name),
+                };
+                if focused_before == window {
+                    continue;
+                }
+                if let Some(before) = focused_before {
+                    self.emit_window_event(&before, "focus", (LuaWindow(before.clone()), LuaSeat(seat.clone()), false));
+                }
+                if let Some(window) = window {
+                    self.emit_window_event(&window, "focus", (LuaWindow(window.clone()), LuaSeat(seat), true));
+                }
             }
         }
     }

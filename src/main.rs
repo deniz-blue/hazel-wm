@@ -2,24 +2,32 @@
 
 pub mod backend;
 pub mod core;
+pub mod ipc;
 pub mod lua;
 
 use crate::core::shell_window::ShellWindow;
-use std::time::Duration;
+use std::{process::ExitCode, time::Duration};
 
 use smithay::reexports::calloop::EventLoop;
-use tracing::{error, info, debug};
+use tracing::{error, info, debug, warn};
 
-use crate::core::{GlobalHazel, Hazel, HazelEventLoop};
+use crate::backend::Backend;
+use crate::core::{GlobalHazel, Hazel, HazelEventLoop, processes::PublishedSessionEnvironment};
 use crate::lua::export_typedefs::dump_typedefs;
 
 const LOOP_INTERVAL: Duration = Duration::from_millis(20);
 const CHILD_EXIT_GRACE: Duration = Duration::from_millis(500);
 
-fn main() {
-    if std::env::args().any(|arg| arg == "--dump-typedefs") {
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("eval") => return ipc::client::eval(args.get(2).cloned()),
+        Some("repl") => return ipc::client::repl(),
+        _ => {}
+    }
+    if args.iter().any(|arg| arg == "--dump-typedefs") {
         dump_typedefs();
-        return;
+        return ExitCode::SUCCESS;
     }
 
     init_logging();
@@ -27,8 +35,9 @@ fn main() {
     info!("Starting Hazel...");
     if let Err(e) = run() {
         error!("{e}");
-        std::process::exit(1);
+        return ExitCode::FAILURE;
     }
+    ExitCode::SUCCESS
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
@@ -45,6 +54,17 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     unsafe { std::env::set_var("WAYLAND_DISPLAY", &state.compositor.socket_name) };
 	debug!("WAYLAND_DISPLAY set to {}", state.compositor.socket_name.display());
 
+    let _chunk_socket = match ipc::socket_path_from_environment() {
+        Ok(path) => ipc::server::listen(&event_loop.handle(), path).map_err(|e| warn!("No Lua chunk socket: {e}")).ok(),
+        Err(e) => {
+            warn!("No Lua chunk socket: {e}");
+            None
+        }
+    };
+
+    let session_environment = matches!(state.backend, Backend::Udev(_))
+        .then(|| PublishedSessionEnvironment::publish(&state.compositor.socket_name));
+
     GlobalHazel::execute(&mut state, |hazel| hazel.load_lua());
 
 	info!("Starting event loop...");
@@ -53,6 +73,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .run(Some(LOOP_INTERVAL), &mut state, move |hazel| {
             GlobalHazel::execute(hazel, |hazel| {
                 hazel.emit_pending_focus_changes();
+                hazel.emit_pending_cursor_shape_changes();
                 let _ = hazel.wm().events.emit("tick".to_owned(), ());
                 hazel.run_scheduled_work();
             });
@@ -64,6 +85,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             hazel.compositor.smithay.popups.cleanup();
             let _ = hazel.display_handle.flush_clients();
 
+            hazel.compositor.send_animated_client_sizes();
+            hazel.compositor.drop_settled_closing_windows();
             for window in hazel.compositor.all_windows() {
                 window.send_pending_configure();
             }
@@ -71,6 +94,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 
 	info!("Event loop exited, shutting down...");
+    if let Some(published) = session_environment {
+        published.withdraw();
+    }
     state.processes.terminate_all(CHILD_EXIT_GRACE);
 
     Ok(())

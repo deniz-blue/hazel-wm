@@ -19,9 +19,9 @@ use smithay::{
 use tracing::{error, info};
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor},
+    core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow},
     lua::api::{
-        wm_outputs::WmOutputHandle, wm_windows::WmWindow,
+        wm_outputs::Output as LuaOutput, wm_windows::Window as LuaWindow,
     },
 };
 
@@ -43,11 +43,11 @@ impl XdgShellHandler for Hazel {
     }
 
     fn maximize_request(&mut self, surface: ToplevelSurface) {
-        self.emit_window_event("maximize_request", &surface);
+        self.emit_toplevel_event("maximize_request", &surface);
     }
 
     fn unmaximize_request(&mut self, surface: ToplevelSurface) {
-        self.emit_window_event("unmaximize_request", &surface);
+        self.emit_toplevel_event("unmaximize_request", &surface);
     }
 
     fn fullscreen_request(&mut self, surface: ToplevelSurface, output: Option<WlOutput>) {
@@ -57,31 +57,34 @@ impl XdgShellHandler for Hazel {
         let output = output
             .as_ref()
             .and_then(Output::from_resource)
-            .map(|output| WmOutputHandle::new(&output));
-        let _ = self.wm().windows.events.emit(
-            "fullscreen_request".to_owned(),
-            (WmWindow(window), output),
-        );
+            .map(|output| LuaOutput::new(&output));
+        self.emit_window_event(&window, "fullscreen_request", (LuaWindow(window.clone()), output));
     }
 
     fn unfullscreen_request(&mut self, surface: ToplevelSurface) {
-        self.emit_window_event("unfullscreen_request", &surface);
+        self.emit_toplevel_event("unfullscreen_request", &surface);
     }
 
     fn minimize_request(&mut self, surface: ToplevelSurface) {
-        self.emit_window_event("minimize_request", &surface);
+        self.emit_toplevel_event("minimize_request", &surface);
     }
 
     fn parent_changed(&mut self, surface: ToplevelSurface) {
-        self.emit_window_event("parent_changed", &surface);
+        self.emit_toplevel_event("parent_changed", &surface);
     }
 
     fn title_changed(&mut self, surface: ToplevelSurface) {
-        self.emit_window_event("title_changed", &surface);
+        if let Some(window) = self.window_for_toplevel(&surface) {
+            window.shell_title();
+        }
+        self.emit_toplevel_event("title_changed", &surface);
     }
 
     fn app_id_changed(&mut self, surface: ToplevelSurface) {
-        self.emit_window_event("app_id_changed", &surface);
+        if let Some(window) = self.window_for_toplevel(&surface) {
+            window.shell_app_id();
+        }
+        self.emit_toplevel_event("app_id_changed", &surface);
     }
 
     fn new_popup(&mut self, surface: PopupSurface, _positioner: PositionerState) {
@@ -182,13 +185,9 @@ impl Hazel {
         self.emit_window_drag_request(window, pointer, edges);
     }
 
-    fn emit_window_event(&self, name: &str, surface: &ToplevelSurface) {
+    fn emit_toplevel_event(&self, name: &str, surface: &ToplevelSurface) {
         if let Some(window) = self.window_for_toplevel(surface) {
-            let _ = self
-                .wm()
-                .windows
-                .events
-                .emit(name.to_owned(), WmWindow(window));
+            self.emit_window_event(&window, name, LuaWindow(window.clone()));
         }
     }
 }

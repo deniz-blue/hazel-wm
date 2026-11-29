@@ -1,3 +1,4 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{
     desktop::Window,
@@ -65,6 +66,7 @@ impl WindowStates {
 
 impl UserData for WindowStates {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "WindowStates");
         methods.add_method("set", |_, this, (name, enabled): (String, bool)| {
             this.set(&name, enabled);
             Ok(())

@@ -4,7 +4,7 @@ use smithay::{
     utils::{Logical, Point},
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow};
+use crate::core::{Hazel, compositor::HazelCompositor, drawing::drawable::DrawableParent, shell_window::ShellWindow};
 
 impl HazelCompositor {
     pub fn windows(&self) -> impl Iterator<Item = &Window> {
@@ -24,6 +24,16 @@ impl HazelCompositor {
 
     pub fn is_window_visible(&self, window: &Window) -> bool {
         self.space.elements().any(|w| w == window)
+    }
+
+    pub fn windows_only_in_pictures(&self) -> Vec<Window> {
+        let mut windows = self.drawing.windows_in_pictures(|parent| match parent {
+            DrawableParent::Output(output) => output.upgrade().is_some(),
+            DrawableParent::Window(window) => self.is_window_visible(window),
+            DrawableParent::Desktop | DrawableParent::Cursor(_) => true,
+        });
+        windows.retain(|window| !self.is_window_visible(window));
+        windows
     }
 
     pub fn window_location(&self, window: &Window) -> Point<i32, Logical> {
@@ -78,7 +88,6 @@ impl HazelCompositor {
     pub fn forget_window(&mut self, window: &Window) {
         self.space.unmap_elem(window);
         self.hidden_windows.retain(|(w, _)| w != window);
-        self.drawing.remove_on_window(window);
     }
 }
 

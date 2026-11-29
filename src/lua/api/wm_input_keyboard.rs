@@ -1,3 +1,5 @@
+use crate::lua::api::field_setter::add_field_setter;
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, rc::Rc};
 
 use mlua::UserData;
@@ -6,20 +8,64 @@ use smithay::{
     input::keyboard::{KeyboardHandle, Keysym, ModifiersState, XkbConfig},
     utils::Serial,
 };
-use tracing::warn;
 
 use crate::{
     core::{GlobalHazel, Hazel, locking::LockRecovering},
-    lua::api::{wm_input_seats::WmSeat, wm_input_sym::LuaKeysym},
+    lua::api::{wm_input_seats::Seat as LuaSeat, wm_input_sym::LuaKeysym},
     lua_typedef,
 };
 
 const EVDEV_TO_XKB_KEYCODE_OFFSET: u32 = 8;
 
-pub struct WmInputKeyboard(pub KeyboardHandle<Hazel>);
+pub struct Keyboard(pub KeyboardHandle<Hazel>);
 
-impl UserData for WmInputKeyboard {
+fn repeat_setting(name: &str, value: i32) -> mlua::Result<i32> {
+    if value < 0 {
+        return Err(mlua::Error::external(format!("{name} must not be negative, got {value}")));
+    }
+    Ok(value)
+}
+
+impl UserData for Keyboard {
+    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("layout", |_, this| {
+            GlobalHazel::try_with(|hazel| {
+                Ok(this.0.with_xkb_state(hazel, |k| {
+                    let state = k.xkb().lock_recovering();
+                    state.layout_name(state.active_layout()).to_owned()
+                }))
+            })
+        });
+        add_field_setter(fields, "layout", |_, this, keymap: String| {
+            if keymap.contains('\0') {
+                return Err(mlua::Error::external("a keymap name cannot contain a NUL byte"));
+            }
+            GlobalHazel::try_with(|hazel| {
+                this.0
+                    .set_xkb_config(hazel, XkbConfig { layout: &keymap, ..XkbConfig::default() })
+                    .map_err(|e| mlua::Error::external(format!("the keyboard layout {keymap:?} could not be set: {e}")))
+            })
+        });
+        fields.add_field_method_get("repeat_rate", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.rate)));
+        add_field_setter(fields, "repeat_rate", |_, _, rate: i32| {
+            let rate = repeat_setting("repeat_rate", rate)?;
+            GlobalHazel::try_with(|hazel| {
+                hazel.set_key_repeat(rate, hazel.compositor.key_repeat.delay);
+                Ok(())
+            })
+        });
+        fields.add_field_method_get("repeat_delay", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.delay)));
+        add_field_setter(fields, "repeat_delay", |_, _, delay: i32| {
+            let delay = repeat_setting("repeat_delay", delay)?;
+            GlobalHazel::try_with(|hazel| {
+                hazel.set_key_repeat(hazel.compositor.key_repeat.rate, delay);
+                Ok(())
+            })
+        });
+    }
+
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "Keyboard");
         methods.add_method("seat", |_, this, _: ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
@@ -27,7 +73,7 @@ impl UserData for WmInputKeyboard {
                     .seats
                     .values()
                     .find(|seat| seat.get_keyboard().map(|k| k == this.0).unwrap_or(false))
-                    .map(|s| WmSeat(s.clone())))
+                    .map(|s| LuaSeat(s.clone())))
             })
         });
 
@@ -48,65 +94,14 @@ impl UserData for WmInputKeyboard {
             })
         });
 
-        methods.add_method("get_layout", |_, this, _: ()| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(this.0.with_xkb_state(hazel, |k| {
-                    let state = k.xkb().lock_recovering();
-                    state.layout_name(state.active_layout()).to_owned()
-                }))
-            })
-        });
-
-        methods.add_method("repeat_rate", |_, _, _: ()| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.rate))
-        });
-
-        methods.add_method("repeat_delay", |_, _, _: ()| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.delay))
-        });
-
-        methods.add_method("set_repeat", |_, _, (rate, delay): (i32, i32)| {
-            if rate < 0 || delay < 0 {
-                return Err(mlua::Error::external(
-                    "repeat rate and delay must not be negative",
-                ));
-            }
-            GlobalHazel::try_with(|hazel| {
-                hazel.set_key_repeat(rate, delay);
-                Ok(())
-            })
-        });
-
-        methods.add_method("set_layout", |_, this, keymap: String| {
-            if keymap.contains('\0') {
-                return Err(mlua::Error::external("a keymap name cannot contain a NUL byte"));
-            }
-            GlobalHazel::try_with(|hazel| {
-                let result = this.0.set_xkb_config(
-                    hazel,
-                    XkbConfig {
-                        layout: &keymap,
-                        ..XkbConfig::default()
-                    },
-                );
-
-                if let Err(e) = &result {
-                    warn!("Failed to set keyboard layout to \"{}\": {}", keymap, e);
-                }
-
-                Ok(result.is_ok())
-            })
-        });
     }
 }
 
-lua_typedef!(Keyboard => WmInputKeyboard {
+lua_typedef!(Keyboard => Keyboard {
+    let layout: string;
+    let repeat_rate: integer;
+    let repeat_delay: integer;
     fn seat() -> Option<Seat>;
-    fn get_layout() -> string;
-    fn set_layout(keymap: string) -> boolean;
-    fn repeat_rate() -> integer;
-    fn repeat_delay() -> integer;
-    fn set_repeat(rate: integer, delay: integer) -> nil;
 });
 
 #[derive(Clone, Debug)]
@@ -141,7 +136,7 @@ impl KeyEvent {
 impl UserData for KeyEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("keyboard", |_, this| {
-            Ok(WmInputKeyboard(this.keyboard.clone()))
+            Ok(Keyboard(this.keyboard.clone()))
         });
         fields.add_field_method_get("shortcuts_inhibited", |_, this| Ok(this.shortcuts_inhibited));
         fields.add_field_method_get("state", |_, this| Ok(format!("{:?}", this.state)));
@@ -158,11 +153,12 @@ impl UserData for KeyEvent {
                 .collect::<Vec<_>>())
         });
         fields.add_field_method_get("modifiers", |_, this| {
-            Ok(ModifiersStateUserData(this.modifiers))
+            Ok(Modifiers(this.modifiers))
         });
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "KeyEvent");
         methods.add_method("prevent_default", |_, this, ()| {
             this.default_prevented.replace(true);
             Ok(())
@@ -184,25 +180,29 @@ lua_typedef!(KeyEvent => KeyEvent {
     fn prevent_default() -> nil;
 });
 
-pub struct ModifiersStateUserData(pub ModifiersState);
+pub struct Modifiers(pub ModifiersState);
 
-impl UserData for ModifiersStateUserData {
+impl UserData for Modifiers {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("shift", |_, this| Ok(this.0.shift));
         fields.add_field_method_get("ctrl", |_, this| Ok(this.0.ctrl));
         fields.add_field_method_get("alt", |_, this| Ok(this.0.alt));
-        fields.add_field_method_get("logo", |_, this| Ok(this.0.logo));
+        fields.add_field_method_get("super", |_, this| Ok(this.0.logo));
         fields.add_field_method_get("caps_lock", |_, this| Ok(this.0.caps_lock));
         fields.add_field_method_get("num_lock", |_, this| Ok(this.0.num_lock));
         fields.add_field_method_get("altgr", |_, this| Ok(this.0.iso_level3_shift));
     }
+
+    fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "Modifiers");
+    }
 }
 
-lua_typedef!(Modifiers => ModifiersStateUserData {
+lua_typedef!(Modifiers => Modifiers {
     let shift: boolean;
     let ctrl: boolean;
     let alt: boolean;
-    let logo: boolean;
+    let super: boolean;
     let caps_lock: boolean;
     let num_lock: boolean;
     let altgr: boolean;

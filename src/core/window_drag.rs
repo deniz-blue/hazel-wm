@@ -2,7 +2,7 @@ use smithay::{desktop::Window, input::pointer::PointerHandle};
 
 use crate::{
     core::Hazel,
-    lua::api::{wm_window_requests::WindowDragRequest, wm_windows::WmWindow},
+    lua::api::{wm_window_requests::WindowDragRequest, wm_windows::Window as LuaWindow},
 };
 
 impl Hazel {
@@ -13,8 +13,8 @@ impl Hazel {
         edges: Option<&'static str>,
     ) {
         let name = if edges.is_some() { "resize_request" } else { "move_request" };
-        let request = WindowDragRequest { window: WmWindow(window), pointer, edges };
-        let _ = self.wm().windows.events.emit(name.to_owned(), request);
+        let request = WindowDragRequest { window: LuaWindow(window.clone()), pointer, edges };
+        self.emit_window_event(&window, name, (LuaWindow(window.clone()), request));
     }
 
     pub fn pointer_with_pressed_button(&self) -> Option<PointerHandle<Hazel>> {

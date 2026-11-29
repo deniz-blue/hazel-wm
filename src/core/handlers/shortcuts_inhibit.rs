@@ -4,7 +4,7 @@ use smithay::{
     },
 };
 
-use crate::{core::Hazel, lua::api::wm_input_shortcuts::WmShortcutsInhibitor};
+use crate::{core::Hazel, lua::api::wm_input_shortcuts::ShortcutsInhibitor};
 
 impl KeyboardShortcutsInhibitHandler for Hazel {
     fn keyboard_shortcuts_inhibit_state(&mut self) -> &mut KeyboardShortcutsInhibitState {
@@ -16,7 +16,7 @@ impl KeyboardShortcutsInhibitHandler for Hazel {
             .wm()
             .input
             .events
-            .emit(WmShortcutsInhibitor::name(), WmShortcutsInhibitor(inhibitor));
+            .emit(ShortcutsInhibitor::name(), ShortcutsInhibitor(inhibitor));
     }
 }
 

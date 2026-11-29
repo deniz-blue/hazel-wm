@@ -1,17 +1,19 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
-use smithay::{output::Output, wayland::session_lock::LockSurface};
+use smithay::{output::Output, wayland::session_lock};
 
 use crate::{
-    core::{GlobalHazel, window_borders::parse_hex_color},
-    lua::api::wm_outputs::WmOutputHandle,
+    core::{GlobalHazel, drawing::pixels::parse_hex_color},
+    lua::api::wm_outputs::Output as LuaOutput,
     lua_typedef,
 };
 
 #[derive(Default)]
-pub struct WmSessionLock;
+pub struct SessionLock;
 
-impl UserData for WmSessionLock {
+impl UserData for SessionLock {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "SessionLock");
         methods.add_method("state", |_, _, ()| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.session_lock.phase_name()))
         });
@@ -22,7 +24,7 @@ impl UserData for WmSessionLock {
                     .compositor
                     .session_lock
                     .live_surfaces()
-                    .map(|(surface, output)| WmLockSurface { surface: surface.clone(), output: output.clone() })
+                    .map(|(surface, output)| LockSurface { surface: surface.clone(), output: output.clone() })
                     .collect();
                 Ok(surfaces)
             })
@@ -39,21 +41,22 @@ impl UserData for WmSessionLock {
     }
 }
 
-lua_typedef!(WmSessionLock => WmSessionLock {
+lua_typedef!(SessionLock => SessionLock {
     fn state() -> string;
     fn surfaces() -> Array<LockSurface>;
     fn set_backdrop_color(color: string) -> nil;
 });
 
 #[derive(Clone)]
-pub struct WmLockSurface {
-    surface: LockSurface,
+pub struct LockSurface {
+    surface: session_lock::LockSurface,
     output: Output,
 }
 
-impl UserData for WmLockSurface {
+impl UserData for LockSurface {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("output", |_, this, ()| Ok(WmOutputHandle::new(&this.output)));
+        add_unknown_field_errors(methods, "LockSurface");
+        methods.add_method("output", |_, this, ()| Ok(LuaOutput::new(&this.output)));
         methods.add_method("has_buffer", |_, this, ()| {
             Ok(smithay::backend::renderer::utils::with_renderer_surface_state(this.surface.wl_surface(), |state| {
                 state.buffer().is_some()
@@ -63,7 +66,7 @@ impl UserData for WmLockSurface {
     }
 }
 
-lua_typedef!(LockSurface => WmLockSurface {
+lua_typedef!(LockSurface => LockSurface {
     fn output() -> Output;
     fn has_buffer() -> boolean;
 });

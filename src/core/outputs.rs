@@ -15,7 +15,7 @@ use tracing::info;
 use crate::{
     backend::{Backend, ModeChange},
     core::{Hazel, compositor::HazelCompositor},
-    lua::api::{wm_layers::LayerHandle, wm_outputs::WmOutputHandle},
+    lua::api::wm_outputs::Output as LuaOutput,
 };
 
 const MAXIMUM_VIRTUAL_OUTPUT_SIZE: i32 = 16384;
@@ -62,7 +62,7 @@ impl Hazel {
 
     pub fn unregister_output(&mut self, output: &Output) {
         info!("Output removed: {}", output.name());
-        let _ = self.wm().outputs.events.emit("removed".to_owned(), WmOutputHandle::new(output));
+        let _ = self.wm().outputs.events.emit("removed".to_owned(), LuaOutput::new(output));
         for request in self.take_capture_requests(output) {
             self.fail_capture(request);
         }
@@ -70,9 +70,9 @@ impl Hazel {
         for layer in layers {
             layer.layer_surface().send_close();
             layer_map_for_output(output).unmap_layer(&layer);
-            let _ = self.wm().layers.events.emit("remove_surface".to_owned(), LayerHandle(layer));
+            self.close_layer_in_lua(&layer);
         }
-        self.compositor.drawing.remove_on_output(output);
+        self.compositor.drawing.forget_output(output);
         self.compositor.space.unmap_output(output);
         if let Some(OutputGlobal(global)) = output.user_data().get::<OutputGlobal>() {
             self.display_handle.remove_global::<Hazel>(global.clone());
@@ -99,7 +99,7 @@ impl Hazel {
         output.set_preferred(mode);
         mark_virtual_output(&output);
         self.register_output(&output, None);
-        let _ = self.wm().outputs.events.emit("added".to_owned(), WmOutputHandle::new(&output));
+        let _ = self.wm().outputs.events.emit("added".to_owned(), LuaOutput::new(&output));
         Ok(output)
     }
 
@@ -113,6 +113,12 @@ impl Hazel {
 
     pub fn set_output_scale(&mut self, output: &Output, scale: f64) {
         output.change_current_state(None, None, Some(Scale::Fractional(scale)), None);
+        self.output_geometry_changed(output);
+    }
+
+    pub fn set_output_position(&mut self, output: &Output, position: Point<i32, Logical>) {
+        output.change_current_state(None, None, None, Some(position));
+        self.compositor.space.map_output(output, position);
         self.output_geometry_changed(output);
     }
 
@@ -136,7 +142,7 @@ impl Hazel {
             .wm()
             .outputs
             .events
-            .emit("changed".to_owned(), WmOutputHandle::new(output));
+            .emit("changed".to_owned(), LuaOutput::new(output));
         self.emit_layers_changed(output);
     }
 }

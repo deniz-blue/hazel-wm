@@ -4,7 +4,6 @@ use smithay::{
 };
 
 use crate::core::{Hazel, shell_window::ShellWindow, window_mapping::is_mapped};
-use crate::lua::api::wm_windows::WmWindow;
 
 impl ForeignToplevelListHandler for Hazel {
     fn foreign_toplevel_list_state(&mut self) -> &mut ForeignToplevelListState {
@@ -34,9 +33,8 @@ impl Hazel {
             open
         });
         for window in &windows {
-            let wm_window = WmWindow(window.clone());
-            let title = wm_window.title().unwrap_or_default();
-            let app_id = wm_window.app_id().unwrap_or_default();
+            let title = window.shell_title().unwrap_or_default();
+            let app_id = window.shell_app_id().unwrap_or_default();
             match listed.iter().find(|(listed_window, _)| listed_window == window) {
                 Some((_, handle)) => {
                     if handle.title() != title || handle.app_id() != app_id {

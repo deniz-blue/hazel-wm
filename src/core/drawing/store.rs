@@ -1,97 +1,208 @@
-use std::cell::RefCell;
+use std::{cell::RefCell, rc::Rc};
 
-use smithay::{desktop::Window, output::Output, wayland::shell::wlr_layer::Layer};
+use smithay::{desktop::Window, input::pointer::PointerHandle, output::Output, wayland::shell::wlr_layer::Layer};
+
+use crate::core::Hazel;
 
 use super::{
-    shape::{Shape, ShapeChange, ShapeContent, ShapeTarget},
+    drawable::{Drawable, DrawableContent, DrawableParent},
+    image::ImageCache,
+    prepared::PreparedByScale,
     text::TextEngine,
+    window_picture::{ClosedWindowFrame, PictureElementIds},
 };
+
+pub type SharedDrawable = Rc<RefCell<Drawable>>;
+
+pub struct ListedDrawable {
+    pub drawable: SharedDrawable,
+    pub prepared: RefCell<PreparedByScale>,
+    pub picture_ids: PictureElementIds,
+}
+
+impl ListedDrawable {
+    fn new(drawable: SharedDrawable) -> Self {
+        Self { drawable, prepared: RefCell::default(), picture_ids: PictureElementIds::default() }
+    }
+}
+
+pub struct ParentDrawables {
+    parent: DrawableParent,
+    listed: Vec<ListedDrawable>,
+}
 
 #[derive(Default)]
 pub struct Drawing {
-    shapes: Vec<Shape>,
-    next_id: u64,
-    generation: u64,
+    parents: Vec<ParentDrawables>,
     pub text: RefCell<TextEngine>,
+    pub images: ImageCache,
+}
+
+fn refuse_end_anchors(parent: &DrawableParent, drawable: &SharedDrawable) -> Result<(), String> {
+    let edgeless = match parent {
+        DrawableParent::Desktop => "the desktop",
+        DrawableParent::Cursor(_) => "a cursor",
+        DrawableParent::Output(_) | DrawableParent::Window(_) => return Ok(()),
+    };
+    if drawable.borrow().anchors_end() {
+        return Err(format!("{edgeless} has no right or bottom edge to anchor to; use left, top, width and height"));
+    }
+    Ok(())
 }
 
 impl Drawing {
-    pub fn add(&mut self, target: ShapeTarget, content: ShapeContent, change: &ShapeChange) -> Result<u64, String> {
-        self.next_id += 1;
-        let mut shape = Shape {
-            id: self.next_id,
-            generation: self.generation,
-            target,
-            x: 0,
-            y: 0,
-            z: 0,
-            layer: Layer::Top,
-            visible: true,
-            content,
-            prepared: RefCell::default(),
+    fn listed(&self, parent: &DrawableParent) -> &[ListedDrawable] {
+        self.parents.iter().find(|entry| entry.parent == *parent).map_or(&[], |entry| &entry.listed)
+    }
+
+    fn listed_mut(&mut self, parent: &DrawableParent) -> &mut Vec<ListedDrawable> {
+        let index = match self.parents.iter().position(|entry| entry.parent == *parent) {
+            Some(index) => index,
+            None => {
+                self.parents.push(ParentDrawables { parent: parent.clone(), listed: Vec::new() });
+                self.parents.len() - 1
+            }
         };
-        shape.apply(change)?;
-        self.shapes.push(shape);
-        Ok(self.next_id)
+        &mut self.parents[index].listed
     }
 
-    pub fn start_generation(&mut self) -> u64 {
-        self.generation += 1;
-        self.generation - 1
+    pub fn drawables_of(&self, parent: &DrawableParent) -> Vec<SharedDrawable> {
+        self.listed(parent).iter().map(|listed| listed.drawable.clone()).collect()
     }
 
-    pub fn keep_only_current_generation(&mut self) {
-        let current = self.generation;
-        self.shapes.retain(|shape| shape.generation == current);
+    pub fn add(&mut self, parent: &DrawableParent, drawable: SharedDrawable) -> Result<(), String> {
+        refuse_end_anchors(parent, &drawable)?;
+        let listed = self.listed_mut(parent);
+        if listed.iter().any(|listed| Rc::ptr_eq(&listed.drawable, &drawable)) {
+            return Err("the drawable is already in this list".to_owned());
+        }
+        listed.push(ListedDrawable::new(drawable));
+        Ok(())
     }
 
-    pub fn abandon_generation(&mut self, previous: u64) {
-        let abandoned = self.generation;
-        self.shapes.retain(|shape| shape.generation != abandoned);
-        self.generation = previous;
+    pub fn remove(&mut self, parent: &DrawableParent, drawable: &SharedDrawable) -> bool {
+        let listed = self.listed_mut(parent);
+        let before = listed.len();
+        listed.retain(|listed| !Rc::ptr_eq(&listed.drawable, drawable));
+        let removed = listed.len() != before;
+        if removed {
+            self.drop_closed_frames_of_unlisted([drawable.clone()]);
+        }
+        removed
     }
 
-    pub fn get(&self, id: u64) -> Option<&Shape> {
-        self.shapes.iter().find(|shape| shape.id == id)
+    pub fn clear(&mut self, parent: &DrawableParent) {
+        let (cleared, kept): (Vec<ParentDrawables>, Vec<ParentDrawables>) =
+            std::mem::take(&mut self.parents).into_iter().partition(|entry| entry.parent == *parent);
+        self.parents = kept;
+        self.drop_closed_frames_of_unlisted(cleared.into_iter().flat_map(|entry| entry.listed).map(|listed| listed.drawable));
     }
 
-    pub fn update(&mut self, id: u64, change: &ShapeChange) -> Result<bool, String> {
-        match self.shapes.iter_mut().find(|shape| shape.id == id) {
-            Some(shape) => shape.apply(change).map(|()| true),
-            None => Ok(false),
+    fn is_listed(&self, drawable: &SharedDrawable) -> bool {
+        self.parents.iter().flat_map(|entry| &entry.listed).any(|listed| Rc::ptr_eq(&listed.drawable, drawable))
+    }
+
+    fn drop_closed_frames_of_unlisted(&self, drawables: impl IntoIterator<Item = SharedDrawable>) {
+        for drawable in drawables {
+            if self.is_listed(&drawable) {
+                continue;
+            }
+            if let DrawableContent::Window(fields) = &mut drawable.borrow_mut().content {
+                fields.closed_frame = None;
+            }
         }
     }
 
-    pub fn remove(&mut self, id: u64) -> bool {
-        let before = self.shapes.len();
-        self.shapes.retain(|shape| shape.id != id);
-        self.shapes.len() != before
+    pub fn window_closed(&self, window: &Window, frame: Option<ClosedWindowFrame>) {
+        for listed in self.parents.iter().flat_map(|entry| &entry.listed) {
+            if let DrawableContent::Window(fields) = &mut listed.drawable.borrow_mut().content {
+                fields.window_closed(window, frame.clone());
+            }
+        }
     }
 
-    pub fn remove_on_window(&mut self, window: &Window) {
-        self.shapes.retain(|shape| !matches!(&shape.target, ShapeTarget::Window(other) if other == window));
+    pub fn windows_in_pictures(&self, list_is_drawn: impl Fn(&DrawableParent) -> bool) -> Vec<Window> {
+        let mut windows: Vec<Window> = Vec::new();
+        for entry in self.parents.iter().filter(|entry| list_is_drawn(&entry.parent)) {
+            for listed in &entry.listed {
+                let drawable = listed.drawable.borrow();
+                let DrawableContent::Window(fields) = &drawable.content else { continue };
+                if let Some(window) = fields.live_window().filter(|window| drawable.visible && !windows.contains(window)) {
+                    windows.push(window.clone());
+                }
+            }
+        }
+        windows
     }
 
-    pub fn remove_on_output(&mut self, output: &Output) {
-        self.shapes.retain(|shape| !matches!(&shape.target, ShapeTarget::Output(other) if other == &output.downgrade()));
+    pub fn replace(&mut self, parent: &DrawableParent, drawables: Vec<SharedDrawable>) -> Result<(), String> {
+        for (index, drawable) in drawables.iter().enumerate() {
+            refuse_end_anchors(parent, drawable)?;
+            if drawables[..index].iter().any(|earlier| Rc::ptr_eq(earlier, drawable)) {
+                return Err(format!("drawable {} is already in the list at an earlier place", index + 1));
+            }
+        }
+        let mut kept = std::mem::take(self.listed_mut(parent));
+        let replaced = drawables
+            .into_iter()
+            .map(|drawable| match kept.iter().position(|listed| Rc::ptr_eq(&listed.drawable, &drawable)) {
+                Some(index) => kept.swap_remove(index),
+                None => ListedDrawable::new(drawable),
+            })
+            .collect();
+        *self.listed_mut(parent) = replaced;
+        self.drop_closed_frames_of_unlisted(kept.into_iter().map(|listed| listed.drawable));
+        Ok(())
     }
 
-    fn visible_front_first<'a>(&'a self, belongs: impl Fn(&Shape) -> bool + 'a) -> Vec<&'a Shape> {
-        let mut found: Vec<&Shape> = self.shapes.iter().filter(|shape| shape.visible && belongs(shape)).collect();
-        found.sort_by_key(|shape| std::cmp::Reverse((shape.z, shape.id)));
-        found
+    pub fn is_on_desktop(&self, drawable: &SharedDrawable) -> bool {
+        self.listed(&DrawableParent::Desktop).iter().any(|listed| Rc::ptr_eq(&listed.drawable, drawable))
     }
 
-    pub fn on_output(&self, output: &Output, layer: Layer) -> Vec<&Shape> {
-        let output = output.downgrade();
-        self.visible_front_first(move |shape| {
-            shape.layer == layer && matches!(&shape.target, ShapeTarget::Output(other) if *other == output)
-        })
+    pub fn forget_window(&mut self, window: &Window) {
+        self.clear(&DrawableParent::Window(window.clone()));
     }
 
-    pub fn on_window(&self, window: &Window) -> Vec<&Shape> {
-        let window = window.clone();
-        self.visible_front_first(move |shape| matches!(&shape.target, ShapeTarget::Window(other) if *other == window))
+    pub fn forget_output(&mut self, output: &Output) {
+        self.clear(&DrawableParent::Output(output.downgrade()));
+    }
+
+    pub fn take_all(&mut self) -> Vec<ParentDrawables> {
+        std::mem::take(&mut self.parents)
+    }
+
+    pub fn restore_all(&mut self, saved: Vec<ParentDrawables>) {
+        self.parents = saved;
+    }
+
+    fn visible_front_first(&self, parent: &DrawableParent, keep: impl Fn(&Drawable) -> bool) -> Vec<&ListedDrawable> {
+        let mut found: Vec<(usize, &ListedDrawable)> = self
+            .listed(parent)
+            .iter()
+            .enumerate()
+            .filter(|(_, listed)| {
+                let drawable = listed.drawable.borrow();
+                drawable.visible && keep(&drawable)
+            })
+            .collect();
+        found.sort_by_key(|(index, listed)| std::cmp::Reverse((listed.drawable.borrow().z, *index)));
+        found.into_iter().map(|(_, listed)| listed).collect()
+    }
+
+    pub fn on_output(&self, output: &Output, layer: Layer) -> Vec<&ListedDrawable> {
+        self.visible_front_first(&DrawableParent::Output(output.downgrade()), |drawable| drawable.layer_or_default() == layer)
+    }
+
+    pub fn on_desktop(&self) -> Vec<&ListedDrawable> {
+        self.visible_front_first(&DrawableParent::Desktop, |_| true)
+    }
+
+    pub fn on_cursor(&self, pointer: &PointerHandle<Hazel>) -> Vec<&ListedDrawable> {
+        self.visible_front_first(&DrawableParent::Cursor(pointer.clone()), |_| true)
+    }
+
+    pub fn on_window(&self, window: &Window) -> Vec<&ListedDrawable> {
+        self.visible_front_first(&DrawableParent::Window(window.clone()), |_| true)
     }
 }
 
@@ -100,7 +211,6 @@ mod tests {
     use smithay::output::{PhysicalProperties, Subpixel};
 
     use super::*;
-    use crate::core::drawing::shape::ShapeChange;
 
     fn output(name: &str) -> Output {
         Output::new(
@@ -109,79 +219,136 @@ mod tests {
         )
     }
 
-    fn add_on(drawing: &mut Drawing, output: &Output, z: i32, layer: Layer) -> u64 {
-        let change = ShapeChange { z: Some(z), layer: Some(layer), ..Default::default() };
-        drawing.add(ShapeTarget::Output(output.downgrade()), ShapeContent::empty_rectangle(), &change).unwrap()
+    fn rectangle(z: i32, layer: Option<Layer>) -> SharedDrawable {
+        let mut drawable = Drawable::rectangle();
+        drawable.z = z;
+        drawable.layer = layer;
+        Rc::new(RefCell::new(drawable))
+    }
+
+    fn add_on(drawing: &mut Drawing, output: &Output, z: i32, layer: Layer) -> SharedDrawable {
+        let drawable = rectangle(z, Some(layer));
+        drawing.add(&DrawableParent::Output(output.downgrade()), drawable.clone()).unwrap();
+        drawable
+    }
+
+    fn same(found: Vec<&ListedDrawable>, expected: &[&SharedDrawable]) -> bool {
+        found.len() == expected.len() && found.iter().zip(expected).all(|(listed, drawable)| Rc::ptr_eq(&listed.drawable, drawable))
     }
 
     #[test]
-    fn shapes_come_back_front_first_with_newer_on_top_of_equal_z() {
+    fn drawables_come_back_front_first_with_later_ones_on_top_of_equal_z() {
         let (mut drawing, output) = (Drawing::default(), output("a"));
         let low = add_on(&mut drawing, &output, 0, Layer::Top);
         let high = add_on(&mut drawing, &output, 5, Layer::Top);
-        let newer = add_on(&mut drawing, &output, 0, Layer::Top);
-        let ids: Vec<u64> = drawing.on_output(&output, Layer::Top).iter().map(|shape| shape.id).collect();
-        assert_eq!(ids, [high, newer, low]);
+        let later = add_on(&mut drawing, &output, 0, Layer::Top);
+        assert!(same(drawing.on_output(&output, Layer::Top), &[&high, &later, &low]));
     }
 
     #[test]
-    fn a_layer_only_returns_its_own_shapes() {
+    fn a_layer_only_returns_its_own_drawables_and_top_is_the_default() {
         let (mut drawing, output) = (Drawing::default(), output("a"));
         add_on(&mut drawing, &output, 0, Layer::Bottom);
-        assert!(drawing.on_output(&output, Layer::Top).is_empty());
+        drawing.add(&DrawableParent::Output(output.downgrade()), rectangle(0, None)).unwrap();
+        assert_eq!(drawing.on_output(&output, Layer::Top).len(), 1);
         assert_eq!(drawing.on_output(&output, Layer::Bottom).len(), 1);
     }
 
     #[test]
-    fn shapes_belong_to_their_own_output() {
+    fn one_drawable_in_two_lists_is_drawn_in_each_with_its_own_pixels() {
+        let (mut drawing, first, second) = (Drawing::default(), output("a"), output("b"));
+        let shared = add_on(&mut drawing, &first, 0, Layer::Top);
+        drawing.add(&DrawableParent::Output(second.downgrade()), shared.clone()).unwrap();
+        let (on_first, on_second) = (drawing.on_output(&first, Layer::Top), drawing.on_output(&second, Layer::Top));
+        assert!(same(on_first, &[&shared]) && same(on_second, &[&shared]));
+        let first_cache = drawing.on_output(&first, Layer::Top)[0].prepared.as_ptr();
+        assert_ne!(first_cache, drawing.on_output(&second, Layer::Top)[0].prepared.as_ptr());
+    }
+
+    #[test]
+    fn adding_twice_to_one_list_is_refused() {
+        let (mut drawing, output) = (Drawing::default(), output("a"));
+        let drawable = add_on(&mut drawing, &output, 0, Layer::Top);
+        assert!(drawing.add(&DrawableParent::Output(output.downgrade()), drawable).is_err());
+    }
+
+    #[test]
+    fn replacing_keeps_the_order_given_and_refuses_repeats() {
+        let (mut drawing, output) = (Drawing::default(), output("a"));
+        let parent = DrawableParent::Output(output.downgrade());
+        let (a, b) = (rectangle(0, None), rectangle(0, None));
+        drawing.replace(&parent, vec![a.clone(), b.clone()]).unwrap();
+        assert!(same(drawing.on_output(&output, Layer::Top), &[&b, &a]));
+        drawing.replace(&parent, vec![b.clone(), a.clone()]).unwrap();
+        assert!(same(drawing.on_output(&output, Layer::Top), &[&a, &b]));
+        assert!(drawing.replace(&parent, vec![a.clone(), a.clone()]).is_err());
+        assert_eq!(drawing.drawables_of(&parent).len(), 2);
+    }
+
+    #[test]
+    fn forgetting_an_output_empties_its_list_only() {
         let (mut drawing, first, second) = (Drawing::default(), output("a"), output("b"));
         add_on(&mut drawing, &first, 0, Layer::Top);
-        assert!(drawing.on_output(&second, Layer::Top).is_empty());
+        add_on(&mut drawing, &second, 0, Layer::Top);
+        drawing.forget_output(&first);
+        assert!(drawing.on_output(&first, Layer::Top).is_empty());
+        assert_eq!(drawing.on_output(&second, Layer::Top).len(), 1);
     }
 
     #[test]
-    fn removing_an_output_removes_its_shapes_only() {
-        let (mut drawing, first, second) = (Drawing::default(), output("a"), output("b"));
-        add_on(&mut drawing, &first, 0, Layer::Top);
-        let kept = add_on(&mut drawing, &second, 0, Layer::Top);
-        drawing.remove_on_output(&first);
-        assert!(drawing.get(kept).is_some());
-        assert_eq!(drawing.shapes.len(), 1);
+    fn the_desktop_refuses_right_and_bottom_anchors() {
+        let mut drawing = Drawing::default();
+        let drawable = rectangle(0, None);
+        drawable.borrow_mut().horizontal.end = Some(crate::core::drawing::drawable::PlainOrAnimated::Plain(0.0));
+        assert!(drawing.add(&DrawableParent::Desktop, drawable).unwrap_err().contains("no right or bottom"));
     }
 
     #[test]
-    fn a_new_generation_replaces_the_old_shapes_once_kept() {
+    fn taken_lists_come_back_when_restored() {
         let (mut drawing, output) = (Drawing::default(), output("a"));
-        let old = add_on(&mut drawing, &output, 0, Layer::Top);
-        drawing.start_generation();
-        let new = add_on(&mut drawing, &output, 0, Layer::Top);
-        assert!(drawing.get(old).is_some());
-        drawing.keep_only_current_generation();
-        assert!(drawing.get(old).is_none() && drawing.get(new).is_some());
-    }
-
-    #[test]
-    fn an_abandoned_generation_leaves_the_old_shapes_alone() {
-        let (mut drawing, output) = (Drawing::default(), output("a"));
-        let old = add_on(&mut drawing, &output, 0, Layer::Top);
-        let previous = drawing.start_generation();
-        let new = add_on(&mut drawing, &output, 0, Layer::Top);
-        drawing.abandon_generation(previous);
-        assert!(drawing.get(old).is_some() && drawing.get(new).is_none());
-        let later = add_on(&mut drawing, &output, 0, Layer::Top);
-        drawing.start_generation();
-        drawing.keep_only_current_generation();
-        assert!(drawing.get(later).is_none());
-    }
-
-    #[test]
-    fn hidden_shapes_are_not_returned_and_removed_ones_are_gone() {
-        let (mut drawing, output) = (Drawing::default(), output("a"));
-        let id = add_on(&mut drawing, &output, 0, Layer::Top);
-        drawing.update(id, &ShapeChange { visible: Some(false), ..Default::default() }).unwrap();
+        let kept = add_on(&mut drawing, &output, 0, Layer::Top);
+        let saved = drawing.take_all();
         assert!(drawing.on_output(&output, Layer::Top).is_empty());
-        assert!(drawing.remove(id));
-        assert!(!drawing.remove(id));
-        assert_eq!(drawing.update(id, &ShapeChange::default()), Ok(false));
+        drawing.restore_all(saved);
+        assert!(same(drawing.on_output(&output, Layer::Top), &[&kept]));
+    }
+
+    fn closed_window_picture() -> SharedDrawable {
+        let mut drawable = Drawable::window_picture(None);
+        if let DrawableContent::Window(fields) = &mut drawable.content {
+            let geometry = smithay::utils::Rectangle::from_size((40, 30).into());
+            fields.closed_frame = Some(ClosedWindowFrame { geometry, snapshot: Rc::new(()) });
+        }
+        Rc::new(RefCell::new(drawable))
+    }
+
+    fn keeps_closed_frame(drawable: &SharedDrawable) -> bool {
+        matches!(&drawable.borrow().content, DrawableContent::Window(fields) if fields.closed_frame.is_some())
+    }
+
+    #[test]
+    fn a_closed_window_frame_is_kept_while_the_picture_is_in_any_list() {
+        let (mut drawing, first, second) = (Drawing::default(), output("a"), output("b"));
+        let (first, second) = (DrawableParent::Output(first.downgrade()), DrawableParent::Output(second.downgrade()));
+        let picture = closed_window_picture();
+        drawing.add(&first, picture.clone()).unwrap();
+        drawing.add(&DrawableParent::Desktop, picture.clone()).unwrap();
+        drawing.add(&second, picture.clone()).unwrap();
+        drawing.remove(&first, &picture);
+        drawing.replace(&DrawableParent::Desktop, Vec::new()).unwrap();
+        assert!(keeps_closed_frame(&picture));
+        drawing.clear(&second);
+        assert!(!keeps_closed_frame(&picture));
+    }
+
+    #[test]
+    fn hidden_drawables_are_not_returned_and_removed_ones_are_gone() {
+        let (mut drawing, output) = (Drawing::default(), output("a"));
+        let drawable = add_on(&mut drawing, &output, 0, Layer::Top);
+        drawable.borrow_mut().visible = false;
+        assert!(drawing.on_output(&output, Layer::Top).is_empty());
+        let parent = DrawableParent::Output(output.downgrade());
+        assert!(drawing.remove(&parent, &drawable));
+        assert!(!drawing.remove(&parent, &drawable));
     }
 }

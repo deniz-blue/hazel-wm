@@ -5,7 +5,7 @@ use smithay::{
     },
 };
 
-use crate::{core::Hazel, lua::api::wm_windows::WmWindow};
+use crate::{core::Hazel, lua::api::wm_windows::Window as LuaWindow};
 
 impl XdgActivationHandler for Hazel {
     fn activation_state(&mut self) -> &mut XdgActivationState {
@@ -20,11 +20,7 @@ impl XdgActivationHandler for Hazel {
     ) {
         if let Some(window) = self.compositor.window_of_surface(&surface) {
             let token_age_ms = token_data.timestamp.elapsed().as_millis() as u64;
-            let _ = self
-                .wm()
-                .windows
-                .events
-                .emit("activation_request".to_owned(), (WmWindow(window), token_age_ms));
+            self.emit_window_event(&window, "activation_request", (LuaWindow(window.clone()), token_age_ms));
         }
         self.compositor
             .smithay

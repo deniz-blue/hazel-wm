@@ -1,3 +1,4 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::Cell, rc::Rc};
 
 use mlua::{Table, UserData};
@@ -12,7 +13,7 @@ use crate::{
         input::gestures::{Gesture, GestureKind, GesturePhase},
     },
     lua::api::{
-        utils::LuaPoint, wm_input_keyboard::ModifiersStateUserData, wm_input_pointer::WmInputPointer,
+        utils::LuaPoint, wm_input_keyboard::Modifiers, wm_input_pointer::Pointer as LuaPointer,
     },
     lua_typedef,
 };
@@ -74,11 +75,12 @@ impl UserData for PointerGestureEvent {
         fields.add_field_method_get("scale", |_, this| Ok(this.gesture.scale));
         fields.add_field_method_get("rotation", |_, this| Ok(this.gesture.rotation));
         fields.add_field_method_get("cancelled", |_, this| Ok(this.gesture.cancelled));
-        fields.add_field_method_get("pointer", |_, this| Ok(WmInputPointer(this.pointer.clone())));
-        fields.add_field_method_get("modifiers", |_, this| Ok(ModifiersStateUserData(this.modifiers)));
+        fields.add_field_method_get("pointer", |_, this| Ok(LuaPointer(this.pointer.clone())));
+        fields.add_field_method_get("modifiers", |_, this| Ok(Modifiers(this.modifiers)));
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "PointerGestureEvent");
         methods.add_method("prevent_default", |_, this, _: ()| {
             this.default_prevented.set(true);
             Ok(())

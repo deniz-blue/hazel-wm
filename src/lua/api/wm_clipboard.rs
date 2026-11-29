@@ -1,32 +1,35 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, collections::HashMap};
 
-use mlua::{Function, Lua, RegistryKey, UserData, UserDataRef};
+use mlua::{Function, Lua, RegistryKey, UserData};
+use smithay::input::Seat;
 use tracing::error;
 
 use crate::{
     core::{
-        GlobalHazel,
-        clipboard::{ClipboardChange, ClipboardOffer, FinishedRead},
+        GlobalHazel, Hazel,
+        clipboard::{self, ClipboardChange, FinishedRead},
     },
-    impl_lua_event_handler, impl_lua_event_source,
-    lua::{api::wm_input_seats::WmSeat, event_handler::LuaEventHandler},
+    lua::{api::wm_input_seats::Seat as LuaSeat, event_handler::LuaEventHandler, instruction_budget::run_lua_entry},
     lua_typedef,
 };
 
 #[derive(Default)]
 pub struct WmClipboard {
-    pub events: LuaEventHandler,
+    listeners_by_seat: RefCell<HashMap<String, LuaEventHandler>>,
     pending_reads: RefCell<HashMap<u64, RegistryKey>>,
 }
 
-impl_lua_event_source!(WmClipboard);
-
 impl WmClipboard {
+    fn listeners_of(&self, seat: &str) -> LuaEventHandler {
+        self.listeners_by_seat.borrow_mut().entry(seat.to_owned()).or_default().clone()
+    }
+
     pub fn deliver_changes(&self, lua: &Lua, changes: Vec<ClipboardChange>) {
         for change in changes {
-            let Some(seat) = seat_named(&change.seat) else { continue };
-            let offer = change.offer.map(WmClipboardOffer);
-            if let Err(e) = self.events.emit_with(lua, String::from("changed"), (offer, seat)) {
+            let Some(listeners) = self.listeners_by_seat.borrow().get(&change.seat).cloned() else { continue };
+            let offer = change.offer.map(ClipboardOffer);
+            if let Err(e) = listeners.emit_with(lua, String::from("changed"), offer) {
                 error!("Clipboard change could not reach Lua: {e}");
             }
         }
@@ -41,8 +44,8 @@ impl WmClipboard {
             let _ = lua.remove_registry_value(key);
             let Ok(callback) = callback else { continue };
             let called = match read.result {
-                Ok(bytes) => lua.create_string(&bytes).and_then(|data| callback.call::<()>((data, mlua::Nil))),
-                Err(reason) => callback.call::<()>((mlua::Nil, reason)),
+                Ok(bytes) => lua.create_string(&bytes).and_then(|data| run_lua_entry(lua, "clipboard", || callback.call::<()>((data, mlua::Nil)))),
+                Err(reason) => run_lua_entry(lua, "clipboard", || callback.call::<()>((mlua::Nil, reason))),
             };
             if let Err(e) = called {
                 error!("Error in clipboard read callback: {e}");
@@ -61,8 +64,8 @@ impl WmClipboard {
     }
 }
 
-fn seat_named(name: &str) -> Option<WmSeat> {
-    GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seats.get(name).cloned().map(WmSeat)))
+fn seat_named(name: &str) -> Option<LuaSeat> {
+    GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seats.get(name).cloned().map(LuaSeat)))
         .ok()
         .flatten()
 }
@@ -79,42 +82,54 @@ fn contents_from_table(table: mlua::Table) -> mlua::Result<Vec<(String, Vec<u8>)
     Ok(entries)
 }
 
-impl UserData for WmClipboard {
-    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        impl_lua_event_handler!(methods);
+pub struct SeatClipboard(pub Seat<Hazel>);
 
-        methods.add_method("current", |_, _, seat: UserDataRef<WmSeat>| {
+impl UserData for SeatClipboard {
+    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "SeatClipboard");
+        methods.add_method("current", |_, this, ()| {
             GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.clipboard.current(seat.0.name()).cloned().map(WmClipboardOffer))
+                Ok(hazel.compositor.clipboard.current(this.0.name()).cloned().map(ClipboardOffer))
             })
         });
 
-        methods.add_method("set", |_, _, (seat, contents): (UserDataRef<WmSeat>, mlua::Table)| {
+        methods.add_method("set", |_, this, contents: mlua::Table| {
             let entries = contents_from_table(contents)?;
             GlobalHazel::try_with(|hazel| {
-                hazel.set_clipboard_contents(&seat.0, entries);
+                hazel.set_clipboard_contents(&this.0, entries);
                 Ok(())
             })
+        });
+
+        methods.add_method("on", |lua, this, (event_name, handler): (String, Function)| {
+            if event_name != "changed" {
+                return Err(mlua::Error::external(format!(
+                    "a seat's clipboard has only the \"changed\" event, got {event_name:?}"
+                )));
+            }
+            let clipboard = GlobalHazel::try_with(|hazel| Ok(hazel.wm().clipboard.clone()))?;
+            clipboard.listeners_of(this.0.name()).add_function(lua, event_name, handler)
         });
     }
 }
 
-lua_typedef!(WmClipboard => WmClipboard {
-    event changed(offer: Option<ClipboardOffer>, seat: Seat);
-    fn current(seat: Seat) -> Option<ClipboardOffer>;
-    fn set(seat: Seat, contents: table) -> nil;
+lua_typedef!(SeatClipboard => SeatClipboard {
+    event changed(offer: Option<ClipboardOffer>);
+    fn current() -> Option<ClipboardOffer>;
+    fn set(contents: table) -> nil;
 });
 
 #[derive(Clone)]
-pub struct WmClipboardOffer(pub ClipboardOffer);
+pub struct ClipboardOffer(pub clipboard::ClipboardOffer);
 
-impl UserData for WmClipboardOffer {
+impl UserData for ClipboardOffer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("origin", |_, this| Ok(this.0.origin.name()));
         fields.add_field_method_get("seat", |_, this| Ok(seat_named(&this.0.seat)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "ClipboardOffer");
         methods.add_method("mime_types", |_, this, ()| Ok(this.0.mime_types.clone()));
 
         methods.add_method("is_current", |_, this, ()| {
@@ -130,7 +145,7 @@ impl UserData for WmClipboardOffer {
     }
 }
 
-lua_typedef!(ClipboardOffer => WmClipboardOffer {
+lua_typedef!(ClipboardOffer => ClipboardOffer {
     let origin: string;
     let seat: Option<Seat>;
     fn mime_types() -> Array<string>;

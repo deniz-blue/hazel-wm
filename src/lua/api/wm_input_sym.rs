@@ -1,3 +1,4 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{MetaMethod, UserData, Value};
 use smithay::input::keyboard::{
     Keysym,
@@ -10,6 +11,7 @@ pub struct LuaKeysym(pub Keysym);
 
 impl UserData for LuaKeysym {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "Keysym");
         lua_concat!(methods);
 
         methods.add_meta_method(MetaMethod::ToString, |_, this, _: ()| {
@@ -81,6 +83,7 @@ impl mlua::FromLua for LuaMouseButton {
 
 impl UserData for LuaMouseButton {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "MouseButton");
         lua_concat!(methods);
 
         methods.add_meta_method(MetaMethod::Eq, |_, this, other: Value| match other {
@@ -117,7 +120,11 @@ pub struct LuaKeys;
 impl UserData for LuaKeys {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         methods.add_meta_method(MetaMethod::Index, |_, _, key: String| {
-            Ok(LuaKeysym(keysym_from_name(&key, KEYSYM_CASE_INSENSITIVE)))
+            let keysym = keysym_from_name(&key, KEYSYM_CASE_INSENSITIVE);
+            if keysym.raw() == 0 {
+                return Err(mlua::Error::external(format!("Key has no field {key:?}; names are xkb keysym names such as Return, a or F1")));
+            }
+            Ok(LuaKeysym(keysym))
         });
     }
 }
@@ -137,7 +144,7 @@ impl UserData for LuaMouseButtons {
                 "Middle" => BTN_MIDDLE,
                 "Back" => BTN_BACK,
                 "Forward" => BTN_FORWARD,
-                _ => 0,
+                _ => return Err(mlua::Error::external(format!("Button has no field {key:?}; it has Left, Right, Middle, Back and Forward"))),
             }))
         });
     }

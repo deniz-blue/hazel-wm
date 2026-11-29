@@ -27,6 +27,8 @@ impl CompositorHandler for Hazel {
     }
 
     fn commit(&mut self, surface: &WlSurface) {
+        self.compositor.remember_imported_frame_before_commit(surface);
+        self.compositor.remember_frame_if_unmapping(surface);
         on_commit_buffer_handler::<Self>(surface);
         self.lock_surface_committed(surface);
         if !is_sync_subsurface(surface) {

@@ -1,3 +1,4 @@
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{FromLua, IntoLua, UserData, Value};
 
 use crate::{
@@ -5,8 +6,8 @@ use crate::{
     impl_lua_event_handler, impl_lua_event_source,
     lua::{
         api::{
-            utils::LuaPoint, wm_input_seats::WmInputSeats, wm_layers::LayerHandle,
-            wm_windows::WmWindow,
+            utils::LuaPoint, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer,
+            wm_windows::Window as LuaWindow,
         },
         event_handler::LuaEventHandler,
     },
@@ -14,19 +15,19 @@ use crate::{
 };
 
 #[derive(Default)]
-pub struct WmInput {
+pub struct Input {
     pub events: LuaEventHandler,
 }
 
-impl_lua_event_source!(WmInput);
+impl_lua_event_source!(Input);
 
 pub struct LuaFocusTarget(pub FocusTarget);
 
 impl IntoLua for LuaFocusTarget {
     fn into_lua(self, lua: &mlua::Lua) -> mlua::Result<Value> {
         match self.0 {
-            FocusTarget::Window(window) => WmWindow(window).into_lua(lua),
-            FocusTarget::Layer(layer) => LayerHandle(layer).into_lua(lua),
+            FocusTarget::Window(window) => LuaWindow(window).into_lua(lua),
+            FocusTarget::Layer(layer) => LuaLayer(layer).into_lua(lua),
         }
     }
 }
@@ -34,10 +35,10 @@ impl IntoLua for LuaFocusTarget {
 impl FromLua for LuaFocusTarget {
     fn from_lua(value: Value, _: &mlua::Lua) -> mlua::Result<Self> {
         if let Value::UserData(ud) = &value {
-            if let Ok(window) = ud.borrow::<WmWindow>() {
+            if let Ok(window) = ud.borrow::<LuaWindow>() {
                 return Ok(Self(FocusTarget::Window(window.0.clone())));
             }
-            if let Ok(layer) = ud.borrow::<LayerHandle>() {
+            if let Ok(layer) = ud.borrow::<LuaLayer>() {
                 return Ok(Self(FocusTarget::Layer(layer.0.clone())));
             }
         }
@@ -49,12 +50,13 @@ impl FromLua for LuaFocusTarget {
     }
 }
 
-impl UserData for WmInput {
+impl UserData for Input {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("seats", |_, _| Ok(WmInputSeats));
+        fields.add_field_method_get("seats", |_, _| Ok(SeatList));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "Input");
         impl_lua_event_handler!(methods);
 
         methods.add_method("target_under", |_, _, point: LuaPoint<f64, _>| {
@@ -65,13 +67,14 @@ impl UserData for WmInput {
     }
 }
 
-lua_typedef!(WmInput => WmInput {
-    let seats: WmSeats;
+lua_typedef!(Input => Input {
+    let seats: SeatList;
     use key => KeyEvent;
     use shortcuts_inhibit_request => ShortcutsInhibitor;
     use pointer_move => PointerMoveEvent;
     use pointer_button => PointerButtonEvent;
     use pointer_button_forwarded => PointerButtonEvent;
+    use pointer_scroll => PointerScrollEvent;
     use pointer_constraint => PointerConstraint;
     use pointer_gesture => PointerGestureEvent;
     use new_keyboard => Keyboard;

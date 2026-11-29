@@ -21,7 +21,7 @@ use crate::{
         },
     },
     lua::{
-        api::wm_input_pointer::{PointerButtonEvent, PointerMoveEvent},
+        api::wm_input_pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
         ext::LuaErrorExt,
     },
 };
@@ -270,13 +270,27 @@ impl Hazel {
             horizontal_v120: event.amount_v120(Axis::Horizontal),
             vertical_v120: event.amount_v120(Axis::Vertical),
         };
-        self.send_scroll(&pointer, scroll, event.time_msec());
-        Ok(())
+        self.send_scroll(&pointer, scroll, event.time_msec())
     }
 
-    pub fn send_scroll(&mut self, pointer: &PointerHandle<Hazel>, scroll: Scroll, time: u32) {
+    pub fn send_scroll(
+        &mut self,
+        pointer: &PointerHandle<Hazel>,
+        scroll: Scroll,
+        time: u32,
+    ) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
-        pointer.axis(self, scroll.axis_frame(time));
-        pointer.frame(self);
+        let event = PointerScrollEvent {
+            scroll,
+            pointer: pointer.clone(),
+            modifiers: self.compositor.modifiers_of_pointer(pointer),
+            default_prevented: Rc::new(Cell::new(false)),
+        };
+        self.wm().input.events.emit(PointerScrollEvent::name(), event.clone()).into_box()?;
+        if !event.default_prevented.get() {
+            pointer.axis(self, scroll.axis_frame(time));
+            pointer.frame(self);
+        }
+        Ok(())
     }
 }

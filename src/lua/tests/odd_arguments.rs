@@ -1,7 +1,7 @@
-use super::lua_with_modules;
+use super::lua_with_points_and_rects;
 
 fn evaluate<T: mlua::FromLua>(code: &str) -> mlua::Result<T> {
-    lua_with_modules().load(code).eval()
+    lua_with_points_and_rects().load(code).eval()
 }
 
 fn error_text(code: &str) -> String {

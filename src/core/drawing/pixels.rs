@@ -1,5 +1,18 @@
 pub type Color = [f32; 4];
 
+pub fn parse_hex_color(text: &str) -> Option<Color> {
+    let digits = text.strip_prefix('#')?;
+    if !digits.is_ascii() || !matches!(digits.len(), 6 | 8) {
+        return None;
+    }
+    let channel = |index: usize| {
+        let byte = u8::from_str_radix(digits.get(index * 2..index * 2 + 2)?, 16).ok()?;
+        Some(f32::from(byte) / 255.0)
+    };
+    let alpha = if digits.len() == 8 { channel(3)? } else { 1.0 };
+    Some([channel(0)?, channel(1)?, channel(2)?, alpha])
+}
+
 pub const BYTES_PER_PIXEL: usize = 4;
 pub const MAXIMUM_PIXELS: u64 = 32 * 1024 * 1024;
 
@@ -30,7 +43,7 @@ pub fn blend_over(canvas: &mut [u8], offset: usize, source: [u8; 4]) {
     }
 }
 
-fn distance_to_rounded_box(x: f32, y: f32, half: (f32, f32), radius: f32) -> f32 {
+pub fn distance_to_rounded_box(x: f32, y: f32, half: (f32, f32), radius: f32) -> f32 {
     let qx = x.abs() - half.0 + radius;
     let qy = y.abs() - half.1 + radius;
     qx.max(0.0).hypot(qy.max(0.0)) + qx.max(qy).min(0.0) - radius
@@ -50,28 +63,36 @@ pub struct RoundedRectangle {
 }
 
 impl RoundedRectangle {
-    pub fn pixels(&self) -> Vec<u8> {
-        let (width, height) = (self.width as usize, self.height as usize);
+    pub fn pixel(&self, column: u32, row: u32) -> [u8; 4] {
         let half = (self.width as f32 / 2.0, self.height as f32 / 2.0);
         let radius = self.radius.clamp(0.0, half.0.min(half.1));
         let inner_half = (half.0 - self.border_width, half.1 - self.border_width);
         let inner_radius = (radius - self.border_width).max(0.0);
-        let mut pixels = vec![0; width * height * BYTES_PER_PIXEL];
-        for row in 0..height {
-            for column in 0..width {
-                let x = column as f32 + 0.5 - half.0;
-                let y = row as f32 + 0.5 - half.1;
-                let outer = coverage(distance_to_rounded_box(x, y, half, radius));
-                let inner = if inner_half.0 > 0.0 && inner_half.1 > 0.0 {
-                    coverage(distance_to_rounded_box(x, y, inner_half, inner_radius))
-                } else {
-                    0.0
-                };
-                let offset = (row * width + column) * BYTES_PER_PIXEL;
-                if let Some(fill) = self.fill {
-                    blend_over(&mut pixels, offset, premultiplied_argb(fill, inner));
-                }
-                blend_over(&mut pixels, offset, premultiplied_argb(self.border, (outer - inner).max(0.0)));
+        let x = column as f32 + 0.5 - half.0;
+        let y = row as f32 + 0.5 - half.1;
+        let outer = coverage(distance_to_rounded_box(x, y, half, radius));
+        let inner = if inner_half.0 > 0.0 && inner_half.1 > 0.0 {
+            coverage(distance_to_rounded_box(x, y, inner_half, inner_radius))
+        } else {
+            0.0
+        };
+        let mut pixel = [0; BYTES_PER_PIXEL];
+        if let Some(fill) = self.fill {
+            blend_over(&mut pixel, 0, premultiplied_argb(fill, inner));
+        }
+        blend_over(&mut pixel, 0, premultiplied_argb(self.border, (outer - inner).max(0.0)));
+        pixel
+    }
+
+    pub fn pixels(&self) -> Vec<u8> {
+        self.region_pixels(0, 0, self.width, self.height)
+    }
+
+    pub fn region_pixels(&self, left: u32, top: u32, width: u32, height: u32) -> Vec<u8> {
+        let mut pixels = Vec::with_capacity((width * height) as usize * BYTES_PER_PIXEL);
+        for row in top..top + height {
+            for column in left..left + width {
+                pixels.extend(self.pixel(column, row));
             }
         }
         pixels
@@ -84,6 +105,19 @@ mod tests {
 
     const RED: Color = [1.0, 0.0, 0.0, 1.0];
     const BLUE: Color = [0.0, 0.0, 1.0, 1.0];
+
+    #[test]
+    fn hex_colors_with_and_without_alpha() {
+        assert_eq!(parse_hex_color("#ff0000"), Some([1.0, 0.0, 0.0, 1.0]));
+        assert_eq!(parse_hex_color("#00ff0080"), Some([0.0, 1.0, 0.0, 128.0 / 255.0]));
+    }
+
+    #[test]
+    fn malformed_hex_colors_are_rejected() {
+        for text in ["ff0000", "#fff", "#gg0000", "#ff00000", "#é00000", ""] {
+            assert_eq!(parse_hex_color(text), None, "{text}");
+        }
+    }
 
     fn pixel(pixels: &[u8], width: u32, x: u32, y: u32) -> [u8; 4] {
         let offset = (y * width + x) as usize * BYTES_PER_PIXEL;
@@ -133,7 +167,7 @@ mod tests {
     }
 
     #[test]
-    fn a_border_wider_than_the_shape_fills_it_with_border_colour() {
+    fn a_border_wider_than_the_rectangle_fills_it_with_border_colour() {
         let pixels = rectangle(0.0, 50.0, Some(RED));
         assert!(pixels.chunks(4).all(|p| p == [255, 0, 0, 255]));
     }

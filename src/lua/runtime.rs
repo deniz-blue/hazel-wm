@@ -1,28 +1,38 @@
 use std::{path::PathBuf, rc::Rc};
 
 use calloop_notify::notify::{RecursiveMode, Watcher};
-use mlua::{Lua, Result as LuaResult, Table};
+use mlua::{Lua, LuaOptions, Result as LuaResult, StdLib, Table};
 use tracing::info;
 
 use crate::{
     core::{GlobalHazel, HazelEventLoop},
     lua::api::{
-        process,
+        anim, process, text, wm_drawables, wm_timers,
+        wm_layers::LayerListeners,
+        wm_input_cursor::CursorListeners,
+        wm_window_events::WindowListeners,
         utils::{LuaPoint, LuaRect},
         wm::{STORE_REGISTRY_KEY, Wm},
         wm_input_sym::{LuaKeys, LuaMouseButtons},
     },
-    lua::store::{StoreValue, snapshot},
+    lua::{
+        instruction_budget::{InstructionBudget, run_lua_entry},
+        store::{StoreValue, snapshot},
+    },
 };
 
 pub fn compositor_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("HAZEL_COMPOSITOR_DIR") {
+    compositor_dir_from(|name| std::env::var_os(name))
+}
+
+fn compositor_dir_from(variable: impl Fn(&str) -> Option<std::ffi::OsString>) -> PathBuf {
+    if let Some(dir) = variable("HAZEL_COMPOSITOR_DIR") {
         return PathBuf::from(dir);
     }
-    let user_dir = std::env::var_os("XDG_DATA_HOME")
+    let user_dir = variable("XDG_CONFIG_HOME")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
-        .map(|data| data.join("hazel/compositor"));
+        .or_else(|| variable("HOME").map(|home| PathBuf::from(home).join(".config")))
+        .map(|config| config.join("hazel"));
     match user_dir {
         Some(dir) if dir.join("main.lua").is_file() => dir,
         _ => PathBuf::from("./test"),
@@ -46,10 +56,11 @@ impl HazelLua {
 
     pub fn load(store: Option<Vec<(StoreValue, StoreValue)>>, is_reload: bool) -> LuaResult<Self> {
         let this = Self {
-            lua: Lua::new(),
+            lua: Lua::new_with(StdLib::ALL_SAFE, LuaOptions::new().catch_rust_panics(false))?,
             wm: Rc::new(Wm::new(is_reload)),
             loaded: true,
         };
+        InstructionBudget::install(&this.lua, this.wm.events.clone())?;
         this.init_globals()?;
 
         let store = StoreValue::table_from(store.unwrap_or_default(), &this.lua)?;
@@ -62,7 +73,7 @@ impl HazelLua {
                 dir.display()
             ))
             .exec()?;
-        this.lua.load(r#"require("main")"#).exec()?;
+        run_lua_entry(&this.lua, "config", || this.lua.load(r#"require("main")"#).exec())?;
         Ok(this)
     }
 
@@ -85,6 +96,13 @@ impl HazelLua {
         globals.set("Rect", LuaRect::create_ctor(&self.lua)?)?;
 
         process::register(&self.lua, self.wm.processes.clone())?;
+        anim::register(&self.lua)?;
+        wm_timers::register(&self.lua, self.wm.timers.clone())?;
+        text::register(&self.lua)?;
+        wm_drawables::register(&self.lua)?;
+        WindowListeners::register(&self.lua);
+        CursorListeners::register(&self.lua);
+        LayerListeners::register(&self.lua);
 
         let tostring: mlua::Function = globals.get("tostring")?;
         globals.set(
@@ -125,5 +143,37 @@ impl HazelLua {
             .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod compositor_dir_tests {
+    use std::{ffi::OsString, fs, path::Path};
+
+    use super::*;
+
+    fn dir_with(home: &Path, config_home: Option<&Path>, override_dir: Option<&str>) -> PathBuf {
+        compositor_dir_from(|name| match name {
+            "HOME" => Some(home.as_os_str().to_owned()),
+            "XDG_CONFIG_HOME" => config_home.map(|path| path.as_os_str().to_owned()),
+            "HAZEL_COMPOSITOR_DIR" => override_dir.map(OsString::from),
+            _ => None,
+        })
+    }
+
+    #[test]
+    fn the_config_dir_is_used_only_when_it_has_a_main_lua() {
+        let home = std::env::temp_dir().join(format!("hazel-compositor-dir-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&home);
+        fs::create_dir_all(home.join(".config/hazel")).unwrap();
+        assert_eq!(dir_with(&home, None, None), PathBuf::from("./test"));
+        fs::write(home.join(".config/hazel/main.lua"), "").unwrap();
+        assert_eq!(dir_with(&home, None, None), home.join(".config/hazel"));
+        assert_eq!(dir_with(&home, Some(&home.join("elsewhere")), None), PathBuf::from("./test"));
+        fs::create_dir_all(home.join("elsewhere/hazel")).unwrap();
+        fs::write(home.join("elsewhere/hazel/main.lua"), "").unwrap();
+        assert_eq!(dir_with(&home, Some(&home.join("elsewhere")), None), home.join("elsewhere/hazel"));
+        assert_eq!(dir_with(&home, None, Some("/somewhere")), PathBuf::from("/somewhere"));
+        fs::remove_dir_all(&home).unwrap();
     }
 }

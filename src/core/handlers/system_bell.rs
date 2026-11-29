@@ -3,16 +3,14 @@ use smithay::{
     wayland::xdg_system_bell::XdgSystemBellHandler,
 };
 
-use crate::{core::Hazel, lua::api::wm_windows::WmWindow};
+use crate::{core::Hazel, lua::api::wm_windows::Window as LuaWindow};
 
 impl XdgSystemBellHandler for Hazel {
     fn ring(&mut self, surface: Option<WlSurface>) {
-        let window = surface.and_then(|surface| self.compositor.window_of_surface(&surface));
-        let _ = self
-            .wm()
-            .windows
-            .events
-            .emit("bell".to_owned(), window.map(WmWindow));
+        let Some(window) = surface.and_then(|surface| self.compositor.window_of_surface(&surface)) else {
+            return;
+        };
+        self.emit_window_event(&window, "bell", LuaWindow(window.clone()));
     }
 }
 

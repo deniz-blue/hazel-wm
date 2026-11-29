@@ -1,8 +1,12 @@
+use smithay::desktop::layer_map_for_output;
 use tracing::{error, info};
 
 use crate::{
     core::Hazel,
-    lua::{api::wm_outputs::WmOutputHandle, runtime::HazelLua},
+    lua::{
+        api::{wm_layers::Layer as LuaLayer, wm_outputs::Output as LuaOutput, wm_windows::Window as LuaWindow},
+        runtime::HazelLua,
+    },
 };
 
 impl Hazel {
@@ -19,20 +23,24 @@ impl Hazel {
             }
         };
         let stale_processes = self.processes.observed_pids();
-        let previous_generation = self.compositor.drawing.start_generation();
+        let previous_drawables = self.compositor.drawing.take_all();
+        let previous_cursors = self.take_cursor_settings();
+        self.compositor.drawing.images.clear();
         let next = match HazelLua::load(store, is_reload) {
             Ok(next) => next,
             Err(e) => {
                 error!("Error loading Lua, keeping the current one: {e}");
-                self.compositor.drawing.abandon_generation(previous_generation);
+                self.compositor.drawing.restore_all(previous_drawables);
+                self.restore_cursor_settings(previous_cursors);
                 return;
             }
         };
-        self.compositor.drawing.keep_only_current_generation();
         self.release_pointer_grabs();
         self.processes.drop_observers_on_reload(&stale_processes);
         self.lua = next;
         self.announce_existing_outputs();
+        self.announce_existing_windows();
+        self.announce_existing_layers();
         let _ = self.wm().events.emit("ready".to_owned(), ());
         info!("{} Lua", if is_reload { "Reloaded" } else { "Loaded" });
     }
@@ -43,7 +51,21 @@ impl Hazel {
                 .wm()
                 .outputs
                 .events
-                .emit("added".to_owned(), WmOutputHandle::new(output));
+                .emit("added".to_owned(), LuaOutput::new(output));
+        }
+    }
+
+    fn announce_existing_windows(&self) {
+        for window in self.compositor.all_windows() {
+            let _ = self.wm().windows.events.emit("new_window".to_owned(), LuaWindow(window));
+        }
+    }
+
+    fn announce_existing_layers(&self) {
+        let layers: Vec<_> =
+            self.compositor.space.outputs().flat_map(|output| layer_map_for_output(output).layers().cloned().collect::<Vec<_>>()).collect();
+        for layer in layers {
+            let _ = self.wm().layers.events.emit("new_layer".to_owned(), LuaLayer(layer));
         }
     }
 

@@ -1,10 +1,13 @@
 use std::{collections::HashMap, path::PathBuf};
 
 use cosmic_text::{
-    Attrs, Buffer, Color as TextColor, FamilyOwned, FontSystem, Metrics, Shaping, SwashCache, Weight, fontdb,
+    Align, Attrs, Buffer, Color as TextColor, FamilyOwned, FontSystem, Metrics, Shaping, SwashCache, Weight, Wrap, fontdb,
 };
 
-use super::pixels::{BYTES_PER_PIXEL, Color, blend_over, premultiplied_argb};
+use super::{
+    drawable::TextAlign,
+    pixels::{BYTES_PER_PIXEL, Color, blend_over, premultiplied_argb},
+};
 
 pub const ELLIPSIS: char = '…';
 pub const MAXIMUM_CHARACTERS: usize = 2048;
@@ -30,6 +33,13 @@ impl Default for FontSpec {
     fn default() -> Self {
         Self { source: FontSource::Family("sans-serif".to_owned()), size: 14.0, weight: 400 }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum TextWidthLimit {
+    None,
+    CutWithEllipsis(f32),
+    WrapLines(f32),
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -119,25 +129,52 @@ impl TextEngine {
         }
     }
 
-    fn shape(&mut self, text: &str, font: &FontSpec, scale: f32) -> Result<(Buffer, TextMetrics), String> {
+    fn shape(&mut self, text: &str, font: &FontSpec, scale: f32, wrap_width: Option<f32>, align: TextAlign) -> Result<(Buffer, TextMetrics), String> {
         let family = self.family(&font.source)?;
         let size = (font.size * scale).max(1.0);
+        let line_height = (size * LINE_HEIGHT_RATIO).round();
         let fonts = self.fonts();
-        let mut buffer = Buffer::new(fonts, Metrics::new(size, (size * LINE_HEIGHT_RATIO).round()));
-        buffer.set_size(fonts, None, None);
+        let mut buffer = Buffer::new(fonts, Metrics::new(size, line_height));
+        buffer.set_wrap(fonts, Wrap::WordOrGlyph);
+        buffer.set_size(fonts, wrap_width.map(|width| width * scale), None);
         let attrs = Attrs::new().family(family.as_family()).weight(Weight(font.weight));
         buffer.set_text(fonts, text, &attrs, Shaping::Advanced, None);
         buffer.shape_until_scroll(fonts, false);
-        let mut metrics = TextMetrics { width: 0.0, height: (size * LINE_HEIGHT_RATIO).round(), baseline: 0.0, shown: text.to_owned() };
-        for run in buffer.layout_runs() {
-            metrics.width = metrics.width.max(run.line_w);
-            metrics.baseline = run.line_y;
+        let widest = buffer.layout_runs().map(|run| run.line_w).fold(0.0, f32::max);
+        let line_count = buffer.layout_runs().count();
+        let cosmic_align = match align {
+            TextAlign::Left => None,
+            TextAlign::Center => Some(Align::Center),
+            TextAlign::Right => Some(Align::Right),
+        };
+        if line_count > 1 && cosmic_align.is_some() && wrap_width.is_none() {
+            buffer.set_size(fonts, Some(widest), None);
+            for line in &mut buffer.lines {
+                line.set_align(cosmic_align);
+            }
+            buffer.shape_until_scroll(fonts, false);
         }
+        let baseline = buffer.layout_runs().next().map_or(0.0, |run| run.line_y);
+        let metrics = TextMetrics { width: widest, height: line_height * line_count.max(1) as f32, baseline, shown: text.to_owned() };
         Ok((buffer, metrics))
     }
 
+    fn wrapped(&mut self, text: &str, font: &FontSpec, max_width: f32) -> Result<String, String> {
+        let (buffer, _) = self.shape(text, font, 1.0, Some(max_width), TextAlign::Left)?;
+        let lines: Vec<&str> = buffer
+            .layout_runs()
+            .filter_map(|run| {
+                let start = run.glyphs.iter().map(|glyph| glyph.start).min()?;
+                let end = run.glyphs.iter().map(|glyph| glyph.end).max()?;
+                Some(run.text[start..end].trim())
+            })
+            .filter(|line| !line.is_empty())
+            .collect();
+        Ok(lines.join("\n"))
+    }
+
     fn width(&mut self, text: &str, font: &FontSpec, scale: f32) -> Result<f32, String> {
-        Ok(self.shape(text, font, scale)?.1.width)
+        Ok(self.shape(text, font, scale, None, TextAlign::Left)?.1.width)
     }
 
     fn ellipsized(&mut self, text: &str, font: &FontSpec, scale: f32, max_width: f32) -> Result<String, String> {
@@ -161,19 +198,20 @@ impl TextEngine {
         Ok(with_ellipsis(fits))
     }
 
-    pub fn measure(&mut self, text: &str, font: &FontSpec, max_width: Option<f32>) -> Result<TextMetrics, String> {
+    pub fn measure(&mut self, text: &str, font: &FontSpec, limit: TextWidthLimit) -> Result<TextMetrics, String> {
         let text = single_line(text);
-        let shown = match max_width {
-            Some(max_width) => self.ellipsized(&text, font, 1.0, max_width)?,
-            None => text,
+        let shown = match limit {
+            TextWidthLimit::None => text,
+            TextWidthLimit::CutWithEllipsis(max_width) => self.ellipsized(&text, font, 1.0, max_width)?,
+            TextWidthLimit::WrapLines(max_width) => self.wrapped(&text, font, max_width)?,
         };
-        let mut metrics = self.shape(&shown, font, 1.0)?.1;
+        let mut metrics = self.shape(&shown, font, 1.0, None, TextAlign::Left)?.1;
         metrics.shown = shown;
         Ok(metrics)
     }
 
     pub fn extent(&mut self, shown: &str, font: &FontSpec, scale: f32) -> Result<(f32, f32), String> {
-        let metrics = self.shape(shown, font, scale)?.1;
+        let metrics = self.shape(shown, font, scale, None, TextAlign::Left)?.1;
         Ok((metrics.width, metrics.height))
     }
 
@@ -184,8 +222,9 @@ impl TextEngine {
         color: Color,
         scale: f32,
         canvas: (u32, u32),
+        align: TextAlign,
     ) -> Result<TextBitmap, String> {
-        let (buffer, _) = self.shape(shown, font, scale)?;
+        let (buffer, _) = self.shape(shown, font, scale, None, align)?;
         let mut pixels = vec![0; canvas.0 as usize * canvas.1 as usize * BYTES_PER_PIXEL];
         let fonts = self.fonts.as_mut().ok_or("the fonts are not loaded")?;
         let swash = self.swash.get_or_insert_with(SwashCache::new);
@@ -219,10 +258,10 @@ mod tests {
     fn longer_text_is_wider_and_empty_text_has_no_width() {
         let mut engine = engine();
         let font = FontSpec::default();
-        let short = engine.measure("ab", &font, None).unwrap();
-        let long = engine.measure("abcdef", &font, None).unwrap();
+        let short = engine.measure("ab", &font, TextWidthLimit::None).unwrap();
+        let long = engine.measure("abcdef", &font, TextWidthLimit::None).unwrap();
         assert!(long.width > short.width && short.width > 0.0);
-        assert_eq!(engine.measure("", &font, None).unwrap().width, 0.0);
+        assert_eq!(engine.measure("", &font, TextWidthLimit::None).unwrap().width, 0.0);
     }
 
     #[test]
@@ -230,7 +269,7 @@ mod tests {
         let mut engine = engine();
         let small = FontSpec { size: 10.0, ..FontSpec::default() };
         let big = FontSpec { size: 20.0, ..FontSpec::default() };
-        let (small, big) = (engine.measure("hello", &small, None).unwrap(), engine.measure("hello", &big, None).unwrap());
+        let (small, big) = (engine.measure("hello", &small, TextWidthLimit::None).unwrap(), engine.measure("hello", &big, TextWidthLimit::None).unwrap());
         assert!(big.width > small.width * 1.5);
         assert!(big.height > small.height * 1.5);
     }
@@ -239,8 +278,8 @@ mod tests {
     fn text_is_cut_with_an_ellipsis_to_fit() {
         let mut engine = engine();
         let font = FontSpec::default();
-        let full = engine.measure("a very long window title indeed", &font, None).unwrap();
-        let cut = engine.measure("a very long window title indeed", &font, Some(full.width / 2.0)).unwrap();
+        let full = engine.measure("a very long window title indeed", &font, TextWidthLimit::None).unwrap();
+        let cut = engine.measure("a very long window title indeed", &font, TextWidthLimit::CutWithEllipsis(full.width / 2.0)).unwrap();
         assert!(cut.width <= full.width / 2.0);
         assert!(cut.shown.ends_with(ELLIPSIS) && cut.shown.len() > ELLIPSIS.len_utf8());
         let kept = cut.shown.trim_end_matches(ELLIPSIS);
@@ -251,20 +290,79 @@ mod tests {
     fn text_that_fits_is_left_alone() {
         let mut engine = engine();
         let font = FontSpec::default();
-        let full = engine.measure("short", &font, None).unwrap();
-        assert_eq!(engine.measure("short", &font, Some(full.width)).unwrap().shown, "short");
+        let full = engine.measure("short", &font, TextWidthLimit::None).unwrap();
+        assert_eq!(engine.measure("short", &font, TextWidthLimit::CutWithEllipsis(full.width)).unwrap().shown, "short");
     }
 
     #[test]
     fn a_limit_narrower_than_the_ellipsis_shows_nothing() {
         let mut engine = engine();
-        assert_eq!(engine.measure("something", &FontSpec::default(), Some(0.5)).unwrap().shown, "");
+        assert_eq!(engine.measure("something", &FontSpec::default(), TextWidthLimit::CutWithEllipsis(0.5)).unwrap().shown, "");
+    }
+
+    #[test]
+    fn wrapped_text_breaks_between_words_into_lines_that_fit() {
+        let mut engine = engine();
+        let font = FontSpec::default();
+        let text = "a very long window title indeed";
+        let one_line = engine.measure(text, &font, TextWidthLimit::None).unwrap();
+        let wrapped = engine.measure(text, &font, TextWidthLimit::WrapLines(one_line.width / 2.0)).unwrap();
+        let lines: Vec<&str> = wrapped.shown.split('\n').collect();
+        assert!(lines.len() >= 2, "{:?}", wrapped.shown);
+        assert_eq!(lines.join(" "), text);
+        assert!(wrapped.width <= one_line.width / 2.0);
+        assert_eq!(wrapped.height, one_line.height * lines.len() as f32);
+        assert!(!wrapped.shown.contains(ELLIPSIS));
+    }
+
+    #[test]
+    fn a_word_wider_than_the_limit_is_broken_inside() {
+        let mut engine = engine();
+        let font = FontSpec::default();
+        let word = engine.measure("abcdefghijkl", &font, TextWidthLimit::None).unwrap();
+        let wrapped = engine.measure("abcdefghijkl", &font, TextWidthLimit::WrapLines(word.width / 3.0)).unwrap();
+        assert!(wrapped.shown.lines().count() >= 3, "{:?}", wrapped.shown);
+        assert_eq!(wrapped.shown.replace('\n', ""), "abcdefghijkl");
+    }
+
+    #[test]
+    fn text_that_fits_stays_on_one_line_when_wrapping() {
+        let mut engine = engine();
+        let font = FontSpec::default();
+        let full = engine.measure("short", &font, TextWidthLimit::None).unwrap();
+        assert_eq!(engine.measure("short", &font, TextWidthLimit::WrapLines(full.width + 1.0)).unwrap(), full);
+    }
+
+    #[test]
+    fn centred_lines_are_centred_on_each_other() {
+        let mut engine = engine();
+        let font = FontSpec { size: 20.0, ..FontSpec::default() };
+        let shown = "WWWWWW\nI";
+        let metrics = engine.measure(shown, &font, TextWidthLimit::None).unwrap();
+        assert_eq!(metrics.shown, "WWWWWW I");
+        let canvas = (engine.extent(shown, &font, 1.0).unwrap().0.ceil() as u32, (metrics.height * 2.0).ceil() as u32);
+        let mut ink_columns = |align| {
+            let bitmap = engine.rasterize(shown, &font, WHITE, 1.0, canvas, align).unwrap();
+            let second_line = (metrics.height.ceil() as usize)..(canvas.1 as usize);
+            let columns: Vec<usize> = second_line
+                .flat_map(|row| (0..canvas.0 as usize).map(move |column| (row, column)))
+                .filter(|(row, column)| bitmap.pixels[(row * canvas.0 as usize + column) * 4 + 3] > 0)
+                .map(|(_, column)| column)
+                .collect();
+            (columns.iter().copied().min().unwrap(), columns.iter().copied().max().unwrap())
+        };
+        let (left, _) = ink_columns(TextAlign::Left);
+        let (centre_left, centre_right) = ink_columns(TextAlign::Center);
+        let (right_left, _) = ink_columns(TextAlign::Right);
+        assert!(left < 5, "{left}");
+        assert!(centre_left > canvas.0 as usize / 3 && centre_right < canvas.0 as usize * 2 / 3, "{centre_left}..{centre_right} of {}", canvas.0);
+        assert!(right_left > canvas.0 as usize * 3 / 4, "{right_left}");
     }
 
     #[test]
     fn line_breaks_become_spaces() {
         let mut engine = engine();
-        let metrics = engine.measure("a\nb\tc", &FontSpec::default(), None).unwrap();
+        let metrics = engine.measure("a\nb\tc", &FontSpec::default(), TextWidthLimit::None).unwrap();
         assert_eq!(metrics.shown, "a b c");
     }
 
@@ -272,9 +370,9 @@ mod tests {
     fn rasterized_text_has_ink_inside_the_canvas_and_none_outside() {
         let mut engine = engine();
         let font = FontSpec::default();
-        let metrics = engine.measure("Hi", &font, None).unwrap();
+        let metrics = engine.measure("Hi", &font, TextWidthLimit::None).unwrap();
         let canvas = (metrics.width.ceil() as u32 + 8, metrics.height.ceil() as u32);
-        let bitmap = engine.rasterize("Hi", &font, WHITE, 1.0, canvas).unwrap();
+        let bitmap = engine.rasterize("Hi", &font, WHITE, 1.0, canvas, TextAlign::Left).unwrap();
         let inked: Vec<usize> = (0..bitmap.pixels.len() / 4).filter(|i| bitmap.pixels[i * 4 + 3] > 0).collect();
         assert!(inked.len() > 10);
         let rightmost = inked.iter().map(|i| i % canvas.0 as usize).max().unwrap();
@@ -285,7 +383,7 @@ mod tests {
     fn colour_and_translucency_reach_the_pixels() {
         let mut engine = engine();
         let font = FontSpec { size: 30.0, ..FontSpec::default() };
-        let bitmap = engine.rasterize("I", &font, [1.0, 0.0, 0.0, 0.5], 1.0, (40, 40)).unwrap();
+        let bitmap = engine.rasterize("I", &font, [1.0, 0.0, 0.0, 0.5], 1.0, (40, 40), TextAlign::Left).unwrap();
         let strongest = bitmap.pixels.chunks(4).max_by_key(|p| p[3]).unwrap();
         assert!(strongest[3] > 100 && strongest[3] <= 128, "alpha {}", strongest[3]);
         assert_eq!(strongest[0], 0);
@@ -297,6 +395,6 @@ mod tests {
     fn a_file_that_is_not_a_font_is_an_error() {
         let mut engine = engine();
         let font = FontSpec { source: FontSource::File("/nonexistent/font.ttf".into()), ..FontSpec::default() };
-        assert!(engine.measure("x", &font, None).is_err());
+        assert!(engine.measure("x", &font, TextWidthLimit::None).is_err());
     }
 }

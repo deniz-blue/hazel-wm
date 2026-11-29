@@ -1,69 +1,166 @@
 use smithay::{
-    backend::renderer::{ImportAll, ImportMem, RendererSuper},
+    backend::renderer::RendererSuper,
     desktop::Window,
+    input::pointer::PointerHandle,
     output::Output,
-    utils::{Logical, Point, Scale},
+    utils::{Logical, Physical, Point, Rectangle, Scale, Size},
     wayland::shell::wlr_layer::Layer,
 };
 
-use super::shape::Shape;
-use crate::core::{compositor::HazelCompositor, render::HazelElement};
+use super::{drawable::DrawableContent, image::fit_image, store::ListedDrawable};
+use crate::core::{
+    Hazel,
+    compositor::HazelCompositor,
+    render::{HazelElement, HazelRenderer},
+};
 
-pub struct WindowShapeElements<R: ImportAll + ImportMem> {
+pub struct DrawableElements<R: HazelRenderer> {
     pub in_front: Vec<HazelElement<R>>,
     pub behind: Vec<HazelElement<R>>,
 }
 
+pub struct DrawableParentArea {
+    pub area: Rectangle<f64, Logical>,
+    pub output_area: Rectangle<i32, Physical>,
+    pub scale: Scale<f64>,
+    pub alpha: f32,
+}
+
+pub fn physical_area(area: Rectangle<f64, Logical>, scale: Scale<f64>) -> Rectangle<i32, Physical> {
+    let location = area.loc.to_physical(scale).to_i32_round();
+    let size = Size::from(((area.size.w * scale.x).round() as i32, (area.size.h * scale.y).round() as i32));
+    Rectangle::new(location, size)
+}
+
+impl DrawableParentArea {
+    pub fn physical(&self, area: Rectangle<f64, Logical>) -> Rectangle<i32, Physical> {
+        physical_area(area, self.scale)
+    }
+}
+
 impl HazelCompositor {
-    fn elements_of_shapes<R>(
-        &self,
-        renderer: &mut R,
-        shapes: &[&Shape],
-        origin: Point<i32, Logical>,
-        scale: Scale<f64>,
-    ) -> Vec<HazelElement<R>>
+    fn drawable_elements<R>(&self, renderer: &mut R, listed: &ListedDrawable, parent: &DrawableParentArea) -> Vec<HazelElement<R>>
     where
-        R: ImportAll + ImportMem,
+        R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let mut text = self.drawing.text.borrow_mut();
-        shapes
-            .iter()
-            .filter_map(|shape| {
-                let location = (origin + Point::from((shape.x, shape.y))).to_f64().to_physical(scale).to_i32_round();
-                let mut prepared = shape.prepared.borrow_mut();
-                prepared
-                    .at_scale(scale.x, &shape.content, &mut text)
-                    .element(renderer, location, scale)
-            })
-            .collect()
+        let now_ms = self.frame_clock.now_ms();
+        let drawable = listed.drawable.borrow();
+        let mut prepared = listed.prepared.borrow_mut();
+        match &drawable.content {
+            DrawableContent::Rectangle(fields) => {
+                let area = parent.physical(drawable.area_at(now_ms, parent.area, Size::default()));
+                if !area.overlaps(parent.output_area) {
+                    return Vec::new();
+                }
+                prepared.rectangle(parent.scale.x, &fields.style_at(now_ms)).elements(renderer, area, parent.alpha)
+            }
+            DrawableContent::Text(fields) => {
+                let style = fields.style_at(now_ms);
+                let mut text = self.drawing.text.borrow_mut();
+                let prepared = prepared.text(parent.scale.x, &style, &mut text);
+                let Some(text_size) = prepared.bitmap().map(|bitmap| bitmap.logical_size().to_f64()) else {
+                    return Vec::new();
+                };
+                let location = drawable.text_location_at(now_ms, parent.area, text_size, style.align);
+                let area = parent.physical(Rectangle::new(location, text_size));
+                if !area.overlaps(parent.output_area) {
+                    return Vec::new();
+                }
+                prepared.element(renderer, area.loc, parent.alpha).into_iter().collect()
+            }
+            DrawableContent::Image(fields) => {
+                let area = drawable.area_at(now_ms, parent.area, fields.image.size());
+                let fitted = fit_image(fields.fit, fields.image.size(), area);
+                let destination = parent.physical(fitted.destination);
+                if destination.is_empty() || !destination.overlaps(parent.output_area) {
+                    return Vec::new();
+                }
+                let size = Size::from((fitted.destination.size.w.round() as i32, fitted.destination.size.h.round() as i32));
+                prepared.image(&fields.image).element(renderer, destination.loc, fitted.source, size, parent.alpha).into_iter().collect()
+            }
+            DrawableContent::Window(fields) => self.window_picture_elements(renderer, &drawable, fields, &listed.picture_ids, parent),
+        }
     }
 
-    pub fn output_shape_elements<R>(&self, renderer: &mut R, output: &Output, layer: Layer) -> Vec<HazelElement<R>>
+    fn elements_of_drawables<R>(&self, renderer: &mut R, drawables: &[&ListedDrawable], parent: &DrawableParentArea) -> Vec<HazelElement<R>>
     where
-        R: ImportAll + ImportMem,
+        R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
+        drawables.iter().flat_map(|drawable| self.drawable_elements(renderer, drawable, parent)).collect()
+    }
+
+    fn elements_in_front_and_behind<R>(&self, renderer: &mut R, drawables: Vec<&ListedDrawable>, parent: &DrawableParentArea) -> DrawableElements<R>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let (in_front, behind): (Vec<&ListedDrawable>, Vec<&ListedDrawable>) = drawables.into_iter().partition(|listed| listed.drawable.borrow().z >= 0);
+        DrawableElements {
+            in_front: self.elements_of_drawables(renderer, &in_front, parent),
+            behind: self.elements_of_drawables(renderer, &behind, parent),
+        }
+    }
+
+    fn output_parent(&self, output: &Output, area: Rectangle<f64, Logical>, alpha: f32) -> Option<DrawableParentArea> {
+        let geometry = self.space.output_geometry(output)?;
         let scale = Scale::from(output.current_scale().fractional_scale());
-        let shapes = self.drawing.on_output(output, layer);
-        self.elements_of_shapes(renderer, &shapes, Point::default(), scale)
+        let output_area = Rectangle::from_size(geometry.size.to_f64().to_physical(scale).to_i32_round());
+        Some(DrawableParentArea { area, output_area, scale, alpha })
     }
 
-    pub fn window_shape_elements<R>(
-        &self,
-        renderer: &mut R,
-        window: &Window,
-        origin: Point<i32, Logical>,
-        scale: Scale<f64>,
-    ) -> WindowShapeElements<R>
+    pub fn output_drawable_elements<R>(&self, renderer: &mut R, output: &Output, layer: Layer) -> Vec<HazelElement<R>>
     where
-        R: ImportAll + ImportMem,
+        R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let (in_front, behind): (Vec<&Shape>, Vec<&Shape>) = self.drawing.on_window(window).into_iter().partition(|shape| shape.z >= 0);
-        WindowShapeElements {
-            in_front: self.elements_of_shapes(renderer, &in_front, origin, scale),
-            behind: self.elements_of_shapes(renderer, &behind, origin, scale),
+        let Some(geometry) = self.space.output_geometry(output) else {
+            return Vec::new();
+        };
+        let Some(parent) = self.output_parent(output, Rectangle::from_size(geometry.size.to_f64()), 1.0) else {
+            return Vec::new();
+        };
+        let drawables = self.drawing.on_output(output, layer);
+        self.elements_of_drawables(renderer, &drawables, &parent)
+    }
+
+    pub fn desktop_drawable_elements<R>(&self, renderer: &mut R, output: &Output) -> DrawableElements<R>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let origin = self.space.output_geometry(output).map(|geometry| geometry.loc).unwrap_or_default();
+        let area = Rectangle::new(Point::from((-f64::from(origin.x), -f64::from(origin.y))), Size::default());
+        match self.output_parent(output, area, 1.0) {
+            Some(parent) => self.elements_in_front_and_behind(renderer, self.drawing.on_desktop(), &parent),
+            None => DrawableElements { in_front: Vec::new(), behind: Vec::new() },
+        }
+    }
+
+    pub fn cursor_drawable_elements<R>(&self, renderer: &mut R, pointer: &PointerHandle<Hazel>, output: &Output) -> Vec<HazelElement<R>>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let origin = self.space.output_geometry(output).map(|geometry| geometry.loc).unwrap_or_default();
+        let area = Rectangle::new(pointer.current_location() - origin.to_f64(), Size::default());
+        match self.output_parent(output, area, 1.0) {
+            Some(parent) => self.elements_of_drawables(renderer, &self.drawing.on_cursor(pointer), &parent),
+            None => Vec::new(),
+        }
+    }
+
+    pub fn window_drawable_elements<R>(&self, renderer: &mut R, window: &Window, output: &Output, drawn: Rectangle<f64, Logical>, alpha: f32) -> DrawableElements<R>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let origin = self.space.output_geometry(output).map(|geometry| geometry.loc).unwrap_or_default();
+        let area = Rectangle::new(drawn.loc - origin.to_f64(), drawn.size);
+        match self.output_parent(output, area, alpha) {
+            Some(parent) => self.elements_in_front_and_behind(renderer, self.drawing.on_window(window), &parent),
+            None => DrawableElements { in_front: Vec::new(), behind: Vec::new() },
         }
     }
 }
