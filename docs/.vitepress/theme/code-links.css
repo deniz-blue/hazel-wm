@@ -1,0 +1,23 @@
+.vp-doc code.lua-inline span {
+	color: var(--shiki-light);
+}
+
+.dark .vp-doc code.lua-inline span {
+	color: var(--shiki-dark);
+}
+
+.vp-doc code.lua-inline a,
+.vp-doc .vp-code a {
+	color: inherit;
+	font-weight: inherit;
+	text-decoration: none;
+}
+
+.vp-doc code.lua-inline a:hover,
+.vp-doc .vp-code a:hover {
+	text-decoration: underline;
+}
+
+.vp-doc .outline-name {
+	display: none;
+}
