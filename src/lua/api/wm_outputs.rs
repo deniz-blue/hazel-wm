@@ -247,13 +247,13 @@ impl UserData for Output {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Output");
-        methods.add_typed_method("usable_area(): Rect # nil once the output is gone", |_, this, _: ()| this.usable_area());
-        methods.add_typed_method("area(): Rect # nil once the output is gone", |_, this, _: ()| this.area());
-        methods.add_typed_method("modes(): OutputMode[]", |lua, this, _: ()| mode_list(lua, this.modes()));
-        methods.add_typed_method("size(): Size # nil once the output is gone", |_, this, _: ()| {
+        methods.add_typed_method("usable_area(): Rect # nil once the output is gone", |_, this, (): ()| this.usable_area());
+        methods.add_typed_method("area(): Rect # nil once the output is gone", |_, this, (): ()| this.area());
+        methods.add_typed_method("modes(): OutputMode[]", |lua, this, (): ()| mode_list(lua, this.modes()));
+        methods.add_typed_method("size(): Size # nil once the output is gone", |_, this, (): ()| {
             Ok(this.current_mode().map(|mode| LuaSize(mode.mode.size)))
         });
-        methods.add_typed_method("remove()", |_, this, _: ()| {
+        methods.add_typed_method("remove()", |_, this, (): ()| {
             let Some(output) = this.0.upgrade() else {
                 return Ok(());
             };

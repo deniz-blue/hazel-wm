@@ -187,11 +187,11 @@ impl HazelCompositor {
             with_surface_tree_downward(
                 &root,
                 (),
-                |_, _, _| TraversalAction::DoChildren(()),
-                |_, states, _| {
+                |_, _, ()| TraversalAction::DoChildren(()),
+                |_, states, ()| {
                     with_fractional_scale(states, |state| state.set_preferred_scale(scale));
                 },
-                |_, _, _| true,
+                |_, _, ()| true,
             );
         }
     }

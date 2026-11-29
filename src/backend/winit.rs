@@ -154,7 +154,7 @@ impl HazelWinitBackend {
         let cloned_output = output.clone();
         event_loop
             .handle()
-            .insert_source(winit, move |event, _, state| {
+            .insert_source(winit, move |event, (), state| {
                 match event {
                     WinitEvent::Resized { size, .. } => {
                         adopt_window_size(state, &cloned_output, size);

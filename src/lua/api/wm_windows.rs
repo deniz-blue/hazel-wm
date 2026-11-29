@@ -157,7 +157,7 @@ impl UserData for Window {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Window");
-        methods.add_typed_method("close()", |_, this, _: ()| {
+        methods.add_typed_method("close()", |_, this, (): ()| {
             this.close();
             Ok(())
         });

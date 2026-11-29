@@ -105,13 +105,13 @@ impl ImageCaptureState {
 }
 
 impl GlobalDispatch<ExtOutputImageCaptureSourceManagerV1, ()> for Hazel {
-    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ExtOutputImageCaptureSourceManagerV1>, _: &(), data_init: &mut DataInit<'_, Self>) {
+    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ExtOutputImageCaptureSourceManagerV1>, (): &(), data_init: &mut DataInit<'_, Self>) {
         data_init.init(resource, ());
     }
 }
 
 impl GlobalDispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
-    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ExtImageCopyCaptureManagerV1>, _: &(), data_init: &mut DataInit<'_, Self>) {
+    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ExtImageCopyCaptureManagerV1>, (): &(), data_init: &mut DataInit<'_, Self>) {
         data_init.init(resource, ());
     }
 }
@@ -122,7 +122,7 @@ impl Dispatch<ExtOutputImageCaptureSourceManagerV1, ()> for Hazel {
         _: &Client,
         _: &ExtOutputImageCaptureSourceManagerV1,
         request: ext_output_image_capture_source_manager_v1::Request,
-        _: &(),
+        (): &(),
         _: &DisplayHandle,
         data_init: &mut DataInit<'_, Self>,
     ) {
@@ -149,7 +149,7 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
         _: &Client,
         _: &ExtImageCopyCaptureManagerV1,
         request: ext_image_copy_capture_manager_v1::Request,
-        _: &(),
+        (): &(),
         _: &DisplayHandle,
         data_init: &mut DataInit<'_, Self>,
     ) {
@@ -186,7 +186,7 @@ impl SessionData {
 }
 
 impl Dispatch<ExtImageCopyCaptureCursorSessionV1, ()> for Hazel {
-    fn request(_: &mut Self, _: &Client, _: &ExtImageCopyCaptureCursorSessionV1, _: ext_image_copy_capture_cursor_session_v1::Request, _: &(), _: &DisplayHandle, _: &mut DataInit<'_, Self>) {}
+    fn request(_: &mut Self, _: &Client, _: &ExtImageCopyCaptureCursorSessionV1, _: ext_image_copy_capture_cursor_session_v1::Request, (): &(), _: &DisplayHandle, _: &mut DataInit<'_, Self>) {}
 }
 
 impl Dispatch<ExtImageCopyCaptureSessionV1, SessionData> for Hazel {

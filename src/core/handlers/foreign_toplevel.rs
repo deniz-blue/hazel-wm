@@ -65,7 +65,7 @@ impl GlobalDispatch<ZwlrForeignToplevelManagerV1, ()> for Hazel {
         _: &DisplayHandle,
         _: &Client,
         resource: New<ZwlrForeignToplevelManagerV1>,
-        _: &(),
+        (): &(),
         data_init: &mut DataInit<'_, Self>,
     ) {
         let manager = data_init.init(resource, ());
@@ -79,7 +79,7 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for Hazel {
         _: &Client,
         manager: &ZwlrForeignToplevelManagerV1,
         request: zwlr_foreign_toplevel_manager_v1::Request,
-        _: &(),
+        (): &(),
         _: &DisplayHandle,
         _: &mut DataInit<'_, Self>,
     ) {
@@ -89,7 +89,7 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for Hazel {
         }
     }
 
-    fn destroyed(state: &mut Self, _: ClientId, manager: &ZwlrForeignToplevelManagerV1, _: &()) {
+    fn destroyed(state: &mut Self, _: ClientId, manager: &ZwlrForeignToplevelManagerV1, (): &()) {
         state.forget_foreign_manager(manager);
     }
 }

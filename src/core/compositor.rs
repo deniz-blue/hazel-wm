@@ -257,7 +257,7 @@ impl HazelCompositor {
         let loop_handle = event_loop.handle();
 
         loop_handle
-            .insert_source(listening_socket, move |client_stream, _, state| {
+            .insert_source(listening_socket, move |client_stream, (), state| {
                 info!("New client connection");
                 let client = state
                     .display_handle

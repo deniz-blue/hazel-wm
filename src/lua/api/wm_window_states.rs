@@ -59,6 +59,6 @@ impl UserData for WindowStates {
             Ok(())
         });
         methods.add_typed_method("has(name: WindowState): boolean", |_, this, name: String| Ok(this.has(&name)));
-        methods.add_typed_method("list(): WindowState[]", |_, this, _: ()| Ok(this.list()));
+        methods.add_typed_method("list(): WindowState[]", |_, this, (): ()| Ok(this.list()));
     }
 }

@@ -135,7 +135,7 @@ impl HazelLua {
             .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
         event_loop
             .handle()
-            .insert_source(notify_source, move |event, _, state| {
+            .insert_source(notify_source, move |event, (), state| {
                 if !event.kind.is_modify() {
                     return;
                 }

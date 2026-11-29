@@ -100,7 +100,7 @@ impl GlobalDispatch<ZwlrScreencopyManagerV1, ()> for Hazel {
         _: &DisplayHandle,
         _: &Client,
         resource: New<ZwlrScreencopyManagerV1>,
-        _: &(),
+        (): &(),
         data_init: &mut DataInit<'_, Self>,
     ) {
         data_init.init(resource, ());
@@ -113,7 +113,7 @@ impl Dispatch<ZwlrScreencopyManagerV1, ()> for Hazel {
         _: &Client,
         _: &ZwlrScreencopyManagerV1,
         request: zwlr_screencopy_manager_v1::Request,
-        _: &(),
+        (): &(),
         _: &DisplayHandle,
         data_init: &mut DataInit<'_, Self>,
     ) {

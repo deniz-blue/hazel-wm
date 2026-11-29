@@ -68,7 +68,7 @@ impl UserData for Keyboard {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Keyboard");
-        methods.add_typed_method("seat(): Seat?", |_, this, _: ()| {
+        methods.add_typed_method("seat(): Seat?", |_, this, (): ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor

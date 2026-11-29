@@ -50,15 +50,15 @@ impl UserData for Seat {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Seat");
         add_equality_by_value(methods);
-        methods.add_typed_method("pointer(): Pointer?", |_, this, _: ()| {
+        methods.add_typed_method("pointer(): Pointer?", |_, this, (): ()| {
             Ok(this.0.get_pointer().map(LuaPointer))
         });
 
-        methods.add_typed_method("keyboard(): Keyboard?", |_, this, _: ()| {
+        methods.add_typed_method("keyboard(): Keyboard?", |_, this, (): ()| {
             Ok(this.0.get_keyboard().map(LuaKeyboard))
         });
 
-        methods.add_typed_method("focused(): FocusTarget?", |_, this, _: ()| {
+        methods.add_typed_method("focused(): FocusTarget?", |_, this, (): ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.keyboard_focus_target_of(&this.0).map(LuaFocusTarget))
             })

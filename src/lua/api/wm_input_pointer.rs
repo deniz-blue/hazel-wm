@@ -53,9 +53,9 @@ impl UserData for Pointer {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Pointer");
-        methods.add_typed_method("position(): Point", |_, this, _: ()| this.position());
-        methods.add_typed_method("buttons(): integer[]", |_, this, _: ()| this.buttons());
-        methods.add_typed_method("window_under(): Window?", |_, this, _: ()| {
+        methods.add_typed_method("position(): Point", |_, this, (): ()| this.position());
+        methods.add_typed_method("buttons(): integer[]", |_, this, (): ()| this.buttons());
+        methods.add_typed_method("window_under(): Window?", |_, this, (): ()| {
             GlobalHazel::with(|hazel| {
                 hazel
                     .compositor
@@ -121,23 +121,23 @@ impl UserData for Pointer {
             },
         );
 
-        methods.add_typed_method("grab()", |_, this, _: ()| {
+        methods.add_typed_method("grab()", |_, this, (): ()| {
             GlobalHazel::try_with(|hazel| {
                 hazel.grab_pointer_exclusively(&this.0);
                 Ok(())
             })
         });
 
-        methods.add_typed_method("ungrab()", |_, this, _: ()| {
+        methods.add_typed_method("ungrab()", |_, this, (): ()| {
             GlobalHazel::try_with(|hazel| {
                 hazel.release_pointer_grab(&this.0);
                 Ok(())
             })
         });
 
-        methods.add_typed_method("grabbed(): boolean", |_, this, _: ()| Ok(holds_exclusive_grab(&this.0)));
+        methods.add_typed_method("grabbed(): boolean", |_, this, (): ()| Ok(holds_exclusive_grab(&this.0)));
 
-        methods.add_typed_method("seat(): Seat?", |_, this, _: ()| {
+        methods.add_typed_method("seat(): Seat?", |_, this, (): ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor

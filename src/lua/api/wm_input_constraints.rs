@@ -68,16 +68,16 @@ impl PointerConstraint {
 impl UserData for PointerConstraint {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "PointerConstraint");
-        methods.add_typed_method("alive(): boolean", |_, this, _: ()| Ok(this.alive()));
-        methods.add_typed_method("kind(): (\"locked\"|\"confined\")? # nil once the constraint is gone", |_, this, _: ()| Ok(this.kind()));
-        methods.add_typed_method("is_active(): boolean", |_, this, _: ()| Ok(this.is_active()));
-        methods.add_typed_method("activate()", |_, this, _: ()| {
+        methods.add_typed_method("alive(): boolean", |_, this, (): ()| Ok(this.alive()));
+        methods.add_typed_method("kind(): (\"locked\"|\"confined\")? # nil once the constraint is gone", |_, this, (): ()| Ok(this.kind()));
+        methods.add_typed_method("is_active(): boolean", |_, this, (): ()| Ok(this.is_active()));
+        methods.add_typed_method("activate()", |_, this, (): ()| {
             this.activate();
             Ok(())
         });
-        methods.add_typed_method("deactivate()", |_, this, _: ()| this.deactivate());
-        methods.add_typed_method("pointer(): Pointer", |_, this, _: ()| Ok(LuaPointer(this.pointer.clone())));
-        methods.add_typed_method("window(): Window?", |_, this, _: ()| {
+        methods.add_typed_method("deactivate()", |_, this, (): ()| this.deactivate());
+        methods.add_typed_method("pointer(): Pointer", |_, this, (): ()| Ok(LuaPointer(this.pointer.clone())));
+        methods.add_typed_method("window(): Window?", |_, this, (): ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor

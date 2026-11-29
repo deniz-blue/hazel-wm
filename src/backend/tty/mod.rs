@@ -82,7 +82,7 @@ impl HazelTtyBackend {
         );
         libinput
             .udev_assign_seat(seat)
-            .map_err(|_| "Failed to assign seat to libinput")?;
+            .map_err(|()| "Failed to assign seat to libinput")?;
         let input_backend = LibinputInputBackend::new(libinput.clone());
         suspend_input_with_session(event_loop, session_notifier, libinput)?;
         forward_input(event_loop, input_backend)?;
@@ -199,7 +199,7 @@ impl HazelTtyBackend {
                     let h = handle.clone();
                     let h_clone = h.clone();
                     let timer = Timer::immediate();
-                    let _ = h.insert_source(timer, move |_, _, state: &mut Hazel| {
+                    let _ = h.insert_source(timer, move |_, (), state: &mut Hazel| {
                         state.render_tty_output(node, crtc, h_clone.clone());
                         TimeoutAction::Drop
                     });
@@ -361,7 +361,7 @@ pub enum ConnectorChange {
 
 pub fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::Handle) {
     let handle = loop_handle.clone();
-    let _ = loop_handle.insert_source(Timer::immediate(), move |_, _, state: &mut Hazel| {
+    let _ = loop_handle.insert_source(Timer::immediate(), move |_, (), state: &mut Hazel| {
         state.render_tty_output(node, crtc, handle.clone());
         TimeoutAction::Drop
     });
@@ -411,7 +411,7 @@ fn suspend_input_with_session(
 ) -> Result<(), Box<dyn std::error::Error>> {
     event_loop
         .handle()
-        .insert_source(session_notifier, move |event, _, _| match event {
+        .insert_source(session_notifier, move |event, (), _| match event {
             session::Event::ActivateSession => {
                 if libinput.resume().is_err() {
                     error!("Failed to resume libinput!");
@@ -430,7 +430,7 @@ fn suspend_input_with_session(
 fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBackend) -> Result<(), Box<dyn std::error::Error>> {
     event_loop
         .handle()
-        .insert_source(input_backend, move |event, _, state| {
+        .insert_source(input_backend, move |event, (), state| {
             if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
                 error!("Error processing input event: {}", e);
             }

@@ -14,7 +14,7 @@ impl UserData for LuaKeysym {
         add_unknown_field_errors(methods, "Keysym");
         add_concat_as_text(methods);
 
-        methods.add_meta_method(MetaMethod::ToString, |_, this, _: ()| {
+        methods.add_meta_method(MetaMethod::ToString, |_, this, (): ()| {
             Ok(keysym_get_name(this.0))
         });
 
@@ -76,7 +76,7 @@ impl UserData for LuaMouseButton {
             Ok(other.borrow::<Self>().is_ok_and(|other| this.same_button(&other)))
         });
 
-        methods.add_meta_method(MetaMethod::ToString, |_, this, _: ()| {
+        methods.add_meta_method(MetaMethod::ToString, |_, this, (): ()| {
             Ok(this
                 .name()
                 .unwrap_or_else(|| format!("Unknown({})", this.0)))

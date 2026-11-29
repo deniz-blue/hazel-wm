@@ -74,7 +74,7 @@ pub struct Timer {
 impl UserData for Timer {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Timer");
-        methods.add_typed_method("cancel(): boolean", |lua, this, _: ()| {
+        methods.add_typed_method("cancel(): boolean", |lua, this, (): ()| {
             Ok(this.timers.cancel(lua, this.id))
         });
     }

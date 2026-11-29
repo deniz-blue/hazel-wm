@@ -311,7 +311,7 @@ impl Hazel {
             let interval = Duration::from_micros(1_000_000 / refresh as u64);
             let timer = Timer::from_duration(interval);
             let h = handle.clone();
-            let _ = handle.insert_source(timer, move |_, _, state: &mut Hazel| {
+            let _ = handle.insert_source(timer, move |_, (), state: &mut Hazel| {
                 state.render_tty_output(node, crtc, h.clone());
                 TimeoutAction::Drop
             });
