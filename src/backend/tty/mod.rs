@@ -1,4 +1,7 @@
-use std::{collections::HashMap, path::Path};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+};
 
 use smithay::{
     backend::{
@@ -11,7 +14,10 @@ use smithay::{
             gles::GlesRenderer,
             multigpu::{GpuManager, gbm::GbmGlesBackend},
         },
-        session::{self, Session, libseat::LibSeatSession},
+        session::{
+            self, Session,
+            libseat::{LibSeatSession, LibSeatSessionNotifier},
+        },
         udev::{UdevBackend, UdevEvent, all_gpus, primary_gpu},
     },
     reexports::{
@@ -78,95 +84,18 @@ impl HazelTtyBackend {
             .udev_assign_seat(seat)
             .map_err(|_| "Failed to assign seat to libinput")?;
         let input_backend = LibinputInputBackend::new(libinput.clone());
+        suspend_input_with_session(event_loop, session_notifier, libinput)?;
+        forward_input(event_loop, input_backend)?;
 
-        // Session
-
-        event_loop
-            .handle()
-            .insert_source(session_notifier, move |event, _, _| match event {
-                session::Event::ActivateSession => {
-                    if libinput.resume().is_err() {
-                        error!("Failed to resume libinput!");
-                    };
-
-                    info!("Session activated");
-                }
-                session::Event::PauseSession => {
-                    libinput.suspend();
-                    info!("Session paused");
-                }
-            })?;
-
-        // Input
-
-        event_loop
-            .handle()
-            .insert_source(input_backend, move |event, _, state| {
-                if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
-                    error!("Error processing input event: {}", e);
-                }
-            })?;
-
-        // Compositing
-
-        let preferred_gpu = primary_gpu(seat)?.and_then(|x| {
-            DrmNode::from_path(x)
-                .ok()?
-                .node_with_type(NodeType::Render)?
-                .ok()
-        });
-        let primary_gpu = match preferred_gpu {
-            Some(node) => node,
-            None => all_gpus(seat)?
-                .into_iter()
-                .find_map(|x| DrmNode::from_path(x).ok())
-                .ok_or("no GPU found")?,
-        };
-
+        let primary_gpu = choose_primary_gpu(seat)?;
         info!("Using GPU: {}", primary_gpu);
-
-        let primary_node = primary_gpu
-            .node_with_type(NodeType::Primary)
-            .and_then(|node| node.ok());
-
-        // Collect device list before udev is moved into the event source below.
-        let device_list: Vec<(u64, std::path::PathBuf)> = udev
+        let device_list: Vec<(u64, PathBuf)> = udev
             .device_list()
             .map(|(id, path)| (id, path.to_owned()))
             .collect();
-
-        let primary_device = device_list
-            .iter()
-            .find(|(device_id, _)| {
-                primary_node
-                    .map(|primary_node| *device_id == primary_node.dev_id())
-                    .unwrap_or(false)
-                    || *device_id == primary_gpu.dev_id()
-            })
-            .map(|(id, path)| (*id, path.as_path()));
-
-        let api = GbmGlesBackend::with_context_priority(ContextPriority::High);
-        let gpu_manager = GpuManager::new(api)?;
-
-        // Udev
-
-        event_loop
-            .handle()
-            .insert_source(udev, move |event, _, state| match event {
-                UdevEvent::Added { device_id, path } => {
-                    info!("[UDEV] Device added: {} at path {:?}", device_id, path);
-                }
-                UdevEvent::Changed { device_id } => {
-                    info!("[UDEV] Device changed: {}", device_id);
-                    GlobalHazel::execute(state, |hazel| hazel.rescan_drm_connectors(device_id));
-                }
-                UdevEvent::Removed { device_id } => {
-                    info!("[UDEV] Device removed: {}", device_id);
-                }
-            })?;
-
-        // Done
-
+        let primary_device_id = primary_device_id(&device_list, primary_gpu);
+        let gpu_manager = GpuManager::new(GbmGlesBackend::with_context_priority(ContextPriority::High))?;
+        log_udev_events(event_loop, udev)?;
         info!("Initialized Udev backend");
 
         let mut this = Self {
@@ -175,16 +104,20 @@ impl HazelTtyBackend {
             primary_gpu,
             output_devices: HashMap::new(),
         };
+        this.add_devices(&event_loop.handle(), &device_list, primary_device_id);
+        this.bind_renderer_to_display(display_handle);
+        Ok(this)
+    }
 
-        let loop_handle = event_loop.handle();
+    fn add_devices(&mut self, loop_handle: &LoopHandle<'static, Hazel>, device_list: &[(u64, PathBuf)], primary_device_id: Option<u64>) {
+        let primary_device = device_list.iter().find(|(device_id, _)| Some(*device_id) == primary_device_id);
         if let Some((device_id, path)) = primary_device
-            && let Err(e) = this.on_device_added(&loop_handle, device_id, path)
+            && let Err(e) = self.on_device_added(loop_handle, *device_id, path)
         {
             error!("Failed to initialize primary DRM device: {e}");
         }
 
-        let primary_device_id = primary_device.map(|(device_id, _)| device_id);
-        for (device_id, path) in &device_list {
+        for (device_id, path) in device_list {
             if Some(*device_id) == primary_device_id {
                 continue;
             }
@@ -194,12 +127,14 @@ impl HazelTtyBackend {
                 continue;
             };
 
-            if let Err(e) = this.on_device_added(&loop_handle, *device_id, path) {
+            if let Err(e) = self.on_device_added(loop_handle, *device_id, path) {
                 error!("Error adding device {}: {e}", device_id);
             }
         }
+    }
 
-        if let Ok(mut renderer) = this.gpu_manager.single_renderer(&this.primary_gpu) {
+    fn bind_renderer_to_display(&mut self, display_handle: &DisplayHandle) {
+        if let Ok(mut renderer) = self.gpu_manager.single_renderer(&self.primary_gpu) {
             if let Err(e) = renderer.bind_wl_display(display_handle) {
                 warn!("Failed to bind renderer to display: {e}");
             }
@@ -207,8 +142,6 @@ impl HazelTtyBackend {
         } else {
             warn!("No renderer available for primary GPU after device init");
         }
-
-        Ok(this)
     }
 
     pub fn on_device_added(
@@ -470,4 +403,87 @@ fn format_connector_name(connector: &smithay::reexports::drm::control::connector
         connector.interface().as_str(),
         connector.interface_id()
     )
+}
+
+fn suspend_input_with_session(
+    event_loop: &HazelEventLoop,
+    session_notifier: LibSeatSessionNotifier,
+    mut libinput: Libinput,
+) -> Result<(), Box<dyn std::error::Error>> {
+    event_loop
+        .handle()
+        .insert_source(session_notifier, move |event, _, _| match event {
+            session::Event::ActivateSession => {
+                if libinput.resume().is_err() {
+                    error!("Failed to resume libinput!");
+                };
+
+                info!("Session activated");
+            }
+            session::Event::PauseSession => {
+                libinput.suspend();
+                info!("Session paused");
+            }
+        })?;
+    Ok(())
+}
+
+fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBackend) -> Result<(), Box<dyn std::error::Error>> {
+    event_loop
+        .handle()
+        .insert_source(input_backend, move |event, _, state| {
+            if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
+                error!("Error processing input event: {}", e);
+            }
+        })?;
+    Ok(())
+}
+
+fn choose_primary_gpu(seat: &str) -> Result<DrmNode, Box<dyn std::error::Error>> {
+    let preferred_gpu = primary_gpu(seat)?.and_then(|x| {
+        DrmNode::from_path(x)
+            .ok()?
+            .node_with_type(NodeType::Render)?
+            .ok()
+    });
+    Ok(match preferred_gpu {
+        Some(node) => node,
+        None => all_gpus(seat)?
+            .into_iter()
+            .find_map(|x| DrmNode::from_path(x).ok())
+            .ok_or("no GPU found")?,
+    })
+}
+
+fn primary_device_id(device_list: &[(u64, PathBuf)], primary_gpu: DrmNode) -> Option<u64> {
+    let primary_node = primary_gpu
+        .node_with_type(NodeType::Primary)
+        .and_then(|node| node.ok());
+    device_list
+        .iter()
+        .map(|(device_id, _)| *device_id)
+        .find(|device_id| {
+            primary_node
+                .map(|primary_node| *device_id == primary_node.dev_id())
+                .unwrap_or(false)
+                || *device_id == primary_gpu.dev_id()
+        })
+}
+
+fn log_udev_events(event_loop: &HazelEventLoop, udev: UdevBackend) -> Result<(), Box<dyn std::error::Error>> {
+    event_loop
+        .handle()
+        .insert_source(udev, move |event, _, state| match event {
+            UdevEvent::Added { device_id, path } => {
+                info!("[UDEV] Device added: {} at path {:?}", device_id, path);
+            }
+            UdevEvent::Changed { device_id } => {
+                info!("[UDEV] Device changed: {}", device_id);
+                GlobalHazel::execute(state, |hazel| hazel.rescan_drm_connectors(device_id));
+            }
+            UdevEvent::Removed { device_id } => {
+                info!("[UDEV] Device removed: {}", device_id);
+            }
+        })?;
+    Ok(())
 }
