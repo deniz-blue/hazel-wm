@@ -1,0 +1,5 @@
+# Instruction budget
+
+Every call Hazel makes into Lua has a budget of `wm.instruction_budget` instructions: loading the config, each event handler, each timer callback, each `Process` and clipboard callback, and each chunk from the socket. A call that runs over is stopped with an error, which is logged, or for a socket chunk sent back. Nothing is unregistered: the handler or timer runs again next time. Then `overrun` fires, once, with its own budget; an `overrun` handler that runs over does not fire `overrun` again. A config load that runs over fails like any other load error, and the previous config stays.
+
+The default stops `while true do end` in about 3 ms and leaves room for handlers far heavier than layout code: building and sorting 2000 small tables takes about 160000 instructions. Calls made while another call is running, such as a handler for an event that Lua's own assignment caused, share the outer call's budget. `pcall`, `xpcall` and coroutines cannot catch running over: the error passes through them. Time spent inside Hazel's own functions is not counted, only Lua instructions.
