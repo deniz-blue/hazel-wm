@@ -139,7 +139,7 @@ mod tests {
         };
         let (first, second) = (logging("first"), logging("second"));
         let failures = import_environment_with(&borrowed(&first), &borrowed(&second), &vars());
-        assert!(failures.is_empty());
+        assert_eq!(failures, [] as [String; 0]);
         let logged = std::fs::read_to_string(&log).unwrap();
         assert_eq!(logged, "first WAYLAND_DISPLAY=wayland-9 DISPLAY=:3\nsecond WAYLAND_DISPLAY=wayland-9 DISPLAY=:3\n");
         std::fs::remove_dir_all(dir).unwrap();
@@ -174,7 +174,7 @@ mod tests {
         let logging = |name: &str| ["sh".to_owned(), "-c".to_owned(), script.clone(), name.to_owned()];
         let (systemd, dbus) = (logging("unset"), logging("dbus"));
         let names = ["WAYLAND_DISPLAY".to_owned(), "XDG_SESSION_TYPE".to_owned()];
-        assert!(withdraw_environment_with(&borrowed(&systemd), &borrowed(&dbus), &names).is_empty());
+        assert_eq!(withdraw_environment_with(&borrowed(&systemd), &borrowed(&dbus), &names), [] as [String; 0]);
         let logged = std::fs::read_to_string(&log).unwrap();
         assert_eq!(logged, "unset WAYLAND_DISPLAY XDG_SESSION_TYPE\ndbus WAYLAND_DISPLAY= XDG_SESSION_TYPE=\n");
         std::fs::remove_dir_all(dir).unwrap();
@@ -182,6 +182,6 @@ mod tests {
 
     #[test]
     fn nothing_runs_without_variables() {
-        assert!(import_environment_with(&["/nonexistent"], &["/nonexistent"], &[]).is_empty());
+        assert_eq!(import_environment_with(&["/nonexistent"], &["/nonexistent"], &[]), [] as [String; 0]);
     }
 }

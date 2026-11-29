@@ -267,7 +267,7 @@ mod tests {
         processes.poll(Instant::now());
         assert!(!alive(ends));
         assert!(alive(survives));
-        assert!(processes.observed_pids().is_empty());
+        assert_eq!(processes.observed_pids(), [] as [u32; 0]);
         processes.terminate_all(Duration::from_millis(200));
     }
 
@@ -291,7 +291,7 @@ mod tests {
         let mut processes = Processes::default();
         processes.spawn(shell("echo hidden"), Watch::default()).unwrap();
         std::thread::sleep(Duration::from_millis(100));
-        assert!(processes.poll(Instant::now()).is_empty());
+        assert_eq!(processes.poll(Instant::now()), [] as [ProcessEvent; 0]);
         assert!(processes.running.is_empty());
     }
 

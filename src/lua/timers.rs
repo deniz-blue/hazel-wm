@@ -67,16 +67,16 @@ mod tests {
     fn a_delay_too_long_to_add_never_fires_and_does_not_overflow() {
         let mut timers = Timers::default();
         timers.add(1000, u64::MAX, false);
-        assert!(timers.take_due(u64::MAX - 1).is_empty());
+        assert_eq!(timers.take_due(u64::MAX - 1), [] as [DueTimer; 0]);
     }
 
     #[test]
     fn a_timer_fires_once_when_due() {
         let mut timers = Timers::default();
         let id = timers.add(100, 50, false);
-        assert!(timers.take_due(149).is_empty());
+        assert_eq!(timers.take_due(149), [] as [DueTimer; 0]);
         assert_eq!(timers.take_due(150), [DueTimer { id, repeats: false }]);
-        assert!(timers.take_due(1000).is_empty());
+        assert_eq!(timers.take_due(1000), [] as [DueTimer; 0]);
     }
 
     #[test]
@@ -84,7 +84,7 @@ mod tests {
         let mut timers = Timers::default();
         let id = timers.add(0, 100, true);
         assert_eq!(timers.take_due(100).len(), 1);
-        assert!(timers.take_due(150).is_empty());
+        assert_eq!(timers.take_due(150), [] as [DueTimer; 0]);
         assert_eq!(timers.take_due(450), [DueTimer { id, repeats: true }]);
     }
 
@@ -94,7 +94,7 @@ mod tests {
         let id = timers.add(0, 10, true);
         assert!(timers.cancel(id));
         assert!(!timers.cancel(id));
-        assert!(timers.take_due(100).is_empty());
+        assert_eq!(timers.take_due(100), [] as [DueTimer; 0]);
     }
 
     #[test]

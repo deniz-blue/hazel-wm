@@ -38,7 +38,7 @@ mod tests {
     #[test]
     fn a_partial_last_line_is_returned_on_finish() {
         let mut buffer = LineBuffer::default();
-        assert!(buffer.push(b"tail").is_empty());
+        assert_eq!(buffer.push(b"tail"), [] as [std::vec::Vec<u8>; 0]);
         assert_eq!(buffer.finish(), Some(b"tail".to_vec()));
         assert_eq!(buffer.finish(), None);
     }

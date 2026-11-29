@@ -176,7 +176,7 @@ mod tests {
         assert!(error.contains("stack traceback:\n\t") && error.contains(":1: in main chunk"), "{error}");
         assert_eq!(overruns(&lua), ["timer 501000"]);
         assert_eq!(run(&lua, "timer", "return 1 + 1").unwrap(), mlua::Value::Integer(2));
-        assert_eq!(budget.used.get() < 10_000, true);
+        assert!(budget.used.get() < 10_000);
     }
 
     #[test]
@@ -221,10 +221,10 @@ mod tests {
         lua.globals().set("explode", explode).unwrap();
         let error = run(&lua, "focus", "after_pcall = false pcall(explode) after_pcall = true").unwrap_err().to_string();
         assert!(error.contains("focus panicked: broken invariant"), "{error}");
-        assert_eq!(lua.globals().get::<bool>("after_pcall").unwrap(), false);
+        assert!(!lua.globals().get::<bool>("after_pcall").unwrap());
         assert_eq!(budget.entries_running.get(), 0);
         assert_eq!(run(&lua, "focus", "return 1 + 1").unwrap(), mlua::Value::Integer(2));
-        assert!(overruns(&lua).is_empty());
+        assert_eq!(overruns(&lua), [] as [String; 0]);
     }
 
     #[test]

@@ -40,7 +40,7 @@ impl Placement {
     }
 
     fn is_stretched(&self) -> bool {
-        self.stretch.x != 1.0 || self.stretch.y != 1.0
+        self.stretch != Scale::from(1.0)
     }
 }
 
