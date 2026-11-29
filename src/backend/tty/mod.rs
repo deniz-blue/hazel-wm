@@ -159,10 +159,10 @@ impl HazelTtyBackend {
 
         let openflags = OFlags::RDWR | OFlags::CLOEXEC | OFlags::NOCTTY | OFlags::NONBLOCK;
         let fd = self.session.open(path, openflags)?;
-        let device_fd = DrmDeviceFd::new(DeviceFd::from(fd));
+        let drm_fd = DrmDeviceFd::new(DeviceFd::from(fd));
 
-        let (drm, drm_notifier) = DrmDevice::new(device_fd.clone(), true)?;
-        let gbm = GbmDevice::new(device_fd)?;
+        let (drm, drm_notifier) = DrmDevice::new(drm_fd.clone(), true)?;
+        let gbm = GbmDevice::new(drm_fd)?;
 
         let mut try_initialize_gpu = || {
             let display = unsafe { EGLDisplay::new(gbm.clone())? };

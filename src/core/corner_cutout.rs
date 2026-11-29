@@ -126,11 +126,16 @@ fn multiply(a: &Matrix3, b: &Matrix3) -> Matrix3 {
     product
 }
 
-fn inverse(m: &Matrix3) -> Option<Matrix3> {
-    let [a, b, c, d, e, f, g, h, i] = m.map(f64::from);
-    let cofactors = [e * i - f * h, -(b * i - c * h), b * f - c * e, -(d * i - f * g), a * i - c * g, -(a * f - c * d), d * h - e * g, -(a * h - b * g), a * e - b * d];
-    let determinant = a * cofactors[0] + d * cofactors[1] + g * cofactors[2];
-    (determinant.abs() > f64::EPSILON).then(|| cofactors.map(|cofactor| (cofactor / determinant) as f32))
+fn cross(u: [f64; 3], v: [f64; 3]) -> [f64; 3] {
+    [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+}
+
+fn inverse(matrix: &Matrix3) -> Option<Matrix3> {
+    let m = matrix.map(f64::from);
+    let columns = [[m[0], m[1], m[2]], [m[3], m[4], m[5]], [m[6], m[7], m[8]]];
+    let rows = [cross(columns[1], columns[2]), cross(columns[2], columns[0]), cross(columns[0], columns[1])];
+    let determinant = columns[0][0] * rows[0][0] + columns[1][0] * rows[1][0] + columns[2][0] * rows[2][0];
+    (determinant.abs() > f64::EPSILON).then(|| std::array::from_fn(|index| (rows[index % 3][index / 3] / determinant) as f32))
 }
 
 fn fragment_to_output_matrix(projection: &Matrix3, viewport: Size<i32, Physical>) -> Option<Matrix3> {

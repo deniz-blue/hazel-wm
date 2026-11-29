@@ -29,11 +29,11 @@ pub fn run_remote_chunk(lua: &Lua, chunk: &str) -> Result<String, String> {
 
 // mlua 0.11 reads a call's results without growing the Lua stack, so many string or table results abort Lua's stack check.
 fn call_packing_results(lua: &Lua, function: &Function) -> mlua::Result<Vec<Value>> {
-    let packer: Function = lua
+    let pack_results: Function = lua
         .load("local chunk = ... return (function(...) return { n = select('#', ...), ... } end)(chunk())")
         .set_name("=socket results")
         .into_function()?;
-    let packed: Table = packer.call(function)?;
+    let packed: Table = pack_results.call(function)?;
     let count: usize = packed.raw_get("n")?;
     (1..=count).map(|index| packed.raw_get(index)).collect()
 }

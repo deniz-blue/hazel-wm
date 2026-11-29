@@ -40,7 +40,7 @@ impl Overrun {
         )
     }
 
-    fn into_lua_table(&self, lua: &Lua) -> mlua::Result<mlua::Value> {
+    fn to_lua_table(&self, lua: &Lua) -> mlua::Result<mlua::Value> {
         let info = lua.create_table()?;
         info.set("source", self.source.as_str())?;
         info.set("traceback", self.traceback.as_str())?;
@@ -115,7 +115,7 @@ impl InstructionBudget {
         }
         let overrun = Overrun { source: source.to_owned(), traceback: traceback.unwrap_or_default(), instructions: self.used.get(), limit: self.limit.get() };
         if source != OVERRUN_EVENT
-            && let Ok(info) = overrun.into_lua_table(lua) {
+            && let Ok(info) = overrun.to_lua_table(lua) {
                 let _ = self.overrun_listeners.emit_with(lua, OVERRUN_EVENT, info);
             }
         Err(mlua::Error::external(overrun.message()))

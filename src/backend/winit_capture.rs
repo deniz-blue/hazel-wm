@@ -28,24 +28,24 @@ use crate::core::{
 
 fn blit_to_dmabuf(
     renderer: &mut GlesRenderer,
-    rendered: &GlesTarget<'_>,
+    target: &GlesTarget<'_>,
     dmabuf: &Dmabuf,
     region: Rectangle<i32, Physical>,
 ) -> Result<(), Box<dyn StdError>> {
     let mut dmabuf = dmabuf.clone();
     let mut destination = renderer.bind(&mut dmabuf)?;
     let to = Rectangle::from_size(region.size);
-    let _ = renderer.blit(rendered, &mut destination, region, to, TextureFilter::Nearest)?;
+    let _ = renderer.blit(target, &mut destination, region, to, TextureFilter::Nearest)?;
     Ok(())
 }
 
 fn read_pixels(
     renderer: &mut GlesRenderer,
-    rendered: &GlesTarget<'_>,
+    target: &GlesTarget<'_>,
     size: Size<i32, Physical>,
 ) -> Result<Vec<u8>, Box<dyn StdError>> {
     let region = Rectangle::<i32, Buffer>::from_size((size.w, size.h).into());
-    let mapping = renderer.copy_framebuffer(rendered, region, Fourcc::Abgr8888)?;
+    let mapping = renderer.copy_framebuffer(target, region, Fourcc::Abgr8888)?;
     Ok(renderer.map_texture(&mapping)?.to_vec())
 }
 
@@ -65,13 +65,13 @@ fn serve(
 ) -> Result<Served, Box<dyn StdError>> {
     let buffer_size = Size::<i32, Buffer>::from((size.w, size.h));
     let mut texture: GlesTexture = renderer.create_buffer(Fourcc::Abgr8888, buffer_size)?;
-    let mut rendered = renderer.bind(&mut texture)?;
+    let mut target = renderer.bind(&mut texture)?;
     let elements = state.compositor.output_elements(renderer, output, false);
     OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform())
-        .render_output(renderer, &mut rendered, 0, &elements, CLEAR_COLOR)?;
+        .render_output(renderer, &mut target, 0, &elements, CLEAR_COLOR)?;
 
     let needs_pixels = wants_pixels || requests.iter().any(|request| matches!(request.target, CaptureTarget::Shm(_)));
-    let pixels = if needs_pixels { Some(read_pixels(renderer, &rendered, size)?) } else { None };
+    let pixels = if needs_pixels { Some(read_pixels(renderer, &target, size)?) } else { None };
 
     let mut served = Served { failed_requests: Vec::new(), finished_requests: Vec::new(), pixels };
     for request in requests {
@@ -80,7 +80,7 @@ fn serve(
                 copy_region_to_shm(buffer, request.region, size, pixels).map_err(Into::into)
             }
             (CaptureTarget::Dmabuf(dmabuf), _) => {
-                blit_to_dmabuf(renderer, &rendered, dmabuf, request.region)
+                blit_to_dmabuf(renderer, &target, dmabuf, request.region)
             }
             (CaptureTarget::Shm(_), None) => Err("the output was not read back".into()),
         };
@@ -155,9 +155,9 @@ fn render_pixels(
 ) -> Result<Vec<u8>, Box<dyn StdError>> {
     let buffer_size = Size::<i32, Buffer>::from((size.w, size.h));
     let mut texture: GlesTexture = renderer.create_buffer(Fourcc::Abgr8888, buffer_size)?;
-    let mut rendered = renderer.bind(&mut texture)?;
+    let mut target = renderer.bind(&mut texture)?;
     let elements = state.compositor.output_elements(renderer, output, with_cursor);
     OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform())
-        .render_output(renderer, &mut rendered, 0, &elements, CLEAR_COLOR)?;
-    read_pixels(renderer, &rendered, size)
+        .render_output(renderer, &mut target, 0, &elements, CLEAR_COLOR)?;
+    read_pixels(renderer, &target, size)
 }
