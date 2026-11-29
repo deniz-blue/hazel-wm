@@ -1,0 +1,85 @@
+# Debugging
+
+## The log
+
+Hazel logs to standard error.
+
+- Nested, that's the terminal you started it from.
+- Started with `hazel-session`, from a display manager or a tty, it's `~/.local/state/hazel/hazel.log`. The session before is in `hazel.log.old`.
+
+`print` in the config writes to the log, not to a terminal:
+
+```lua
+print("windows open:", wm.windows:count())
+```
+
+```text
+INFO hazel::lua::runtime: print(): windows open:	2
+```
+
+To see only the config's own lines and errors, start Hazel with `RUST_LOG`:
+
+```sh
+RUST_LOG=warn,hazel::lua=info hazel
+```
+
+## When the config has an error
+
+A config that fails to load on save leaves the one that was running. At start, Hazel runs with no config until you save a fixed one. Either way the log has the error with the file and line:
+
+```text
+ERROR hazel::core::lua_loading: Error loading Lua, keeping the current one: runtime error: /home/you/.config/hazel/main.lua:12: attempt to call a nil value (global 'bnid')
+```
+
+Fix it and save again.
+
+An error inside a handler, such as a key binding that calls something wrong, is logged each time the handler runs. The other handlers keep working.
+
+## `hazel eval` and `hazel repl`
+
+`hazel eval` runs Lua inside the running config and prints what it returns. Run it in a terminal inside Hazel:
+
+```sh
+hazel eval 'wm.windows:count()'
+hazel eval 'local ids = {} for _, window in ipairs(wm.windows:all()) do ids[#ids + 1] = window.app_id end return ids'
+```
+
+It sees the same `wm` the config does, so it is the quickest way to find an app id for a window rule, an output's name, or what's in `wm.store`:
+
+```sh
+hazel eval 'wm.store'
+```
+
+`hazel repl` is a prompt for the same, one chunk per line. A line that leaves a block open, like `for i = 1, 3 do`, waits for the rest.
+
+- Locals don't carry over between chunks. Globals do, until the next reload.
+- `print` still goes to the log. Return values instead.
+- Exit code 0 when the chunk ran, 1 on a Lua error, 2 when Hazel can't be reached.
+
+The [Socket](/reference/socket) page has the details, for scripts that talk to Hazel directly.
+
+## A handler that never ends
+
+A loop that never finishes would freeze the whole desktop. Hazel stops any call into the config after 500000 Lua instructions and logs where it was:
+
+```text
+ERROR hazel::lua::event_handler: Error details: key ran over its instruction budget of 500000 (wm.instruction_budget) and was stopped
+```
+
+The handler stays registered and runs again next time. If something heavy really needs more, raise the limit at the top of `main.lua`:
+
+```lua
+wm.instruction_budget = 2000000
+```
+
+See [Instruction budget](/reference/instruction-budget).
+
+## Screenshots of a nested Hazel
+
+Nested, `wm:screenshot` writes a PNG of an output, which helps when you ask someone about a layout:
+
+```sh
+hazel eval 'wm:screenshot("/tmp/hazel.png")'
+```
+
+On a tty it writes nothing. Use `grim` there.

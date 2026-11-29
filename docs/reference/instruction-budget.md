@@ -28,7 +28,7 @@ timer ran over its instruction budget of 500000 (wm.instruction_budget) and was 
 - The error is logged. For a socket chunk it is sent back instead.
 - `pcall`, `xpcall` and coroutines can't catch it.
 - Nothing is unregistered. The handler or timer runs again next time, with a fresh budget.
-- A config load that runs over fails like any other load error. See [Reloading](/guide/config#reloading).
+- A config load that runs over fails like any other load error. See [Reloading](/guide/growing#reloading).
 
 Then [`overrun`](./Wm#overrun) fires on `wm`, with a budget of its own. An `overrun` handler that runs over doesn't fire `overrun` again.
 

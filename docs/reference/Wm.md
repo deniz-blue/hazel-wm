@@ -130,7 +130,7 @@ wm:screenshot("/tmp/hazel-output.png", output, { cursor = true })
 Sets environment variables in the systemd user manager and for D-Bus activation, for services started later. Returns the errors from the two, empty when both worked.
 
 - It waits up to 2 seconds for each.
-- On a tty, Hazel already sets `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP` and `XDG_SESSION_TYPE` this way. See [the session environment](/guide/running#the-session-environment).
+- On a tty, Hazel already sets `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP` and `XDG_SESSION_TYPE` this way. See [the session environment](/guide/recipes/session#what-systemd-and-d-bus-see).
 
 **Errors** before setting anything when a key isn't a variable name: letters, digits and `_`, not starting with a digit.
 

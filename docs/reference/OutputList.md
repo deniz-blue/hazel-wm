@@ -102,7 +102,7 @@ end)
 The output is about to go. Its name, `area()` and the windows on it can still be read, so move windows to another output here.
 
 - After the handler, its layers are closed and its drawables dropped.
-- Only virtual outputs are removed for now. Unplugging a monitor on a tty doesn't fire it.
+- Fires when a monitor is unplugged, and when a virtual output is removed.
 
 ```lua
 wm.outputs:on("removed", function(removed)

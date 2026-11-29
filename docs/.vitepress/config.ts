@@ -78,7 +78,7 @@ export default defineConfig({
 	cleanUrls: true,
 	themeConfig: {
 		nav: [
-			{ text: 'Guide', link: '/guide/running' },
+			{ text: 'Guide', link: '/guide/installation' },
 			{ text: 'Reference', link: '/reference/' },
 		],
 		sidebar: {
@@ -86,8 +86,29 @@ export default defineConfig({
 				{
 					text: 'Guide',
 					items: [
-						{ text: 'Running Hazel', link: '/guide/running' },
-						{ text: 'The config directory', link: '/guide/config' },
+						{ text: 'Installation', link: '/guide/installation' },
+						{ text: 'Coming from Hyprland or niri', link: '/guide/coming-from' },
+						{ text: 'Your first config', link: '/guide/first-config' },
+					],
+				},
+				{
+					text: 'Recipes',
+					items: [
+						{ text: 'Windows', link: '/guide/recipes/windows' },
+						{ text: 'Layouts', link: '/guide/recipes/layouts' },
+						{ text: 'Input', link: '/guide/recipes/input' },
+						{ text: 'Animation', link: '/guide/recipes/animation' },
+						{ text: 'Drawing', link: '/guide/recipes/drawing' },
+						{ text: 'Outputs', link: '/guide/recipes/outputs' },
+						{ text: 'Panels and lock screens', link: '/guide/recipes/panels-and-lock' },
+						{ text: 'Session', link: '/guide/recipes/session' },
+					],
+				},
+				{
+					text: 'Going further',
+					items: [
+						{ text: 'Growing a config', link: '/guide/growing' },
+						{ text: 'Debugging', link: '/guide/debugging' },
 					],
 				},
 			],

@@ -7,8 +7,8 @@ hero:
   tagline: Built on smithay. Windows, layouts, title bars and animations are Lua you can reload while it runs.
   actions:
     - theme: brand
-      text: Running Hazel
-      link: /guide/running
+      text: Install Hazel
+      link: /guide/installation
     - theme: alt
       text: Lua reference
       link: /reference/
