@@ -257,11 +257,6 @@ function Wm:on(event, callback) end
 ---@return fun() unlisten
 function Wm:on(event, callback) end
 
----@param event "commit"
----@param callback fun(surface_id: integer, wm: Wm)
----@return fun() unlisten
-function Wm:on(event, callback) end
-
 ---@param event string
 ---@param callback fun(...: any)
 ---@return fun() unlisten

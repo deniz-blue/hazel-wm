@@ -1,7 +1,7 @@
 use smithay::{
     backend::renderer::utils::on_commit_buffer_handler,
     desktop::{WindowSurfaceType, layer_map_for_output},
-    reexports::wayland_server::{Client, Resource, protocol::wl_surface::WlSurface},
+    reexports::wayland_server::{Client, protocol::wl_surface::WlSurface},
     wayland::compositor::{
         CompositorClientState, CompositorHandler, CompositorState, get_parent, is_sync_subsurface,
     },
@@ -60,11 +60,6 @@ impl CompositorHandler for Hazel {
             self.emit_layer_mapped(&output, surface);
             self.emit_layers_changed(&output);
         }
-
-        let _ = self
-            .wm()
-            .events
-            .emit("commit", surface.id().protocol_id());
     }
 }
 

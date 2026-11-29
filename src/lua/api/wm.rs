@@ -39,7 +39,6 @@ const WM_EVENTS: EventList = EventList::and_any_name(&[
     "session_unlocked(wm: Wm)",
     "tick(wm: Wm)",
     "overrun(info: OverrunInfo, wm: Wm)",
-    "commit(surface_id: integer, wm: Wm)",
 ]);
 
 #[derive(Default)]
