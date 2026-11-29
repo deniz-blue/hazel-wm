@@ -712,6 +712,7 @@ dependencies = [
  "bitflags 2.11.1",
  "calloop-notify",
  "cosmic-text",
+ "libc",
  "mlua",
  "mlua-pkg",
  "png",

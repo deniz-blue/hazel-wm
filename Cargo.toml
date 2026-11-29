@@ -21,6 +21,7 @@ png = "0.17"
 cosmic-text = "0.17"
 xcursor = "0.3"
 rustix = { version = "1.1.4", features = ["process", "fs"] }
+libc = "0.2.186"
 
 [dependencies.smithay]
 git = "https://github.com/Smithay/smithay"

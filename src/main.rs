@@ -21,11 +21,18 @@ const CHILD_EXIT_GRACE: Duration = Duration::from_millis(500);
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
-        Some("eval") => return ipc::client::eval(args.get(2).cloned()),
-        Some("repl") => return ipc::client::repl(),
+        Some("eval") => {
+            exit_when_stdout_closes();
+            return ipc::client::eval(args.get(2).cloned());
+        }
+        Some("repl") => {
+            exit_when_stdout_closes();
+            return ipc::client::repl();
+        }
         _ => {}
     }
     if args.iter().any(|arg| arg == "--dump-typedefs") {
+        exit_when_stdout_closes();
         dump_typedefs();
         return ExitCode::SUCCESS;
     }
@@ -108,5 +115,12 @@ fn init_logging() {
         tracing_subscriber::fmt().with_env_filter(env_filter).with_ansi(colored).init();
     } else {
         tracing_subscriber::fmt().pretty().with_ansi(colored).init();
+    }
+}
+
+// Rust ignores SIGPIPE at startup, so a write to a closed pipe panics instead of ending the process.
+fn exit_when_stdout_closes() {
+    unsafe {
+        libc::signal(libc::SIGPIPE, libc::SIG_DFL);
     }
 }
