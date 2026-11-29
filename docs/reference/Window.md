@@ -204,6 +204,8 @@ Listen with `window:on(name, fn)`, which returns a function that stops listening
 
 The app drew for the first time. [`window.size`](#size) is known from here on, so this is where to place the window.
 
+- After a reload it fires again for every window that has drawn, right after [`new_window`](./WindowList#new_window).
+
 ```lua
 window:on("first_content", function(window)
 	local area = wm.outputs:get(1):usable_area()

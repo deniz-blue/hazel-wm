@@ -132,6 +132,8 @@ Listen with `layer:on(name, fn)`, which returns a function that stops listening.
 
 The layer drew for the first time. `position` and `size` are known from here on.
 
+- After a reload it fires again for every layer that has drawn, right after [`new_layer`](./LayerList#new_layer).
+
 ### `"changed" (layer: Layer)` {#changed}
 
 Something about the layer differs from what the config last saw: anchor, margin, exclusive zone or edge, requested size, keyboard interactivity, depth, `position` or `size`. Compare the fields yourself to see which.

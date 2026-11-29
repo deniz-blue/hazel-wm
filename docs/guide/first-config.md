@@ -129,7 +129,7 @@ bind(mod .. " shift", "e", function() wm:quit() end)
 - `spawn` starts a program with `spawn_env` added to its environment. [Session](./recipes/session) puts `DISPLAY` there for X apps. A program that isn't installed is logged instead of stopping the config.
 - `bind` adds a key binding. `matches` checks the key and that exactly those modifiers are held. The `key` handler runs the first binding that matches, and keeps both the press and the release from the app.
 - Bindings don't run on the lock screen or while an app such as a VM viewer holds the keyboard (`event.shortcuts_inhibited`).
-- A new window has no size until it first draws. `first_content` is the first moment it has one, so it is centred and focused there.
+- A new window has no size until it first draws. `first_content` is the first moment it has one, so it is centred and focused there. After a reload `first_content` fires again for every open window, so floating windows are centred again each time you save.
 - When the focused window closes, focus goes to the topmost window left.
 - `output_of` finds the output a window's centre is on. Recipes use it.
 - A click focuses and raises the window under the pointer. The click still reaches the app.

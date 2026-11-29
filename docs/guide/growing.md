@@ -101,7 +101,7 @@ print("reloads this session:", wm.store.reloads)
 
 - Start from what's already there (`wm.store.x = wm.store.x or ...`), or each reload resets it.
 - After a reload, `new_window` fires again for every open window. Don't count windows there.
-- `first_content` doesn't fire again for a window that has already drawn. Check `window.has_content` in `new_window` when that matters, as the [fade-in](./recipes/animation#windows-fade-in) does.
+- `first_content` fires again right after it for windows and layers that have drawn, so what you do there runs again too. A floating window from [your first config](./first-config) is centred again on every save.
 - It holds booleans, numbers, strings, Points, Sizes, Rects and tables of those. A function or a window in it stops the reload, and the error is logged.
 - Windows can't be stored, but `window.id` can. It stays the same across reloads.
 

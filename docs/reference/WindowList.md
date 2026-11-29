@@ -45,7 +45,7 @@ Listen with `wm.windows:on(name, fn)`, which returns a function that stops liste
 An app created a window. Add per-window listeners and settings here.
 
 - It has no content yet: [`window.size`](./Window#size) is nil until [`first_content`](./Window#first_content).
-- After a reload it fires once for each window that already exists. Those may already have content. `first_content` won't fire again for them. Check [`window.has_content`](./Window#has_content).
+- After a reload it fires once for each window that already exists. A window that has already drawn gets [`first_content`](./Window#first_content) again right after.
 
 ```lua
 wm.windows:on("new_window", function(window)

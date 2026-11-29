@@ -15,7 +15,6 @@ New windows fade in.
 
 ```lua
 wm.windows:on("new_window", function(window)
-	if window.has_content then return end
 	window.box.opacity = 0
 	window:on("first_content", function(window)
 		window.box.opacity = Anim.tween(1, 180)
@@ -24,8 +23,6 @@ end)
 ```
 
 A window starts at opacity 0 and stays invisible until it has drawn, then fades in from 0.
-
-After a reload, `new_window` fires again for windows that are already open, but `first_content` doesn't, because they have drawn. The `has_content` check leaves those windows as they are. Without it they would stay at opacity 0.
 
 ## Windows fade out
 
@@ -85,7 +82,6 @@ end)
 
 ```lua
 wm.windows:on("new_window", function(window)
-	if window.has_content then return end
 	window.box.opacity = 0
 	window:on("first_content", function(window)
 		window.box.opacity = Anim.tween(1, 180)

@@ -2,7 +2,7 @@ use smithay::desktop::layer_map_for_output;
 use tracing::{error, info};
 
 use crate::{
-    core::Hazel,
+    core::{Hazel, handlers::layer_shell::layer_has_content, window_mapping::is_mapped},
     lua::{
         api::{wm_layers::Layer as LuaLayer, wm_outputs::Output as LuaOutput, wm_windows::Window as LuaWindow},
         runtime::HazelLua,
@@ -57,7 +57,10 @@ impl Hazel {
 
     fn announce_existing_windows(&self) {
         for window in self.compositor.all_windows() {
-            let _ = self.wm().windows.events.emit("new_window".to_owned(), LuaWindow(window));
+            let _ = self.wm().windows.events.emit("new_window".to_owned(), LuaWindow(window.clone()));
+            if is_mapped(&window) {
+                self.emit_window_event(&window, "first_content", ());
+            }
         }
     }
 
@@ -65,7 +68,10 @@ impl Hazel {
         let layers: Vec<_> =
             self.compositor.space.outputs().flat_map(|output| layer_map_for_output(output).layers().cloned().collect::<Vec<_>>()).collect();
         for layer in layers {
-            let _ = self.wm().layers.events.emit("new_layer".to_owned(), LuaLayer(layer));
+            let _ = self.wm().layers.events.emit("new_layer".to_owned(), LuaLayer(layer.clone()));
+            if layer_has_content(&layer) {
+                self.emit_layer_event(&layer, "first_content", ());
+            }
         }
     }
 
