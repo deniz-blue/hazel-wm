@@ -1,9 +1,12 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use mlua::{Function, IntoLua, IntoLuaMulti, Lua, RegistryKey, UserData, Value};
+use mlua::{Function, IntoLua, IntoLuaMulti, Lua, RegistryKey, UserDataMethods, Value};
 use tracing::error;
 
-use crate::{core::GlobalHazel, lua::instruction_budget::run_lua_entry};
+use crate::{
+    core::GlobalHazel,
+    lua::{event_list::EventList, instruction_budget::run_lua_entry, typedefs::typed_registration::TypedMethods},
+};
 
 #[derive(Default)]
 struct Listeners {
@@ -82,17 +85,17 @@ impl LuaEventHandler {
 
 pub struct ListenersById {
     owner: &'static str,
-    event_names: &'static [&'static str],
+    events: EventList,
     handlers: RefCell<HashMap<u64, LuaEventHandler>>,
 }
 
 impl ListenersById {
-    pub fn new(owner: &'static str, event_names: &'static [&'static str]) -> Self {
-        Self { owner, event_names, handlers: Default::default() }
+    pub fn new(owner: &'static str, events: EventList) -> Self {
+        Self { owner, events, handlers: Default::default() }
     }
 
     pub fn listen(&self, lua: &Lua, id: u64, event_name: String, handler: Function) -> mlua::Result<Function> {
-        check_event_name(&format!("a {}", self.owner), self.event_names, &event_name)?;
+        self.events.check(&format!("a {}", self.owner), &event_name)?;
         let events = self.handlers.borrow_mut().entry(id).or_default().clone();
         events.add_function(lua, event_name, handler)
     }
@@ -109,48 +112,14 @@ impl ListenersById {
     }
 }
 
-pub fn check_event_name(owner: &str, event_names: &[&str], event_name: &str) -> mlua::Result<()> {
-    if event_names.contains(&event_name) {
-        return Ok(());
-    }
-    Err(mlua::Error::external(format!("{owner} has no {event_name:?} event; its events are {}", event_names.join(", "))))
-}
-
-pub trait LuaEventSource {
-    fn events(&self) -> &LuaEventHandler;
-}
-
-impl UserData for LuaEventHandler {
-    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("on", |lua, this, (event_name, handler): (String, Function)| {
-            this.add_function(lua, event_name, handler)
-        });
-    }
-}
-
-#[macro_export]
-macro_rules! impl_lua_event_source {
-    ($t:ident) => {
-        impl $crate::lua::event_handler::LuaEventSource for $t {
-            fn events(&self) -> &crate::lua::event_handler::LuaEventHandler {
-                &self.events
-            }
-        }
-    };
-}
-
-#[macro_export]
-macro_rules! impl_lua_event_handler {
-    ($methods:ident, $owner:literal, $event_names:expr) => {
-        $methods.add_method(
-            "on",
-            |lua: &mlua::Lua, this, (event_name, handler): (String, mlua::Function)| {
-                use $crate::lua::event_handler::LuaEventSource;
-                $crate::lua::event_handler::check_event_name($owner, $event_names, &event_name)?;
-                this.events().add_function(lua, event_name, handler)
-            },
-        );
-    };
+pub fn add_checked_events<T: 'static, M>(methods: &mut M, owner: &'static str, events: EventList, handler_of: fn(&T) -> &LuaEventHandler)
+where
+    M: UserDataMethods<T>,
+{
+    methods.add_events(events, move |lua, this, event_name, handler| {
+        events.check(owner, &event_name)?;
+        handler_of(this).add_function(lua, event_name, handler)
+    });
 }
 
 #[cfg(test)]

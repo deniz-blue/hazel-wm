@@ -19,6 +19,7 @@ use crate::{
     lua::{
         api::{anim::LuaAnimated, anim_values::animated_from_lua, wm_windows::Window as LuaWindow},
         runtime::compositor_dir,
+        typedefs::{TableShape, signature::signature_name},
     },
 };
 
@@ -58,7 +59,16 @@ pub const TEXT_FIELDS: [DrawableField; 6] = [
 ];
 pub const IMAGE_FIELDS: [DrawableField; 2] = [field("path", "string"), field("fit", "ImageFit")];
 pub const WINDOW_FIELDS: [DrawableField; 3] = [field("window", "Window?"), field("popups", "boolean"), field("fit", "ImageFit")];
-const FONT_KEYS: [&str; 4] = ["family", "file", "size", "weight"];
+pub const FONT: TableShape = TableShape {
+    name: "Font",
+    description: None,
+    fields: &[
+        "family: string? # a family name, or \"sans-serif\", \"serif\", \"monospace\"; the default is \"sans-serif\"",
+        "file: string? # path of a font file, instead of a family",
+        "size: number? # logical pixels, above 0 and at most 1024; the default is 14",
+        "weight: integer? # 1 to 1000; the default is 400",
+    ],
+};
 
 pub fn own_fields(drawable: &Drawable) -> Vec<&'static DrawableField> {
     let own: &'static [DrawableField] = match drawable {
@@ -275,7 +285,8 @@ pub fn font_spec(value: Value) -> mlua::Result<FontSpec> {
         Value::Table(table) => table,
         other => return Err(mlua::Error::external(format!("a font is described by a table, got a {}", other.type_name()))),
     };
-    only_known_keys(&table, &FONT_KEYS, "a font")?;
+    let font_keys: Vec<&str> = FONT.fields.iter().map(|field| signature_name(field)).collect();
+    only_known_keys(&table, &font_keys, "a font")?;
     match (table.get::<Option<String>>("family")?, table.get::<Option<String>>("file")?) {
         (Some(_), Some(_)) => return Err(mlua::Error::external("a font has a family or a file, not both")),
         (Some(family), None) => font.source = FontSource::Family(family),

@@ -146,3 +146,7 @@ Position and size scaled by the number. `number * rect` works too.
 ### `rect == other -> boolean` {#equals}
 
 True only for the same rect object. Two rects made separately with the same edges are not equal, so compare the fields.
+
+### `rect .. value -> string` {#concat}
+
+The rect as text joined with `value` turned into text, on either side: `"in " .. Rect(0, 0, 10, 20)` is `"in Rect { x: 0, y: 0, width: 10, height: 20 }"`.

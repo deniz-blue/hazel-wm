@@ -11,8 +11,22 @@ use crate::{
             value::ValueKind,
         },
     },
-    lua::api::anim_values::{animated_from_lua, plain_value_from_lua, value_into_lua},
-    lua_typedef,
+    lua::{
+        api::anim_values::{animated_from_lua, plain_value_from_lua, value_into_lua},
+        typedefs::{
+            TableShape,
+            typed_registration::{GlobalTable, TypedMethods},
+        },
+    },
+};
+
+pub const SPRING_OPTIONS: TableShape = TableShape {
+    name: "SpringOptions",
+    description: None,
+    fields: &[
+        "stiffness: number? # above 0; the default is 400",
+        "damping_ratio: number? # above 0; 1 does not overshoot, below 1 bounces; the default is 1",
+    ],
 };
 
 #[derive(Clone, Debug)]
@@ -25,9 +39,9 @@ fn frame_time_ms() -> mlua::Result<f64> {
 impl UserData for LuaAnimated {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Animated");
-        methods.add_method("now", |lua, this, _: ()| value_into_lua(lua, this.0.value_at(frame_time_ms()?)));
-        methods.add_method("target", |lua, this, _: ()| value_into_lua(lua, this.0.target()));
-        methods.add_method("settled", |_, this, _: ()| Ok(this.0.settled(frame_time_ms()?)));
+        methods.add_typed_method("now(): AnimatableValue", |lua, this, _: ()| value_into_lua(lua, this.0.value_at(frame_time_ms()?)));
+        methods.add_typed_method("target(): AnimatableValue", |lua, this, _: ()| value_into_lua(lua, this.0.target()));
+        methods.add_typed_method("settled(): boolean", |_, this, _: ()| Ok(this.0.settled(frame_time_ms()?)));
         methods.add_meta_method(mlua::MetaMethod::ToString, |_, this, _: ()| {
             Ok(format!("Animated {}", this.0.kind().name()))
         });
@@ -103,56 +117,15 @@ fn mix(_: &Lua, (from, to, amount): (LuaValue, LuaValue, LuaValue)) -> mlua::Res
 }
 
 pub fn register(lua: &Lua) -> mlua::Result<()> {
-    let anim = lua.create_table()?;
-    anim.set("spring", lua.create_function(spring)?)?;
-    anim.set("tween", lua.create_function(tween)?)?;
-    anim.set("throttle", lua.create_function(throttle)?)?;
-    anim.set("delay", lua.create_function(delay)?)?;
-    anim.set("mix", lua.create_function(mix)?)?;
-    lua.globals().set("Anim", anim)
+    let anim = GlobalTable::new(lua, "Anim")?;
+    anim.add_function("spring(to: AnimatableValue, options: SpringOptions?): Animated", spring)?;
+    anim.add_function(
+        "tween(to: AnimatableValue, ms: number, easing: (\"linear\"|\"ease_in\"|\"ease_out\"|\"ease_in_out\")?): Animated # easing defaults to \"ease_out\"",
+        tween,
+    )?;
+    anim.add_function("throttle(value: AnimatedOr<AnimatableValue>, ms: number): Animated", throttle)?;
+    anim.add_function("delay(value: AnimatedOr<AnimatableValue>, ms: number): Animated", delay)?;
+    anim.add_function("mix(a: AnimatedOr<AnimatableValue>, b: AnimatedOr<AnimatableValue>, t: AnimatedOr<number>): Animated", mix)?;
+    anim.install()
 }
 
-lua_typedef!(Animated => LuaAnimated {
-    fn now() -> AnimatableValue;
-    fn target() -> AnimatableValue;
-    fn settled() -> boolean;
-});
-
-pub const ANIM_TYPEDEFS: &[&str] = &[
-    "---@alias AnimatableValue number|Point|Size|Rect|string",
-    "---@alias AnimatedOr<T> T|Animated",
-    "",
-    "---@class SpringOptions",
-    "---@field stiffness number? above 0; the default is 400",
-    "---@field damping_ratio number? above 0; 1 does not overshoot, below 1 bounces; the default is 1",
-    "",
-    "Anim = {}",
-    "",
-    "---@param to AnimatableValue",
-    "---@param options SpringOptions?",
-    "---@return Animated",
-    "function Anim.spring(to, options) end",
-    "",
-    "---@param to AnimatableValue",
-    "---@param ms number",
-    "---@param easing \"linear\"|\"ease_in\"|\"ease_out\"|\"ease_in_out\"? the default is \"ease_out\"",
-    "---@return Animated",
-    "function Anim.tween(to, ms, easing) end",
-    "",
-    "---@param value AnimatedOr<AnimatableValue>",
-    "---@param ms number",
-    "---@return Animated",
-    "function Anim.throttle(value, ms) end",
-    "",
-    "---@param value AnimatedOr<AnimatableValue>",
-    "---@param ms number",
-    "---@return Animated",
-    "function Anim.delay(value, ms) end",
-    "",
-    "---@param a AnimatedOr<AnimatableValue>",
-    "---@param b AnimatedOr<AnimatableValue>",
-    "---@param t AnimatedOr<number>",
-    "---@return Animated",
-    "function Anim.mix(a, b, t) end",
-    "",
-];

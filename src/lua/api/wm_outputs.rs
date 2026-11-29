@@ -7,33 +7,37 @@ use smithay::{output::WeakOutput, utils::Logical};
 
 use crate::{
     lua::api::list::add_list_methods,
-    core::{GlobalHazel, drawing::drawable::DrawableParent}, impl_lua_event_handler, impl_lua_event_source, lua::{
+    core::{GlobalHazel, drawing::drawable::DrawableParent},
+    lua::{
         api::{
             utils::{LuaPoint, LuaRect, LuaSize},
             wm_drawables::{DrawableList, replace_drawables},
             wm_output_modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
         },
-        event_handler::LuaEventHandler,
-    }, lua_eq, lua_fromlua_userdataonly, lua_typedef
+        event_handler::{LuaEventHandler, add_checked_events},
+        event_list::EventList,
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
+    lua_eq, lua_fromlua_userdataonly,
 };
+
+const OUTPUT_LIST_EVENTS: EventList = EventList::only(&["added(output: Output)", "changed(output: Output)", "removed(output: Output)"]);
 
 #[derive(Default)]
 pub struct OutputList {
     pub events: LuaEventHandler,
 }
 
-impl_lua_event_source!(OutputList);
-
 impl UserData for OutputList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "OutputList");
-        impl_lua_event_handler!(methods, "wm.outputs", &["added", "changed", "removed"]);
+        add_checked_events(methods, "wm.outputs", OUTPUT_LIST_EVENTS, |outputs: &OutputList| &outputs.events);
 
-        add_list_methods(methods, "OutputList", |_| {
+        add_list_methods(methods, "OutputList", "Output", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.space.outputs().map(|o| Output(o.downgrade())).collect()))
         });
 
-        methods.add_method("under", |_, _, point: LuaPoint<f64, _>| {
+        methods.add_typed_method("under(point: Point): Output[]", |_, _, point: LuaPoint<f64, _>| {
             GlobalHazel::try_with(|hazel| {
                 let outputs: Vec<_> = hazel
                     .compositor
@@ -45,11 +49,11 @@ impl UserData for OutputList {
             })
         });
 
-        methods.add_method("add_virtual", |_, _, (name, size): (String, LuaSize<i32, Logical>)| {
+        methods.add_typed_method("add_virtual(name: string, size: Size): Output", |_, _, (name, size): (String, LuaSize<i32, Logical>)| {
             GlobalHazel::try_with(|hazel| hazel.add_virtual_output(&name, size.0).map(|output| Output::new(&output)))
         });
 
-        methods.add_method("name", |_, _, name: String| {
+        methods.add_typed_method("name(name: string): Output?", |_, _, name: String| {
             GlobalHazel::try_with(|hazel| {
                 let output = hazel
                     .compositor
@@ -95,16 +99,6 @@ impl UserData for OutputList {
         });
     }
 }
-
-lua_typedef!(OutputList => OutputList {
-    extends "List<Output>";
-    use added => Output;
-    use changed => Output;
-    use removed => Output;
-    fn add_virtual(name: string, size: Size) -> Output;
-    fn name(name: string) -> Option<Output>;
-    fn under(point: Point) -> Array<Output>;
-});
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Output(pub WeakOutput);
@@ -211,23 +205,23 @@ lua_fromlua_userdataonly!(Output);
 
 impl UserData for Output {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("name", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
-        fields.add_field_method_get("position", |_, this| Ok(this.position()));
+        fields.add_typed_field("name: string? # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
+        fields.add_typed_field("position: Point?", |_, this| Ok(this.position()));
         add_field_setter(fields, "position", |_, this, point: LuaPoint<f64, Logical>| this.set_position(point));
-        fields.add_field_method_get("scale", |_, this| Ok(this.scale()));
+        fields.add_typed_field("scale: number?", |_, this| Ok(this.scale()));
         add_field_setter(fields, "scale", |_, this, scale: f64| this.set_scale(scale));
-        fields.add_field_method_get("mode", |_, this| Ok(this.current_mode()));
+        fields.add_typed_field("mode: OutputMode?", |_, this| Ok(this.current_mode()));
         add_field_setter(fields, "mode", |_, this, mode: LuaOutputMode| this.set_mode(mode));
-        fields.add_field_method_get("transform", |_, this| {
+        fields.add_typed_field("transform: OutputTransform?", |_, this| {
             Ok(this.0.upgrade().map(|output| transform_name(output.current_transform())))
         });
         add_field_setter(fields, "transform", |_, this, name: String| this.set_transform(&name));
-        fields.add_field_method_get("drawables", |_, this| Ok(DrawableList(DrawableParent::Output(this.0.clone()))));
+        fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Output(this.0.clone()))));
         add_field_setter(fields, "drawables", |_, this, value: mlua::Value| replace_drawables(DrawableParent::Output(this.0.clone()), value));
-        fields.add_field_method_get("description", |_, this| {
+        fields.add_typed_field("description: string?", |_, this| {
             Ok(this.0.upgrade().map(|o| o.description()))
         });
-        fields.add_field_method_get("properties", |lua, this| {
+        fields.add_typed_field("properties: { make: string, model: string, size: Size, subpixel: string }?", |lua, this| {
             this.0
                 .upgrade()
                 .map(|o| -> Result<_, mlua::Error> {
@@ -249,13 +243,13 @@ impl UserData for Output {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Output");
-        methods.add_method("usable_area", |_, this, _: ()| this.usable_area());
-        methods.add_method("area", |_, this, _: ()| this.area());
-        methods.add_method("modes", |lua, this, _: ()| mode_list(lua, this.modes()));
-        methods.add_method("size", |_, this, _: ()| {
+        methods.add_typed_method("usable_area(): Rect?", |_, this, _: ()| this.usable_area());
+        methods.add_typed_method("area(): Rect?", |_, this, _: ()| this.area());
+        methods.add_typed_method("modes(): OutputMode[]", |lua, this, _: ()| mode_list(lua, this.modes()));
+        methods.add_typed_method("size(): Size?", |_, this, _: ()| {
             Ok(this.current_mode().map(|mode| LuaSize(mode.mode.size)))
         });
-        methods.add_method("remove", |_, this, _: ()| {
+        methods.add_typed_method("remove()", |_, this, _: ()| {
             let Some(output) = this.0.upgrade() else {
                 return Ok(());
             };
@@ -265,22 +259,6 @@ impl UserData for Output {
 		lua_eq!(methods);
     }
 }
-
-lua_typedef!(Output => Output {
-    let name: string;
-    let description: string;
-    let properties: table;
-    let drawables: DrawableList;
-    let mode: Option<OutputMode>;
-    let transform: Option<OutputTransform>;
-    let position: Option<Point>;
-    let scale: Option<number>;
-    fn modes() -> Array<OutputMode>;
-    fn size() -> Size;
-    fn usable_area() -> Rect;
-    fn area() -> Rect;
-    fn remove() -> nil;
-});
 
 #[cfg(test)]
 mod tests {

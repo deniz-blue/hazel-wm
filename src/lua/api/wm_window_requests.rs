@@ -4,8 +4,10 @@ use smithay::input::pointer::PointerHandle;
 
 use crate::{
     core::Hazel,
-    lua::api::{wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow},
-    lua_typedef,
+    lua::{
+        api::{wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow},
+        typedefs::typed_registration::TypedFields,
+    },
 };
 
 #[derive(Clone)]
@@ -17,18 +19,12 @@ pub struct WindowDragRequest {
 
 impl UserData for WindowDragRequest {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("window", |_, this| Ok(this.window.clone()));
-        fields.add_field_method_get("pointer", |_, this| Ok(LuaPointer(this.pointer.clone())));
-        fields.add_field_method_get("edges", |_, this| Ok(this.edges));
+        fields.add_typed_field("window: Window", |_, this| Ok(this.window.clone()));
+        fields.add_typed_field("pointer: Pointer", |_, this| Ok(LuaPointer(this.pointer.clone())));
+        fields.add_typed_field("edges: ResizeEdges? # nil for a move", |_, this| Ok(this.edges));
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "WindowDragRequest");
     }
 }
-
-lua_typedef!(WindowDragRequest => WindowDragRequest {
-    let window: Window;
-    let pointer: Pointer;
-    let edges: Option<string>;
-});

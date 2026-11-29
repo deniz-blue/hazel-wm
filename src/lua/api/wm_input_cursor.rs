@@ -1,4 +1,4 @@
-use mlua::{AppDataRef, Function, Lua, UserData, Value as LuaValue};
+use mlua::{AppDataRef, Lua, UserData, Value as LuaValue};
 use smithay::input::pointer::PointerHandle;
 
 use crate::{
@@ -20,17 +20,18 @@ use crate::{
             wm_drawables::{DrawableList, replace_drawables},
         },
         event_handler::ListenersById,
+        event_list::EventList,
+        typedefs::typed_registration::{TypedFields, TypedMethods},
     },
-    lua_typedef,
 };
 
-pub const CURSOR_EVENT_NAMES: &[&str] = &["app_shape_changed"];
+pub const CURSOR_EVENTS: EventList = EventList::only(&["app_shape_changed(cursor: Cursor)"]);
 
 pub struct CursorListeners(pub ListenersById);
 
 impl CursorListeners {
     pub fn register(lua: &Lua) {
-        lua.set_app_data(Self(ListenersById::new("cursor", CURSOR_EVENT_NAMES)));
+        lua.set_app_data(Self(ListenersById::new("cursor", CURSOR_EVENTS)));
     }
 
     pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
@@ -80,7 +81,7 @@ impl Cursor {
 
 impl UserData for Cursor {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("shape", |_, this| this.with_settings(|settings, _| Ok(settings.shape.map(CursorShape::name))));
+        fields.add_typed_field("shape: CursorShapeName? # nil shows the shape the app asked for", |_, this| this.with_settings(|settings, _| Ok(settings.shape.map(CursorShape::name))));
         add_field_setter(fields, "shape", |_, this, name: Option<String>| {
             let shape = name.map(|name| CursorShape::from_name(&name)).transpose().map_err(mlua::Error::external)?;
             this.with_settings(|settings, _| {
@@ -88,10 +89,10 @@ impl UserData for Cursor {
                 Ok(())
             })
         });
-        fields.add_field_method_get("app_shape", |_, this| this.with_state(|state, _| Ok(app_shape_name(&state.cursor_status))));
-        fields.add_field_method_get("size", |_, this| this.with_settings(|settings, _| Ok(settings.size.animation().map(LuaAnimated))));
+        fields.add_typed_field("app_shape: CursorShapeName|\"surface\"", |_, this| this.with_state(|state, _| Ok(app_shape_name(&state.cursor_status))));
+        fields.add_typed_field("size: AnimatedOr<number>?", |_, this| this.with_settings(|settings, _| Ok(settings.size.animation().map(LuaAnimated))));
         add_field_setter(fields, "size", |_, this, value: LuaValue| this.set_size(value));
-        fields.add_field_method_get("theme", |_, this| this.with_settings(|settings, _| Ok(settings.theme.clone())));
+        fields.add_typed_field("theme: string?", |_, this| this.with_settings(|settings, _| Ok(settings.theme.clone())));
         add_field_setter(fields, "theme", |_, this, theme: Option<String>| {
             if theme.as_deref().is_some_and(|theme| theme.trim().is_empty()) {
                 return Err(mlua::Error::external("cursor.theme is a theme name or nil, got an empty string"));
@@ -101,27 +102,18 @@ impl UserData for Cursor {
                 Ok(())
             })
         });
-        fields.add_field_method_get("drawables", |_, this| Ok(DrawableList(this.drawable_parent())));
+        fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(this.drawable_parent())));
         add_field_setter(fields, "drawables", |_, this, value: LuaValue| replace_drawables(this.drawable_parent(), value));
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Cursor");
-        methods.add_method("on", |lua, this, (event_name, handler): (String, Function)| {
+        methods.add_events(CURSOR_EVENTS, |lua, this, event_name, handler| {
             let id = this.with_state(|state, _| Ok(state.id))?;
             CursorListeners::of(lua)?.0.listen(lua, id, event_name, handler)
         });
     }
 }
-
-lua_typedef!(Cursor => Cursor {
-    let shape: Option<CursorShapeName>;
-    let app_shape: string;
-    let size: Option<AnimatedOr<number>>;
-    let theme: Option<string>;
-    let drawables: DrawableList;
-    event app_shape_changed(cursor: Cursor);
-});
 
 impl Hazel {
     pub fn emit_pending_cursor_shape_changes(&mut self) {

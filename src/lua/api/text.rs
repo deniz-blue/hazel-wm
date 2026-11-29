@@ -2,7 +2,21 @@ use mlua::{Lua, Table, Value};
 
 use crate::{
     core::{GlobalHazel, drawing::text::TextWidthLimit},
-    lua::api::{drawable_fields::font_spec, utils::boolean_option},
+    lua::{
+        api::{drawable_fields::font_spec, utils::boolean_option},
+        typedefs::{TableShape, typed_registration::GlobalTable},
+    },
+};
+
+pub const TEXT_METRICS: TableShape = TableShape {
+    name: "TextMetrics",
+    description: None,
+    fields: &[
+        "width: number",
+        "height: number",
+        "baseline: number # distance from the top to the baseline",
+        "text: string # what would be drawn: line breaks turned into spaces, and cut with an ellipsis to max_width",
+    ],
 };
 
 fn measure(lua: &Lua, (text, font, max_width, options): (mlua::String, Value, Option<f32>, Option<Table>)) -> mlua::Result<Table> {
@@ -28,20 +42,10 @@ fn measure(lua: &Lua, (text, font, max_width, options): (mlua::String, Value, Op
 }
 
 pub fn register(lua: &Lua) -> mlua::Result<()> {
-    let text = lua.create_table()?;
-    text.set("measure", lua.create_function(measure)?)?;
-    lua.globals().set("Text", text)
+    let text = GlobalTable::new(lua, "Text")?;
+    text.add_function(
+        "measure(text: string, font: Font, max_width: number?, options: { wrap: boolean? }?): TextMetrics # Lays `text` out the way a text drawable would, at scale 1, without drawing it.",
+        measure,
+    )?;
+    text.install()
 }
-
-pub const TEXT_TYPEDEFS: &[&str] = &[
-    "Text = {}",
-    "",
-    "--- Lays `text` out the way a text drawable would, at scale 1, without drawing it.",
-    "---@param text string",
-    "---@param font Font",
-    "---@param max_width number?",
-    "---@param options { wrap: boolean? }?",
-    "---@return TextMetrics",
-    "function Text.measure(text, font, max_width, options) end",
-    "",
-];

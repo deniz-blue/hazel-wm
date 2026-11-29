@@ -1,7 +1,7 @@
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use mlua::{AppDataRef, Function, IntoLuaMulti, Lua, Table, UserData};
+use mlua::{AppDataRef, IntoLuaMulti, Lua, Table, UserData};
 use smithay::{
     desktop::{LayerSurface as DesktopLayerSurface, layer_map_for_output},
     utils::Logical,
@@ -23,8 +23,23 @@ use crate::{
         },
         event_handler::{ListenersById, LuaEventHandler},
     },
-    lua_typedef, with_hazel,
+    with_hazel,
+    lua::{
+        event_list::EventList,
+        typedefs::{
+            TableShape,
+            typed_registration::{TypedFields, TypedMethods},
+        },
+    },
 };
+
+const LAYER_LIST_EVENTS: EventList = EventList::only(&["new_layer(layer: Layer)"]);
+
+pub const LAYER_ANCHOR: TableShape =
+    TableShape { name: "LayerAnchor", description: None, fields: &["top: boolean", "bottom: boolean", "left: boolean", "right: boolean"] };
+
+pub const LAYER_MARGIN: TableShape =
+    TableShape { name: "LayerMargin", description: None, fields: &["top: integer", "right: integer", "bottom: integer", "left: integer"] };
 
 #[derive(Default)]
 pub struct LayerList {
@@ -34,7 +49,7 @@ pub struct LayerList {
 impl UserData for LayerList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "LayerList");
-        methods.add_method("on", |lua, this, (event_name, handler): (String, Function)| {
+        methods.add_events(LAYER_LIST_EVENTS, |lua, this, event_name, handler| {
             if event_name != "new_layer" {
                 return Err(mlua::Error::external(format!(
                     "wm.layers has only the \"new_layer\" event, got {event_name:?}; the others are on each layer: layer:on(name, fn)"
@@ -43,7 +58,7 @@ impl UserData for LayerList {
             this.events.add_function(lua, event_name, handler)
         });
 
-        add_list_methods(methods, "LayerList", |_| {
+        add_list_methods(methods, "LayerList", "Layer", |_| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor
@@ -54,7 +69,7 @@ impl UserData for LayerList {
             })
         });
 
-        methods.add_method("namespace", |_, _, ns: String| {
+        methods.add_typed_method("namespace(name: string): Layer[]", |_, _, ns: String| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.space.outputs().flat_map(|o| {
                     let map = layer_map_for_output(o);
@@ -63,7 +78,7 @@ impl UserData for LayerList {
             })
         });
 
-        methods.add_method("depth", |_, _, depth: String| {
+        methods.add_typed_method("depth(depth: LayerDepth): Layer[]", |_, _, depth: String| {
             GlobalHazel::try_with(|hazel| {
                 let target = match depth.as_str() {
                     "background" => Some(LayerDepth::Background),
@@ -83,7 +98,7 @@ impl UserData for LayerList {
             })
         });
 
-        methods.add_method("on_output", |_, _, name: String| {
+        methods.add_typed_method("on_output(name: string): Layer[]", |_, _, name: String| {
             GlobalHazel::try_with(|hazel| {
                 let out = hazel.compositor.space.outputs().find(|o| o.name() == name).cloned();
                 let Some(out) = out else { return Ok(Vec::new()); };
@@ -92,7 +107,7 @@ impl UserData for LayerList {
             })
         });
 
-        methods.add_method("under", |_, _, point: LuaPoint<f64, _>| {
+        methods.add_typed_method("under(point: Point): Layer?", |_, _, point: LuaPoint<f64, _>| {
             GlobalHazel::try_with(|hazel| {
                 for output in hazel.compositor.space.outputs() {
                     let geo = hazel.compositor.space.output_geometry(output);
@@ -117,13 +132,13 @@ impl UserData for LayerList {
     }
 }
 
-pub const LAYER_EVENT_NAMES: &[&str] = &["first_content", "changed", "closed"];
+pub const LAYER_EVENTS: EventList = EventList::only(&["first_content(layer: Layer)", "changed(layer: Layer)", "closed(layer: Layer)"]);
 
 pub struct LayerListeners(pub ListenersById);
 
 impl LayerListeners {
     pub fn register(lua: &Lua) {
-        lua.set_app_data(Self(ListenersById::new("layer", LAYER_EVENT_NAMES)));
+        lua.set_app_data(Self(ListenersById::new("layer", LAYER_EVENTS)));
     }
 
     pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
@@ -241,65 +256,36 @@ impl Hazel {
 
 impl UserData for Layer {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("namespace", |_, this| Ok(this.0.namespace().to_owned()));
-        fields.add_field_method_get("kind", |_, _| Ok("layer"));
-        fields.add_field_method_get("depth", |_, this| Ok(this.depth_name()));
-        fields.add_field_method_get("output", |_, this| Ok(this.output()));
-        fields.add_field_method_get("position", |_, this| this.position());
-        fields.add_field_method_get("size", |_, this| this.size());
-        fields.add_field_method_get("requested_size", |_, this| {
+        fields.add_typed_field("namespace: string", |_, this| Ok(this.0.namespace().to_owned()));
+        fields.add_typed_field("kind: \"layer\"", |_, _| Ok("layer"));
+        fields.add_typed_field("depth: LayerDepth", |_, this| Ok(this.depth_name()));
+        fields.add_typed_field("output: Output?", |_, this| Ok(this.output()));
+        fields.add_typed_field("position: Point", |_, this| this.position());
+        fields.add_typed_field("size: Size", |_, this| this.size());
+        fields.add_typed_field("requested_size: Size", |_, this| {
             let properties = LayerProperties::of(&this.0);
             Ok(LuaSize::<i32, Logical>((properties.requested_width, properties.requested_height).into()))
         });
-        fields.add_field_method_get("anchor", |lua, this| this.anchor(lua));
-        fields.add_field_method_get("margin", |lua, this| this.margin(lua));
-        fields.add_field_method_get("exclusive_zone", |_, this| Ok(LayerProperties::of(&this.0).exclusive_zone));
-        fields.add_field_method_get("exclusive_edge", |_, this| {
+        fields.add_typed_field("anchor: LayerAnchor", |lua, this| this.anchor(lua));
+        fields.add_typed_field("margin: LayerMargin", |lua, this| this.margin(lua));
+        fields.add_typed_field("exclusive_zone: integer", |_, this| Ok(LayerProperties::of(&this.0).exclusive_zone));
+        fields.add_typed_field("exclusive_edge: (\"top\"|\"bottom\"|\"left\"|\"right\")?", |_, this| {
             Ok(LayerProperties::of(&this.0).exclusive_edge.and_then(edge_name))
         });
-        fields.add_field_method_get("keyboard_interactivity", |_, this| Ok(this.keyboard_interactivity()));
-        fields.add_field_method_get("has_content", |_, this| Ok(layer_has_content(&this.0)));
+        fields.add_typed_field("keyboard_interactivity: \"none\"|\"exclusive\"|\"on_demand\"", |_, this| Ok(this.keyboard_interactivity()));
+        fields.add_typed_field("has_content: boolean", |_, this| Ok(layer_has_content(&this.0)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Layer");
-        methods.add_method("close", |_, this, _: ()| {
+        methods.add_typed_method("close()", |_, this, _: ()| {
             this.close();
             Ok(())
         });
-        methods.add_method("on", |lua, this, (event_name, handler): (String, Function)| {
+        methods.add_events(LAYER_EVENTS, |lua, this, event_name, handler| {
             LayerListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler)
         });
 
         lua_eq!(methods);
     }
 }
-
-lua_typedef!(LayerList => LayerList {
-    extends "List<Layer>";
-    use new_layer => Layer;
-    fn namespace(name: string) -> Array<Layer>;
-    fn depth(depth: LayerDepth) -> Array<Layer>;
-    fn on_output(name: string) -> Array<Layer>;
-    fn under(point: Point) -> Option<Layer>;
-});
-
-lua_typedef!(Layer => Layer {
-    let namespace: string;
-    let kind: string;
-    let depth: LayerDepth;
-    let output: Option<Output>;
-    let position: Point;
-    let size: Size;
-    let requested_size: Size;
-    let anchor: LayerAnchor;
-    let margin: LayerMargin;
-    let exclusive_zone: integer;
-    let exclusive_edge: Option<string>;
-    let keyboard_interactivity: string;
-    let has_content: boolean;
-    event first_content(layer: Layer);
-    event changed(layer: Layer);
-    event closed(layer: Layer);
-    fn close() -> nil;
-});

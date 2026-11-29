@@ -20,8 +20,29 @@ use crate::{
         list::add_list_methods,
         utils::LuaRect,
     },
-    lua_typedef,
+    lua::typedefs::{
+        descriptions::{Description, describe},
+        luals::ClassTypedef,
+        signature::signature_name,
+        typed_registration::{GlobalTable, TypedMethods, describe_parent},
+    },
 };
+
+const DRAWN_RECT: &str = "drawn_rect(): Rect?";
+
+pub struct DrawableKind {
+    pub class: &'static str,
+    pub kind: &'static str,
+    pub has_height: bool,
+    pub own_fields: &'static [DrawableField],
+    pub required_in_spec: Option<&'static str>,
+}
+
+impl DrawableKind {
+    fn fields(&self) -> impl Iterator<Item = &'static DrawableField> {
+        self.has_height.then_some(&HEIGHT_FIELD).into_iter().chain(self.own_fields)
+    }
+}
 
 fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlua::Result<()> {
     if name == "kind" {
@@ -42,10 +63,16 @@ fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlu
 }
 
 pub trait DrawableHandle: UserData + Sized + 'static {
+    const KIND: DrawableKind;
     fn shared(&self) -> &SharedDrawable;
 }
 
 fn add_drawable_methods<T: DrawableHandle, M: UserDataMethods<T>>(methods: &mut M) {
+    describe_parent(|| "Drawable".to_owned());
+    describe(|| Description::Field(format!("kind: {:?}", T::KIND.kind)));
+    for field in T::KIND.fields() {
+        describe(|| Description::Field(format!("{}: {}", field.name, field.lua_type)));
+    }
     methods.add_meta_function(mlua::MetaMethod::Eq, |_, (left, right): (AnyUserData, AnyUserData)| {
         Ok(match (AnyDrawable::from_userdata(&left), AnyDrawable::from_userdata(&right)) {
             (Some(left), Some(right)) => Rc::ptr_eq(&left.0, &right.0),
@@ -55,16 +82,18 @@ fn add_drawable_methods<T: DrawableHandle, M: UserDataMethods<T>>(methods: &mut 
     methods.add_meta_method(mlua::MetaMethod::Index, |lua, this, name: String| get_field(lua, &this.shared().borrow(), &name));
     methods.add_meta_method(mlua::MetaMethod::NewIndex, |_, this, (name, value): (String, Value)| set_drawable_field(this.shared(), &name, &value));
     methods.add_meta_method(mlua::MetaMethod::ToString, |_, this, ()| Ok(this.shared().borrow().type_name()));
-    methods.add_method("drawn_rect", |_, this, ()| Ok(this.shared().borrow().placement().drawn_area().map(LuaRect)));
+    methods.add_method(signature_name(DRAWN_RECT), |_, this, ()| Ok(this.shared().borrow().placement().drawn_area().map(LuaRect)));
 }
 
 macro_rules! drawable_handles {
-    ($($handle:ident),* $(,)?) => {
+    ($($handle:ident => $kind:expr),* $(,)?) => {
         $(
             #[derive(Clone)]
             pub struct $handle(pub SharedDrawable);
 
             impl DrawableHandle for $handle {
+                const KIND: DrawableKind = $kind;
+
                 fn shared(&self) -> &SharedDrawable {
                     &self.0
                 }
@@ -79,7 +108,14 @@ macro_rules! drawable_handles {
     };
 }
 
-drawable_handles!(LuaDrawableRect, LuaDrawableText, LuaDrawableImage, LuaDrawableWindow);
+drawable_handles!(
+    LuaDrawableRect => DrawableKind { class: "DrawableRect", kind: "rect", has_height: true, own_fields: &RECT_FIELDS, required_in_spec: None },
+    LuaDrawableText => DrawableKind { class: "DrawableText", kind: "text", has_height: false, own_fields: &TEXT_FIELDS, required_in_spec: None },
+    LuaDrawableImage => DrawableKind { class: "DrawableImage", kind: "image", has_height: true, own_fields: &IMAGE_FIELDS, required_in_spec: Some("path") },
+    LuaDrawableWindow => DrawableKind { class: "DrawableWindow", kind: "window", has_height: true, own_fields: &WINDOW_FIELDS, required_in_spec: Some("window") },
+);
+
+const DRAWABLE_KINDS: [DrawableKind; 4] = [LuaDrawableRect::KIND, LuaDrawableText::KIND, LuaDrawableImage::KIND, LuaDrawableWindow::KIND];
 
 #[derive(Clone)]
 pub struct AnyDrawable(pub SharedDrawable);
@@ -153,78 +189,44 @@ fn new_image(spec: Option<Table>) -> mlua::Result<LuaDrawableImage> {
 }
 
 pub fn register(lua: &Lua) -> mlua::Result<()> {
-    let constructors = lua.create_table()?;
-    constructors.set(
-        "rect",
-        lua.create_function(|_, spec: Option<Table>| drawable_with_spec(Drawable::Rect(DrawableRect::default()), spec).map(LuaDrawableRect))?,
-    )?;
-    constructors.set(
-        "text",
-        lua.create_function(|_, spec: Option<Table>| drawable_with_spec(Drawable::Text(DrawableText::default()), spec).map(LuaDrawableText))?,
-    )?;
-    constructors.set("image", lua.create_function(|_, spec: Option<Table>| new_image(spec))?)?;
-    constructors.set("window", lua.create_function(|_, spec: Option<Table>| new_window_picture(spec))?)?;
-    lua.globals().set("Drawable", constructors)
+    let constructors = GlobalTable::new(lua, "Drawable")?;
+    constructors.add_function("rect(spec: DrawableRectSpec?): DrawableRect", |_, spec: Option<Table>| {
+        drawable_with_spec(Drawable::Rect(DrawableRect::default()), spec).map(LuaDrawableRect)
+    })?;
+    constructors.add_function("text(spec: DrawableTextSpec?): DrawableText", |_, spec: Option<Table>| {
+        drawable_with_spec(Drawable::Text(DrawableText::default()), spec).map(LuaDrawableText)
+    })?;
+    constructors.add_function("image(spec: DrawableImageSpec): DrawableImage", |_, spec: Option<Table>| new_image(spec))?;
+    constructors.add_function("window(spec: DrawableWindowSpec): DrawableWindow", |_, spec: Option<Table>| new_window_picture(spec))?;
+    constructors.install()
 }
 
-struct DrawableKindTypedef {
-    class: &'static str,
-    kind: &'static str,
-    fields: Vec<&'static DrawableField>,
-    required_in_spec: Option<&'static str>,
-}
-
-fn drawable_kind_typedefs() -> [DrawableKindTypedef; 4] {
-    let with_height = |own: &'static [DrawableField]| std::iter::once(&HEIGHT_FIELD).chain(own).collect();
-    [
-        DrawableKindTypedef { class: "DrawableRect", kind: "rect", fields: with_height(&RECT_FIELDS), required_in_spec: None },
-        DrawableKindTypedef { class: "DrawableText", kind: "text", fields: TEXT_FIELDS.iter().collect(), required_in_spec: None },
-        DrawableKindTypedef { class: "DrawableImage", kind: "image", fields: with_height(&IMAGE_FIELDS), required_in_spec: Some("path") },
-        DrawableKindTypedef { class: "DrawableWindow", kind: "window", fields: with_height(&WINDOW_FIELDS), required_in_spec: Some("window") },
-    ]
+pub fn drawable_base_class() -> ClassTypedef {
+    let kinds: Vec<_> = DRAWABLE_KINDS.iter().map(|kind| format!("{:?}", kind.kind)).collect();
+    let mut fields = vec![format!("kind: {}", kinds.join("|"))];
+    fields.extend(PLACEMENT_FIELDS.iter().map(|field| format!("{}: {}", field.name, field.lua_type)));
+    ClassTypedef { name: "Drawable".to_owned(), fields, methods: vec![vec![DRAWN_RECT]], ..Default::default() }
 }
 
 fn optional(lua_type: &str) -> String {
     if lua_type.ends_with('?') { lua_type.to_owned() } else { format!("{lua_type}?") }
 }
 
-pub fn dump_drawable_typedefs() {
-    println!("---@alias DrawableLayer \"background\"|\"bottom\"|\"top\"|\"overlay\"");
-    println!("---@alias TextAlign \"left\"|\"center\"|\"right\"");
-    println!("---@alias ImageFit \"stretch\"|\"contain\"|\"cover\"");
-    println!();
-    println!("---@class Drawable");
-    println!("---@field kind \"rect\"|\"text\"|\"image\"|\"window\"");
-    for field in &PLACEMENT_FIELDS {
-        println!("---@field {} {}", field.name, field.lua_type);
-    }
-    println!("---@field drawn_rect fun(self: Drawable): Rect?");
-    println!();
-    let kinds = drawable_kind_typedefs();
-    for kind in &kinds {
-        println!("---@class {} : Drawable", kind.class);
-        println!("---@field kind \"{}\"", kind.kind);
-        for field in &kind.fields {
-            println!("---@field {} {}", field.name, field.lua_type);
-        }
-        println!();
-        println!("---@class {}Spec", kind.class);
-        for field in PLACEMENT_FIELDS.iter().chain(kind.fields.iter().copied()) {
-            let lua_type = if kind.required_in_spec == Some(field.name) { field.lua_type.trim_end_matches('?').to_owned() } else { optional(field.lua_type) };
-            println!("---@field {} {}", field.name, lua_type);
-        }
-        println!();
-    }
-    println!("---@class DrawableConstructors");
-    println!("Drawable = {{}}");
-    println!();
-    for kind in &kinds {
-        let spec_optional = if kind.required_in_spec.is_some() { "" } else { "?" };
-        println!("---@param spec {}Spec{spec_optional}", kind.class);
-        println!("---@return {}", kind.class);
-        println!("function Drawable.{}(spec) end", kind.kind);
-        println!();
-    }
+pub fn drawable_spec_classes() -> Vec<ClassTypedef> {
+    DRAWABLE_KINDS
+        .iter()
+        .map(|kind| {
+            let fields = PLACEMENT_FIELDS
+                .iter()
+                .chain(kind.fields())
+                .map(|field| {
+                    let lua_type = if kind.required_in_spec == Some(field.name) { field.lua_type.trim_end_matches('?').to_owned() } else { optional(field.lua_type) };
+                    format!("{}: {lua_type}", field.name)
+                })
+                .collect();
+            ClassTypedef { name: format!("{}Spec", kind.class), fields, ..Default::default() }
+        })
+        .collect()
 }
 
 pub struct DrawableList(pub DrawableParent);
@@ -267,23 +269,16 @@ pub fn replace_drawables(parent: DrawableParent, value: Value) -> mlua::Result<(
 impl UserData for DrawableList {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "DrawableList");
-        add_list_methods(methods, "DrawableList", |this: &DrawableList| {
+        add_list_methods(methods, "DrawableList", "Drawable", |this: &DrawableList| {
             GlobalHazel::with(|hazel| hazel.compositor.drawing.drawables_of(&this.0).into_iter().map(AnyDrawable).collect())
         });
-        methods.add_method("add", |_, this, drawable: AnyDrawable| {
+        methods.add_typed_method("add(drawable: Drawable)", |_, this, drawable: AnyDrawable| {
             check_parent_alive(&this.0)?;
             GlobalHazel::try_with(|hazel| hazel.compositor.drawing.add(&this.0, drawable.0.clone()).map_err(mlua::Error::external))
         });
-        methods.add_method("remove", |_, this, drawable: AnyDrawable| {
+        methods.add_typed_method("remove(drawable: Drawable): boolean", |_, this, drawable: AnyDrawable| {
             GlobalHazel::with(|hazel| hazel.compositor.drawing.remove(&this.0, &drawable.0))
         });
-        methods.add_method("clear", |_, this, ()| GlobalHazel::with(|hazel| hazel.compositor.drawing.clear(&this.0)));
+        methods.add_typed_method("clear()", |_, this, ()| GlobalHazel::with(|hazel| hazel.compositor.drawing.clear(&this.0)));
     }
 }
-
-lua_typedef!(DrawableList => DrawableList {
-    extends "List<Drawable>";
-    fn add(drawable: Drawable) -> nil;
-    fn remove(drawable: Drawable) -> boolean;
-    fn clear() -> nil;
-});

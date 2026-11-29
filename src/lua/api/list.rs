@@ -1,41 +1,38 @@
 use mlua::{IntoLua, MetaMethod, UserData, UserDataMethods};
 
-pub fn add_list_methods<T, M, I>(methods: &mut M, type_name: &'static str, items: fn(&T) -> mlua::Result<Vec<I>>)
+use crate::lua::typedefs::{luals::ClassTypedef, signature::signature_name, typed_registration::describe_parent};
+
+const LIST_GET: &str = "get(index: integer): T? # The item at `index`, counting from 1; nil out of range.";
+const LIST_ALL: &str = "all(): T[] # A new plain array of the items; changing it changes nothing else.";
+const LIST_COUNT: &str = "count(): integer";
+
+pub fn list_base_class() -> ClassTypedef {
+    ClassTypedef {
+        name: "List<T>".to_owned(),
+        methods: vec![vec![LIST_GET], vec![LIST_ALL], vec![LIST_COUNT]],
+        ..Default::default()
+    }
+}
+
+pub fn add_list_methods<T, M, I>(methods: &mut M, type_name: &'static str, item_type: &'static str, items: fn(&T) -> mlua::Result<Vec<I>>)
 where
     T: UserData + 'static,
     M: UserDataMethods<T>,
     I: IntoLua + 'static,
 {
-    methods.add_method("get", move |_, this, index: i64| {
+    describe_parent(|| format!("List<{item_type}>"));
+    methods.add_method(signature_name(LIST_GET), move |_, this, index: i64| {
         let Some(position) = usize::try_from(index).ok().and_then(|index| index.checked_sub(1)) else {
             return Ok(None);
         };
         Ok(items(this)?.into_iter().nth(position))
     });
-    methods.add_method("all", move |_, this, ()| items(this));
-    methods.add_method("count", move |_, this, ()| Ok(items(this)?.len()));
+    methods.add_method(signature_name(LIST_ALL), move |_, this, ()| items(this));
+    methods.add_method(signature_name(LIST_COUNT), move |_, this, ()| Ok(items(this)?.len()));
     methods.add_meta_method(MetaMethod::Len, move |_, _, ()| -> mlua::Result<()> {
         Err(mlua::Error::external(format!("{type_name} is not a table and has no # length; use :count(), or :all() for a plain table")))
     });
 }
-
-pub const LIST_TYPEDEFS: &[&str] = &[
-    "--- @class List<T>",
-    "local List = {}",
-    "",
-    "--- The item at `index`, counting from 1; nil out of range.",
-    "--- @param index integer",
-    "--- @return T?",
-    "function List:get(index) end",
-    "",
-    "--- A new plain array of the items; changing it changes nothing else.",
-    "--- @return T[]",
-    "function List:all() end",
-    "",
-    "--- @return integer",
-    "function List:count() end",
-    "",
-];
 
 #[cfg(test)]
 mod tests {
@@ -47,7 +44,7 @@ mod tests {
 
     impl UserData for Numbers {
         fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-            add_list_methods(methods, "Numbers", |numbers: &Numbers| Ok(numbers.0.clone()));
+            add_list_methods(methods, "Numbers", "integer", |numbers: &Numbers| Ok(numbers.0.clone()));
         }
     }
 

@@ -15,7 +15,34 @@ use crate::{
         GlobalHazel,
         processes::Watch,
     },
-    lua::api::wm_processes::{Callbacks, WmProcesses},
+    lua::{
+        api::wm_processes::{Callbacks, WmProcesses},
+        typedefs::{TableShape, typed_registration::GlobalTable},
+    },
+};
+
+pub const EXIT_REPORT: TableShape = TableShape {
+    name: "ExitReport",
+    description: None,
+    fields: &[
+        "status: integer? # exit code, nil when the process was killed by a signal",
+        "signal: integer? # the signal that killed the process",
+        "timed_out: boolean",
+    ],
+};
+
+pub const PROCESS_OPTIONS: TableShape = TableShape {
+    name: "ProcessOptions",
+    description: None,
+    fields: &[
+        "env: table<string, string>?",
+        "cwd: string?",
+        "timeout: number? # milliseconds before the process gets SIGTERM, and SIGKILL a second later",
+        "on_stdout: fun(line: string)?",
+        "on_stderr: fun(line: string)?",
+        "on_exit: fun(report: ExitReport)?",
+        "survives_reload: boolean? # keep the process running through a reload; its callbacks are dropped",
+    ],
 };
 
 #[derive(Default)]
@@ -109,25 +136,26 @@ pub fn command(program: &mlua::String, args: &[mlua::String], options: &ProcessO
 }
 
 pub fn register(lua: &Lua, processes: Rc<WmProcesses>) -> mlua::Result<()> {
-    let process = lua.create_table()?;
-    process.set(
-        "spawn",
-        lua.create_function(
-            move |lua, (program, args, options): (mlua::String, Option<Vec<mlua::String>>, ProcessOptions)| {
-                let command = command(&program, &args.unwrap_or_default(), &options);
-                let callbacks = options.callbacks(lua)?;
-                GlobalHazel::try_with(|hazel| {
-                    let pid = hazel.processes.spawn(command, options.watch()).map_err(|error| {
-                        mlua::Error::external(format!("can't start {}: {error}", program.to_string_lossy()))
-                    })?;
-                    processes.register(pid, callbacks);
-                    Ok(pid)
-                })
-            },
-        )?,
+    let process = GlobalTable::new(lua, "Process")?;
+    process.add_function(
+        "spawn(program: string, args: string[]?, options: ProcessOptions?): integer pid # Starts a process without waiting for it. Processes with an on_* callback are stopped on reload unless survives_reload is set.",
+        move |lua, (program, args, options): (mlua::String, Option<Vec<mlua::String>>, ProcessOptions)| {
+            let command = command(&program, &args.unwrap_or_default(), &options);
+            let callbacks = options.callbacks(lua)?;
+            GlobalHazel::try_with(|hazel| {
+                let pid = hazel.processes.spawn(command, options.watch()).map_err(|error| {
+                    mlua::Error::external(format!("can't start {}: {error}", program.to_string_lossy()))
+                })?;
+                processes.register(pid, callbacks);
+                Ok(pid)
+            })
+        },
     )?;
-    process.set("kill", lua.create_function(kill)?)?;
-    lua.globals().set("Process", process)
+    process.add_function(
+        "kill(pid: integer, signal: (\"term\"|\"kill\"|\"int\"|\"hup\")?): boolean found # Signals a process started with Process.spawn.",
+        kill,
+    )?;
+    process.install()
 }
 
 fn kill(_: &Lua, (pid, signal): (u32, Option<String>)) -> mlua::Result<bool> {

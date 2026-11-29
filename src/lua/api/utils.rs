@@ -7,14 +7,21 @@ use std::{
 use mlua::{FromLua, IntoLua, MetaMethod, UserData};
 use smithay::utils::{Coordinate, Logical, Point, Rectangle, Size};
 
-use crate::lua_typedef;
+use crate::lua::typedefs::typed_registration::{TypedFields, TypedMethods};
+
+pub const POINT_CONSTRUCTORS: &[&str] = &["(x: number, y: number): Point", "(point: Point|table): Point"];
+pub const RECT_CONSTRUCTORS: &[&str] = &[
+    "(x: number, y: number, width: number, height: number): Rect",
+    "(position: Point, size: Size): Rect",
+    "(rect: Rect|table): Rect",
+];
 
 pub struct LuaSize<N, Kind>(pub Size<N, Kind>);
 
 impl<N: IntoLua + Copy + Display, Kind> UserData for LuaSize<N, Kind> {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("width", |_, this| Ok(this.0.w));
-        fields.add_field_method_get("height", |_, this| Ok(this.0.h));
+        fields.add_typed_field("width: number", |_, this| Ok(this.0.w));
+        fields.add_typed_field("height: number", |_, this| Ok(this.0.h));
     }
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Size");
@@ -105,28 +112,28 @@ impl<T> Unit for T where
 
 impl<N: Unit, Kind: 'static> UserData for LuaPoint<N, Kind> {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("x", |_, this| Ok(this.0.x));
-        fields.add_field_method_get("y", |_, this| Ok(this.0.y));
+        fields.add_typed_field("x: number", |_, this| Ok(this.0.x));
+        fields.add_typed_field("y: number", |_, this| Ok(this.0.y));
     }
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Point");
         crate::lua_display_metamethods!(methods);
 
-        methods.add_method_mut("add", |_, this, other: Self| {
+        methods.add_typed_method_mut("add(other: Point) # Moves this point by `other` in place.", |_, this, other: Self| {
             this.0 += other.0;
             Ok(())
         });
 
-        methods.add_meta_function(MetaMethod::Add, |lua, (a, b): (mlua::Value, mlua::Value)| {
+        methods.add_typed_operator(MetaMethod::Add, ["add(other: Point): Point", "add(rect: Rect): Rect"], |lua, (a, b): (mlua::Value, mlua::Value)| {
             if is_rect(&b)? {
                 let offset = LuaPoint::<f64, Logical>::from_lua(a, lua)?.0;
                 return LuaRect::from_lua(b, lua)?.moved_by(offset)?.into_lua(lua);
             }
             Self(Self::from_lua(a, lua)?.0 + Self::from_lua(b, lua)?.0).into_lua(lua)
         });
-        methods.add_meta_function(MetaMethod::Sub, |_, (a, b): (Self, Self)| Ok(Self(a.0 - b.0)));
+        methods.add_typed_operator(MetaMethod::Sub, "sub(other: Point): Point", |_, (a, b): (Self, Self)| Ok(Self(a.0 - b.0)));
 
-        methods.add_meta_function(MetaMethod::Mul, |lua, (a, b): (mlua::Value, mlua::Value)| {
+        methods.add_typed_operator(MetaMethod::Mul, ["mul(factor: number): Point", "mul(other: Point): Point"], |lua, (a, b): (mlua::Value, mlua::Value)| {
             let scaled = |point: mlua::Value, factor: f64| -> mlua::Result<mlua::Value> {
                 let point = Self::from_lua(point, lua)?.0;
                 LuaPoint::<f64, Kind>(Point::new(point.x.to_f64() * factor, point.y.to_f64() * factor)).into_lua(lua)
@@ -349,49 +356,48 @@ impl Display for LuaRect {
 
 impl UserData for LuaRect {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("x", |_, this| Ok(this.0.loc.x));
-        fields.add_field_method_get("y", |_, this| Ok(this.0.loc.y));
-        fields.add_field_method_get("width", |_, this| Ok(this.0.size.w));
-        fields.add_field_method_get("height", |_, this| Ok(this.0.size.h));
+        fields.add_typed_field("x: number", |_, this| Ok(this.0.loc.x));
+        fields.add_typed_field("y: number", |_, this| Ok(this.0.loc.y));
+        fields.add_typed_field("width: number", |_, this| Ok(this.0.size.w));
+        fields.add_typed_field("height: number", |_, this| Ok(this.0.size.h));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Rect");
         crate::lua_display_metamethods!(methods);
 
-        methods.add_method("contains", |_, this, point: LuaPoint<f64, Logical>| Ok(this.contains(point.0)));
-        methods.add_method("intersects", |_, this, other: LuaRect| {
-            Ok(this.intersects(&other))
-        });
-        methods.add_method("intersection", |_, this, other: LuaRect| {
-            Ok(this.intersection(&other))
-        });
-        methods.add_method("merge", |_, this, other: LuaRect| Ok(this.merge(&other)));
-        methods.add_method("inset", |_, this, sides: mlua::Variadic<f64>| match sides[..] {
-            [all] => this.inset(all, all, all, all),
-            [top, right, bottom, left] => this.inset(top, right, bottom, left),
-            _ => Err(mlua::Error::external(format!(
-                "rect:inset takes 1 amount for every side or 4 (top, right, bottom, left), got {}",
-                sides.len()
-            ))),
-        });
-        methods.add_method("center", |_, this, ()| Ok(LuaPoint(this.center())));
-        methods.add_method("constrain", |lua, this, other: mlua::Value| {
+        methods.add_typed_method("contains(point: Point): boolean", |_, this, point: LuaPoint<f64, Logical>| Ok(this.contains(point.0)));
+        methods.add_typed_method("intersects(other: Rect): boolean", |_, this, other: LuaRect| Ok(this.intersects(&other)));
+        methods.add_typed_method("intersection(other: Rect): Rect?", |_, this, other: LuaRect| Ok(this.intersection(&other)));
+        methods.add_typed_method("merge(other: Rect): Rect", |_, this, other: LuaRect| Ok(this.merge(&other)));
+        methods.add_typed_method(
+            ["inset(all: number): Rect", "inset(top: number, right: number, bottom: number, left: number): Rect"],
+            |_, this, sides: mlua::Variadic<f64>| match sides[..] {
+                [all] => this.inset(all, all, all, all),
+                [top, right, bottom, left] => this.inset(top, right, bottom, left),
+                _ => Err(mlua::Error::external(format!(
+                    "rect:inset takes 1 amount for every side or 4 (top, right, bottom, left), got {}",
+                    sides.len()
+                ))),
+            },
+        );
+        methods.add_typed_method("center(): Point", |_, this, ()| Ok(LuaPoint(this.center())));
+        methods.add_typed_method(["constrain(point: Point): Point", "constrain(rect: Rect): Rect"], |lua, this, other: mlua::Value| {
             if is_rect(&other)? {
                 this.constrain_rect(&LuaRect::from_lua(other, lua)?).into_lua(lua)
             } else {
                 LuaPoint(this.constrain_point(LuaPoint::<f64, Logical>::from_lua(other, lua)?.0)).into_lua(lua)
             }
         });
-        methods.add_method("split", |_, this, (axis, ratio, gap): (String, f64, Option<f64>)| {
+        methods.add_typed_method("split(axis: SplitAxis, ratio: number, gap: number?): Rect, Rect", |_, this, (axis, ratio, gap): (String, f64, Option<f64>)| {
             this.split(SplitAxis::from_name(&axis)?, ratio, gap.unwrap_or(0.0))
         });
 
-        methods.add_meta_function(MetaMethod::Add, |lua, (a, b): (mlua::Value, mlua::Value)| {
+        methods.add_typed_operator(MetaMethod::Add, "add(offset: Point): Rect", |lua, (a, b): (mlua::Value, mlua::Value)| {
             let (rect, point) = if is_rect(&a)? { (a, b) } else { (b, a) };
             LuaRect::from_lua(rect, lua)?.moved_by(LuaPoint::<f64, Logical>::from_lua(point, lua)?.0)
         });
-        methods.add_meta_function(MetaMethod::Mul, |lua, (a, b): (mlua::Value, mlua::Value)| {
+        methods.add_typed_operator(MetaMethod::Mul, "mul(factor: number): Rect", |lua, (a, b): (mlua::Value, mlua::Value)| {
             let (rect, factor) = match (number_of(&a), number_of(&b)) {
                 (Some(factor), _) => (b, factor),
                 (_, Some(factor)) => (a, factor),
@@ -435,38 +441,6 @@ fn is_rect(value: &mlua::Value) -> mlua::Result<bool> {
         _ => false,
     })
 }
-
-lua_typedef!(Rect => LuaRect {
-    fn(x: number, y: number, width: number, height: number) -> Rect;
-    fn(position: Point, size: Size) -> Rect;
-    fn(rect: Rect) -> Rect;
-    fn(table: table) -> Rect;
-    let x: number;
-    let y: number;
-    let width: number;
-    let height: number;
-    fn contains(point: Point) -> boolean;
-    fn intersects(other: Rect) -> boolean;
-    fn intersection(other: Rect) -> Option<Rect>;
-    fn merge(other: Rect) -> Rect;
-    fn inset(top: number, right: Option<number>, bottom: Option<number>, left: Option<number>) -> Rect;
-    fn center() -> Point;
-    fn constrain(other: PointOrRect) -> PointOrRect;
-    fn split(axis: SplitAxis, ratio: number, gap: Option<number>) -> (Rect, Rect);
-});
-
-lua_typedef!(Size => LuaSize<f64, Logical> {
-    let width: number;
-    let height: number;
-});
-
-lua_typedef!(Point => LuaPoint<f64, Logical> {
-    fn(new: Point) -> Point;
-    fn(x: number, y: number) -> Point;
-    let x: number;
-    let y: number;
-    fn add(other: Point) -> nil;
-});
 
 pub fn boolean_option(options: Option<mlua::Table>, owner: &str, option: &str) -> mlua::Result<bool> {
     let Some(options) = options else { return Ok(false) };

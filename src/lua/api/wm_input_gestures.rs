@@ -12,15 +12,15 @@ use crate::{
         Hazel,
         input::gestures::{Gesture, GestureKind, GesturePhase},
     },
-    lua::api::{
-        utils::LuaPoint, wm_input_keyboard::Modifiers, wm_input_pointer::Pointer as LuaPointer,
+    lua::{
+        api::{utils::LuaPoint, wm_input_keyboard::Modifiers, wm_input_pointer::Pointer as LuaPointer},
+        typedefs::typed_registration::{TypedFields, TypedMethods},
     },
-    lua_typedef,
 };
 
-const KINDS: [(&str, GestureKind); 3] =
+pub const GESTURE_KINDS: [(&str, GestureKind); 3] =
     [("swipe", GestureKind::Swipe), ("pinch", GestureKind::Pinch), ("hold", GestureKind::Hold)];
-const PHASES: [(&str, GesturePhase); 3] =
+pub const GESTURE_PHASES: [(&str, GesturePhase); 3] =
     [("begin", GesturePhase::Begin), ("update", GesturePhase::Update), ("end", GesturePhase::End)];
 
 fn name_of<T: PartialEq + Copy>(table: &[(&'static str, T)], value: T) -> &'static str {
@@ -35,7 +35,7 @@ fn parse<T: Copy>(table: &[(&str, T)], what: &str, name: &str) -> mlua::Result<T
 }
 
 pub fn parse_gesture(kind: &str, phase: &str, options: Option<Table>) -> mlua::Result<Gesture> {
-    let mut gesture = Gesture::new(parse(&KINDS, "kind", kind)?, parse(&PHASES, "phase", phase)?);
+    let mut gesture = Gesture::new(parse(&GESTURE_KINDS, "kind", kind)?, parse(&GESTURE_PHASES, "phase", phase)?);
     if let Some(options) = options {
         gesture.fingers = options.get::<Option<u32>>("fingers")?.unwrap_or(gesture.fingers);
         if let Some(delta) = options.get::<Option<LuaPoint<f64, Logical>>>("delta")? {
@@ -68,38 +68,25 @@ impl PointerGestureEvent {
 
 impl UserData for PointerGestureEvent {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("kind", |_, this| Ok(name_of(&KINDS, this.gesture.kind)));
-        fields.add_field_method_get("phase", |_, this| Ok(name_of(&PHASES, this.gesture.phase)));
-        fields.add_field_method_get("fingers", |_, this| Ok(this.gesture.fingers));
-        fields.add_field_method_get("delta", |_, this| Ok(LuaPoint(this.gesture.delta)));
-        fields.add_field_method_get("scale", |_, this| Ok(this.gesture.scale));
-        fields.add_field_method_get("rotation", |_, this| Ok(this.gesture.rotation));
-        fields.add_field_method_get("cancelled", |_, this| Ok(this.gesture.cancelled));
-        fields.add_field_method_get("pointer", |_, this| Ok(LuaPointer(this.pointer.clone())));
-        fields.add_field_method_get("modifiers", |_, this| Ok(Modifiers(this.modifiers)));
+        fields.add_typed_field("kind: GestureKind", |_, this| Ok(name_of(&GESTURE_KINDS, this.gesture.kind)));
+        fields.add_typed_field("phase: GesturePhase", |_, this| Ok(name_of(&GESTURE_PHASES, this.gesture.phase)));
+        fields.add_typed_field("fingers: integer", |_, this| Ok(this.gesture.fingers));
+        fields.add_typed_field("delta: Point", |_, this| Ok(LuaPoint(this.gesture.delta)));
+        fields.add_typed_field("scale: number", |_, this| Ok(this.gesture.scale));
+        fields.add_typed_field("rotation: number", |_, this| Ok(this.gesture.rotation));
+        fields.add_typed_field("cancelled: boolean", |_, this| Ok(this.gesture.cancelled));
+        fields.add_typed_field("pointer: Pointer", |_, this| Ok(LuaPointer(this.pointer.clone())));
+        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "PointerGestureEvent");
-        methods.add_method("prevent_default", |_, this, _: ()| {
+        methods.add_typed_method("prevent_default()", |_, this, _: ()| {
             this.default_prevented.set(true);
             Ok(())
         });
     }
 }
-
-lua_typedef!(PointerGestureEvent => PointerGestureEvent {
-    let kind: string;
-    let phase: string;
-    let fingers: number;
-    let delta: Point;
-    let scale: number;
-    let rotation: number;
-    let cancelled: boolean;
-    let pointer: Pointer;
-    let modifiers: Modifiers;
-    fn prevent_default() -> nil;
-});
 
 #[cfg(test)]
 mod tests {

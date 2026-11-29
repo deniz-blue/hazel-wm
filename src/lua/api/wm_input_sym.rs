@@ -5,7 +5,7 @@ use smithay::input::keyboard::{
     xkb::{KEYSYM_CASE_INSENSITIVE, keysym_from_name, keysym_get_name},
 };
 
-use crate::{lua_concat, lua_typedef};
+use crate::lua_concat;
 
 pub struct LuaKeysym(pub Keysym);
 
@@ -53,8 +53,6 @@ impl LuaMouseButton {
     }
 }
 
-lua_typedef!(MouseButton => LuaMouseButton {});
-
 impl mlua::FromLua for LuaMouseButton {
     fn from_lua(value: Value, _: &mlua::Lua) -> mlua::Result<Self> {
         match value {
@@ -86,8 +84,6 @@ impl UserData for LuaMouseButton {
     }
 }
 
-lua_typedef!(Keysym => LuaKeysym {});
-
 pub struct LuaKeys;
 
 impl UserData for LuaKeys {
@@ -101,10 +97,6 @@ impl UserData for LuaKeys {
         });
     }
 }
-
-lua_typedef!(Keys => LuaKeys {
-    extern Key;
-});
 
 pub struct LuaMouseButtons;
 
@@ -122,7 +114,3 @@ impl UserData for LuaMouseButtons {
         });
     }
 }
-
-lua_typedef!(MouseButtons => LuaMouseButtons {
-    extern Button;
-});

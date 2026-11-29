@@ -11,8 +11,10 @@ use smithay::{
 
 use crate::{
     core::{GlobalHazel, Hazel, locking::LockRecovering},
-    lua::api::{wm_input_seats::Seat as LuaSeat, wm_input_sym::LuaKeysym},
-    lua_typedef,
+    lua::{
+        api::{wm_input_seats::Seat as LuaSeat, wm_input_sym::LuaKeysym},
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
 };
 
 const EVDEV_TO_XKB_KEYCODE_OFFSET: u32 = 8;
@@ -28,7 +30,7 @@ fn repeat_setting(name: &str, value: i32) -> mlua::Result<i32> {
 
 impl UserData for Keyboard {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("layout", |_, this| {
+        fields.add_typed_field("layout: string", |_, this| {
             GlobalHazel::try_with(|hazel| {
                 Ok(this.0.with_xkb_state(hazel, |k| {
                     let state = k.xkb().lock_recovering();
@@ -46,7 +48,7 @@ impl UserData for Keyboard {
                     .map_err(|e| mlua::Error::external(format!("the keyboard layout {keymap:?} could not be set: {e}")))
             })
         });
-        fields.add_field_method_get("repeat_rate", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.rate)));
+        fields.add_typed_field("repeat_rate: integer", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.rate)));
         add_field_setter(fields, "repeat_rate", |_, _, rate: i32| {
             let rate = repeat_setting("repeat_rate", rate)?;
             GlobalHazel::try_with(|hazel| {
@@ -54,7 +56,7 @@ impl UserData for Keyboard {
                 Ok(())
             })
         });
-        fields.add_field_method_get("repeat_delay", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.delay)));
+        fields.add_typed_field("repeat_delay: integer", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.delay)));
         add_field_setter(fields, "repeat_delay", |_, _, delay: i32| {
             let delay = repeat_setting("repeat_delay", delay)?;
             GlobalHazel::try_with(|hazel| {
@@ -66,7 +68,7 @@ impl UserData for Keyboard {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Keyboard");
-        methods.add_method("seat", |_, this, _: ()| {
+        methods.add_typed_method("seat(): Seat?", |_, this, _: ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor
@@ -77,7 +79,7 @@ impl UserData for Keyboard {
             })
         });
 
-        methods.add_method("key", |_, this, (evdev_code, state): (u32, String)| {
+        methods.add_typed_method("key(evdev_code: integer, state: PressState) # evdev_code is a linux/input-event-codes.h value, e.g. 30 for A", |_, this, (evdev_code, state): (u32, String)| {
             let state = match state.as_str() {
                 "pressed" | "Pressed" => KeyState::Pressed,
                 "released" | "Released" => KeyState::Released,
@@ -96,13 +98,6 @@ impl UserData for Keyboard {
 
     }
 }
-
-lua_typedef!(Keyboard => Keyboard {
-    let layout: string;
-    let repeat_rate: integer;
-    let repeat_delay: integer;
-    fn seat() -> Option<Seat>;
-});
 
 #[derive(Clone, Debug)]
 pub struct KeyEvent {
@@ -135,75 +130,41 @@ impl KeyEvent {
 
 impl UserData for KeyEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("keyboard", |_, this| {
-            Ok(Keyboard(this.keyboard.clone()))
-        });
-        fields.add_field_method_get("shortcuts_inhibited", |_, this| Ok(this.shortcuts_inhibited));
-        fields.add_field_method_get("state", |_, this| Ok(format!("{:?}", this.state)));
-        fields.add_field_method_get("serial", |_, this| Ok(Into::<u32>::into(this.serial)));
-        fields.add_field_method_get("time", |_, this| Ok(this.time));
-        fields.add_field_method_get("keycode", |_, this| Ok(this.keycode.raw()));
-        fields.add_field_method_get("key", |_, this| Ok(LuaKeysym(this.keysym)));
-        fields.add_field_method_get("raw_key", |_, this| Ok(LuaKeysym(this.raw_keysym)));
-        fields.add_field_method_get("keys", |_, this| {
-            Ok(this
-                .keysyms
-                .iter()
-                .map(|ks| LuaKeysym(*ks))
-                .collect::<Vec<_>>())
-        });
-        fields.add_field_method_get("modifiers", |_, this| {
-            Ok(Modifiers(this.modifiers))
-        });
+        fields.add_typed_field("keyboard: Keyboard", |_, this| Ok(Keyboard(this.keyboard.clone())));
+        fields.add_typed_field("shortcuts_inhibited: boolean", |_, this| Ok(this.shortcuts_inhibited));
+        fields.add_typed_field("state: \"Pressed\"|\"Released\"", |_, this| Ok(format!("{:?}", this.state)));
+        fields.add_typed_field("serial: integer", |_, this| Ok(Into::<u32>::into(this.serial)));
+        fields.add_typed_field("time: integer", |_, this| Ok(this.time));
+        fields.add_typed_field("keycode: integer", |_, this| Ok(this.keycode.raw()));
+        fields.add_typed_field("key: Keysym", |_, this| Ok(LuaKeysym(this.keysym)));
+        fields.add_typed_field("raw_key: Keysym", |_, this| Ok(LuaKeysym(this.raw_keysym)));
+        fields.add_typed_field("keys: Keysym[]", |_, this| Ok(this.keysyms.iter().map(|ks| LuaKeysym(*ks)).collect::<Vec<_>>()));
+        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "KeyEvent");
-        methods.add_method("prevent_default", |_, this, ()| {
+        methods.add_typed_method("prevent_default()", |_, this, ()| {
             this.default_prevented.replace(true);
             Ok(())
         });
     }
 }
 
-lua_typedef!(KeyEvent => KeyEvent {
-    let keyboard: Keyboard;
-    let state: string;
-    let serial: number;
-    let time: number;
-    let keycode: number;
-    let key: Keysym;
-    let raw_key: Keysym;
-    let keys: Array<Keysym>;
-    let modifiers: Modifiers;
-    let shortcuts_inhibited: boolean;
-    fn prevent_default() -> nil;
-});
-
 pub struct Modifiers(pub ModifiersState);
 
 impl UserData for Modifiers {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("shift", |_, this| Ok(this.0.shift));
-        fields.add_field_method_get("ctrl", |_, this| Ok(this.0.ctrl));
-        fields.add_field_method_get("alt", |_, this| Ok(this.0.alt));
-        fields.add_field_method_get("super", |_, this| Ok(this.0.logo));
-        fields.add_field_method_get("caps_lock", |_, this| Ok(this.0.caps_lock));
-        fields.add_field_method_get("num_lock", |_, this| Ok(this.0.num_lock));
-        fields.add_field_method_get("altgr", |_, this| Ok(this.0.iso_level3_shift));
+        fields.add_typed_field("shift: boolean", |_, this| Ok(this.0.shift));
+        fields.add_typed_field("ctrl: boolean", |_, this| Ok(this.0.ctrl));
+        fields.add_typed_field("alt: boolean", |_, this| Ok(this.0.alt));
+        fields.add_typed_field("super: boolean", |_, this| Ok(this.0.logo));
+        fields.add_typed_field("caps_lock: boolean", |_, this| Ok(this.0.caps_lock));
+        fields.add_typed_field("num_lock: boolean", |_, this| Ok(this.0.num_lock));
+        fields.add_typed_field("altgr: boolean", |_, this| Ok(this.0.iso_level3_shift));
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Modifiers");
     }
 }
-
-lua_typedef!(Modifiers => Modifiers {
-    let shift: boolean;
-    let ctrl: boolean;
-    let alt: boolean;
-    let super: boolean;
-    let caps_lock: boolean;
-    let num_lock: boolean;
-    let altgr: boolean;
-});

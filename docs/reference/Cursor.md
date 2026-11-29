@@ -50,7 +50,7 @@ show_edge("top_left")
 show_edge(nil)
 ```
 
-### `cursor.app_shape: string` <Badge type="info" text="read only" /> {#app_shape}
+### `cursor.app_shape: CursorShapeName | "surface"` <Badge type="info" text="read only" /> {#app_shape}
 
 What the app under the pointer last asked for, whether or not [`shape`](#shape) overrides it.
 

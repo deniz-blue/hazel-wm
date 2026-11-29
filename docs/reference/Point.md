@@ -65,3 +65,7 @@ True only for the same point object. Two points made separately with the same `x
 ```lua
 local function same_place(a, b) return a.x == b.x and a.y == b.y end
 ```
+
+### `point .. value -> string` {#concat}
+
+The point as text joined with `value` turned into text, on either side: `"at " .. Point(1, 2)` is `"at Point { x: 1, y: 2 }"`.

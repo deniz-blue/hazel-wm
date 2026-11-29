@@ -11,13 +11,14 @@ use crate::{
         wm_layers::LayerListeners,
         wm_input_cursor::CursorListeners,
         wm_window_events::WindowListeners,
-        utils::{LuaPoint, LuaRect},
+        utils::{LuaPoint, LuaRect, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS},
         wm::{STORE_REGISTRY_KEY, Wm},
         wm_input_sym::{LuaKeys, LuaMouseButtons},
     },
     lua::{
         instruction_budget::{InstructionBudget, run_lua_entry},
         store::{StoreValue, snapshot},
+        typedefs::typed_registration::{set_constructor, set_typed_global},
     },
 };
 
@@ -87,13 +88,13 @@ impl HazelLua {
 
         let wm = self.wm.clone().into_lua(&self.lua)?;
         self.wm.events.set_source(&self.lua, wm.clone())?;
-        globals.set("wm", wm)?;
+        set_typed_global(&self.lua, "wm: Wm", wm)?;
 
-        globals.set("Key", LuaKeys)?;
-        globals.set("Button", LuaMouseButtons)?;
+        set_typed_global(&self.lua, "Key: table<string, Keysym>", LuaKeys)?;
+        set_typed_global(&self.lua, "Button: table<string, MouseButton>", LuaMouseButtons)?;
 
-        globals.set("Point", LuaPoint::<f64, _>::create_ctor(&self.lua)?)?;
-        globals.set("Rect", LuaRect::create_ctor(&self.lua)?)?;
+        set_constructor(&self.lua, "Point", POINT_CONSTRUCTORS, LuaPoint::<f64, _>::create_ctor(&self.lua)?)?;
+        set_constructor(&self.lua, "Rect", RECT_CONSTRUCTORS, LuaRect::create_ctor(&self.lua)?)?;
 
         process::register(&self.lua, self.wm.processes.clone())?;
         anim::register(&self.lua)?;

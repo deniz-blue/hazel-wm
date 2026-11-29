@@ -3,35 +3,35 @@ use smithay::desktop::Window;
 
 use crate::{
     core::Hazel,
-    lua::{api::wm_windows::Window as LuaWindow, event_handler::ListenersById},
+    lua::{api::wm_windows::Window as LuaWindow, event_handler::ListenersById, event_list::EventList},
 };
 
-pub const WINDOW_EVENT_NAMES: &[&str] = &[
-    "first_content",
-    "resized",
-    "closed",
-    "title_changed",
-    "app_id_changed",
-    "parent_changed",
-    "focus",
-    "bell",
-    "move_request",
-    "resize_request",
-    "maximize_request",
-    "unmaximize_request",
-    "fullscreen_request",
-    "unfullscreen_request",
-    "minimize_request",
-    "unminimize_request",
-    "activation_request",
-    "decoration_request",
-];
+pub const WINDOW_EVENTS: EventList = EventList::only(&[
+    "first_content(window: Window)",
+    "resized(window: Window)",
+    "closed(window: Window)",
+    "title_changed(window: Window)",
+    "app_id_changed(window: Window)",
+    "parent_changed(window: Window)",
+    "focus(seat: Seat, focused: boolean, window: Window)",
+    "bell(window: Window)",
+    "move_request(request: WindowDragRequest, window: Window)",
+    "resize_request(request: WindowDragRequest, window: Window)",
+    "maximize_request(window: Window)",
+    "unmaximize_request(window: Window)",
+    "fullscreen_request(output: Output?, window: Window)",
+    "unfullscreen_request(window: Window)",
+    "minimize_request(window: Window)",
+    "unminimize_request(window: Window)",
+    "activation_request(token_age_ms: integer?, window: Window)",
+    "decoration_request(window: Window)",
+]);
 
 pub struct WindowListeners(pub ListenersById);
 
 impl WindowListeners {
     pub fn register(lua: &Lua) {
-        lua.set_app_data(Self(ListenersById::new("window", WINDOW_EVENT_NAMES)));
+        lua.set_app_data(Self(ListenersById::new("window", WINDOW_EVENTS)));
     }
 
     pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {

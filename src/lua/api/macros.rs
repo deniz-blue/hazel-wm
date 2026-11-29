@@ -1,8 +1,10 @@
 #[macro_export]
 macro_rules! lua_concat {
     ($methods:ident) => {
-        $methods.add_meta_function(
+        $crate::lua::typedefs::typed_registration::TypedMethods::add_typed_operator(
+            $methods,
             mlua::MetaMethod::Concat,
+            "concat(other: any): string",
             |lua, (left, right): (mlua::Value, mlua::Value)| {
                 let tostring: mlua::Function = lua.globals().get("tostring")?;
                 let left_str: String = tostring.call(left)?;

@@ -10,9 +10,16 @@ use crate::{
         GlobalHazel, Hazel,
         clipboard::{self, ClipboardChange, FinishedRead},
     },
-    lua::{api::wm_input_seats::Seat as LuaSeat, event_handler::LuaEventHandler, instruction_budget::run_lua_entry},
-    lua_typedef,
+    lua::{
+        api::wm_input_seats::Seat as LuaSeat,
+        event_handler::LuaEventHandler,
+        event_list::EventList,
+        instruction_budget::run_lua_entry,
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
 };
+
+const SEAT_CLIPBOARD_EVENTS: EventList = EventList::only(&["changed(offer: ClipboardOffer?)"]);
 
 #[derive(Default)]
 pub struct WmClipboard {
@@ -87,13 +94,13 @@ pub struct SeatClipboard(pub Seat<Hazel>);
 impl UserData for SeatClipboard {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "SeatClipboard");
-        methods.add_method("current", |_, this, ()| {
+        methods.add_typed_method("current(): ClipboardOffer?", |_, this, ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.clipboard.current(this.0.name()).cloned().map(ClipboardOffer))
             })
         });
 
-        methods.add_method("set", |_, this, contents: mlua::Table| {
+        methods.add_typed_method("set(contents: table<string, string>) # mime type to data", |_, this, contents: mlua::Table| {
             let entries = contents_from_table(contents)?;
             GlobalHazel::try_with(|hazel| {
                 hazel.set_clipboard_contents(&this.0, entries);
@@ -101,7 +108,7 @@ impl UserData for SeatClipboard {
             })
         });
 
-        methods.add_method("on", |lua, this, (event_name, handler): (String, Function)| {
+        methods.add_events(SEAT_CLIPBOARD_EVENTS, |lua, this, event_name, handler| {
             if event_name != "changed" {
                 return Err(mlua::Error::external(format!(
                     "a seat's clipboard has only the \"changed\" event, got {event_name:?}"
@@ -113,42 +120,31 @@ impl UserData for SeatClipboard {
     }
 }
 
-lua_typedef!(SeatClipboard => SeatClipboard {
-    event changed(offer: Option<ClipboardOffer>);
-    fn current() -> Option<ClipboardOffer>;
-    fn set(contents: table) -> nil;
-});
-
 #[derive(Clone)]
 pub struct ClipboardOffer(pub clipboard::ClipboardOffer);
 
 impl UserData for ClipboardOffer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("origin", |_, this| Ok(this.0.origin.name()));
-        fields.add_field_method_get("seat", |_, this| Ok(seat_named(&this.0.seat)));
+        fields.add_typed_field("origin: \"wayland\"|\"lua\"", |_, this| Ok(this.0.origin.name()));
+        fields.add_typed_field("seat: Seat?", |_, this| Ok(seat_named(&this.0.seat)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "ClipboardOffer");
-        methods.add_method("mime_types", |_, this, ()| Ok(this.0.mime_types.clone()));
+        methods.add_typed_method("mime_types(): string[]", |_, this, ()| Ok(this.0.mime_types.clone()));
 
-        methods.add_method("is_current", |_, this, ()| {
+        methods.add_typed_method("is_current(): boolean", |_, this, ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.clipboard.current(&this.0.seat).is_some_and(|current| current.id == this.0.id))
             })
         });
 
-        methods.add_method("read", |lua, this, (mime_type, max_bytes, callback): (String, usize, Function)| {
-            let clipboard = GlobalHazel::try_with(|hazel| Ok(hazel.wm().clipboard.clone()))?;
-            clipboard.start_read(lua, this.0.id, &mime_type, max_bytes, callback)
-        });
+        methods.add_typed_method(
+            "read(mime_type: string, max_bytes: integer, callback: fun(data: string?, error: string?))",
+            |lua, this, (mime_type, max_bytes, callback): (String, usize, Function)| {
+                let clipboard = GlobalHazel::try_with(|hazel| Ok(hazel.wm().clipboard.clone()))?;
+                clipboard.start_read(lua, this.0.id, &mime_type, max_bytes, callback)
+            },
+        );
     }
 }
-
-lua_typedef!(ClipboardOffer => ClipboardOffer {
-    let origin: string;
-    let seat: Option<Seat>;
-    fn mime_types() -> Array<string>;
-    fn is_current() -> boolean;
-    fn read(mime_type: string, max_bytes: integer, callback: function) -> nil;
-});

@@ -4,9 +4,15 @@ use smithay::{
     utils::{Physical, Transform},
 };
 
-use crate::{lua::api::utils::LuaSize, lua_typedef};
+use crate::lua::{api::utils::LuaSize, typedefs::TableShape};
 
-const TRANSFORMS: [(&str, Transform); 8] = [
+pub const OUTPUT_MODE: TableShape = TableShape {
+    name: "OutputMode",
+    description: None,
+    fields: &["size: Size", "refresh: integer # millihertz", "current: boolean", "preferred: boolean"],
+};
+
+pub const TRANSFORMS: [(&str, Transform); 8] = [
     ("normal", Transform::Normal),
     ("90", Transform::_90),
     ("180", Transform::_180),
@@ -70,13 +76,6 @@ impl FromLua for LuaOutputMode {
 pub fn mode_list(lua: &Lua, modes: Vec<LuaOutputMode>) -> mlua::Result<Table> {
     lua.create_sequence_from(modes)
 }
-
-lua_typedef!(OutputMode => LuaOutputMode {
-    let size: Size;
-    let refresh: number;
-    let current: boolean;
-    let preferred: boolean;
-});
 
 #[cfg(test)]
 mod tests {

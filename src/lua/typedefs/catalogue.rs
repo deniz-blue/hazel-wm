@@ -1,0 +1,186 @@
+use mlua::UserData;
+use smithay::utils::Logical;
+
+use crate::{
+    core::input::cursor::CursorShape,
+    lua::{
+        api::{
+            anim::{LuaAnimated, SPRING_OPTIONS},
+            list::list_base_class,
+            process::{EXIT_REPORT, PROCESS_OPTIONS},
+            text::TEXT_METRICS,
+            drawable_fields::FONT,
+            utils::{LuaPoint, LuaRect, LuaSize},
+            wm::Wm,
+            wm_clipboard::{ClipboardOffer, SeatClipboard},
+            wm_drawables::{DrawableList, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class, drawable_spec_classes},
+            wm_input::Input,
+            wm_input_constraints::PointerConstraint,
+            wm_input_cursor::Cursor,
+            wm_input_gestures::{GESTURE_KINDS, GESTURE_PHASES, PointerGestureEvent},
+            wm_input_keyboard::{KeyEvent, Keyboard, Modifiers},
+            wm_input_pointer::{Pointer, PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
+            wm_input_seats::{Seat, SeatList},
+            wm_input_shortcuts::ShortcutsInhibitor,
+            wm_input_sym::{LuaKeysym, LuaMouseButton},
+            wm_layers::{LAYER_ANCHOR, LAYER_MARGIN, Layer, LayerList},
+            wm_output_modes::{OUTPUT_MODE, TRANSFORMS},
+            wm_outputs::{Output, OutputList},
+            wm_session_lock::{LockSurface, SessionLock},
+            wm_timers::Timer,
+            wm_window_box::WindowBox,
+            wm_window_requests::WindowDragRequest,
+            wm_window_states::{WINDOW_STATES, WindowStates},
+            wm_windows::{Window, WindowList},
+        },
+        instruction_budget::OVERRUN_INFO,
+        typedefs::{
+            TableShape,
+            descriptions::Description,
+            luals::{AliasTypedef, ClassTypedef},
+            member_recorder::{RegisteredMembers, members_of},
+        },
+    },
+};
+
+pub struct UserdataClass {
+    pub name: &'static str,
+    pub members: fn() -> (RegisteredMembers, Vec<Description>),
+}
+
+pub enum Typedef {
+    Userdata(UserdataClass),
+    Class(ClassTypedef),
+    Alias(AliasTypedef),
+}
+
+fn userdata<T: UserData>(name: &'static str) -> Typedef {
+    Typedef::Userdata(UserdataClass { name, members: members_of::<T> })
+}
+
+fn shape(shape: &TableShape) -> Typedef {
+    Typedef::Class(ClassTypedef {
+        name: shape.name.to_owned(),
+        description: shape.description,
+        fields: shape.fields.iter().map(|field| (*field).to_owned()).collect(),
+        ..Default::default()
+    })
+}
+
+fn alias(name: &'static str, lua_type: impl Into<String>) -> Typedef {
+    Typedef::Alias(AliasTypedef { name, lua_type: lua_type.into(), description: None })
+}
+
+fn described_alias(name: &'static str, lua_type: impl Into<String>, description: &'static str) -> Typedef {
+    Typedef::Alias(AliasTypedef { name, lua_type: lua_type.into(), description: Some(description) })
+}
+
+fn quoted_union<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
+    names.into_iter().map(|name| format!("{name:?}")).collect::<Vec<_>>().join("|")
+}
+
+pub fn catalogue() -> Vec<Typedef> {
+    let mut typedefs = vec![
+        alias("AnimatableValue", "number|Point|Size|Rect|string"),
+        alias("AnimatedOr<T>", "T|Animated"),
+        alias("FocusTarget", "Window|Layer"),
+        described_alias(
+            "CornerRadius",
+            "AnimatedOr<number>|AnimatedOr<number>[]",
+            "One value, or four in CSS order: top-left, top-right, bottom-right, bottom-left.",
+        ),
+        described_alias(
+            "SplitAxis",
+            quoted_union(["horizontal", "vertical"]),
+            "horizontal puts the two parts side by side, vertical one above the other.",
+        ),
+        alias("PointerScrollSource", quoted_union(["wheel", "finger", "continuous"])),
+        alias("OutputTransform", quoted_union(TRANSFORMS.iter().map(|(name, _)| *name))),
+        alias("LayerDepth", quoted_union(["background", "bottom", "top", "overlay"])),
+        alias("WindowDecoration", quoted_union(["server", "client", "none"])),
+        alias("WindowState", quoted_union(WINDOW_STATES.iter().map(|(name, _)| *name))),
+        alias("CursorShapeName", quoted_union(CursorShape::all().map(CursorShape::name))),
+        alias("GestureKind", quoted_union(GESTURE_KINDS.iter().map(|(name, _)| *name))),
+        alias("GesturePhase", quoted_union(GESTURE_PHASES.iter().map(|(name, _)| *name))),
+        alias("PressState", quoted_union(["pressed", "released"])),
+        alias("ResizeEdges", quoted_union(["top", "bottom", "left", "right", "top_left", "top_right", "bottom_left", "bottom_right", "none"])),
+        userdata::<LuaPoint<f64, Logical>>("Point"),
+        userdata::<LuaSize<f64, Logical>>("Size"),
+        userdata::<LuaRect>("Rect"),
+        userdata::<Wm>("Wm"),
+        shape(&OVERRUN_INFO),
+        userdata::<Timer>("Timer"),
+        Typedef::Class(list_base_class()),
+        shape(&TEXT_METRICS),
+        shape(&FONT),
+        userdata::<LuaAnimated>("Animated"),
+        shape(&SPRING_OPTIONS),
+        userdata::<Input>("Input"),
+        userdata::<SeatList>("SeatList"),
+        userdata::<ShortcutsInhibitor>("ShortcutsInhibitor"),
+        userdata::<OutputList>("OutputList"),
+        userdata::<SeatClipboard>("SeatClipboard"),
+        userdata::<SessionLock>("SessionLock"),
+        userdata::<LockSurface>("LockSurface"),
+        userdata::<ClipboardOffer>("ClipboardOffer"),
+        userdata::<Seat>("Seat"),
+        userdata::<Pointer>("Pointer"),
+        userdata::<LuaMouseButton>("MouseButton"),
+        userdata::<PointerButtonEvent>("PointerButtonEvent"),
+        userdata::<PointerMoveEvent>("PointerMoveEvent"),
+        userdata::<PointerScrollEvent>("PointerScrollEvent"),
+        userdata::<Cursor>("Cursor"),
+        userdata::<PointerGestureEvent>("PointerGestureEvent"),
+        userdata::<PointerConstraint>("PointerConstraint"),
+        userdata::<LuaKeysym>("Keysym"),
+        userdata::<Keyboard>("Keyboard"),
+        userdata::<KeyEvent>("KeyEvent"),
+        userdata::<Modifiers>("Modifiers"),
+        shape(&OUTPUT_MODE),
+        userdata::<Output>("Output"),
+        userdata::<WindowList>("WindowList"),
+        userdata::<Window>("Window"),
+        userdata::<WindowBox>("WindowBox"),
+        userdata::<WindowStates>("WindowStates"),
+        userdata::<WindowDragRequest>("WindowDragRequest"),
+        userdata::<LayerList>("LayerList"),
+        userdata::<Layer>("Layer"),
+        shape(&LAYER_ANCHOR),
+        shape(&LAYER_MARGIN),
+        alias("DrawableLayer", quoted_union(["background", "bottom", "top", "overlay"])),
+        alias("TextAlign", quoted_union(["left", "center", "right"])),
+        alias("ImageFit", quoted_union(["stretch", "contain", "cover"])),
+        Typedef::Class(drawable_base_class()),
+        userdata::<LuaDrawableRect>("DrawableRect"),
+        userdata::<LuaDrawableText>("DrawableText"),
+        userdata::<LuaDrawableImage>("DrawableImage"),
+        userdata::<LuaDrawableWindow>("DrawableWindow"),
+    ];
+    typedefs.extend(drawable_spec_classes().into_iter().map(Typedef::Class));
+    typedefs.extend([
+        userdata::<DrawableList>("DrawableList"),
+        shape(&EXIT_REPORT),
+        shape(&PROCESS_OPTIONS),
+    ]);
+    typedefs
+}
+
+pub fn base_classes() -> Vec<ClassTypedef> {
+    vec![list_base_class(), drawable_base_class()]
+}
+
+pub fn userdata_class_typedef(class: &UserdataClass, constructors: Vec<&'static str>) -> ClassTypedef {
+    let (_, descriptions) = (class.members)();
+    let mut typedef = ClassTypedef { name: class.name.to_owned(), constructors, ..Default::default() };
+    for description in descriptions {
+        match description {
+            Description::Field(field) => typedef.fields.push(field),
+            Description::Method(signatures) => typedef.methods.push(signatures),
+            Description::Operator(signatures) => typedef.operators.extend(signatures),
+            Description::Events(events) => typedef.events = Some(events),
+            Description::Parent(parent) => typedef.parent = Some(parent),
+            Description::Global { .. } | Description::GlobalFunction { .. } | Description::Constructor { .. } => {}
+        }
+    }
+    typedef
+}

@@ -3,23 +3,34 @@ use mlua::{FromLua, IntoLua, UserData, Value};
 
 use crate::{
     core::{GlobalHazel, focus::FocusTarget},
-    impl_lua_event_handler, impl_lua_event_source,
     lua::{
         api::{
             utils::LuaPoint, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer,
             wm_windows::Window as LuaWindow,
         },
-        event_handler::LuaEventHandler,
+        event_handler::{LuaEventHandler, add_checked_events},
+        event_list::EventList,
+        typedefs::typed_registration::{TypedFields, TypedMethods},
     },
-    lua_typedef,
 };
+
+const INPUT_EVENTS: EventList = EventList::only(&[
+    "key(event: KeyEvent)",
+    "shortcuts_inhibit_request(inhibitor: ShortcutsInhibitor)",
+    "pointer_move(event: PointerMoveEvent)",
+    "pointer_button(event: PointerButtonEvent)",
+    "pointer_button_forwarded(event: PointerButtonEvent)",
+    "pointer_scroll(event: PointerScrollEvent)",
+    "pointer_constraint(constraint: PointerConstraint)",
+    "pointer_gesture(event: PointerGestureEvent)",
+    "new_keyboard(keyboard: Keyboard)",
+    "new_pointer(pointer: Pointer)",
+]);
 
 #[derive(Default)]
 pub struct Input {
     pub events: LuaEventHandler,
 }
-
-impl_lua_event_source!(Input);
 
 pub struct LuaFocusTarget(pub FocusTarget);
 
@@ -52,43 +63,17 @@ impl FromLua for LuaFocusTarget {
 
 impl UserData for Input {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("seats", |_, _| Ok(SeatList));
+        fields.add_typed_field("seats: SeatList", |_, _| Ok(SeatList));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Input");
-        impl_lua_event_handler!(methods, "wm.input", &[
-            "key",
-            "shortcuts_inhibit_request",
-            "pointer_move",
-            "pointer_button",
-            "pointer_button_forwarded",
-            "pointer_scroll",
-            "pointer_constraint",
-            "pointer_gesture",
-            "new_keyboard",
-            "new_pointer",
-        ]);
+        add_checked_events(methods, "wm.input", INPUT_EVENTS, |input: &Input| &input.events);
 
-        methods.add_method("target_under", |_, _, point: LuaPoint<f64, _>| {
+        methods.add_typed_method("target_under(point: Point): FocusTarget?", |_, _, point: LuaPoint<f64, _>| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.target_under(point.0).map(LuaFocusTarget))
             })
         });
     }
 }
-
-lua_typedef!(Input => Input {
-    let seats: SeatList;
-    use key => KeyEvent;
-    use shortcuts_inhibit_request => ShortcutsInhibitor;
-    use pointer_move => PointerMoveEvent;
-    use pointer_button => PointerButtonEvent;
-    use pointer_button_forwarded => PointerButtonEvent;
-    use pointer_scroll => PointerScrollEvent;
-    use pointer_constraint => PointerConstraint;
-    use pointer_gesture => PointerGestureEvent;
-    use new_keyboard => Keyboard;
-    use new_pointer => Pointer;
-    fn target_under(point: Point) -> Option<FocusTarget>;
-});

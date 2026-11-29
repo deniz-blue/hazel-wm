@@ -13,7 +13,7 @@ use tracing::{error, info, debug, warn};
 
 use crate::backend::Backend;
 use crate::core::{GlobalHazel, Hazel, HazelEventLoop, processes::PublishedSessionEnvironment};
-use crate::lua::export_typedefs::dump_typedefs;
+use crate::lua::typedefs::lua_typedefs;
 
 const LOOP_INTERVAL: Duration = Duration::from_millis(20);
 const CHILD_EXIT_GRACE: Duration = Duration::from_millis(500);
@@ -33,7 +33,7 @@ fn main() -> ExitCode {
     }
     if args.iter().any(|arg| arg == "--dump-typedefs") {
         exit_when_stdout_closes();
-        dump_typedefs();
+        print!("{}", lua_typedefs());
         return ExitCode::SUCCESS;
     }
 

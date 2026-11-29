@@ -8,8 +8,10 @@ use smithay::{
 
 use crate::{
     core::{GlobalHazel, Hazel},
-    lua::api::{wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow},
-    lua_typedef,
+    lua::{
+        api::{wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow},
+        typedefs::typed_registration::TypedMethods,
+    },
 };
 
 pub struct PointerConstraint {
@@ -68,16 +70,16 @@ impl PointerConstraint {
 impl UserData for PointerConstraint {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "PointerConstraint");
-        methods.add_method("alive", |_, this, _: ()| Ok(this.alive()));
-        methods.add_method("kind", |_, this, _: ()| Ok(this.kind()));
-        methods.add_method("is_active", |_, this, _: ()| Ok(this.is_active()));
-        methods.add_method("activate", |_, this, _: ()| {
+        methods.add_typed_method("alive(): boolean", |_, this, _: ()| Ok(this.alive()));
+        methods.add_typed_method("kind(): (\"locked\"|\"confined\")? # nil once the constraint is gone", |_, this, _: ()| Ok(this.kind()));
+        methods.add_typed_method("is_active(): boolean", |_, this, _: ()| Ok(this.is_active()));
+        methods.add_typed_method("activate()", |_, this, _: ()| {
             this.activate();
             Ok(())
         });
-        methods.add_method("deactivate", |_, this, _: ()| this.deactivate());
-        methods.add_method("pointer", |_, this, _: ()| Ok(LuaPointer(this.pointer.clone())));
-        methods.add_method("window", |_, this, _: ()| {
+        methods.add_typed_method("deactivate()", |_, this, _: ()| this.deactivate());
+        methods.add_typed_method("pointer(): Pointer", |_, this, _: ()| Ok(LuaPointer(this.pointer.clone())));
+        methods.add_typed_method("window(): Window?", |_, this, _: ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor
@@ -87,13 +89,3 @@ impl UserData for PointerConstraint {
         });
     }
 }
-
-lua_typedef!(PointerConstraint => PointerConstraint {
-    fn alive() -> boolean;
-    fn kind() -> Option<string>;
-    fn is_active() -> boolean;
-    fn activate() -> nil;
-    fn deactivate() -> nil;
-    fn pointer() -> Pointer;
-    fn window() -> Option<Window>;
-});

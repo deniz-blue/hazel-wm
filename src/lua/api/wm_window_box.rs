@@ -9,7 +9,8 @@ use crate::{
         window_properties::window_properties,
     },
     lua::api::{anim::LuaAnimated, anim_values::animated_from_lua},
-    lua_typedef, with_hazel,
+    lua::typedefs::typed_registration::{TypedFields, TypedMethods},
+    with_hazel,
 };
 
 pub struct WindowBox(pub Window);
@@ -69,7 +70,7 @@ fn corner_radius_into_lua(lua: &Lua, corners: [Option<Animated>; 4]) -> mlua::Re
 
 impl UserData for WindowBox {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("position", |_, this| {
+        fields.add_typed_field("position: AnimatedOr<Point>", |_, this| {
             with_hazel!(hazel => {
                 let resting = Value::point(hazel.compositor.window_location(&this.0).to_f64());
                 settled_or(window_properties(&this.0).borrow().position.animation(), resting)
@@ -80,7 +81,7 @@ impl UserData for WindowBox {
             with_hazel!(hazel => hazel.compositor.set_window_position(&this.0, position))
         });
 
-        fields.add_field_method_get("size", |_, this| {
+        fields.add_typed_field("size: AnimatedOr<Size>?", |_, this| {
             let resting = Value::size(this.0.geometry().size.to_f64());
             Ok(settled_or(window_properties(&this.0).borrow().draw_size.animation(), resting))
         });
@@ -92,7 +93,7 @@ impl UserData for WindowBox {
             with_hazel!(hazel => hazel.compositor.set_window_draw_size(&this.0, size))
         });
 
-        fields.add_field_method_get("opacity", |_, this| {
+        fields.add_typed_field("opacity: AnimatedOr<number>", |_, this| {
             Ok(settled_or(window_properties(&this.0).borrow().opacity.animation(), Value::number(1.0)))
         });
         add_field_setter(fields, "opacity", |_, this, value: LuaValue| {
@@ -100,7 +101,7 @@ impl UserData for WindowBox {
             with_hazel!(hazel => hazel.compositor.set_window_opacity(&this.0, opacity))
         });
 
-        fields.add_field_method_get("corner_radius", |lua, this| {
+        fields.add_typed_field("corner_radius: CornerRadius?", |lua, this| {
             let corners = window_properties(&this.0).borrow().corner_radius.each_ref().map(|corner| corner.animation());
             corner_radius_into_lua(lua, corners)
         });
@@ -109,19 +110,19 @@ impl UserData for WindowBox {
             with_hazel!(hazel => hazel.compositor.set_window_corner_radius(&this.0, radius))
         });
 
-        fields.add_field_method_get("visible", |_, this| {
+        fields.add_typed_field("visible: boolean", |_, this| {
             with_hazel!(hazel => hazel.compositor.is_window_visible(&this.0))
         });
         add_field_setter(fields, "visible", |_, this, visible: bool| {
             with_hazel!(hazel => hazel.set_window_visible(&this.0, visible))
         });
 
-        fields.add_field_method_get("z", |_, this| Ok(window_properties(&this.0).borrow().z));
+        fields.add_typed_field("z: integer", |_, this| Ok(window_properties(&this.0).borrow().z));
         add_field_setter(fields, "z", |_, this, z: i32| {
             with_hazel!(hazel => hazel.compositor.set_window_z(&this.0, z))
         });
 
-        fields.add_field_method_get("input", |_, this| Ok(!window_properties(&this.0).borrow().click_through));
+        fields.add_typed_field("input: boolean", |_, this| Ok(!window_properties(&this.0).borrow().click_through));
         add_field_setter(fields, "input", |_, this, input: bool| {
             with_hazel!(hazel => hazel.compositor.set_window_click_through(&this.0, !input))
         });
@@ -129,20 +130,9 @@ impl UserData for WindowBox {
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "WindowBox");
-        methods.add_method("raise", |_, this, ()| with_hazel!(hazel => hazel.compositor.raise_window(&this.0)));
+        methods.add_typed_method("raise()", |_, this, ()| with_hazel!(hazel => hazel.compositor.raise_window(&this.0)));
     }
 }
-
-lua_typedef!(WindowBox => WindowBox {
-    let position: AnimatedOr<Point>;
-    let size: Option<AnimatedOr<Size>>;
-    let opacity: AnimatedOr<number>;
-    let corner_radius: Option<CornerRadius>;
-    let visible: boolean;
-    let z: integer;
-    let input: boolean;
-    fn raise() -> nil;
-});
 
 #[cfg(test)]
 mod tests {

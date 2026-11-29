@@ -224,6 +224,12 @@ wm:on("tick", function()
 end)
 ```
 
+### `"commit" (surface_id: integer, wm: Wm)` {#commit}
+
+A surface committed new state. It fires for every commit of every surface, so it runs even more often than `tick`.
+
+- `surface_id` is the id the client gave the surface. Two clients can use the same one.
+
 ### `"overrun" (info: OverrunInfo, wm: Wm)` {#overrun}
 
 A call into the config ran over [`wm.instruction_budget`](#instruction_budget) and was stopped.

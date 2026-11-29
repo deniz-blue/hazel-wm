@@ -17,7 +17,7 @@ end
 
 The resolution in physical pixels.
 
-### `mode.refresh: number` {#refresh}
+### `mode.refresh: integer` {#refresh}
 
 The refresh rate in millihertz. 60000 is 60 Hz, 143998 is just under 144 Hz.
 

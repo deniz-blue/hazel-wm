@@ -23,3 +23,9 @@ Never negative.
 ### `size.height: number` <Badge type="info" text="read only" /> {#height}
 
 Never negative.
+
+## Operators
+
+### `size .. value -> string` {#concat}
+
+The size as text joined with `value` turned into text, on either side: `"app drew " .. window.size` gives `"app drew Size { width: 800, height: 600 }"`.

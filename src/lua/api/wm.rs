@@ -12,7 +12,6 @@ use crate::{
         drawing::drawable::DrawableParent,
         processes::{import_environment, is_valid_name},
     },
-    impl_lua_event_source,
     lua::{
         api::{
             wm_clipboard::WmClipboard,
@@ -28,10 +27,20 @@ use crate::{
         event_handler::LuaEventHandler,
         instruction_budget::InstructionBudget,
     },
-    lua_typedef,
+    lua::{event_list::EventList, typedefs::typed_registration::{TypedFields, TypedMethods}},
 };
 
 pub const STORE_REGISTRY_KEY: &str = "hazel.store";
+
+const WM_EVENTS: EventList = EventList::and_any_name(&[
+    "ready(wm: Wm)",
+    "unload(wm: Wm)",
+    "session_locked(wm: Wm)",
+    "session_unlocked(wm: Wm)",
+    "tick(wm: Wm)",
+    "overrun(info: OverrunInfo, wm: Wm)",
+    "commit(surface_id: integer, wm: Wm)",
+]);
 
 #[derive(Default)]
 pub struct Wm {
@@ -46,8 +55,6 @@ pub struct Wm {
     pub processes: Rc<WmProcesses>,
     pub is_reload: bool,
 }
-
-impl_lua_event_source!(Wm);
 
 impl Wm {
     pub fn new(is_reload: bool) -> Self {
@@ -81,38 +88,36 @@ fn environment_assignments(variables: &Table) -> mlua::Result<Vec<(String, Strin
 
 impl UserData for Wm {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("name", |_, _| Ok("Hazel"));
-        fields.add_field_method_get("input", |_, this| Ok(this.input.clone()));
-        fields.add_field_method_get("session_lock", |_, this| Ok(this.session_lock.clone()));
-        fields.add_field_method_get("windows", |_, this| Ok(this.windows.clone()));
-        fields.add_field_method_get("layers", |_, this| Ok(this.layers.clone()));
-        fields.add_field_method_get("outputs", |_, this| Ok(this.outputs.clone()));
-        fields.add_field_method_get("drawables", |_, _| Ok(DrawableList(DrawableParent::Desktop)));
+        fields.add_typed_field("name: string", |_, _| Ok("Hazel"));
+        fields.add_typed_field("input: Input", |_, this| Ok(this.input.clone()));
+        fields.add_typed_field("session_lock: SessionLock", |_, this| Ok(this.session_lock.clone()));
+        fields.add_typed_field("windows: WindowList", |_, this| Ok(this.windows.clone()));
+        fields.add_typed_field("layers: LayerList", |_, this| Ok(this.layers.clone()));
+        fields.add_typed_field("outputs: OutputList", |_, this| Ok(this.outputs.clone()));
+        fields.add_typed_field("drawables: DrawableList", |_, _| Ok(DrawableList(DrawableParent::Desktop)));
         add_field_setter(fields, "drawables", |_, _, value: mlua::Value| replace_drawables(DrawableParent::Desktop, value));
-        fields.add_field_method_get("is_reload", |_, this| Ok(this.is_reload));
-        fields.add_field_method_get("wayland_display", |_, _| {
+        fields.add_typed_field("is_reload: boolean", |_, this| Ok(this.is_reload));
+        fields.add_typed_field("wayland_display: string", |_, _| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.socket_name.to_string_lossy().into_owned()))
         });
-        fields.add_field_method_get("is_session_locked", |_, _| {
+        fields.add_typed_field("is_session_locked: boolean", |_, _| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.session_lock.is_active()))
         });
-        fields.add_field_method_get("store", |lua, _| {
+        fields.add_typed_field("store: table", |lua, _| {
             lua.named_registry_value::<Table>(STORE_REGISTRY_KEY)
         });
-        fields.add_field_method_get("instruction_budget", |lua, _| Ok(instruction_budget(lua)?.limit()));
+        fields.add_typed_field("instruction_budget: integer", |lua, _| Ok(instruction_budget(lua)?.limit()));
         add_field_setter(fields, "instruction_budget", |lua, _, limit: u64| instruction_budget(lua)?.set_limit(limit).map_err(mlua::Error::external));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Wm");
-        methods.add_method("on", |lua, this, (event_name, handler): (String, mlua::Function)| {
-            this.events.add_function(lua, event_name, handler)
-        });
-        methods.add_method("emit", |lua, this, (event_name, args): (String, mlua::MultiValue)| {
+        methods.add_events(WM_EVENTS, |lua, this, event_name, handler| this.events.add_function(lua, event_name, handler));
+        methods.add_typed_method("emit(event: string, ...: any)", |lua, this, (event_name, args): (String, mlua::MultiValue)| {
             this.events.emit_with(lua, event_name, args)
         });
 
-        methods.add_method("screenshot", |_, _this, (path, output, options): (String, Option<LuaOutput>, Option<mlua::Table>)| {
+        methods.add_typed_method("screenshot(path: string, output: Output?, options: { cursor: boolean? }?)", |_, _this, (path, output, options): (String, Option<LuaOutput>, Option<mlua::Table>)| {
             let with_cursor = boolean_option(options, "wm:screenshot", "cursor")?;
             GlobalHazel::try_with(|hazel| {
                 let output = output.map(|handle| handle.0);
@@ -121,61 +126,23 @@ impl UserData for Wm {
             })
         });
 
-
-
-        methods.add_method("reload", |_, _this, ()| {
+        methods.add_typed_method("reload()", |_, _this, ()| {
             GlobalHazel::try_with(|hazel| {
                 hazel.reload_requested = true;
                 Ok(())
             })
         });
 
-        methods.add_method("import_environment", |_, _this, variables: Table| {
+        methods.add_typed_method("import_environment(variables: table<string, string>): string[] errors", |_, _this, variables: Table| {
             let variables = environment_assignments(&variables)?;
             Ok(import_environment(&variables))
         });
 
-        methods.add_method("quit", |_, _this, ()| {
+        methods.add_typed_method("quit()", |_, _this, ()| {
             GlobalHazel::try_with(|hazel| {
                 let _: () = hazel.loop_signal.stop();
                 Ok(())
             })
         });
     }
-}
-
-lua_typedef!(Wm => Wm {
-    extern wm;
-    let name: string;
-    let input: Input;
-    let session_lock: SessionLock;
-    let windows: WindowList;
-    let layers: LayerList;
-    let outputs: OutputList;
-    let drawables: DrawableList;
-    let is_reload: boolean;
-    let wayland_display: string;
-    let is_session_locked: boolean;
-    let store: table;
-    let instruction_budget: integer;
-    event ready(wm: Wm);
-    event unload(wm: Wm);
-    event session_locked(wm: Wm);
-    event session_unlocked(wm: Wm);
-    event tick(wm: Wm);
-    event overrun(info: OverrunInfo, wm: Wm);
-    fn reload() -> nil;
-    fn screenshot(path: string, output: Option<Output>, options: Option<ScreenshotOptions>) -> nil;
-    fn import_environment(variables: table) -> Array<string>;
-    fn quit() -> nil;
-});
-
-pub fn dump_custom_event_typedefs() {
-    println!("--- @param event string");
-    println!("--- @param callback fun(...: any)");
-    println!("--- @return fun() unlisten");
-    println!("function Wm:on(event, callback) end\n");
-    println!("--- @param event string");
-    println!("--- @param ... any");
-    println!("function Wm:emit(event, ...) end\n");
 }

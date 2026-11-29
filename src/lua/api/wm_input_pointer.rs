@@ -25,7 +25,7 @@ use crate::{
         wm_input_sym::LuaMouseButton,
         wm_windows::Window as LuaWindow,
     },
-    lua_typedef,
+    lua::typedefs::typed_registration::{TypedFields, TypedMethods},
 };
 
 pub struct Pointer(pub PointerHandle<Hazel>);
@@ -49,14 +49,14 @@ impl Pointer {
 
 impl UserData for Pointer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("cursor", |_, this| Ok(Cursor(this.0.clone())));
+        fields.add_typed_field("cursor: Cursor", |_, this| Ok(Cursor(this.0.clone())));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Pointer");
-        methods.add_method("position", |_, this, _: ()| this.position());
-        methods.add_method("buttons", |_, this, _: ()| this.buttons());
-        methods.add_method("window_under", |_, this, _: ()| {
+        methods.add_typed_method("position(): Point", |_, this, _: ()| this.position());
+        methods.add_typed_method("buttons(): integer[]", |_, this, _: ()| this.buttons());
+        methods.add_typed_method("window_under(): Window?", |_, this, _: ()| {
             GlobalHazel::with(|hazel| {
                 hazel
                     .compositor
@@ -64,7 +64,7 @@ impl UserData for Pointer {
                     .map(LuaWindow)
             })
         });
-        methods.add_method("move", |_, this, position: LuaPoint<f64, _>| {
+        methods.add_typed_method("move(point: Point)", |_, this, position: LuaPoint<f64, _>| {
             GlobalHazel::try_with(|hazel| {
                 hazel
                     .move_pointer(&this.0, position.0, 0)
@@ -72,8 +72,8 @@ impl UserData for Pointer {
             })
         });
 
-        methods.add_method(
-            "button",
+        methods.add_typed_method(
+            "button(button: MouseButton|integer, state: PressState)",
             |_, this, (button, state): (LuaMouseButton, String)| {
                 let state = match state.as_str() {
                     "Pressed" | "pressed" => ButtonState::Pressed,
@@ -92,8 +92,8 @@ impl UserData for Pointer {
             },
         );
 
-        methods.add_method(
-            "scroll",
+        methods.add_typed_method(
+            "scroll(horizontal: number, vertical: number, source: PointerScrollSource?)",
             |_, this, (horizontal, vertical, source): (f64, f64, Option<String>)| {
                 let scroll = match source.as_deref().unwrap_or("wheel") {
                     "wheel" => Scroll::wheel_notches(horizontal, vertical),
@@ -112,8 +112,8 @@ impl UserData for Pointer {
             },
         );
 
-        methods.add_method(
-            "gesture",
+        methods.add_typed_method(
+            "gesture(kind: GestureKind, phase: GesturePhase, options: { fingers: integer?, delta: Point?, scale: number?, rotation: number?, cancelled: boolean? }?)",
             |_, this, (kind, phase, options): (String, String, Option<mlua::Table>)| {
                 let gesture = parse_gesture(&kind, &phase, options)?;
                 GlobalHazel::try_with(|hazel| {
@@ -122,23 +122,23 @@ impl UserData for Pointer {
             },
         );
 
-        methods.add_method("grab", |_, this, _: ()| {
+        methods.add_typed_method("grab()", |_, this, _: ()| {
             GlobalHazel::try_with(|hazel| {
                 hazel.grab_pointer_exclusively(&this.0);
                 Ok(())
             })
         });
 
-        methods.add_method("ungrab", |_, this, _: ()| {
+        methods.add_typed_method("ungrab()", |_, this, _: ()| {
             GlobalHazel::try_with(|hazel| {
                 hazel.release_pointer_grab(&this.0);
                 Ok(())
             })
         });
 
-        methods.add_method("grabbed", |_, this, _: ()| Ok(holds_exclusive_grab(&this.0)));
+        methods.add_typed_method("grabbed(): boolean", |_, this, _: ()| Ok(holds_exclusive_grab(&this.0)));
 
-        methods.add_method("seat", |_, this, _: ()| {
+        methods.add_typed_method("seat(): Seat?", |_, this, _: ()| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor
@@ -150,19 +150,6 @@ impl UserData for Pointer {
         });
     }
 }
-
-lua_typedef!(Pointer => Pointer {
-    let cursor: Cursor;
-    fn seat() -> Option<Seat>;
-    fn position() -> Point;
-    fn buttons() -> Array<integer>;
-    fn window_under() -> Option<Window>;
-    fn scroll(horizontal: number, vertical: number, source: string) -> nil;
-    fn gesture(kind: string, phase: string, options: table) -> nil;
-    fn grab() -> nil;
-    fn ungrab() -> nil;
-    fn grabbed() -> boolean;
-});
 
 #[derive(Clone)]
 pub struct PointerButtonEvent {
@@ -196,32 +183,20 @@ impl PointerButtonEvent {
 
 impl UserData for PointerButtonEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("button", |_, this| Ok(LuaMouseButton(this.button)));
-        fields.add_field_method_get("state", |_, this| Ok(format!("{:?}", this.state)));
-        fields.add_field_method_get("pointer", |_, this| {
-            Ok(Pointer(this.pointer.clone()))
-        });
-        fields.add_field_method_get("modifiers", |_, this| {
-            Ok(Modifiers(this.modifiers))
-        });
+        fields.add_typed_field("button: MouseButton", |_, this| Ok(LuaMouseButton(this.button)));
+        fields.add_typed_field("state: \"Pressed\"|\"Released\"", |_, this| Ok(format!("{:?}", this.state)));
+        fields.add_typed_field("pointer: Pointer", |_, this| Ok(Pointer(this.pointer.clone())));
+        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "PointerButtonEvent");
-        methods.add_method("prevent_default", |_, this, _: ()| {
+        methods.add_typed_method("prevent_default()", |_, this, _: ()| {
             this.default_prevented.set(true);
             Ok(())
         });
     }
 }
-
-lua_typedef!(PointerButtonEvent => PointerButtonEvent {
-    let button: MouseButton;
-    let state: string;
-    let pointer: Pointer;
-    let modifiers: Modifiers;
-    fn prevent_default() -> nil;
-});
 
 #[derive(Clone)]
 pub struct PointerScrollEvent {
@@ -239,28 +214,20 @@ impl PointerScrollEvent {
 
 impl UserData for PointerScrollEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("delta", |_, this| Ok(LuaPoint(Point::<f64, Logical>::from(this.scroll.pixel_amounts()))));
-        fields.add_field_method_get("source", |_, this| Ok(this.scroll.source_name()));
-        fields.add_field_method_get("pointer", |_, this| Ok(Pointer(this.pointer.clone())));
-        fields.add_field_method_get("modifiers", |_, this| Ok(Modifiers(this.modifiers)));
+        fields.add_typed_field("delta: Point", |_, this| Ok(LuaPoint(Point::<f64, Logical>::from(this.scroll.pixel_amounts()))));
+        fields.add_typed_field("source: PointerScrollSource", |_, this| Ok(this.scroll.source_name()));
+        fields.add_typed_field("pointer: Pointer", |_, this| Ok(Pointer(this.pointer.clone())));
+        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "PointerScrollEvent");
-        methods.add_method("prevent_default", |_, this, _: ()| {
+        methods.add_typed_method("prevent_default()", |_, this, _: ()| {
             this.default_prevented.set(true);
             Ok(())
         });
     }
 }
-
-lua_typedef!(PointerScrollEvent => PointerScrollEvent {
-    let delta: Point;
-    let source: PointerScrollSource;
-    let pointer: Pointer;
-    let modifiers: Modifiers;
-    fn prevent_default() -> nil;
-});
 
 #[derive(Clone)]
 pub struct PointerMoveEvent {
@@ -303,35 +270,19 @@ impl PointerMoveEvent {
 
 impl UserData for PointerMoveEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_field_method_get("delta", |_, this| Ok(LuaPoint(this.delta)));
-        fields.add_field_method_get("delta_unaccel", |_, this| Ok(LuaPoint(this.delta_unaccel)));
-        fields.add_field_method_get("position", |_, this| Ok(LuaPoint(this.position)));
-        fields.add_field_method_get("output_position", |_, this| {
-            Ok(this.output_position.map(LuaPoint))
-        });
-        fields.add_field_method_get("pointer", |_, this| {
-            Ok(Pointer(this.pointer.clone()))
-        });
-        fields.add_field_method_get("modifiers", |_, this| {
-            Ok(Modifiers(this.modifiers))
-        });
+        fields.add_typed_field("delta: Point", |_, this| Ok(LuaPoint(this.delta)));
+        fields.add_typed_field("delta_unaccel: Point", |_, this| Ok(LuaPoint(this.delta_unaccel)));
+        fields.add_typed_field("position: Point", |_, this| Ok(LuaPoint(this.position)));
+        fields.add_typed_field("output_position: Point?", |_, this| Ok(this.output_position.map(LuaPoint)));
+        fields.add_typed_field("pointer: Pointer", |_, this| Ok(Pointer(this.pointer.clone())));
+        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "PointerMoveEvent");
-        methods.add_method("prevent_default", |_, this, _: ()| {
+        methods.add_typed_method("prevent_default()", |_, this, _: ()| {
             this.default_prevented.set(true);
             Ok(())
         });
     }
 }
-
-lua_typedef!(PointerMoveEvent => PointerMoveEvent {
-    let delta: Point;
-    let delta_unaccel: Point;
-    let position: Point;
-    let output_position: Option<Point>;
-    let pointer: Pointer;
-    let modifiers: Modifiers;
-    fn prevent_default() -> nil;
-});
