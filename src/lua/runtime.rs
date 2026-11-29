@@ -1,7 +1,7 @@
 use std::{path::PathBuf, rc::Rc};
 
 use calloop_notify::notify::{RecursiveMode, Watcher};
-use mlua::{Lua, LuaOptions, Result as LuaResult, StdLib, Table};
+use mlua::{IntoLua, Lua, LuaOptions, Result as LuaResult, StdLib, Table};
 use tracing::{error, info};
 
 use crate::{
@@ -85,7 +85,9 @@ impl HazelLua {
     pub fn init_globals(&self) -> LuaResult<()> {
         let globals = self.lua.globals();
 
-        globals.set("wm", self.wm.clone())?;
+        let wm = self.wm.clone().into_lua(&self.lua)?;
+        self.wm.events.set_source(&self.lua, wm.clone())?;
+        globals.set("wm", wm)?;
 
         globals.set("Key", LuaKeys)?;
         globals.set("Button", LuaMouseButtons)?;
@@ -181,5 +183,45 @@ mod compositor_dir_tests {
     fn without_a_home_or_an_override_there_is_no_config() {
         let missing = compositor_dir_from(|_| None).unwrap_err();
         assert!(missing.contains("neither HAZEL_COMPOSITOR_DIR nor HOME"), "{missing}");
+    }
+}
+
+#[cfg(test)]
+mod custom_event_tests {
+    use super::*;
+
+    fn runtime() -> HazelLua {
+        let runtime = HazelLua::new_uninit();
+        runtime.init_globals().unwrap();
+        runtime
+    }
+
+    #[test]
+    fn a_custom_wm_event_reaches_its_handlers_with_wm_last() {
+        let runtime = runtime();
+        let got: (i64, String, bool) = runtime
+            .lua
+            .load(
+                r#"
+                local got
+                wm:on("layout_changed", function(count, name, source) got = { count, name, source == wm } end)
+                wm:emit("layout_changed", 3, "master")
+                wm:emit("nobody_listens", 1)
+                return got[1], got[2], got[3]
+                "#,
+            )
+            .eval()
+            .unwrap();
+        assert_eq!(got, (3, "master".to_owned(), true));
+    }
+
+    #[test]
+    fn the_output_and_input_lists_refuse_unknown_events_by_name() {
+        let runtime = runtime();
+        for (list, expected) in [("wm.outputs", "wm.outputs has no \"plugged\" event"), ("wm.input", "wm.input has no \"plugged\" event")] {
+            let error = runtime.lua.load(format!("{list}:on(\"plugged\", function() end)")).exec().unwrap_err().to_string();
+            assert!(error.contains(expected), "{error}");
+        }
+        runtime.lua.load(r#"wm.outputs:on("removed", function() end) wm.input:on("key", function() end)"#).exec().unwrap();
     }
 }

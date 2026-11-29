@@ -27,7 +27,7 @@ impl_lua_event_source!(OutputList);
 impl UserData for OutputList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "OutputList");
-        impl_lua_event_handler!(methods);
+        impl_lua_event_handler!(methods, "wm.outputs", &["added", "changed", "removed"]);
 
         add_list_methods(methods, "OutputList", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.space.outputs().map(|o| Output(o.downgrade())).collect()))

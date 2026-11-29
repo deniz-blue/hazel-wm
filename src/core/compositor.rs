@@ -61,6 +61,7 @@ use smithay::output::WeakOutput;
 use crate::core::handlers::{foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, screencopy::ScreencopyState};
 use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
 use crate::core::drawing::Drawing;
+use crate::core::input::device_events::SeatDevice;
 use crate::core::animation::FrameClock;
 use crate::core::closing_windows::ClosingWindows;
 use crate::core::session_lock::SessionLock;
@@ -93,7 +94,7 @@ pub struct HazelCompositor {
     pub space: Space<Window>,
     pub smithay: HazelSmithay,
     pub seats: HashMap<String, Seat<Hazel>>,
-    pub device_to_seat: HashMap<String, String>,
+    pub device_to_seat: HashMap<String, SeatDevice>,
     pub pointers: HashMap<PointerHandle<Hazel>, PointerState>,
     pub screenshot_requests: Vec<ScreenshotRequest>,
     pub clipboard: ClipboardState,
@@ -283,7 +284,7 @@ impl HazelCompositor {
     pub fn get_seat_of(&self, device_id: &str) -> Option<Seat<Hazel>> {
         self.device_to_seat
             .get(device_id)
-            .and_then(|seat_name| self.seats.get(seat_name).cloned())
+            .and_then(|device| self.seats.get(&device.seat).cloned())
     }
 
     pub fn seat_of_pointer(&self, pointer: &PointerHandle<Hazel>) -> Option<Seat<Hazel>> {

@@ -152,12 +152,13 @@ impl HazelTtyBackend {
 
         event_loop
             .handle()
-            .insert_source(udev, move |event, _, _| match event {
+            .insert_source(udev, move |event, _, state| match event {
                 UdevEvent::Added { device_id, path } => {
                     info!("[UDEV] Device added: {} at path {:?}", device_id, path);
                 }
                 UdevEvent::Changed { device_id } => {
                     info!("[UDEV] Device changed: {}", device_id);
+                    GlobalHazel::execute(state, |hazel| hazel.rescan_drm_connectors(device_id));
                 }
                 UdevEvent::Removed { device_id } => {
                     info!("[UDEV] Device removed: {}", device_id);
@@ -287,37 +288,27 @@ impl HazelTtyBackend {
 
         self.output_devices.insert(node, device);
 
-        self.scan_device_connectors(node);
-
-        // Kickstart each surface with an immediate timer.
-        let crtcs: Vec<crtc::Handle> = self
-            .output_devices
-            .get(&node)
-            .map(|d| d.surfaces.keys().copied().collect())
-            .unwrap_or_default();
-        for &crtc in &crtcs {
-            let h = loop_handle.clone();
-            let timer = Timer::immediate();
-            let _ = loop_handle.insert_source(timer, move |_, _, state: &mut Hazel| {
-                state.render_tty_output(node, crtc, h.clone());
-                TimeoutAction::Drop
-            });
+        for change in self.scan_device_connectors(node) {
+            if let ConnectorChange::Connected { crtc, .. } = change {
+                start_rendering(loop_handle, node, crtc);
+            }
         }
 
         Ok(())
     }
 
-    pub fn scan_device_connectors(&mut self, node: DrmNode) {
+    pub fn scan_device_connectors(&mut self, node: DrmNode) -> Vec<ConnectorChange> {
+        let mut changes = Vec::new();
         let Some(device) = self.output_devices.get_mut(&node) else {
             error!("scan_device_connectors: device not found");
-            return;
+            return changes;
         };
 
         let scan_result = match device.drm_scanner.scan_connectors(&device.drm) {
             Ok(r) => r,
             Err(e) => {
                 error!("Error scanning connectors on device {node:?}: {e}");
-                return;
+                return changes;
             }
         };
 
@@ -405,6 +396,7 @@ impl HazelTtyBackend {
 
                     device.surfaces.insert(crtc, surface);
                     info!("Output created for connector {connector_name}");
+                    changes.push(ConnectorChange::Connected { output, crtc });
                 }
                 DrmScanEvent::Connected { .. } => {
                     info!("Connector connected but no CRTC assigned yet");
@@ -416,13 +408,48 @@ impl HazelTtyBackend {
                         connector_name
                     );
 
-                    if let Some(crtc) = crtc
-                        && let Some(mut surface) = device.surfaces.remove(&crtc)
-                        && let Err(e) = surface.compositor.clear()
-                    {
+                    let Some(mut surface) = crtc.and_then(|crtc| device.surfaces.remove(&crtc)) else {
+                        continue;
+                    };
+                    if let Err(e) = surface.compositor.clear() {
                         error!("Error clearing compositor for {connector_name}: {e}");
                     }
+                    changes.push(ConnectorChange::Disconnected(surface.output));
                 }
+            }
+        }
+        changes
+    }
+}
+
+pub enum ConnectorChange {
+    Connected { output: Output, crtc: crtc::Handle },
+    Disconnected(Output),
+}
+
+pub fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::Handle) {
+    let handle = loop_handle.clone();
+    let _ = loop_handle.insert_source(Timer::immediate(), move |_, _, state: &mut Hazel| {
+        state.render_tty_output(node, crtc, handle.clone());
+        TimeoutAction::Drop
+    });
+}
+
+impl Hazel {
+    pub fn rescan_drm_connectors(&mut self, device_id: u64) {
+        let Backend::Udev(tty) = &mut self.backend else {
+            return;
+        };
+        let Ok(node) = DrmNode::from_dev_id(device_id) else {
+            return;
+        };
+        for change in tty.scan_device_connectors(node) {
+            match change {
+                ConnectorChange::Connected { output, crtc } => {
+                    start_rendering(&self.compositor.loop_handle, node, crtc);
+                    self.add_output(&output);
+                }
+                ConnectorChange::Disconnected(output) => self.unregister_output(&output),
             }
         }
     }

@@ -63,6 +63,9 @@ impl HazelCompositor {
     }
 
     pub fn window_under(&self, pos: Point<f64, Logical>) -> Option<Window> {
+        if self.session_lock.is_active() {
+            return None;
+        }
         self.surface_under(pos).map(|(window, _, _)| window)
     }
 

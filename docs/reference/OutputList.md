@@ -61,6 +61,8 @@ end)
 
 Listen with `wm.outputs:on(name, fn)`, which returns a function that stops listening.
 
+**Errors** for a name that isn't one of the events below.
+
 ### `"added" (output: Output)` {#added}
 
 An output is ready to use.

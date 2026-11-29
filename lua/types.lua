@@ -124,34 +124,43 @@ function Wm:import_environment(variables) end
 function Wm:quit() end
 
 --- @param event "ready"
---- @param callback fun(e: nil)
+--- @param callback fun(wm: Wm)
 --- @return fun() unlisten
 function Wm:on(event, callback) end
 
 --- @param event "unload"
---- @param callback fun(e: nil)
+--- @param callback fun(wm: Wm)
 --- @return fun() unlisten
 function Wm:on(event, callback) end
 
 --- @param event "session_locked"
---- @param callback fun(e: nil)
+--- @param callback fun(wm: Wm)
 --- @return fun() unlisten
 function Wm:on(event, callback) end
 
 --- @param event "session_unlocked"
---- @param callback fun(e: nil)
+--- @param callback fun(wm: Wm)
 --- @return fun() unlisten
 function Wm:on(event, callback) end
 
 --- @param event "tick"
---- @param callback fun(e: nil)
+--- @param callback fun(wm: Wm)
 --- @return fun() unlisten
 function Wm:on(event, callback) end
 
 --- @param event "overrun"
---- @param callback fun(e: OverrunInfo)
+--- @param callback fun(info: OverrunInfo, wm: Wm)
 --- @return fun() unlisten
 function Wm:on(event, callback) end
+
+--- @param event string
+--- @param callback fun(...: any)
+--- @return fun() unlisten
+function Wm:on(event, callback) end
+
+--- @param event string
+--- @param ... any
+function Wm:emit(event, ...) end
 
 --- @class Timer
 local Timer = {}

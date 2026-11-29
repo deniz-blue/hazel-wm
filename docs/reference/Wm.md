@@ -159,14 +159,31 @@ wm.input:on("key", function(event)
 end)
 ```
 
+### `wm:emit(name: string, ...: any) -> nil` {#emit}
+
+Fires an event of the config's own. The handlers added with `wm:on(name, fn)` get the arguments, then `wm`.
+
+- The handlers run before `emit` returns.
+- One that raises is logged. The other handlers and the caller go on.
+
+```lua
+wm:on("layout_changed", function(layout)
+	print("layout is now", layout)
+end)
+
+wm:emit("layout_changed", "master")
+```
+
 ## Events
 
 Listen with `wm:on(name, fn)`, which returns a function that stops listening.
 
+- `wm` is the last argument of every handler.
 - Handlers run in the order they were added, each with its own instruction budget.
 - A handler that raises is logged. The rest still run.
+- Any other name is a custom event, fired with [`wm:emit`](#emit).
 
-### `"ready" ()` {#ready}
+### `"ready" (wm: Wm)` {#ready}
 
 The config has loaded and has heard about everything that already exists: `added` for each output, `new_window` for each window, `new_layer` for each layer.
 
@@ -180,19 +197,19 @@ wm:on("ready", function()
 end)
 ```
 
-### `"unload" ()` {#unload}
+### `"unload" (wm: Wm)` {#unload}
 
 A reload is about to replace this config. Anything the handler puts in [`wm.store`](#store) reaches the new one.
 
-### `"session_locked" ()` {#session_locked}
+### `"session_locked" (wm: Wm)` {#session_locked}
 
 Every output now shows the lock screen.
 
-### `"session_unlocked" ()` {#session_unlocked}
+### `"session_unlocked" (wm: Wm)` {#session_unlocked}
 
 The lock client unlocked. No seat has keyboard focus, so give it back to a window here.
 
-### `"tick" ()` {#tick}
+### `"tick" (wm: Wm)` {#tick}
 
 Whenever something happened, and at least every 20 ms. For polling that has no event of its own. It runs very often, so keep it short.
 
@@ -207,7 +224,7 @@ wm:on("tick", function()
 end)
 ```
 
-### `"overrun" (info: OverrunInfo)` {#overrun}
+### `"overrun" (info: OverrunInfo, wm: Wm)` {#overrun}
 
 A call into the config ran over [`wm.instruction_budget`](#instruction_budget) and was stopped.
 

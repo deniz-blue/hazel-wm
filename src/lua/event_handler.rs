@@ -1,6 +1,6 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
-use mlua::{Function, IntoLua, IntoLuaMulti, Lua, RegistryKey, UserData};
+use mlua::{Function, IntoLua, IntoLuaMulti, Lua, RegistryKey, UserData, Value};
 use tracing::error;
 
 use crate::{core::GlobalHazel, lua::instruction_budget::run_lua_entry};
@@ -9,6 +9,7 @@ use crate::{core::GlobalHazel, lua::instruction_budget::run_lua_entry};
 struct Listeners {
     next_id: u64,
     by_event: HashMap<String, Vec<(u64, RegistryKey)>>,
+    source: Option<RegistryKey>,
 }
 
 #[derive(Default, Clone)]
@@ -19,6 +20,12 @@ pub struct LuaEventHandler {
 impl LuaEventHandler {
     pub fn new() -> Self {
         Default::default()
+    }
+
+    pub fn set_source(&self, lua: &Lua, source: impl IntoLua) -> mlua::Result<()> {
+        let key = lua.create_registry_value(source)?;
+        self.listeners.borrow_mut().source = Some(key);
+        Ok(())
     }
 
     pub fn add_function(&self, lua: &Lua, event_name: String, handler: Function) -> mlua::Result<Function> {
@@ -46,7 +53,10 @@ impl LuaEventHandler {
     }
 
     pub fn emit_with<A: IntoLuaMulti>(&self, lua: &Lua, event_name: String, args: A) -> mlua::Result<()> {
-        let args = args.into_lua_multi(lua)?;
+        let mut args = args.into_lua_multi(lua)?;
+        if let Some(key) = &self.listeners.borrow().source {
+            args.push_back(lua.registry_value::<Value>(key)?);
+        }
         let handlers: Vec<Function> = self
             .listeners
             .borrow()
@@ -82,13 +92,7 @@ impl ListenersById {
     }
 
     pub fn listen(&self, lua: &Lua, id: u64, event_name: String, handler: Function) -> mlua::Result<Function> {
-        if !self.event_names.contains(&event_name.as_str()) {
-            return Err(mlua::Error::external(format!(
-                "a {} has no {event_name:?} event; its events are {}",
-                self.owner,
-                self.event_names.join(", ")
-            )));
-        }
+        check_event_name(&format!("a {}", self.owner), self.event_names, &event_name)?;
         let events = self.handlers.borrow_mut().entry(id).or_default().clone();
         events.add_function(lua, event_name, handler)
     }
@@ -103,6 +107,13 @@ impl ListenersById {
     pub fn forget(&self, id: u64) {
         self.handlers.borrow_mut().remove(&id);
     }
+}
+
+pub fn check_event_name(owner: &str, event_names: &[&str], event_name: &str) -> mlua::Result<()> {
+    if event_names.contains(&event_name) {
+        return Ok(());
+    }
+    Err(mlua::Error::external(format!("{owner} has no {event_name:?} event; its events are {}", event_names.join(", "))))
 }
 
 pub trait LuaEventSource {
@@ -130,11 +141,12 @@ macro_rules! impl_lua_event_source {
 
 #[macro_export]
 macro_rules! impl_lua_event_handler {
-    ($methods:ident) => {
+    ($methods:ident, $owner:literal, $event_names:expr) => {
         $methods.add_method(
             "on",
             |lua: &mlua::Lua, this, (event_name, handler): (String, mlua::Function)| {
                 use $crate::lua::event_handler::LuaEventSource;
+                $crate::lua::event_handler::check_event_name($owner, $event_names, &event_name)?;
                 this.events().add_function(lua, event_name, handler)
             },
         );

@@ -23,7 +23,7 @@ The frontmost window that would get a click at `point`, in global coordinates.
 
 - Windows with [`box.input`](./WindowBox#input) false are skipped.
 - A rounded corner's cut-away part doesn't count, unless a popup is there.
-- nil when there is none.
+- nil when there is none, and while the [session is locked](./SessionLock).
 
 ```lua
 local hovered = wm.windows:under(pointer:position())

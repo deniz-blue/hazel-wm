@@ -98,9 +98,13 @@ impl Hazel {
         output.change_current_state(Some(mode), Some(Transform::Normal), None, None);
         output.set_preferred(mode);
         mark_virtual_output(&output);
-        self.register_output(&output, None);
-        let _ = self.wm().outputs.events.emit("added".to_owned(), LuaOutput::new(&output));
+        self.add_output(&output);
         Ok(output)
+    }
+
+    pub fn add_output(&mut self, output: &Output) {
+        self.register_output(output, None);
+        let _ = self.wm().outputs.events.emit("added".to_owned(), LuaOutput::new(output));
     }
 
     pub fn remove_virtual_output(&mut self, output: &Output) -> Result<(), String> {

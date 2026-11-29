@@ -84,6 +84,7 @@ The frontmost window drawn under the pointer.
 - Skips hidden windows and windows with [`box.input`](./WindowBox#input) false.
 - Skips the cut-away corners of a window with [`corner_radius`](./WindowBox#corner_radius), unless one of its popups is there.
 - Ignores layers. [`wm.input:target_under`](./Input#target_under) finds both.
+- nil while the [session is locked](./SessionLock).
 
 ### `pointer:move(point: Point) -> nil` {#move}
 

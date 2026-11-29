@@ -12,7 +12,7 @@ use crate::{
         drawing::drawable::DrawableParent,
         processes::{import_environment, is_valid_name},
     },
-    impl_lua_event_handler, impl_lua_event_source,
+    impl_lua_event_source,
     lua::{
         api::{
             wm_clipboard::WmClipboard,
@@ -105,7 +105,12 @@ impl UserData for Wm {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Wm");
-        impl_lua_event_handler!(methods);
+        methods.add_method("on", |lua, this, (event_name, handler): (String, mlua::Function)| {
+            this.events.add_function(lua, event_name, handler)
+        });
+        methods.add_method("emit", |lua, this, (event_name, args): (String, mlua::MultiValue)| {
+            this.events.emit_with(lua, event_name, args)
+        });
 
         methods.add_method("screenshot", |_, _this, (path, output, options): (String, Option<LuaOutput>, Option<mlua::Table>)| {
             let with_cursor = boolean_option(options, "wm:screenshot", "cursor")?;
@@ -153,14 +158,24 @@ lua_typedef!(Wm => Wm {
     let is_session_locked: boolean;
     let store: table;
     let instruction_budget: integer;
-    use ready => nil;
-    use unload => nil;
-    use session_locked => nil;
-    use session_unlocked => nil;
-    use tick => nil;
-    use overrun => OverrunInfo;
+    event ready(wm: Wm);
+    event unload(wm: Wm);
+    event session_locked(wm: Wm);
+    event session_unlocked(wm: Wm);
+    event tick(wm: Wm);
+    event overrun(info: OverrunInfo, wm: Wm);
     fn reload() -> nil;
     fn screenshot(path: string, output: Option<Output>, options: Option<ScreenshotOptions>) -> nil;
     fn import_environment(variables: table) -> Array<string>;
     fn quit() -> nil;
 });
+
+pub fn dump_custom_event_typedefs() {
+    println!("--- @param event string");
+    println!("--- @param callback fun(...: any)");
+    println!("--- @return fun() unlisten");
+    println!("function Wm:on(event, callback) end\n");
+    println!("--- @param event string");
+    println!("--- @param ... any");
+    println!("function Wm:emit(event, ...) end\n");
+}

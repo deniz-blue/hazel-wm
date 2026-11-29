@@ -57,7 +57,18 @@ impl UserData for Input {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Input");
-        impl_lua_event_handler!(methods);
+        impl_lua_event_handler!(methods, "wm.input", &[
+            "key",
+            "shortcuts_inhibit_request",
+            "pointer_move",
+            "pointer_button",
+            "pointer_button_forwarded",
+            "pointer_scroll",
+            "pointer_constraint",
+            "pointer_gesture",
+            "new_keyboard",
+            "new_pointer",
+        ]);
 
         methods.add_method("target_under", |_, _, point: LuaPoint<f64, _>| {
             GlobalHazel::try_with(|hazel| {

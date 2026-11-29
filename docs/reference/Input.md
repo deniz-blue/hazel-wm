@@ -49,6 +49,8 @@ end
 
 Listen with `wm.input:on(name, fn)`, which returns a function that stops listening. Handlers run in the order they were added. One that raises an error is logged and the rest still run.
 
+**Errors** for a name that isn't one of the events below.
+
 ### `"key" (event: KeyEvent)` {#key}
 
 A key was pressed or released on any keyboard, before the focused app gets it. `event:prevent_default()` keeps it from the app.

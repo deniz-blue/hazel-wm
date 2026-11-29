@@ -5,7 +5,7 @@ use crate::lua::{
     api::{
         anim::{ANIM_TYPEDEFS, LuaAnimated},
         utils::{LuaPoint, LuaRect, LuaSize},
-        wm::Wm,
+        wm::{Wm, dump_custom_event_typedefs},
         wm_clipboard::{SeatClipboard, ClipboardOffer},
         wm_input::Input,
         wm_input_keyboard::{KeyEvent, Modifiers, Keyboard as LuaKeyboard},
@@ -54,6 +54,7 @@ pub fn dump_typedefs() {
     println!("Rect = Rect\n");
 
     Wm::dump();
+    dump_custom_event_typedefs();
     Timer::dump();
     for line in TIMER_TYPEDEFS {
         println!("{line}");
