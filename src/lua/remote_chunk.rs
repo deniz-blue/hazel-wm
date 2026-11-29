@@ -98,7 +98,9 @@ fn show_table(tostring: &Function, table: &Table, depth: usize, seen: &mut HashS
     if items.is_empty() {
         shown.push_str("{}");
     } else {
-        shown.push_str(&format!("{{ {} }}", items.join(", ")));
+        shown.push_str("{ ");
+        shown.push_str(&items.join(", "));
+        shown.push_str(" }");
     }
     Ok(())
 }

@@ -192,20 +192,22 @@ fn frame_at(frames: &[Rc<CursorImage>], now_ms: f64) -> Rc<CursorImage> {
     frames[0].clone()
 }
 
+type IconImages = Rc<Vec<Rc<CursorImage>>>;
+
 #[derive(Default)]
 pub struct CursorImages {
-    loaded: RefCell<HashMap<(String, CursorIcon), Rc<Vec<Rc<CursorImage>>>>>,
+    loaded: RefCell<HashMap<(String, CursorIcon), IconImages>>,
 }
 
 impl CursorImages {
-    fn images(&self, theme: &str, icon: CursorIcon) -> Rc<Vec<Rc<CursorImage>>> {
+    fn images(&self, theme: &str, icon: CursorIcon) -> IconImages {
         let key = (theme.to_owned(), icon);
         if let Some(images) = self.loaded.borrow().get(&key) {
             return images.clone();
         }
         let mut images: Vec<Rc<CursorImage>> = themed_images(theme, icon).into_iter().map(Rc::new).collect();
         if images.is_empty() && icon != CursorIcon::Default {
-            images = self.images(theme, CursorIcon::Default).as_ref().clone();
+            images.clone_from(&self.images(theme, CursorIcon::Default));
         }
         if images.is_empty() {
             images.push(Rc::new(CursorImage::built_in()));

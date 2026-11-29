@@ -154,7 +154,7 @@ pub struct GlobalHazel;
 
 impl GlobalHazel {
     pub fn execute<R>(hazel: &mut Hazel, f: impl FnOnce(&mut Hazel) -> R) -> R {
-        let ptr = hazel as *mut Hazel;
+        let ptr = std::ptr::from_mut::<Hazel>(hazel);
         let previous = HAZEL.with(|cell| cell.replace(Some(ptr)));
         struct Guard(Option<*mut Hazel>);
         impl Drop for Guard {

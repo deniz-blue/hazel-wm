@@ -56,10 +56,10 @@ fn write_region_as_argb(
     for row in 0..region.size.h as usize {
         let from = (region.loc.y as usize + row) * source_stride + region.loc.x as usize * BYTES_PER_PIXEL;
         let to = layout.offset + row * layout.stride;
-        let source = rgba[from..from + row_bytes].chunks_exact(BYTES_PER_PIXEL);
-        let destination = pool[to..to + row_bytes].chunks_exact_mut(BYTES_PER_PIXEL);
-        for (out, pixel) in destination.zip(source) {
-            out.copy_from_slice(&[pixel[2], pixel[1], pixel[0], pixel[3]]);
+        let (source, _) = rgba[from..from + row_bytes].as_chunks::<BYTES_PER_PIXEL>();
+        let (destination, _) = pool[to..to + row_bytes].as_chunks_mut::<BYTES_PER_PIXEL>();
+        for (out, &[red, green, blue, alpha]) in destination.iter_mut().zip(source) {
+            *out = [blue, green, red, alpha];
         }
     }
 }

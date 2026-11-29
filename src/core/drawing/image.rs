@@ -36,9 +36,9 @@ fn premultiplied(channel: u8, alpha: u8) -> u8 {
 fn premultiplied_bgra_of(color_type: png::ColorType, pixels: &[u8]) -> Result<Vec<u8>, String> {
     let bgra = |[r, g, b, a]: [u8; 4]| [premultiplied(b, a), premultiplied(g, a), premultiplied(r, a), a];
     let converted: Vec<[u8; 4]> = match color_type {
-        png::ColorType::Rgba => pixels.chunks_exact(4).map(|p| bgra([p[0], p[1], p[2], p[3]])).collect(),
-        png::ColorType::Rgb => pixels.chunks_exact(3).map(|p| bgra([p[0], p[1], p[2], 255])).collect(),
-        png::ColorType::GrayscaleAlpha => pixels.chunks_exact(2).map(|p| bgra([p[0], p[0], p[0], p[1]])).collect(),
+        png::ColorType::Rgba => pixels.as_chunks::<4>().0.iter().copied().map(bgra).collect(),
+        png::ColorType::Rgb => pixels.as_chunks::<3>().0.iter().map(|&[r, g, b]| bgra([r, g, b, 255])).collect(),
+        png::ColorType::GrayscaleAlpha => pixels.as_chunks::<2>().0.iter().map(|&[g, a]| bgra([g, g, g, a])).collect(),
         png::ColorType::Grayscale => pixels.iter().map(|&g| bgra([g, g, g, 255])).collect(),
         png::ColorType::Indexed => return Err("the PNG decoder left the palette unexpanded".to_owned()),
     };

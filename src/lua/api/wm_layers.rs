@@ -114,8 +114,8 @@ impl UserData for LayerList {
                     let Some(geo) = geo else { continue; };
                     let local = point.0 - geo.loc.to_f64();
                     if local.x < 0.0 || local.y < 0.0
-                        || local.x > geo.size.w as f64
-                        || local.y > geo.size.h as f64
+                        || local.x > f64::from(geo.size.w)
+                        || local.y > f64::from(geo.size.h)
                     {
                         continue;
                     }

@@ -317,7 +317,7 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
         }
         ("border_color", Drawable::Rect(rect)) => rect.border_color = colour_or_animated(Some(&rect.border_color), value, name, now_ms)?,
         ("text", Drawable::Text(text)) => match value {
-            Value::String(string) => text.text = string.to_str()?.to_owned(),
+            Value::String(string) => string.to_str()?.clone_into(&mut text.text),
             Value::Integer(_) | Value::Number(_) => text.text = value.to_string()?,
             other => return Err(mlua::Error::external(format!("text takes a string, got a {}", other.type_name()))),
         },

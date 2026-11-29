@@ -3,7 +3,7 @@ use smithay::{
     input::Seat,
     output::Output,
     reexports::{
-        wayland_protocols::xdg::shell::server::xdg_toplevel,
+        wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge,
         wayland_server::{
             Resource,
             protocol::{wl_output::WlOutput, wl_seat, wl_surface::WlSurface},
@@ -126,7 +126,7 @@ impl XdgShellHandler for Hazel {
         surface: ToplevelSurface,
         seat: wl_seat::WlSeat,
         serial: Serial,
-        edges: xdg_toplevel::ResizeEdge,
+        edges: ResizeEdge,
     ) {
         self.emit_drag_request(&surface, &seat, serial, Some(resize_edges_name(edges)));
     }
@@ -149,17 +149,16 @@ impl XdgShellHandler for Hazel {
     }
 }
 
-fn resize_edges_name(edges: xdg_toplevel::ResizeEdge) -> &'static str {
-    use xdg_toplevel::ResizeEdge::*;
+fn resize_edges_name(edges: ResizeEdge) -> &'static str {
     match edges {
-        Top => "top",
-        Bottom => "bottom",
-        Left => "left",
-        Right => "right",
-        TopLeft => "top_left",
-        TopRight => "top_right",
-        BottomLeft => "bottom_left",
-        BottomRight => "bottom_right",
+        ResizeEdge::Top => "top",
+        ResizeEdge::Bottom => "bottom",
+        ResizeEdge::Left => "left",
+        ResizeEdge::Right => "right",
+        ResizeEdge::TopLeft => "top_left",
+        ResizeEdge::TopRight => "top_right",
+        ResizeEdge::BottomLeft => "bottom_left",
+        ResizeEdge::BottomRight => "bottom_right",
         _ => "none",
     }
 }
