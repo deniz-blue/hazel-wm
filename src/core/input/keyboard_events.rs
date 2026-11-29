@@ -54,7 +54,7 @@ impl Hazel {
                     state,
                     serial,
                     time,
-                    default_prevented: Default::default(),
+                    default_action: Default::default(),
                     shortcuts_inhibited: hazel.compositor.shortcuts_inhibited(&event_keyboard),
                 };
 
@@ -72,7 +72,7 @@ impl Hazel {
                     error!("Key event could not reach Lua: {e}");
                 }
 
-                if event.default_prevented.take() {
+                if event.default_action.is_prevented() {
                     info!("Default prevented for key event: {:?}", event.keycode);
                     FilterResult::Intercept(())
                 } else {

@@ -102,9 +102,9 @@ impl Hazel {
 
     fn emit_gesture_event(&self, pointer: &PointerHandle<Hazel>, gesture: Gesture) -> bool {
         let event = PointerGestureEvent::new(gesture, pointer.clone(), self.compositor.modifiers_of_pointer(pointer));
-        let prevented = event.default_prevented.clone();
+        let default_action = event.default_action.clone();
         let _ = self.wm().input.events.emit(PointerGestureEvent::name(), event);
-        prevented.get()
+        default_action.is_prevented()
     }
 
     fn track_gesture(&mut self, pointer: &PointerHandle<Hazel>, gesture: Gesture, forwarded: bool) {

@@ -1,6 +1,6 @@
+use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use std::{cell::RefCell, rc::Rc};
 
 use mlua::UserData;
 use smithay::{
@@ -110,7 +110,7 @@ pub struct KeyEvent {
     pub state: KeyState,
     pub serial: Serial,
     pub time: u32,
-    pub default_prevented: Rc<RefCell<bool>>,
+    pub default_action: PreventableDefault,
     pub shortcuts_inhibited: bool,
 }
 
@@ -118,13 +118,17 @@ impl KeyEvent {
     pub fn name() -> String {
         String::from("key")
     }
+}
 
-    pub fn prevent_default(&self) {
-        self.default_prevented.replace(true);
+impl InputEvent for KeyEvent {
+    const TYPE_NAME: &'static str = "KeyEvent";
+
+    fn modifiers(&self) -> ModifiersState {
+        self.modifiers
     }
 
-    pub fn is_default_prevented(&self) -> bool {
-        *self.default_prevented.borrow()
+    fn default_action(&self) -> &PreventableDefault {
+        &self.default_action
     }
 }
 
@@ -139,15 +143,11 @@ impl UserData for KeyEvent {
         fields.add_typed_field("key: Keysym", |_, this| Ok(LuaKeysym(this.keysym)));
         fields.add_typed_field("raw_key: Keysym", |_, this| Ok(LuaKeysym(this.raw_keysym)));
         fields.add_typed_field("keys: Keysym[]", |_, this| Ok(this.keysyms.iter().map(|ks| LuaKeysym(*ks)).collect::<Vec<_>>()));
-        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
+        add_input_event_fields(fields);
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "KeyEvent");
-        methods.add_typed_method("prevent_default()", |_, this, ()| {
-            this.default_prevented.replace(true);
-            Ok(())
-        });
+        add_input_event_methods(methods);
     }
 }
 

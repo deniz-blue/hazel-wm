@@ -1,5 +1,5 @@
+use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use std::{cell::Cell, rc::Rc};
 
 use mlua::UserData;
 use smithay::{
@@ -20,7 +20,6 @@ use crate::{
         wm_input_cursor::Cursor,
         wm_input_gestures::parse_gesture,
         geometry::LuaPoint,
-        wm_input_keyboard::Modifiers,
         wm_input_seats::Seat as LuaSeat,
         wm_input_sym::LuaMouseButton,
         wm_windows::Window as LuaWindow,
@@ -159,7 +158,7 @@ pub struct PointerButtonEvent {
     pub state: ButtonState,
     pub pointer: PointerHandle<Hazel>,
     pub modifiers: ModifiersState,
-    pub default_prevented: Rc<Cell<bool>>,
+    pub default_action: PreventableDefault,
 }
 
 impl PointerButtonEvent {
@@ -181,20 +180,28 @@ impl PointerButtonEvent {
     }
 }
 
+impl InputEvent for PointerButtonEvent {
+    const TYPE_NAME: &'static str = "PointerButtonEvent";
+
+    fn modifiers(&self) -> ModifiersState {
+        self.modifiers
+    }
+
+    fn default_action(&self) -> &PreventableDefault {
+        &self.default_action
+    }
+}
+
 impl UserData for PointerButtonEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("button: MouseButton", |_, this| Ok(LuaMouseButton(this.button)));
         fields.add_typed_field("state: \"Pressed\"|\"Released\"", |_, this| Ok(format!("{:?}", this.state)));
         fields.add_typed_field("pointer: Pointer", |_, this| Ok(Pointer(this.pointer.clone())));
-        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
+        add_input_event_fields(fields);
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "PointerButtonEvent");
-        methods.add_typed_method("prevent_default()", |_, this, _: ()| {
-            this.default_prevented.set(true);
-            Ok(())
-        });
+        add_input_event_methods(methods);
     }
 }
 
@@ -203,7 +210,7 @@ pub struct PointerScrollEvent {
     pub scroll: Scroll,
     pub pointer: PointerHandle<Hazel>,
     pub modifiers: ModifiersState,
-    pub default_prevented: Rc<Cell<bool>>,
+    pub default_action: PreventableDefault,
 }
 
 impl PointerScrollEvent {
@@ -212,20 +219,28 @@ impl PointerScrollEvent {
     }
 }
 
+impl InputEvent for PointerScrollEvent {
+    const TYPE_NAME: &'static str = "PointerScrollEvent";
+
+    fn modifiers(&self) -> ModifiersState {
+        self.modifiers
+    }
+
+    fn default_action(&self) -> &PreventableDefault {
+        &self.default_action
+    }
+}
+
 impl UserData for PointerScrollEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("delta: Point", |_, this| Ok(LuaPoint(Point::<f64, Logical>::from(this.scroll.pixel_amounts()))));
         fields.add_typed_field("source: PointerScrollSource", |_, this| Ok(this.scroll.source_name()));
         fields.add_typed_field("pointer: Pointer", |_, this| Ok(Pointer(this.pointer.clone())));
-        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
+        add_input_event_fields(fields);
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "PointerScrollEvent");
-        methods.add_typed_method("prevent_default()", |_, this, _: ()| {
-            this.default_prevented.set(true);
-            Ok(())
-        });
+        add_input_event_methods(methods);
     }
 }
 
@@ -238,7 +253,7 @@ pub struct PointerMoveEvent {
     pub pointer: PointerHandle<Hazel>,
     pub utime: u64,
     pub modifiers: ModifiersState,
-    pub default_prevented: Rc<Cell<bool>>,
+    pub default_action: PreventableDefault,
     pub serial: Serial,
 }
 
@@ -268,6 +283,18 @@ impl PointerMoveEvent {
     }
 }
 
+impl InputEvent for PointerMoveEvent {
+    const TYPE_NAME: &'static str = "PointerMoveEvent";
+
+    fn modifiers(&self) -> ModifiersState {
+        self.modifiers
+    }
+
+    fn default_action(&self) -> &PreventableDefault {
+        &self.default_action
+    }
+}
+
 impl UserData for PointerMoveEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("delta: Point", |_, this| Ok(LuaPoint(this.delta)));
@@ -275,14 +302,10 @@ impl UserData for PointerMoveEvent {
         fields.add_typed_field("position: Point", |_, this| Ok(LuaPoint(this.position)));
         fields.add_typed_field("output_position: Point?", |_, this| Ok(this.output_position.map(LuaPoint)));
         fields.add_typed_field("pointer: Pointer", |_, this| Ok(Pointer(this.pointer.clone())));
-        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
+        add_input_event_fields(fields);
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "PointerMoveEvent");
-        methods.add_typed_method("prevent_default()", |_, this, _: ()| {
-            this.default_prevented.set(true);
-            Ok(())
-        });
+        add_input_event_methods(methods);
     }
 }

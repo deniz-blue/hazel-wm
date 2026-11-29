@@ -1,5 +1,4 @@
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use std::{cell::Cell, rc::Rc};
+use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 
 use mlua::{Table, UserData};
 use smithay::{
@@ -13,8 +12,8 @@ use crate::{
         input::gestures::{Gesture, GestureKind, GesturePhase},
     },
     lua::{
-        api::{geometry::LuaPoint, wm_input_keyboard::Modifiers, wm_input_pointer::Pointer as LuaPointer},
-        typedefs::typed_registration::{TypedFields, TypedMethods},
+        api::{geometry::LuaPoint, wm_input_pointer::Pointer as LuaPointer},
+        typedefs::typed_registration::TypedFields,
     },
 };
 
@@ -53,16 +52,28 @@ pub struct PointerGestureEvent {
     pub gesture: Gesture,
     pub pointer: PointerHandle<Hazel>,
     pub modifiers: ModifiersState,
-    pub default_prevented: Rc<Cell<bool>>,
+    pub default_action: PreventableDefault,
 }
 
 impl PointerGestureEvent {
     pub fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, modifiers: ModifiersState) -> Self {
-        Self { gesture, pointer, modifiers, default_prevented: Rc::new(Cell::new(false)) }
+        Self { gesture, pointer, modifiers, default_action: PreventableDefault::default() }
     }
 
     pub fn name() -> String {
         String::from("pointer_gesture")
+    }
+}
+
+impl InputEvent for PointerGestureEvent {
+    const TYPE_NAME: &'static str = "PointerGestureEvent";
+
+    fn modifiers(&self) -> ModifiersState {
+        self.modifiers
+    }
+
+    fn default_action(&self) -> &PreventableDefault {
+        &self.default_action
     }
 }
 
@@ -76,15 +87,11 @@ impl UserData for PointerGestureEvent {
         fields.add_typed_field("rotation: number", |_, this| Ok(this.gesture.rotation));
         fields.add_typed_field("cancelled: boolean", |_, this| Ok(this.gesture.cancelled));
         fields.add_typed_field("pointer: Pointer", |_, this| Ok(LuaPointer(this.pointer.clone())));
-        fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers)));
+        add_input_event_fields(fields);
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "PointerGestureEvent");
-        methods.add_typed_method("prevent_default()", |_, this, _: ()| {
-            this.default_prevented.set(true);
-            Ok(())
-        });
+        add_input_event_methods(methods);
     }
 }
 

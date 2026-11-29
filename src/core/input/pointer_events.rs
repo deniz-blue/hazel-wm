@@ -1,4 +1,5 @@
-use std::{cell::Cell, error::Error as StdError, rc::Rc};
+use crate::lua::api::wm_input_events::PreventableDefault;
+use std::error::Error as StdError;
 
 use smithay::{
     backend::input::{
@@ -69,7 +70,7 @@ impl Hazel {
             utime,
             pointer: pointer.clone(),
             modifiers: self.compositor.modifiers_of_pointer(pointer),
-            default_prevented: Rc::new(Cell::new(false)),
+            default_action: PreventableDefault::default(),
         };
 
         // Lua first — prevent_default can skip the actual pointer op
@@ -79,7 +80,7 @@ impl Hazel {
             .emit(PointerButtonEvent::name(), event.clone())
             .into_box()?;
 
-        if !event.default_prevented.get() {
+        if !event.default_action.is_prevented() {
             pointer.button(self, &event.button_event());
             pointer.frame(self);
             self.wm()
@@ -102,7 +103,7 @@ impl Hazel {
         };
 
         let event = PointerMoveEvent {
-            default_prevented: Rc::new(Cell::new(false)),
+            default_action: PreventableDefault::default(),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
             modifiers: self.compositor.modifiers_of_pointer(&pointer),
@@ -128,7 +129,7 @@ impl Hazel {
             .or_insert_with(PointerState::new)
             .absolute_previous = position;
         self.send_pointer_motion(PointerMoveEvent {
-            default_prevented: Rc::new(Cell::new(false)),
+            default_action: PreventableDefault::default(),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
             modifiers: self.compositor.modifiers_of_pointer(pointer),
@@ -161,7 +162,7 @@ impl Hazel {
             .emit(PointerMoveEvent::name(), event.clone())
             .into_box()?;
 
-        if !event.default_prevented.get() {
+        if !event.default_action.is_prevented() {
             self.forward_pointer_motion(&event, held, locked);
         }
         Ok(())
@@ -241,7 +242,7 @@ impl Hazel {
             .absolute_previous = location_output;
 
         self.send_pointer_motion(PointerMoveEvent {
-            default_prevented: Rc::new(Cell::new(false)),
+            default_action: PreventableDefault::default(),
             pointer: pointer_handle.clone(),
             delta,
             delta_unaccel: delta,
@@ -284,10 +285,10 @@ impl Hazel {
             scroll,
             pointer: pointer.clone(),
             modifiers: self.compositor.modifiers_of_pointer(pointer),
-            default_prevented: Rc::new(Cell::new(false)),
+            default_action: PreventableDefault::default(),
         };
         self.wm().input.events.emit(PointerScrollEvent::name(), event.clone()).into_box()?;
-        if !event.default_prevented.get() {
+        if !event.default_action.is_prevented() {
             pointer.axis(self, scroll.axis_frame(time));
             pointer.frame(self);
         }
