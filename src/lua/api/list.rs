@@ -6,10 +6,14 @@ const LIST_GET: &str = "get(index: integer): T? # The item at `index`, counting 
 const LIST_ALL: &str = "all(): T[] # A new plain array of the items; changing it changes nothing else.";
 const LIST_COUNT: &str = "count(): integer";
 
+pub fn list_methods_of(item_type: &str) -> Vec<Vec<String>> {
+    [LIST_GET, LIST_ALL, LIST_COUNT].map(|signature| vec![signature.replace("): T", &format!("): {item_type}"))]).to_vec()
+}
+
 pub fn list_base_class() -> ClassTypedef {
     ClassTypedef {
         name: "List<T>".to_owned(),
-        methods: vec![vec![LIST_GET], vec![LIST_ALL], vec![LIST_COUNT]],
+        methods: [LIST_GET, LIST_ALL, LIST_COUNT].map(|signature| vec![signature.to_owned()]).to_vec(),
         ..Default::default()
     }
 }

@@ -15,7 +15,7 @@ use crate::lua::{
     typedefs::{
         catalogue::{Typedef, catalogue, userdata_class_typedef},
         descriptions::{Description, record_descriptions},
-        luals::{FunctionTableTypedef, GlobalTypedef, constructor_global},
+        luals::{FunctionTableTypedef, GlobalTypedef},
     },
 };
 
@@ -64,7 +64,6 @@ pub fn lua_typedefs() -> String {
     for function_table in &globals.function_tables {
         function_table.write(&mut out);
     }
-    let mut constructed = Vec::new();
     let mut after_alias = false;
     for typedef in catalogue() {
         let is_alias = matches!(typedef, Typedef::Alias(_));
@@ -77,15 +76,9 @@ pub fn lua_typedefs() -> String {
             Typedef::Class(class) => class.write(&mut out),
             Typedef::Userdata(class) => {
                 let constructors = globals.constructors.get(class.name).map(|signatures| signatures.to_vec()).unwrap_or_default();
-                if !constructors.is_empty() {
-                    constructed.push(class.name);
-                }
                 userdata_class_typedef(&class, constructors).write(&mut out);
             }
         }
-    }
-    for class in constructed {
-        out.push_str(&constructor_global(class));
     }
     out
 }

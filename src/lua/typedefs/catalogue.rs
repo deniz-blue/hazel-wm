@@ -6,7 +6,7 @@ use crate::{
     lua::{
         api::{
             anim::{LuaAnimated, SPRING_OPTIONS},
-            list::list_base_class,
+            list::{list_base_class, list_methods_of},
             process::{EXIT_REPORT, PROCESS_OPTIONS},
             text::TEXT_METRICS,
             drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS},
@@ -176,10 +176,15 @@ pub fn userdata_class_typedef(class: &UserdataClass, constructors: Vec<&'static 
     for description in descriptions {
         match description {
             Description::Field(field) => typedef.fields.push(field),
-            Description::Method(signatures) => typedef.methods.push(signatures),
+            Description::Method(signatures) => typedef.methods.push(signatures.into_iter().map(str::to_owned).collect()),
             Description::Operator(signatures) => typedef.operators.extend(signatures),
             Description::Events(events) => typedef.events = Some(events),
-            Description::Parent(parent) => typedef.parent = Some(parent),
+            Description::Parent(parent) => {
+                if let Some(item_type) = parent.strip_prefix("List<").and_then(|rest| rest.strip_suffix('>')) {
+                    typedef.methods.extend(list_methods_of(item_type));
+                }
+                typedef.parent = Some(parent);
+            }
             Description::Global { .. } | Description::GlobalFunction { .. } | Description::Constructor { .. } => {}
         }
     }

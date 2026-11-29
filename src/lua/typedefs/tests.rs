@@ -33,12 +33,12 @@ fn base_class_of(typedef: &ClassTypedef) -> Option<ClassTypedef> {
 }
 
 fn described_methods(typedef: &ClassTypedef) -> BTreeSet<String> {
-    let mut methods = names(typedef.methods.iter().map(|overloads| overloads[0]));
+    let mut methods = names(typedef.methods.iter().map(|overloads| overloads[0].as_str()));
     if typedef.events.is_some() {
         methods.insert("on".to_owned());
     }
     if let Some(base) = base_class_of(typedef) {
-        methods.extend(names(base.methods.iter().map(|overloads| overloads[0])));
+        methods.extend(names(base.methods.iter().map(|overloads| overloads[0].as_str())));
     }
     methods
 }
@@ -132,7 +132,8 @@ fn signature_types(signature: &str) -> Vec<String> {
 fn class_types(class: &ClassTypedef) -> Vec<String> {
     let fields = class.fields.iter().map(|field| FieldSignature::parse(field).unwrap().lua_type.to_owned());
     let events = class.events.iter().flat_map(|events| events.signatures.iter().copied());
-    let functions = class.methods.iter().flatten().copied().chain(class.operators.iter().copied()).chain(class.constructors.iter().copied()).chain(events);
+    let methods = class.methods.iter().flatten().map(String::as_str);
+    let functions = methods.chain(class.operators.iter().copied()).chain(class.constructors.iter().copied()).chain(events);
     fields.chain(functions.flat_map(signature_types)).chain(class.parent.clone()).collect()
 }
 

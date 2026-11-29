@@ -205,7 +205,7 @@ pub fn drawable_base_class() -> ClassTypedef {
     let kinds: Vec<_> = DRAWABLE_KINDS.iter().map(|kind| format!("{:?}", kind.kind)).collect();
     let mut fields = vec![format!("kind: {}", kinds.join("|"))];
     fields.extend(PLACEMENT_FIELDS.iter().map(|field| format!("{}: {}", field.name, field.lua_type)));
-    ClassTypedef { name: "Drawable".to_owned(), fields, methods: vec![vec![DRAWN_RECT]], ..Default::default() }
+    ClassTypedef { name: "Drawable".to_owned(), fields, methods: vec![vec![DRAWN_RECT.to_owned()]], ..Default::default() }
 }
 
 fn optional(lua_type: &str) -> String {

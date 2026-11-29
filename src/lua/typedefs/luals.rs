@@ -13,7 +13,7 @@ pub struct ClassTypedef {
     pub fields: Vec<String>,
     pub operators: Vec<&'static str>,
     pub constructors: Vec<&'static str>,
-    pub methods: Vec<Vec<&'static str>>,
+    pub methods: Vec<Vec<String>>,
     pub events: Option<EventList>,
 }
 
@@ -43,9 +43,9 @@ fn write_description(out: &mut String, description: Option<&str>) {
     }
 }
 
-fn write_function(out: &mut String, owner: &str, separator: char, signatures: &[&str], self_type: Option<&str>) {
+fn write_function(out: &mut String, owner: &str, separator: char, signatures: &[impl AsRef<str>], self_type: Option<&str>) {
     let [first, overloads @ ..] = signatures else { return };
-    let signature = parsed(FunctionSignature::parse(first));
+    let signature = parsed(FunctionSignature::parse(first.as_ref()));
     write_description(out, signature.description);
     for param in &signature.params {
         let _ = writeln!(out, "---@param {} {}", param.name, param.lua_type);
@@ -54,7 +54,7 @@ fn write_function(out: &mut String, owner: &str, separator: char, signatures: &[
         let _ = writeln!(out, "---@return {returns}");
     }
     for overload in overloads {
-        let _ = writeln!(out, "---@overload {}", parsed(FunctionSignature::parse(overload)).lua_fun_type(self_type));
+        let _ = writeln!(out, "---@overload {}", parsed(FunctionSignature::parse(overload.as_ref())).lua_fun_type(self_type));
     }
     let _ = writeln!(out, "function {owner}{separator}{}({}) end\n", signature.name, signature.param_names());
 }
@@ -106,7 +106,8 @@ impl ClassTypedef {
             return;
         }
         let table = self.name.split('<').next().unwrap_or(&self.name);
-        let _ = writeln!(out, "local {table} = {{}}\n");
+        let scope = if self.constructors.is_empty() { "local " } else { "" };
+        let _ = writeln!(out, "{scope}{table} = {{}}\n");
         for method in &self.methods {
             write_function(out, table, ':', method, Some(&self.name));
         }
@@ -118,7 +119,7 @@ impl ClassTypedef {
 
 impl GlobalTypedef {
     pub fn write(&self, out: &mut String) {
-        let _ = writeln!(out, "---@type {}\n{} = {{}}\n", self.lua_type, self.name);
+        let _ = writeln!(out, "---@type {}\n{} = nil\n", self.lua_type, self.name);
     }
 }
 
@@ -136,8 +137,4 @@ impl AliasTypedef {
         write_description(out, self.description);
         let _ = writeln!(out, "---@alias {} {}", self.name, self.lua_type);
     }
-}
-
-pub fn constructor_global(class: &str) -> String {
-    format!("{class} = {class}\n")
 }
