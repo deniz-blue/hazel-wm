@@ -13,7 +13,7 @@ use rustix::process::Signal;
 use crate::{
     core::{
         GlobalHazel,
-        processes::Watch,
+        processes::{OnReload, Watch},
     },
     lua::{
         api::wm_processes::{Callbacks, WmProcesses},
@@ -106,7 +106,7 @@ impl ProcessOptions {
             stderr: self.on_stderr.is_some(),
             exit: self.on_exit.is_some(),
             timeout: self.timeout,
-            survives_reload: self.survives_reload,
+            on_reload: if self.survives_reload { OnReload::KeepRunning } else { OnReload::Terminate },
         }
     }
 

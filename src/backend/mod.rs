@@ -13,7 +13,7 @@ use crate::{
 #[derive(Debug)]
 pub enum Backend {
     Winit(HazelWinitBackend),
-    Udev(HazelTtyBackend),
+    Udev(Box<HazelTtyBackend>),
 }
 
 pub mod tty;
@@ -39,10 +39,10 @@ impl Backend {
         display_handle: &DisplayHandle,
         event_loop: &mut HazelEventLoop,
     ) -> Result<Self, Box<dyn std::error::Error>> {
-        Ok(Self::Udev(HazelTtyBackend::new(
+        Ok(Self::Udev(Box::new(HazelTtyBackend::new(
             display_handle,
             event_loop,
-        )?))
+        )?)))
     }
 
     pub fn switch_vt(&mut self, vt: u32) -> Result<(), Box<dyn std::error::Error>> {

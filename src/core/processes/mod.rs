@@ -20,13 +20,20 @@ pub use session_environment::{PublishedSessionEnvironment, import_environment, i
 
 const GRACE_BEFORE_KILL: Duration = Duration::from_secs(1);
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub enum OnReload {
+    #[default]
+    Terminate,
+    KeepRunning,
+}
+
 #[derive(Clone, Copy, Default)]
 pub struct Watch {
     pub stdout: bool,
     pub stderr: bool,
     pub exit: bool,
     pub timeout: Option<Duration>,
-    pub survives_reload: bool,
+    pub on_reload: OnReload,
 }
 
 impl Watch {
@@ -195,7 +202,7 @@ impl Processes {
 
     pub fn drop_observers_on_reload(&mut self, pids: &[u32]) {
         for running in self.running.iter_mut().filter(|running| pids.contains(&running.pid)) {
-            if !running.watch.survives_reload {
+            if running.watch.on_reload == OnReload::Terminate {
                 signal_group(running.pid, Signal::TERM);
             }
             running.watch = Watch::default();
@@ -260,7 +267,7 @@ mod tests {
         let mut processes = Processes::default();
         let observed = Watch { exit: true, ..Watch::default() };
         let ends = processes.spawn(shell("exec sleep 30"), observed).unwrap();
-        let survives = processes.spawn(shell("exec sleep 30"), Watch { survives_reload: true, ..observed }).unwrap();
+        let survives = processes.spawn(shell("exec sleep 30"), Watch { on_reload: OnReload::KeepRunning, ..observed }).unwrap();
         let pids = processes.observed_pids();
         processes.drop_observers_on_reload(&pids);
         std::thread::sleep(Duration::from_millis(100));

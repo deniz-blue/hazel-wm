@@ -1,0 +1,2 @@
+# smithay hashes and compares a render element Id by its object id or Arc pointer, never by mutable state.
+ignore-interior-mutability = ["smithay::backend::renderer::element::Id"]

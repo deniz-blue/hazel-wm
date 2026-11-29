@@ -21,7 +21,7 @@ fn set_nonblocking(fd: &OwnedFd) -> io::Result<()> {
 }
 
 fn read_available(mut source: impl Read, collected: &mut Vec<u8>, limit: usize) -> ReadProgress {
-    let mut chunk = [0; CHUNK];
+    let mut chunk = vec![0; CHUNK];
     loop {
         match source.read(&mut chunk) {
             Ok(0) => return ReadProgress::Finished(Ok(())),
