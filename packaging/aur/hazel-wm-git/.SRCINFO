@@ -21,6 +21,7 @@ pkgbase = hazel-wm-git
 	optdepends = xdg-desktop-portal-wlr: screen sharing
 	provides = hazel-wm
 	conflicts = hazel-wm
+	options = !lto
 	source = hazel-wm-git::git+https://github.com/deniz-blue/hazel-wm.git
 	sha256sums = SKIP
 

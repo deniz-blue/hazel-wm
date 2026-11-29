@@ -7,6 +7,7 @@ url='https://hazel.deniz.blue'
 license=('MIT OR Apache-2.0')
 depends=('gcc-libs' 'glibc' 'libglvnd' 'libinput' 'libxkbcommon' 'mesa' 'seatd' 'systemd-libs' 'wayland')
 makedepends=('cargo' 'git')
+options=('!lto')
 optdepends=(
 	'xwayland-satellite: X apps'
 	'xdg-desktop-portal-wlr: screen sharing'

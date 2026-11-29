@@ -19,6 +19,7 @@ pkgbase = hazel-wm
 	optdepends = xwayland-satellite: X apps
 	optdepends = xdg-desktop-portal-wlr: screen sharing
 	conflicts = hazel-wm-git
+	options = !lto
 	source = hazel-wm-0.1.0.tar.gz::https://github.com/deniz-blue/hazel-wm/archive/refs/tags/v0.1.0.tar.gz
 	sha256sums = SKIP
 
