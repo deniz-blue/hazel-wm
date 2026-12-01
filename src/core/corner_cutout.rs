@@ -241,9 +241,7 @@ impl CornerCutout {
         let shape = CutoutShape { area: self.area, radii: self.radii };
         let output_name = output.name();
         let mut ids = cutout_element_ids(window).borrow_mut();
-        let (previous, other_outputs): (HashMap<_, _>, HashMap<_, _>) =
-            std::mem::take(&mut ids.by_inner).into_iter().partition(|((_, name), _)| *name == output_name);
-        ids.by_inner = other_outputs;
+        let previous: HashMap<_, _> = ids.by_inner.extract_if(|(_, name), _| *name == output_name).collect();
 
         elements
             .into_iter()

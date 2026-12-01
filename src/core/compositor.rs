@@ -292,12 +292,12 @@ impl HazelCompositor {
 
     /// The screenshots asked for this output; one asked for no output in particular goes to the main output of the backend.
     pub fn take_screenshots(&mut self, output: &Output, is_main: bool) -> Vec<ScreenshotRequest> {
-        let (wanted, others): (Vec<_>, Vec<_>) = std::mem::take(&mut self.screenshot_requests).into_iter().partition(|request| match &request.output {
-            Some(weak) => weak.upgrade().as_ref() == Some(output),
-            None => is_main,
-        });
-        self.screenshot_requests = others;
-        wanted
+        self.screenshot_requests
+            .extract_if(.., |request| match &request.output {
+                Some(weak) => weak.upgrade().as_ref() == Some(output),
+                None => is_main,
+            })
+            .collect()
     }
 
     pub fn input_device(&self, id: &str) -> Option<&InputDevice> {

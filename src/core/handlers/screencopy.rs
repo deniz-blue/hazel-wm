@@ -60,9 +60,7 @@ impl ScreencopyState {
     }
 
     pub fn take_for_output(&mut self, output: &Output) -> Vec<ScreencopyRequest> {
-        let (mine, others) = std::mem::take(&mut self.pending).into_iter().partition(|request| &request.pending.output == output);
-        self.pending = others;
-        mine
+        self.pending.extract_if(.., |request| &request.pending.output == output).collect()
     }
 }
 

@@ -224,9 +224,7 @@ impl HazelCompositor {
 
     pub fn drop_settled_closing_windows(&mut self) {
         let now_ms = self.frame_clock.now_ms();
-        let (settled, running): (Vec<ClosingWindow>, Vec<ClosingWindow>) =
-            std::mem::take(&mut self.closing_windows.windows).into_iter().partition(|closing| window_properties(&closing.window).borrow().settled(now_ms));
-        self.closing_windows.windows = running;
+        let settled = self.closing_windows.windows.extract_if(.., |closing| window_properties(&closing.window).borrow().settled(now_ms));
         for closing in settled {
             self.drawing.forget_window(&closing.window);
         }

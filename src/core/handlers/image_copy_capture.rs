@@ -96,11 +96,7 @@ impl ImageCaptureState {
     }
 
     pub fn take_for_output(&mut self, output: &Output) -> Vec<PendingFrame> {
-        let (mine, others) = std::mem::take(&mut self.pending)
-            .into_iter()
-            .partition(|pending| pending.session.data::<SessionData>().is_some_and(|data| data.output.as_ref() == Some(output)));
-        self.pending = others;
-        mine
+        self.pending.extract_if(.., |pending| pending.session.data::<SessionData>().is_some_and(|data| data.output.as_ref() == Some(output))).collect()
     }
 }
 

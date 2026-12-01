@@ -87,9 +87,7 @@ impl Drawing {
     }
 
     pub fn clear(&mut self, parent: &DrawableParent) {
-        let (cleared, kept): (Vec<ParentDrawables>, Vec<ParentDrawables>) =
-            std::mem::take(&mut self.parents).into_iter().partition(|entry| entry.parent == *parent);
-        self.parents = kept;
+        let cleared: Vec<ParentDrawables> = self.parents.extract_if(.., |entry| entry.parent == *parent).collect();
         self.drop_closed_frames_of_unlisted(cleared.into_iter().flat_map(|entry| entry.listed).map(|listed| listed.drawable));
     }
 
