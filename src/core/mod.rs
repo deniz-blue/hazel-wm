@@ -27,6 +27,7 @@ pub mod clipboard_access;
 pub mod closing_windows;
 pub mod compositor;
 pub mod corner_cutout;
+mod cursor_rendering;
 pub mod drawing;
 pub mod fd_transfer;
 pub mod focus;

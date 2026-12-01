@@ -1,0 +1,96 @@
+use smithay::{
+    backend::renderer::{
+        RendererSuper,
+        element::{AsRenderElements, Kind, memory::MemoryRenderBufferRenderElement},
+    },
+    desktop::space::SurfaceTree,
+    input::pointer::{CursorIcon, CursorImageStatus},
+    utils::{IsAlive, Logical, Physical, Point, Scale, Size},
+};
+
+use crate::core::{
+    animation::value::Value,
+    compositor::HazelCompositor,
+    input::{
+        cursor::{CursorShape, default_cursor_size, default_cursor_theme},
+        pointer::PointerState,
+    },
+    render::{HazelElement, HazelRenderer},
+};
+
+impl HazelCompositor {
+    fn pointer_image_elements<R>(
+        &self,
+        renderer: &mut R,
+        state: &PointerState,
+        cursor_physical: Point<f64, Physical>,
+        output_scale: Scale<f64>,
+    ) -> Vec<HazelElement<R>>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let icon = match (state.cursor.shape, &state.app_cursor_image) {
+            (Some(CursorShape::Hidden), _) | (None, CursorImageStatus::Hidden) => return Vec::new(),
+            (Some(CursorShape::Named(icon)), _) => icon,
+            (None, CursorImageStatus::Named(icon)) => *icon,
+            (None, CursorImageStatus::Surface(surface)) if surface.alive() => {
+                let hotspot = smithay::wayland::compositor::with_states(surface, |states| {
+                    states
+                        .data_map
+                        .get::<smithay::input::pointer::CursorImageSurfaceData>()
+                        .map(|d| crate::core::locking::LockRecovering::lock_recovering(d).hotspot)
+                })
+                .unwrap_or_default();
+                let location = (cursor_physical - hotspot.to_f64().to_physical(output_scale)).to_i32_round();
+                return SurfaceTree::from_surface(surface).render_elements::<HazelElement<_>>(renderer, location, output_scale, 1.0);
+            }
+            (None, CursorImageStatus::Surface(_)) => CursorIcon::Default,
+        };
+        let now_ms = self.frame_clock.now_ms();
+        let size = state.cursor.size.drawn(now_ms, Value::number(default_cursor_size())).as_number().max(1.0);
+        let theme = state.cursor.theme.clone().unwrap_or_else(default_cursor_theme);
+        let image = self.cursor_images.image(&theme, icon, size * output_scale.x, now_ms);
+        let image_to_logical = size / f64::from(image.nominal_size);
+        let logical_size = Size::from((
+            (f64::from(image.width) * image_to_logical).round().max(1.0) as i32,
+            (f64::from(image.height) * image_to_logical).round().max(1.0) as i32,
+        ));
+        let hotspot = Point::<f64, Logical>::from((f64::from(image.hotspot.0) * image_to_logical, f64::from(image.hotspot.1) * image_to_logical));
+        let location = cursor_physical - hotspot.to_physical(output_scale);
+        MemoryRenderBufferRenderElement::from_buffer(renderer, location, &image.buffer, None, None, Some(logical_size), Kind::Cursor)
+            .map(HazelElement::Memory)
+            .into_iter()
+            .collect()
+    }
+
+    pub(super) fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let mut elements = Vec::new();
+        let Some(output_geometry) = self.drawn_output_area(output) else {
+            return elements;
+        };
+        let output_scale = Scale::from(output.current_scale().fractional_scale());
+
+        for seat in self.seats.values() {
+            let Some(pointer) = seat.get_pointer() else {
+                continue;
+            };
+            let Some(state) = self.pointers.get(&pointer) else {
+                continue;
+            };
+            elements.extend(self.cursor_drawable_elements(renderer, &pointer, output));
+            let cursor_global = pointer.current_location();
+            if !output_geometry.to_f64().contains(cursor_global) {
+                continue;
+            }
+            let cursor_physical = (cursor_global - output_geometry.loc.to_f64()).to_physical(output_scale).to_i32_round::<i32>().to_f64();
+            elements.extend(self.pointer_image_elements(renderer, state, cursor_physical, output_scale));
+        }
+
+        elements
+    }
+}

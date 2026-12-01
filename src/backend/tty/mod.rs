@@ -2,6 +2,7 @@ mod connectors;
 mod devices;
 pub mod modes;
 pub mod output_device;
+mod rendering;
 
 use std::{collections::HashMap, path::PathBuf};
 

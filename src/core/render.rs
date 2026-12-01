@@ -1,50 +1,29 @@
 use std::time::Duration;
 
 use smithay::{
-    backend::{
-        drm::{DrmNode, compositor::FrameFlags},
-        renderer::{
-            ImportAll, ImportMem, RendererSuper,
-            element::{
-                AsRenderElements, Kind,
-                memory::MemoryRenderBufferRenderElement,
-                solid::SolidColorRenderElement,
-                surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
-                texture::TextureRenderElement,
-                utils::{CropRenderElement, RescaleRenderElement},
-            },
+    backend::renderer::{
+        ImportAll, ImportMem, RendererSuper,
+        element::{
+            AsRenderElements, Kind,
+            memory::MemoryRenderBufferRenderElement,
+            solid::SolidColorRenderElement,
+            surface::{WaylandSurfaceRenderElement, render_elements_from_surface_tree},
+            texture::TextureRenderElement,
+            utils::{CropRenderElement, RescaleRenderElement},
         },
     },
-    desktop::{layer_map_for_output, space::SurfaceTree, utils::send_frames_surface_tree},
-    input::pointer::{CursorIcon, CursorImageStatus},
-    reexports::{
-        calloop::{
-            LoopHandle,
-            timer::{TimeoutAction, Timer},
-        },
-        drm::control::crtc::Handle as CrtcHandle,
-    },
-    utils::{IsAlive, Logical, Physical, Point, Scale, Size},
+    desktop::{layer_map_for_output, utils::send_frames_surface_tree},
+    utils::{IsAlive, Scale},
     wayland::shell::wlr_layer::Layer,
 };
-use tracing::info;
 
-use crate::{
-    backend::Backend,
-    core::{
-        Hazel,
-        animation::value::Value,
-        blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
-        compositor::HazelCompositor,
-        corner_cutout::CornerCutoutElement,
-        drawing::{pixels::Color, window_picture::PictureElement},
-        gles_backed::GlesBackedRenderer,
-        input::{
-            cursor::{CursorShape, default_cursor_size, default_cursor_theme},
-            pointer::PointerState,
-        },
-        outputs::is_output_drawn,
-    },
+use crate::core::{
+    Hazel,
+    blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
+    compositor::HazelCompositor,
+    corner_cutout::CornerCutoutElement,
+    drawing::{pixels::Color, window_picture::PictureElement},
+    gles_backed::GlesBackedRenderer,
 };
 
 pub trait HazelRenderer: ImportAll + ImportMem + GlesBackedRenderer {}
@@ -68,81 +47,6 @@ smithay::backend::renderer::element::render_elements! {
 }
 
 impl HazelCompositor {
-    fn pointer_image_elements<R>(
-        &self,
-        renderer: &mut R,
-        state: &PointerState,
-        cursor_physical: Point<f64, Physical>,
-        output_scale: Scale<f64>,
-    ) -> Vec<HazelElement<R>>
-    where
-        R: HazelRenderer,
-        <R as RendererSuper>::TextureId: Send + Clone + 'static,
-    {
-        let icon = match (state.cursor.shape, &state.app_cursor_image) {
-            (Some(CursorShape::Hidden), _) | (None, CursorImageStatus::Hidden) => return Vec::new(),
-            (Some(CursorShape::Named(icon)), _) => icon,
-            (None, CursorImageStatus::Named(icon)) => *icon,
-            (None, CursorImageStatus::Surface(surface)) if surface.alive() => {
-                let hotspot = smithay::wayland::compositor::with_states(surface, |states| {
-                    states
-                        .data_map
-                        .get::<smithay::input::pointer::CursorImageSurfaceData>()
-                        .map(|d| crate::core::locking::LockRecovering::lock_recovering(d).hotspot)
-                })
-                .unwrap_or_default();
-                let location = (cursor_physical - hotspot.to_f64().to_physical(output_scale)).to_i32_round();
-                return SurfaceTree::from_surface(surface).render_elements::<HazelElement<_>>(renderer, location, output_scale, 1.0);
-            }
-            (None, CursorImageStatus::Surface(_)) => CursorIcon::Default,
-        };
-        let now_ms = self.frame_clock.now_ms();
-        let size = state.cursor.size.drawn(now_ms, Value::number(default_cursor_size())).as_number().max(1.0);
-        let theme = state.cursor.theme.clone().unwrap_or_else(default_cursor_theme);
-        let image = self.cursor_images.image(&theme, icon, size * output_scale.x, now_ms);
-        let image_to_logical = size / f64::from(image.nominal_size);
-        let logical_size = Size::from((
-            (f64::from(image.width) * image_to_logical).round().max(1.0) as i32,
-            (f64::from(image.height) * image_to_logical).round().max(1.0) as i32,
-        ));
-        let hotspot = Point::<f64, Logical>::from((f64::from(image.hotspot.0) * image_to_logical, f64::from(image.hotspot.1) * image_to_logical));
-        let location = cursor_physical - hotspot.to_physical(output_scale);
-        MemoryRenderBufferRenderElement::from_buffer(renderer, location, &image.buffer, None, None, Some(logical_size), Kind::Cursor)
-            .map(HazelElement::Memory)
-            .into_iter()
-            .collect()
-    }
-
-    fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
-    where
-        R: HazelRenderer,
-        <R as RendererSuper>::TextureId: Send + Clone + 'static,
-    {
-        let mut elements = Vec::new();
-        let Some(output_geometry) = self.drawn_output_area(output) else {
-            return elements;
-        };
-        let output_scale = Scale::from(output.current_scale().fractional_scale());
-
-        for seat in self.seats.values() {
-            let Some(pointer) = seat.get_pointer() else {
-                continue;
-            };
-            let Some(state) = self.pointers.get(&pointer) else {
-                continue;
-            };
-            elements.extend(self.cursor_drawable_elements(renderer, &pointer, output));
-            let cursor_global = pointer.current_location();
-            if !output_geometry.to_f64().contains(cursor_global) {
-                continue;
-            }
-            let cursor_physical = (cursor_global - output_geometry.loc.to_f64()).to_physical(output_scale).to_i32_round::<i32>().to_f64();
-            elements.extend(self.pointer_image_elements(renderer, state, cursor_physical, output_scale));
-        }
-
-        elements
-    }
-
     fn layer_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output, layer: Layer) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
@@ -272,58 +176,5 @@ impl Hazel {
         let now_ms = self.start_time.elapsed().as_secs_f64() * 1000.0;
         self.compositor.frame_clock.advance_to(now_ms);
         self.slide_pointers_with_their_outputs();
-    }
-
-    pub fn render_tty_output(&mut self, node: DrmNode, crtc: CrtcHandle, generation: u64, handle: &LoopHandle<Hazel>) {
-        if !matches!(self.backend, Backend::Udev(_)) {
-            return;
-        }
-        self.prepare_frame();
-        let Backend::Udev(tty) = &mut self.backend else { return };
-
-        let Some(device) = tty.output_devices.get_mut(&node) else {
-            return;
-        };
-        let Some(surface) = device.surfaces.get_mut(&crtc) else {
-            return;
-        };
-
-        let output = surface.output.clone();
-        if surface.render_generation != generation || !is_output_drawn(&output) {
-            return;
-        }
-
-        let render_node = device.render_node.unwrap_or(tty.primary_gpu);
-        let Ok(mut renderer) = tty.gpu_manager.single_renderer(&render_node) else {
-            return;
-        };
-
-        let elements = self.compositor.output_elements(&mut renderer, &output, true);
-
-        let clear_color = self.compositor.backdrop_color();
-        let queued = match surface.compositor.render_frame::<_, _>(&mut renderer, &elements, clear_color, FrameFlags::DEFAULT) {
-            Ok(result) if !result.is_empty => surface.compositor.queue_frame(()).is_ok(),
-            _ => false,
-        };
-        if queued {
-            surface.frame_queued_by_generation = Some(generation);
-        }
-
-        self.compositor.send_frame_callbacks(&output);
-
-        if queued {
-            info!("Flip on {} ({} elements)", output.name(), elements.len());
-            return;
-        }
-
-        if let Some(refresh) = output.current_mode().map(|m| m.refresh) {
-            let interval = Duration::from_micros(1_000_000 / refresh as u64);
-            let timer = Timer::from_duration(interval);
-            let h = handle.clone();
-            let _ = handle.insert_source(timer, move |_, (), state: &mut Hazel| {
-                state.render_tty_output(node, crtc, generation, &h);
-                TimeoutAction::Drop
-            });
-        }
     }
 }
