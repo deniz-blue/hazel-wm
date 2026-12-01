@@ -2,12 +2,10 @@ use std::{cell::RefCell, collections::HashMap};
 
 use smithay::{
     backend::{
-        drm::DrmDeviceFd,
         renderer::{
-            Frame, Renderer,
+            Frame,
             element::{Element, Id, Kind, RenderElement, UnderlyingStorage},
             gles::{GlesFrame, GlesRenderer, GlesTexProgram, Uniform, UniformName, UniformType, UniformValue},
-            multigpu::{MultiFrame, MultiRenderer, gbm::GbmGlesBackend},
             utils::{CommitCounter, DamageSet, OpaqueRegions},
         },
     },
@@ -17,7 +15,7 @@ use smithay::{
 };
 use tracing::warn;
 
-use crate::core::drawing::pixels::distance_to_rounded_box;
+use crate::core::{drawing::pixels::distance_to_rounded_box, gles_backed::GlesBackedRenderer};
 
 const CUTOUT_SHADER: &str = include_str!("corner_cutout.frag");
 
@@ -60,13 +58,6 @@ impl CornerRadius {
     }
 }
 
-pub trait CornerCutoutRenderer: Renderer {
-    fn corner_cutout_program(&mut self) -> Option<GlesTexProgram>;
-    fn gles_frame<'a, 'frame, 'buffer>(frame: &'a mut Self::Frame<'frame, 'buffer>) -> &'a mut GlesFrame<'frame, 'buffer>
-    where
-        'buffer: 'frame;
-}
-
 struct CompiledCutoutProgram(Option<GlesTexProgram>);
 
 fn compiled_program(renderer: &mut GlesRenderer) -> Option<GlesTexProgram> {
@@ -86,37 +77,9 @@ fn compiled_program(renderer: &mut GlesRenderer) -> Option<GlesTexProgram> {
     program
 }
 
-impl CornerCutoutRenderer for GlesRenderer {
-    fn corner_cutout_program(&mut self) -> Option<GlesTexProgram> {
-        compiled_program(self)
-    }
+pub type Matrix3 = [f32; 9];
 
-    fn gles_frame<'a, 'frame, 'buffer>(frame: &'a mut GlesFrame<'frame, 'buffer>) -> &'a mut GlesFrame<'frame, 'buffer>
-    where
-        'buffer: 'frame,
-    {
-        frame
-    }
-}
-
-type TtyGles = GbmGlesBackend<GlesRenderer, DrmDeviceFd>;
-
-impl CornerCutoutRenderer for MultiRenderer<'_, '_, TtyGles, TtyGles> {
-    fn corner_cutout_program(&mut self) -> Option<GlesTexProgram> {
-        compiled_program(self.as_mut())
-    }
-
-    fn gles_frame<'a, 'frame, 'buffer>(frame: &'a mut MultiFrame<'_, '_, 'frame, 'buffer, TtyGles, TtyGles>) -> &'a mut GlesFrame<'frame, 'buffer>
-    where
-        'buffer: 'frame,
-    {
-        frame.as_mut()
-    }
-}
-
-type Matrix3 = [f32; 9];
-
-fn multiply(a: &Matrix3, b: &Matrix3) -> Matrix3 {
+pub fn multiply(a: &Matrix3, b: &Matrix3) -> Matrix3 {
     let mut product = [0.0; 9];
     for column in 0..3 {
         for row in 0..3 {
@@ -130,7 +93,7 @@ fn cross(u: [f64; 3], v: [f64; 3]) -> [f64; 3] {
     [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
 }
 
-fn inverse(matrix: &Matrix3) -> Option<Matrix3> {
+pub fn inverse(matrix: &Matrix3) -> Option<Matrix3> {
     let m = matrix.map(f64::from);
     let columns = [[m[0], m[1], m[2]], [m[3], m[4], m[5]], [m[6], m[7], m[8]]];
     let rows = [cross(columns[1], columns[2]), cross(columns[2], columns[0]), cross(columns[0], columns[1])];
@@ -138,7 +101,7 @@ fn inverse(matrix: &Matrix3) -> Option<Matrix3> {
     (determinant.abs() > f64::EPSILON).then(|| std::array::from_fn(|index| (rows[index % 3][index / 3] / determinant) as f32))
 }
 
-fn fragment_to_output_matrix(projection: &Matrix3, viewport: Size<i32, Physical>) -> Option<Matrix3> {
+pub fn fragment_to_output_matrix(projection: &Matrix3, viewport: Size<i32, Physical>) -> Option<Matrix3> {
     let fragment_to_device = [2.0 / viewport.w as f32, 0.0, 0.0, 0.0, 2.0 / viewport.h as f32, 0.0, -1.0, -1.0, 1.0];
     Some(multiply(&inverse(projection)?, &fragment_to_device))
 }
@@ -221,7 +184,7 @@ impl<E: Element> Element for CornerCutoutElement<E> {
     }
 }
 
-impl<R: CornerCutoutRenderer, E: RenderElement<R>> RenderElement<R> for CornerCutoutElement<E> {
+impl<R: GlesBackedRenderer, E: RenderElement<R>> RenderElement<R> for CornerCutoutElement<E> {
     fn draw(
         &self,
         frame: &mut R::Frame<'_, '_>,
@@ -267,12 +230,16 @@ pub struct CornerCutout {
 }
 
 impl CornerCutout {
-    pub fn new<R: CornerCutoutRenderer>(renderer: &mut R, radius: CornerRadius, area: Rectangle<i32, Physical>, scale: f64) -> Option<Self> {
+    pub fn new<R: GlesBackedRenderer>(renderer: &mut R, radius: CornerRadius, area: Rectangle<i32, Physical>, scale: f64) -> Option<Self> {
         if radius.is_square() || area.is_empty() {
             return None;
         }
-        let program = renderer.corner_cutout_program()?;
+        let program = compiled_program(renderer.gles_renderer())?;
         Some(Self { area, radii: radius.physical_in(area.size, scale), program })
+    }
+
+    pub fn shape(&self) -> (Rectangle<i32, Physical>, [f32; 4]) {
+        (self.area, self.radii)
     }
 
     pub fn cut<E: Element>(&self, window: &Window, output: &Output, elements: Vec<E>) -> Vec<CornerCutoutElement<E>> {

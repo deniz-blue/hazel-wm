@@ -1,4 +1,6 @@
+use crate::core::blur::LARGEST_BLUR_RADIUS;
 use crate::lua::api::field_setter::add_field_setter;
+use crate::lua::api::geometry::lua_number;
 use crate::lua::api::drawable_fields::add_backdrop_color_field;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::option_tables::single_boolean_option;
@@ -100,6 +102,19 @@ impl UserData for Wm {
         fields.add_typed_field("drawables: DrawableList", |_, _| Ok(DrawableList(DrawableParent::Desktop)));
         add_field_setter(fields, "drawables", |_, _, value: mlua::Value| replace_drawables(&DrawableParent::Desktop, value));
         add_backdrop_color_field(fields, "backdrop_color: AnimatedOr<Color|string> # what shows where nothing is drawn, on every output; the default is #1a1a1a", |compositor| &mut compositor.backdrop);
+        fields.add_typed_field(
+            "blur_radius: number # how far the blur behind surfaces that ask for one reaches, in logical pixels; 0 turns blur off, the default is 24",
+            |_, _| GlobalHazel::try_with(|hazel| Ok(lua_number(hazel.compositor.blur.radius))),
+        );
+        add_field_setter(fields, "blur_radius", |_, _, radius: f64| {
+            if !(0.0..=LARGEST_BLUR_RADIUS).contains(&radius) {
+                return Err(mlua::Error::external(format!("wm.blur_radius must be between 0 and {LARGEST_BLUR_RADIUS}, got {radius}")));
+            }
+            GlobalHazel::try_with(|hazel| {
+                hazel.compositor.blur.radius = radius;
+                Ok(())
+            })
+        });
         fields.add_typed_field("is_reload: boolean", |_, this| Ok(this.is_reload));
         fields.add_typed_field("compositor_dir: string", |_, this| Ok(this.compositor_dir.to_string_lossy().into_owned()));
         fields.add_typed_field("config_dir: string", |_, _| config_dir().map(|dir| dir.to_string_lossy().into_owned()).map_err(mlua::Error::external));

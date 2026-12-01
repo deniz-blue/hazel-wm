@@ -75,6 +75,21 @@ What shows where nothing is drawn, on every output. Reads back as an [Animated](
 wm.backdrop_color = Animated.tween("#2e3440", 300)
 ```
 
+### `wm.blur_radius: number` {#blur_radius}
+
+How far the blur reaches behind windows and layer surfaces that ask for one, in logical pixels. Apps ask through the ext-background-effect protocol, for a translucent terminal or panel for example. The blur covers only the part of the surface the app asks for and stops at the window's [`corner_radius`](./WindowBox#corner_radius).
+
+- Default: 24.
+- 0 to 192. 0 turns blur off.
+- A reload keeps it.
+- Popups and the lock screen aren't blurred.
+
+**Errors** outside 0 to 192.
+
+```lua
+wm.blur_radius = 40
+```
+
 ### `wm.is_reload: boolean` <Badge type="info" text="read only" /> {#is_reload}
 
 False for the config Hazel loads at startup. True after `wm:reload()` or a change to a file in [`compositor_dir`](#compositor_dir).

@@ -15,6 +15,7 @@ use smithay::{
 };
 
 use crate::core::{
+    blur::{BlurRequest, SurfaceTreePlacement},
     closing_windows::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
     compositor::HazelCompositor,
     corner_cutout::CornerCutout,
@@ -86,13 +87,25 @@ impl HazelCompositor {
         } else {
             popups.into_iter().map(HazelElement::Space).collect()
         };
-        let content: Vec<HazelElement<R>> = match self.window_corner_cutout(renderer, window, drawn, origin, scale) {
+        let cutout = self.window_corner_cutout(renderer, window, drawn, origin, scale);
+        let request = BlurRequest {
+            surface: &surface,
+            placement: SurfaceTreePlacement {
+                location: placement.render_location,
+                stretch: placement.is_stretched().then_some((placement.origin, placement.stretch)),
+                scale,
+            },
+            clip: cutout.as_ref().map(CornerCutout::shape),
+            alpha,
+        };
+        let blur = self.blur.element_behind(renderer, output, &request).map(HazelElement::Blur);
+        let content: Vec<HazelElement<R>> = match cutout {
             Some(cutout) => cutout.cut(window, output, rescaled(content, &placement)).into_iter().map(HazelElement::CutoutSurface).collect(),
             None if placement.is_stretched() => rescaled(content, &placement).into_iter().map(HazelElement::Rescaled).collect(),
             None => content.into_iter().map(HazelElement::Space).collect(),
         };
         let drawables = self.window_drawable_elements(renderer, window, output, drawn, alpha);
-        popups.into_iter().chain(drawables.in_front).chain(content).chain(drawables.behind).collect()
+        popups.into_iter().chain(drawables.in_front).chain(content).chain(blur).chain(drawables.behind).collect()
     }
 
     fn closing_window_elements<R>(&self, renderer: &mut R, closing: &ClosingWindow, output: &Output, origin: Point<i32, Logical>, scale: Scale<f64>) -> Vec<HazelElement<R>>

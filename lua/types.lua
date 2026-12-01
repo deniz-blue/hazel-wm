@@ -148,6 +148,7 @@ function Color:hsv() end
 ---@field outputs OutputList
 ---@field drawables DrawableList
 ---@field backdrop_color AnimatedOr<Color|string> what shows where nothing is drawn, on every output; the default is #1a1a1a
+---@field blur_radius number how far the blur behind surfaces that ask for one reaches, in logical pixels; 0 turns blur off, the default is 24
 ---@field is_reload boolean
 ---@field compositor_dir string
 ---@field config_dir string

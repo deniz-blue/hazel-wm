@@ -1,6 +1,6 @@
 use std::{collections::HashMap, ffi::OsString, path::PathBuf, sync::Arc};
 
-use crate::core::{backdrop::Backdrop, drawing::pixels::Color};
+use crate::core::{backdrop::Backdrop, blur::Blur, drawing::pixels::Color};
 
 pub const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];
 
@@ -30,6 +30,7 @@ use smithay::{
         keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState,
         presentation::PresentationState,
         xdg_system_bell::XdgSystemBellState,
+        background_effect::BackgroundEffectState,
         single_pixel_buffer::SinglePixelBufferState,
         viewporter::ViewporterState,
         xdg_activation::XdgActivationState,
@@ -105,6 +106,7 @@ pub struct HazelCompositor {
     pub clipboard: ClipboardState,
     pub session_lock: SessionLock,
     pub backdrop: Backdrop,
+    pub blur: Blur,
     pub listed_toplevels: Vec<(Window, ForeignToplevelHandle)>,
     pub pending_dmabuf_imports: Vec<(Dmabuf, ImportNotifier)>,
     pub hidden_windows: Vec<(Window, Point<i32, Logical>)>,
@@ -142,6 +144,7 @@ pub struct HazelSmithay {
     pub idle_inhibit_state: IdleInhibitManagerState,
     pub keyboard_shortcuts_inhibit_state: KeyboardShortcutsInhibitState,
     pub xdg_system_bell_state: XdgSystemBellState,
+    pub background_effect_state: BackgroundEffectState,
     pub fractional_scale_state: FractionalScaleManagerState,
     pub presentation_state: PresentationState,
     pub foreign_toplevels: ForeignToplevelState,
@@ -182,6 +185,7 @@ impl HazelCompositor {
         let idle_inhibit_state = IdleInhibitManagerState::new::<Hazel>(dh);
         let keyboard_shortcuts_inhibit_state = KeyboardShortcutsInhibitState::new::<Hazel>(dh);
         let xdg_system_bell_state = XdgSystemBellState::new::<Hazel>(dh);
+        let background_effect_state = BackgroundEffectState::new::<Hazel>(dh);
         let fractional_scale_state = FractionalScaleManagerState::new::<Hazel>(dh);
         let foreign_toplevels = ForeignToplevelState::new(dh);
         let screencopy = ScreencopyState::new(dh);
@@ -218,6 +222,7 @@ impl HazelCompositor {
                 idle_inhibit_state,
                 keyboard_shortcuts_inhibit_state,
                 xdg_system_bell_state,
+                background_effect_state,
                 fractional_scale_state,
                 presentation_state,
                 foreign_toplevels,
@@ -241,6 +246,7 @@ impl HazelCompositor {
             clipboard: ClipboardState::default(),
             session_lock: SessionLock::default(),
             backdrop: Backdrop::new(DEFAULT_BACKDROP_COLOR),
+            blur: Blur::default(),
             listed_toplevels: Vec::new(),
             pending_dmabuf_imports: Vec::new(),
             hidden_windows: Vec::new(),

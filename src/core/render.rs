@@ -35,8 +35,10 @@ use crate::{
     core::{
         Hazel,
         animation::value::Value,
+        blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
         compositor::HazelCompositor,
-        corner_cutout::{CornerCutoutElement, CornerCutoutRenderer},
+        corner_cutout::CornerCutoutElement,
+        gles_backed::GlesBackedRenderer,
         drawing::window_picture::PictureElement,
         input::{
             cursor::{CursorShape, default_cursor_size, default_cursor_theme},
@@ -45,9 +47,9 @@ use crate::{
     },
 };
 
-pub trait HazelRenderer: ImportAll + ImportMem + CornerCutoutRenderer {}
+pub trait HazelRenderer: ImportAll + ImportMem + GlesBackedRenderer {}
 
-impl<R: ImportAll + ImportMem + CornerCutoutRenderer> HazelRenderer for R {}
+impl<R: ImportAll + ImportMem + GlesBackedRenderer> HazelRenderer for R {}
 
 smithay::backend::renderer::element::render_elements! {
     pub HazelElement<R> where R: HazelRenderer;
@@ -62,6 +64,7 @@ smithay::backend::renderer::element::render_elements! {
     PictureSurface=PictureElement<CropRenderElement<RescaleRenderElement<WaylandSurfaceRenderElement<R>>>>,
     PicturePopup=PictureElement<RescaleRenderElement<WaylandSurfaceRenderElement<R>>>,
     PictureSnapshot=PictureElement<CropRenderElement<RescaleRenderElement<TextureRenderElement<<R as RendererSuper>::TextureId>>>>,
+    Blur=BlurElement,
 }
 
 impl HazelCompositor {
@@ -173,6 +176,13 @@ impl HazelCompositor {
                 output_scale,
                 1.0,
             ));
+            let request = BlurRequest {
+                surface: surface.wl_surface(),
+                placement: SurfaceTreePlacement { location: pos, stretch: None, scale: output_scale },
+                clip: None,
+                alpha: 1.0,
+            };
+            elements.extend(self.blur.element_behind(renderer, output, &request).map(HazelElement::Blur));
         }
 
         elements
@@ -235,14 +245,25 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
+        self.blur.delete_unused_textures(renderer);
         let mut elements = Vec::new();
         if with_cursor {
             elements.extend(self.cursor_elements(renderer, output));
         }
         if self.session_lock.is_active() {
             elements.extend(self.locked_elements(renderer, output));
-            return elements;
+        } else {
+            self.add_unlocked_elements(renderer, output, &mut elements);
         }
+        self.blur.settle(output, &mut elements);
+        elements
+    }
+
+    fn add_unlocked_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output, elements: &mut Vec<HazelElement<R>>)
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
         elements.extend(self.layer_elements(renderer, output, Layer::Overlay));
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Overlay));
         elements.extend(self.window_elements(renderer, output, true));
@@ -257,7 +278,6 @@ impl HazelCompositor {
             let scale = Scale::from(output.current_scale().fractional_scale());
             elements.push(HazelElement::Solid(self.backdrop.element(output, geometry.size, scale, self.frame_clock.now_ms())));
         }
-        elements
     }
 
     pub fn backdrop_color(&self) -> Color {
