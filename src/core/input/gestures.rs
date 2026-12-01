@@ -82,8 +82,8 @@ impl Hazel {
     }
 
     fn emit_gesture_event(&self, pointer: &PointerHandle<Hazel>, device: Option<String>, gesture: Gesture) -> bool {
-        let event = PointerGestureEvent::new(gesture, pointer.clone(), device, self.compositor.modifiers_of_pointer(pointer));
-        let default_action = event.default_action.clone();
+        let event = PointerGestureEvent::new(gesture, pointer.clone(), self.compositor.pointer_event_common(pointer, device));
+        let default_action = event.common.default_action.clone();
         let _ = self.wm().input.events.emit(PointerGestureEvent::EVENT_NAME, event);
         default_action.is_prevented()
     }

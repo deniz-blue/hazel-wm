@@ -12,7 +12,7 @@ use crate::{
             metamethods::add_text_metamethods,
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::{add_unknown_field_errors, unknown_field_error},
-            wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods},
+            wm_input_events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
             wm_input_seats::{Seat as LuaSeat, seat_name_or_none},
             wm_input_sym::LuaKeysym,
         },
@@ -88,17 +88,15 @@ impl UserData for KeysymSet {
 
 #[derive(Clone, Debug)]
 pub struct KeyEvent {
-    pub device: Option<String>,
+    pub common: InputEventCommon,
     pub keyboard: KeyboardHandle<Hazel>,
     pub keycode: Keycode,
     pub keysym: Keysym,
     pub keysyms: Vec<Keysym>,
     pub raw_keysym: Keysym,
-    pub modifiers: ModifiersState,
     pub state: KeyState,
     pub serial: Serial,
     pub time: u32,
-    pub default_action: PreventableDefault,
     pub shortcuts_inhibited: bool,
 }
 
@@ -109,16 +107,8 @@ impl KeyEvent {
 impl InputEvent for KeyEvent {
     const TYPE_NAME: &'static str = "KeyEvent";
 
-    fn modifiers(&self) -> ModifiersState {
-        self.modifiers
-    }
-
-    fn default_action(&self) -> &PreventableDefault {
-        &self.default_action
-    }
-
-    fn device_id(&self) -> Option<&str> {
-        self.device.as_deref()
+    fn common(&self) -> &InputEventCommon {
+        &self.common
     }
 
     fn summary(&self) -> String {

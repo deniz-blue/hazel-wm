@@ -1,6 +1,9 @@
 use std::{collections::HashMap, ffi::OsString, path::PathBuf, sync::Arc};
 
-use crate::core::{backdrop::Backdrop, blur::Blur, drawing::pixels::Color};
+use crate::{
+    core::{backdrop::Backdrop, blur::Blur, drawing::pixels::Color},
+    lua::api::wm_input_events::InputEventCommon,
+};
 
 const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];
 
@@ -322,6 +325,10 @@ impl HazelCompositor {
 
     pub fn modifiers_of_pointer(&self, pointer: &PointerHandle<Hazel>) -> ModifiersState {
         self.seat_of_pointer(pointer).and_then(|seat| seat.get_keyboard()).map(|keyboard| keyboard.modifier_state()).unwrap_or_default()
+    }
+
+    pub fn pointer_event_common(&self, pointer: &PointerHandle<Hazel>, device: Option<String>) -> InputEventCommon {
+        InputEventCommon::new(device, self.modifiers_of_pointer(pointer))
     }
 
     pub fn get_pointer_handle(&self, device_id: &str) -> Option<(Seat<Hazel>, PointerHandle<Hazel>)> {

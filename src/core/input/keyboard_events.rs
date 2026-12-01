@@ -9,7 +9,7 @@ use tracing::{error, info, warn};
 
 use crate::{
     core::Hazel,
-    lua::api::{wm_input_events::PreventableDefault, wm_input_keyboard::KeyEvent},
+    lua::api::{wm_input_events::InputEventCommon, wm_input_keyboard::KeyEvent},
 };
 
 impl Hazel {
@@ -43,17 +43,15 @@ impl Hazel {
 
         keyboard.clone().input::<(), _>(self, keycode, state, serial, time, move |hazel, modifiers, kh| {
             let event = KeyEvent {
+                common: InputEventCommon::new(device, *modifiers),
                 keyboard,
-                device,
                 keycode,
                 keysym: kh.modified_sym(),
                 keysyms: kh.modified_syms(),
                 raw_keysym: kh.raw_latin_sym_or_raw_current_sym().unwrap_or_else(|| kh.modified_sym()),
-                modifiers: *modifiers,
                 state,
                 serial,
                 time,
-                default_action: PreventableDefault::default(),
                 shortcuts_inhibited: hazel.compositor.shortcuts_inhibited(&event_keyboard),
             };
 
@@ -69,7 +67,7 @@ impl Hazel {
                 error!("Key event could not reach Lua: {e}");
             }
 
-            if event.default_action.is_prevented() {
+            if event.common.default_action.is_prevented() {
                 info!("Default prevented for key event: {:?}", event.keycode);
                 FilterResult::Intercept(())
             } else {

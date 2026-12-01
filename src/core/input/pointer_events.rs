@@ -22,10 +22,7 @@ use crate::{
         },
     },
     lua::{
-        api::{
-            wm_input_events::PreventableDefault,
-            wm_input_pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
-        },
+        api::wm_input_pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
         ext::LuaErrorExt,
     },
 };
@@ -59,20 +56,12 @@ impl Hazel {
             pressed.retain(|&b| b != button);
         }
 
-        let event = PointerButtonEvent {
-            device,
-            button,
-            state,
-            serial,
-            utime,
-            pointer: pointer.clone(),
-            modifiers: self.compositor.modifiers_of_pointer(pointer),
-            default_action: PreventableDefault::default(),
-        };
+        let event =
+            PointerButtonEvent { common: self.compositor.pointer_event_common(pointer, device), button, state, serial, utime, pointer: pointer.clone() };
 
         self.wm().input.events.emit(PointerButtonEvent::EVENT_NAME, event.clone()).into_box()?;
 
-        if !event.default_action.is_prevented() {
+        if !event.common.default_action.is_prevented() {
             pointer.button(self, &event.button_event());
             pointer.frame(self);
             if state == ButtonState::Pressed {
@@ -111,11 +100,9 @@ impl Hazel {
         };
 
         let event = PointerMoveEvent {
-            device: Some(device_id),
-            default_action: PreventableDefault::default(),
+            common: self.compositor.pointer_event_common(&pointer, Some(device_id)),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
-            modifiers: self.compositor.modifiers_of_pointer(&pointer),
             utime: event.time(),
             delta: event.delta(),
             delta_unaccel: event.delta_unaccel(),
@@ -129,11 +116,9 @@ impl Hazel {
         let delta = position - pointer.current_location();
         self.compositor.pointers.entry(pointer.clone()).or_default().previous_absolute_position = position;
         self.send_pointer_motion(PointerMoveEvent {
-            device: None,
-            default_action: PreventableDefault::default(),
+            common: self.compositor.pointer_event_common(pointer, None),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
-            modifiers: self.compositor.modifiers_of_pointer(pointer),
             utime,
             delta,
             delta_unaccel: delta,
@@ -155,7 +140,7 @@ impl Hazel {
         }
         self.wm().input.events.emit(PointerMoveEvent::EVENT_NAME, event.clone()).into_box()?;
 
-        if !event.default_action.is_prevented() {
+        if !event.common.default_action.is_prevented() {
             self.forward_pointer_motion(&event, held, locked);
             self.continue_window_drag(&pointer, event.position);
         }
@@ -211,15 +196,13 @@ impl Hazel {
         self.compositor.pointers.entry(pointer_handle.clone()).or_default().previous_absolute_position = location_output;
 
         self.send_pointer_motion(PointerMoveEvent {
-            device: Some(device_id),
-            default_action: PreventableDefault::default(),
+            common: self.compositor.pointer_event_common(&pointer_handle, Some(device_id)),
             pointer: pointer_handle.clone(),
             delta,
             delta_unaccel: delta,
             output_position: Some(location_output),
             position: location,
             serial,
-            modifiers: self.compositor.modifiers_of_pointer(&pointer_handle),
             utime,
         })
     }
@@ -249,15 +232,9 @@ impl Hazel {
         time: u32,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
-        let event = PointerScrollEvent {
-            device,
-            scroll,
-            pointer: pointer.clone(),
-            modifiers: self.compositor.modifiers_of_pointer(pointer),
-            default_action: PreventableDefault::default(),
-        };
+        let event = PointerScrollEvent { common: self.compositor.pointer_event_common(pointer, device), scroll, pointer: pointer.clone() };
         self.wm().input.events.emit(PointerScrollEvent::EVENT_NAME, event.clone()).into_box()?;
-        if !event.default_action.is_prevented() {
+        if !event.common.default_action.is_prevented() {
             pointer.axis(self, scroll.axis_frame(time));
             pointer.frame(self);
         }

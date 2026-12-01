@@ -1,5 +1,5 @@
 use mlua::{Table, UserData};
-use smithay::input::{keyboard::ModifiersState, pointer::PointerHandle};
+use smithay::input::pointer::PointerHandle;
 
 use crate::{
     core::{
@@ -10,7 +10,7 @@ use crate::{
         api::{
             geometry::LuaPoint,
             named_values::{name_of, names, value_named},
-            wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods},
+            wm_input_events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
             wm_input_pointer::Pointer as LuaPointer,
         },
         typedefs::typed_registration::TypedFields,
@@ -43,16 +43,14 @@ pub fn parse_gesture(kind: &str, phase: &str, options: Option<Table>) -> mlua::R
 
 #[derive(Clone)]
 pub struct PointerGestureEvent {
-    device: Option<String>,
+    pub common: InputEventCommon,
     gesture: Gesture,
     pointer: PointerHandle<Hazel>,
-    modifiers: ModifiersState,
-    pub default_action: PreventableDefault,
 }
 
 impl PointerGestureEvent {
-    pub fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, device: Option<String>, modifiers: ModifiersState) -> Self {
-        Self { device, gesture, pointer, modifiers, default_action: PreventableDefault::default() }
+    pub fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, common: InputEventCommon) -> Self {
+        Self { common, gesture, pointer }
     }
 
     pub const EVENT_NAME: &str = "pointer_gesture";
@@ -61,16 +59,8 @@ impl PointerGestureEvent {
 impl InputEvent for PointerGestureEvent {
     const TYPE_NAME: &'static str = "PointerGestureEvent";
 
-    fn modifiers(&self) -> ModifiersState {
-        self.modifiers
-    }
-
-    fn default_action(&self) -> &PreventableDefault {
-        &self.default_action
-    }
-
-    fn device_id(&self) -> Option<&str> {
-        self.device.as_deref()
+    fn common(&self) -> &InputEventCommon {
+        &self.common
     }
 
     fn summary(&self) -> String {

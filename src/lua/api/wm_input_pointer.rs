@@ -1,10 +1,7 @@
 use mlua::UserData;
 use smithay::{
     backend::input::{AxisSource, ButtonState},
-    input::{
-        keyboard::ModifiersState,
-        pointer::{ButtonEvent, MotionEvent, PointerHandle, RelativeMotionEvent},
-    },
+    input::pointer::{ButtonEvent, MotionEvent, PointerHandle, RelativeMotionEvent},
     utils::{Logical, Point, Serial},
 };
 
@@ -20,7 +17,7 @@ use crate::{
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::add_unknown_field_errors,
             wm_input_cursor::Cursor,
-            wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods},
+            wm_input_events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
             wm_input_gestures::parse_gesture,
             wm_input_keyboard::press_state_name,
             wm_input_seats::{Seat as LuaSeat, seat_name_or_none},
@@ -130,14 +127,12 @@ impl UserData for Pointer {
 
 #[derive(Clone)]
 pub struct PointerButtonEvent {
-    pub device: Option<String>,
+    pub common: InputEventCommon,
     pub serial: Serial,
     pub utime: u64,
     pub button: u32,
     pub state: ButtonState,
     pub pointer: PointerHandle<Hazel>,
-    pub modifiers: ModifiersState,
-    pub default_action: PreventableDefault,
 }
 
 impl PointerButtonEvent {
@@ -151,16 +146,8 @@ impl PointerButtonEvent {
 impl InputEvent for PointerButtonEvent {
     const TYPE_NAME: &'static str = "PointerButtonEvent";
 
-    fn modifiers(&self) -> ModifiersState {
-        self.modifiers
-    }
-
-    fn default_action(&self) -> &PreventableDefault {
-        &self.default_action
-    }
-
-    fn device_id(&self) -> Option<&str> {
-        self.device.as_deref()
+    fn common(&self) -> &InputEventCommon {
+        &self.common
     }
 
     fn summary(&self) -> String {
@@ -183,11 +170,9 @@ impl UserData for PointerButtonEvent {
 
 #[derive(Clone)]
 pub struct PointerScrollEvent {
-    pub device: Option<String>,
+    pub common: InputEventCommon,
     pub scroll: Scroll,
     pub pointer: PointerHandle<Hazel>,
-    pub modifiers: ModifiersState,
-    pub default_action: PreventableDefault,
 }
 
 impl PointerScrollEvent {
@@ -197,16 +182,8 @@ impl PointerScrollEvent {
 impl InputEvent for PointerScrollEvent {
     const TYPE_NAME: &'static str = "PointerScrollEvent";
 
-    fn modifiers(&self) -> ModifiersState {
-        self.modifiers
-    }
-
-    fn default_action(&self) -> &PreventableDefault {
-        &self.default_action
-    }
-
-    fn device_id(&self) -> Option<&str> {
-        self.device.as_deref()
+    fn common(&self) -> &InputEventCommon {
+        &self.common
     }
 
     fn summary(&self) -> String {
@@ -229,15 +206,13 @@ impl UserData for PointerScrollEvent {
 
 #[derive(Clone)]
 pub struct PointerMoveEvent {
-    pub device: Option<String>,
+    pub common: InputEventCommon,
     pub delta: Point<f64, Logical>,
     pub delta_unaccel: Point<f64, Logical>,
     pub position: Point<f64, Logical>,
     pub output_position: Option<Point<f64, Logical>>,
     pub pointer: PointerHandle<Hazel>,
     pub utime: u64,
-    pub modifiers: ModifiersState,
-    pub default_action: PreventableDefault,
     pub serial: Serial,
 }
 
@@ -260,16 +235,8 @@ impl PointerMoveEvent {
 impl InputEvent for PointerMoveEvent {
     const TYPE_NAME: &'static str = "PointerMoveEvent";
 
-    fn modifiers(&self) -> ModifiersState {
-        self.modifiers
-    }
-
-    fn default_action(&self) -> &PreventableDefault {
-        &self.default_action
-    }
-
-    fn device_id(&self) -> Option<&str> {
-        self.device.as_deref()
+    fn common(&self) -> &InputEventCommon {
+        &self.common
     }
 
     fn summary(&self) -> String {
