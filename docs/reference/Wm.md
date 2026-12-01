@@ -6,7 +6,7 @@ The compositor, in the global `wm`. The lists, input, session lock, store and th
 wm.store.launches = wm.store.launches or 0
 
 wm.input:on("key", function(event)
-	if event.state ~= "Pressed" or not event.modifiers.super then return end
+	if event.state ~= "pressed" or not event.modifiers.super then return end
 	if event.raw_key == Key.r and event.modifiers.shift then
 		event:prevent_default()
 		wm:reload()

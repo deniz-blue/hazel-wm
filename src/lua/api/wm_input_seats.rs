@@ -18,7 +18,7 @@ pub struct SeatList;
 impl UserData for SeatList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "SeatList");
-        add_list_methods(methods, "SeatList", "Seat", |_| {
+        add_list_methods(methods, "Seat", |_| {
             GlobalHazel::try_with(|hazel| {
                 let mut seats: Vec<_> = hazel.compositor.seats.values().cloned().map(Seat).collect();
                 seats.sort_by_key(|seat| seat.0.name().to_owned());
@@ -47,6 +47,12 @@ pub struct Seat(pub smithay::input::Seat<Hazel>);
 
 impl UserData for Seat {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("pointer: Pointer?", |_, this| {
+            Ok(this.0.get_pointer().map(LuaPointer))
+        });
+        fields.add_typed_field("keyboard: Keyboard?", |_, this| {
+            Ok(this.0.get_keyboard().map(LuaKeyboard))
+        });
         fields.add_typed_field("name: string", |_, this| Ok(this.0.name().to_string()));
         fields.add_typed_field("clipboard: SeatClipboard", |_, this| Ok(SeatClipboard(this.0.clone())));
     }
@@ -54,13 +60,7 @@ impl UserData for Seat {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Seat");
         add_equality_by_value(methods);
-        methods.add_typed_method("pointer(): Pointer?", |_, this, (): ()| {
-            Ok(this.0.get_pointer().map(LuaPointer))
-        });
 
-        methods.add_typed_method("keyboard(): Keyboard?", |_, this, (): ()| {
-            Ok(this.0.get_keyboard().map(LuaKeyboard))
-        });
 
         methods.add_typed_method(
             [

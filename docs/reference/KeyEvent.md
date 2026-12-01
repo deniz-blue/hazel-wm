@@ -9,7 +9,7 @@ wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
 	if event.raw_key == Key.q and event.modifiers == Modifiers("super") then
 		event:prevent_default()
-		if event.state == "Pressed" then
+		if event.state == "pressed" then
 			local focused = seat:focused()
 			if focused then focused:close() end
 		end
@@ -23,9 +23,9 @@ end)
 
 The keyboard the key came from.
 
-### `event.state: "Pressed" | "Released"` <Badge type="info" text="read only" /> {#state}
+### `event.state: "pressed" | "released"` <Badge type="info" text="read only" /> {#state}
 
-Capitalised, unlike the state [`keyboard:key`](./Keyboard#key) takes.
+Whether the key went down or came up.
 
 ### `event.key: Keysym` <Badge type="info" text="read only" /> {#key}
 
@@ -47,13 +47,13 @@ Every symbol the key produces with the current layout and modifiers. Usually one
 
 The [device](./InputDevice) the key came from.
 
-- nil for events made from Lua with [`keyboard:key`](./Keyboard#key), and once the device is unplugged.
+- nil for events made from Lua with [`keyboard:press`](./Keyboard#press), and once the device is unplugged.
 
 ```lua
 wm.input:on("key", function(event)
 	if not (event.device and event.device.name == "macro pad") then return end
 	event:prevent_default()
-	if event.state == "Pressed" and event.raw_key == Key.F13 then Process.spawn("foot") end
+	if event.state == "pressed" and event.raw_key == Key.F13 then Process.spawn("foot") end
 end)
 ```
 
@@ -65,13 +65,13 @@ The modifiers after this key took effect. Pressing Shift gives `shift = true` on
 
 ### `event.keycode: number` <Badge type="info" text="read only" /> {#keycode}
 
-The xkb keycode, which is the evdev code plus 8. A is 38. [`keyboard:key`](./Keyboard#key) takes the evdev code.
+The xkb keycode, which is the evdev code plus 8. A is 38.
 
 ### `event.time: number` <Badge type="info" text="read only" /> {#time}
 
 The device's timestamp in milliseconds.
 
-- 0 for keys sent with `keyboard:key`.
+- 0 for keys sent with `keyboard:press`.
 
 ### `event.serial: number` <Badge type="info" text="read only" /> {#serial}
 

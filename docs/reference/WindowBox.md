@@ -5,7 +5,7 @@ Where and how a window is drawn and stacked, read from [`window.box`](./Window#b
 `position`, `size`, `opacity` and `corner_radius` read back as an [Animated](./Animated), even when given a plain value.
 
 ```lua
-local going_to = window.box.position:target()
+local going_to = window.box.position.target
 window.box.position = Anim.spring(going_to + Point(0, 40))
 ```
 

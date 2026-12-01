@@ -8,7 +8,7 @@ Implements: [`List<Output>`](./List)
 
 ```lua
 for name, output in pairs(wm.outputs) do
-	local area = output:area()
+	local area = output.area
 	print(name, area.width .. "x" .. area.height)
 end
 ```
@@ -35,7 +35,7 @@ Every output whose area contains `point`, in global coordinates.
 - More than one where outputs overlap.
 
 ```lua
-local output_under_pointer = wm.outputs:under(pointer:position())[1] or wm.outputs:get(1)
+local output_under_pointer = wm.outputs:under(pointer.position)[1] or wm.outputs:get(1)
 ```
 
 ### `wm.outputs:add_virtual(name: string, size: Size) -> Output` {#add_virtual}
@@ -51,7 +51,7 @@ Adds an output with no monitor behind it. It is drawn like any other and fires [
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "Pressed" and event.raw_key == Key.F9 and not wm.outputs:name("preview") then
+	if event.state == "pressed" and event.raw_key == Key.F9 and not wm.outputs:name("preview") then
 		wm.outputs:add_virtual("preview", { width = 640, height = 480 })
 	end
 end)
@@ -72,7 +72,7 @@ An output is ready to use.
 
 ```lua
 wm.outputs:on("added", function(added)
-	local area = added:area()
+	local area = added.area
 	print(added.name .. " is " .. area.width .. "x" .. area.height .. " at " .. area.x .. ", " .. area.y)
 end)
 ```
@@ -88,7 +88,7 @@ The output's scale, position, transform or mode changed. Its `area()` and `usabl
 ```lua
 local last_area = {}
 wm.outputs:on("changed", function(changed)
-	local area = changed:area()
+	local area = changed.area
 	local before = last_area[changed.name]
 	if before and (before.x ~= area.x or before.y ~= area.y) then
 		print(changed.name .. " moved by " .. (area.x - before.x) .. ", " .. (area.y - before.y))
@@ -111,10 +111,10 @@ wm.outputs:on("removed", function(removed)
 		if candidate ~= removed then fallback = candidate break end
 	end
 	if not fallback then return end
-	local from, to = removed:area(), fallback:area()
+	local from, to = removed.area, fallback.area
 	for _, moved in ipairs(wm.windows:all()) do
-		if from:contains(moved.box.position:target()) then
-			moved.box.position = moved.box.position:target() - Point(from.x, from.y) + Point(to.x, to.y)
+		if from:contains(moved.box.position.target) then
+			moved.box.position = moved.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
 		end
 	end
 end)

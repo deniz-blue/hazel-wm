@@ -1,4 +1,4 @@
-use mlua::{AnyUserData, Lua, MetaMethod, ObjectLike, UserData, UserDataFields, UserDataMethods, Value};
+use mlua::{AnyUserData, FromLua, IntoLua, Lua, MetaMethod, ObjectLike, UserData, UserDataFields, UserDataMethods, Value};
 
 use crate::lua::{
     api::unknown_fields::unknown_field_error,
@@ -28,19 +28,23 @@ pub fn set_base_class() -> ClassTypedef {
 }
 
 fn sorted_names_of(set: &AnyUserData) -> Option<Vec<String>> {
-    let mut names: Vec<String> = set.call_method("list", ()).ok()?;
+    let held: Vec<Value> = set.call_method("list", ()).ok()?;
+    let mut names = held.iter().map(Value::to_string).collect::<mlua::Result<Vec<_>>>().ok()?;
     names.sort();
     Some(names)
 }
 
-pub fn add_set_methods<T, M>(methods: &mut M, name_type: &'static str, names: fn(&T) -> Vec<String>)
+pub fn add_set_methods<T, M, V>(methods: &mut M, element_type: &'static str, held: fn(&T) -> Vec<V>)
 where
     T: UserData + 'static,
     M: UserDataMethods<T>,
+    V: FromLua + IntoLua + PartialEq + 'static,
 {
-    describe_parent(|| format!("Set<{name_type}>"));
-    methods.add_method(signature_name(SET_HAS), move |_, this, name: String| Ok(names(this).contains(&name)));
-    methods.add_method(signature_name(SET_LIST), move |_, this, ()| Ok(names(this)));
+    describe_parent(|| format!("Set<{element_type}>"));
+    methods.add_method(signature_name(SET_HAS), move |lua, this, value: Value| {
+        Ok(V::from_lua(value, lua).is_ok_and(|value| held(this).contains(&value)))
+    });
+    methods.add_method(signature_name(SET_LIST), move |_, this, ()| Ok(held(this)));
     methods.add_meta_function(MetaMethod::Eq, |_, (left, right): (AnyUserData, AnyUserData)| {
         Ok(match (sorted_names_of(&left), sorted_names_of(&right)) {
             (Some(left), Some(right)) => left == right,

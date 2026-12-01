@@ -78,20 +78,20 @@ wm.input:on("key", function(event)
 	for _, binding in ipairs(bindings) do
 		if event.raw_key == binding.key and event.modifiers == binding.modifiers then
 			event:prevent_default()
-			if event.state == "Pressed" then binding.action() end
+			if event.state == "pressed" then binding.action() end
 			return
 		end
 	end
 end)
 
 local function output_under_pointer()
-	local pointer = seat() and seat():pointer()
-	return pointer and wm.outputs:under(pointer:position())[1] or wm.outputs:get(1)
+	local pointer = seat() and seat().pointer
+	return pointer and wm.outputs:under(pointer.position)[1] or wm.outputs:get(1)
 end
 
 local function output_of(window)
 	local size = window.size or { width = 0, height = 0 }
-	local center = window.box.position:target() + Point(size.width / 2, size.height / 2)
+	local center = window.box.position.target + Point(size.width / 2, size.height / 2)
 	return wm.outputs:under(center)[1] or wm.outputs:get(1)
 end
 

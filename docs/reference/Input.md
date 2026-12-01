@@ -9,7 +9,7 @@ wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
 	if event.raw_key == Key.Return and event.modifiers == Modifiers("super") then
 		event:prevent_default()
-		if event.state == "Pressed" then Process.spawn("foot") end
+		if event.state == "pressed" then Process.spawn("foot") end
 	end
 end)
 ```
@@ -31,7 +31,7 @@ Every seat, sorted by name. Devices start on `seat0`, and [`device:set_seat`](./
 
 ```lua
 local seat = wm.input.seats:default()
-local keyboard = seat and seat:keyboard()
+local keyboard = seat and seat.keyboard
 ```
 
 ## Methods
@@ -45,7 +45,7 @@ What would get pointer input at `point`, in global coordinates. Check `kind` to 
 - nil while the session is locked.
 
 ```lua
-local under_pointer = wm.input:target_under(pointer:position())
+local under_pointer = wm.input:target_under(pointer.position)
 if under_pointer and under_pointer.kind == "window" then
 	under_pointer.box:raise()
 end
@@ -62,12 +62,12 @@ Listen with `wm.input:on(name, fn)`, which returns a function that stops listeni
 A key was pressed or released on any keyboard, before the focused app gets it. `event:prevent_default()` keeps it from the app.
 
 - It also fires while the session is locked, when the key would go to the lock screen. Check `wm.is_session_locked` so bindings don't run behind it.
-- Keys sent with [`keyboard:key`](./Keyboard#key) fire it before `keyboard:key` returns.
+- Keys sent with [`keyboard:press`](./Keyboard#press) fire it before `keyboard:press` returns.
 - Keys that produce `XF86Switch_VT_1` to `XF86Switch_VT_12` (Ctrl+Alt+F1 to F12 on most layouts) switch virtual terminal whatever the handlers do.
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "Pressed" and event.raw_key == Key.F12 and event.modifiers == Modifiers("ctrl", "alt") then
+	if event.state == "pressed" and event.raw_key == Key.F12 and event.modifiers == Modifiers("ctrl", "alt") then
 		event:prevent_default()
 		wm:screenshot("/tmp/hazel-screenshot.png")
 	end

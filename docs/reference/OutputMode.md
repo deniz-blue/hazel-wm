@@ -1,11 +1,11 @@
 # Class `OutputMode`
 
-A resolution and refresh rate an output can run at, from [`output:modes()`](./Output#modes) or [`output.mode`](./Output#mode).
+A resolution and refresh rate an output can run at, from [`output.modes`](./Output#modes) or [`output.mode`](./Output#mode).
 
 A mode is a plain table, new on each read. Changing its fields changes nothing; assign a mode to `output.mode` to switch.
 
 ```lua
-for _, mode in ipairs(output:modes()) do
+for _, mode in ipairs(output.modes) do
 	print(mode.size.width .. "x" .. mode.size.height .. " at " .. mode.refresh / 1000 .. " Hz"
 		.. (mode.current and " (current)" or "") .. (mode.preferred and " (preferred)" or ""))
 end

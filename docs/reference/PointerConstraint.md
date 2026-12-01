@@ -9,28 +9,40 @@ Granting constraints only to the window with keyboard focus:
 
 ```lua
 wm.input:on("pointer_constraint", function(constraint)
-	local asking = constraint:window()
+	local asking = constraint.window
 	if asking and #asking.focused_seats > 0 then constraint:activate() end
 end)
 ```
 
-## Methods
+## Properties
 
-### `constraint:alive() -> boolean` {#alive}
+### `constraint.is_alive: boolean` <Badge type="info" text="read only" /> {#is_alive}
 
 False once the app has destroyed the constraint.
 
-### `constraint:kind() -> "locked" | "confined" | nil` {#kind}
+### `constraint.kind: "locked" | "confined" | nil` <Badge type="info" text="read only" /> {#kind}
 
 `"locked"` keeps the pointer where it is. `"confined"` keeps it inside an area.
 
 - nil once the app has destroyed the constraint.
 
-### `constraint:is_active() -> boolean` {#is_active}
+### `constraint.is_active: boolean` <Badge type="info" text="read only" /> {#is_active}
 
 Whether the constraint is in effect.
 
 - false once the app has destroyed the constraint.
+
+### `constraint.pointer: Pointer` <Badge type="info" text="read only" /> {#pointer}
+
+The pointer the app wants to constrain.
+
+### `constraint.window: Window?` <Badge type="info" text="read only" /> {#window}
+
+The window that asked, also when one of its popups asked.
+
+- nil for a layer, and once the window has closed.
+
+## Methods
 
 ### `constraint:activate() -> nil` {#activate}
 
@@ -49,7 +61,7 @@ Takes the constraint out of effect and tells the app, for example when its windo
 
 ```lua
 wm.input:on("pointer_constraint", function(constraint)
-	local asking = constraint:window()
+	local asking = constraint.window
 	if not asking then return end
 	constraint:activate()
 	asking:on("focus", function(_, focused)
@@ -57,13 +69,3 @@ wm.input:on("pointer_constraint", function(constraint)
 	end)
 end)
 ```
-
-### `constraint:pointer() -> Pointer` {#pointer}
-
-The pointer the app wants to constrain.
-
-### `constraint:window() -> Window?` {#window}
-
-The window that asked, also when one of its popups asked.
-
-- nil for a layer, and once the window has closed.

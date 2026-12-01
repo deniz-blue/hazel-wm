@@ -25,7 +25,7 @@ The window that asked. The same one the handler gets last.
 
 ### `request.pointer: Pointer` <Badge type="info" text="read only" /> {#pointer}
 
-The pointer whose button is held. Follow it with `pointer_move` events, or read `request.pointer:position()` for where the drag starts.
+The pointer whose button is held. Follow it with `pointer_move` events, or read `request.pointer.position` for where the drag starts.
 
 ### `request.edges: string?` <Badge type="info" text="read only" /> {#edges}
 

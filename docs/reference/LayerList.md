@@ -48,7 +48,7 @@ The frontmost layer at `point`, in global coordinates: `overlay` first, then `to
 - Windows don't count, so a layer behind a window is still found. [`wm.input:target_under`](./Input#target_under) gives what the pointer would hit.
 
 ```lua
-local under_pointer = wm.layers:under(pointer:position())
+local under_pointer = wm.layers:under(pointer.position)
 ```
 
 ### `wm.layers:on(event: "new_layer", fn: function) -> function` {#on}

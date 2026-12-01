@@ -20,7 +20,7 @@ Keysyms by their xkb name, such as `Key.Return`, `Key.a`, `Key.F1` or `Key.XF86A
 
 ```lua
 wm.input:on("key", function(event)
-	if event.raw_key == Key.Return and event.modifiers.super and event.state == "Pressed" then
+	if event.raw_key == Key.Return and event.modifiers.super and event.state == "pressed" then
 		Process.spawn("foot")
 	end
 end)

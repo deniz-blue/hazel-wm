@@ -26,7 +26,7 @@ The frontmost window that would get a click at `point`, in global coordinates.
 - nil when there is none, and while the [session is locked](./SessionLock).
 
 ```lua
-local hovered = wm.windows:under(pointer:position())
+local hovered = wm.windows:under(pointer.position)
 if hovered then hovered.box:raise() end
 ```
 

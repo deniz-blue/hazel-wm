@@ -13,8 +13,8 @@ const referenceGroups: [string, string[]][] = [
 	['Layers and locking', ['LayerList', 'Layer', 'SessionLock', 'LockSurface']],
 	['Outputs', ['OutputList', 'Output', 'OutputMode']],
 	['Drawing', ['Drawable', 'DrawableRect', 'DrawableText', 'DrawableImage', 'DrawableWindow', 'DrawableList', 'Text', 'TextMetrics', 'Font']],
-	['Input', ['Input', 'InputDeviceList', 'InputDevice', 'InputCapabilities', 'SeatList', 'Seat', 'SeatClipboard', 'ClipboardOffer', 'ShortcutsInhibitor', 'Keyboard', 'KeyEvent', 'Modifiers', 'LockKeys', 'Keysym']],
-	['Pointer', ['Pointer', 'Cursor', 'PointerMoveEvent', 'PointerButtonEvent', 'PointerScrollEvent', 'PointerGestureEvent', 'PointerConstraint', 'MouseButton']],
+	['Input', ['Input', 'InputDeviceList', 'InputDevice', 'InputCapabilities', 'SeatList', 'Seat', 'SeatClipboard', 'ClipboardOffer', 'ShortcutsInhibitor', 'Keyboard', 'KeyEvent', 'Modifiers', 'LockKeys', 'Keysym', 'KeysymSet']],
+	['Pointer', ['Pointer', 'Cursor', 'PointerMoveEvent', 'PointerButtonEvent', 'PointerScrollEvent', 'PointerGestureEvent', 'PointerConstraint', 'MouseButton', 'MouseButtonSet']],
 ]
 
 const grouped = referenceGroups.flatMap(([, pages]) => pages)

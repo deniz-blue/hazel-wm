@@ -25,7 +25,7 @@ The pointer that moved.
 
 ### `event.position: Point` <Badge type="info" text="read only" /> {#position}
 
-Where the pointer is moving to, in global coordinates. `pointer:position()` still gives the old position while handlers run.
+Where the pointer is moving to, in global coordinates. `pointer.position` still gives the old position while handlers run.
 
 - Under an active [pointer lock](./PointerConstraint) it is the old position, since the pointer won't move.
 - Under an active confinement it is already clamped to the area.

@@ -9,7 +9,7 @@ Implements: [`Set<LockKeyName>`](./Set), with the names `caps_lock` and `num_loc
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "Released" and event.raw_key == Key.Caps_Lock then
+	if event.state == "released" and event.raw_key == Key.Caps_Lock then
 		print(event.locks.caps_lock and "Caps Lock on" or "Caps Lock off")
 	end
 end)

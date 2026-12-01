@@ -103,7 +103,7 @@ end
 wm.outputs:on("added", function(output)
 	local dots = {}
 	local row_width = 9 * dot_size + 8 * dot_gap
-	local area = output:area()
+	local area = output.area
 	for number = 1, 9 do
 		dots[number] = Drawable.rect({
 			left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap),
@@ -190,7 +190,7 @@ end
 wm.outputs:on("added", function(output)
 	local dots = {}
 	local row_width = 9 * dot_size + 8 * dot_gap
-	local area = output:area()
+	local area = output.area
 	for number = 1, 9 do
 		dots[number] = Drawable.rect({
 			left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap),

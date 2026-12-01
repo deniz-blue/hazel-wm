@@ -1,5 +1,7 @@
 use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
+use crate::lua::api::name_set::{add_set_fields, add_set_methods};
+use crate::lua::api::wm_input_keyboard::press_state_name;
 
 use mlua::UserData;
 use smithay::{
@@ -21,7 +23,7 @@ use crate::{
         wm_input_gestures::parse_gesture,
         geometry::LuaPoint,
         wm_input_seats::Seat as LuaSeat,
-        wm_input_sym::LuaMouseButton,
+        wm_input_sym::{LuaMouseButton, MOUSE_BUTTON_NAMES},
         wm_windows::Window as LuaWindow,
     },
     lua::typedefs::typed_registration::{TypedFields, TypedMethods},
@@ -34,27 +36,60 @@ impl Pointer {
         Ok(LuaPoint(self.0.current_location()))
     }
 
-    pub fn buttons(&self) -> Result<Vec<u32>, mlua::Error> {
+    pub fn buttons(&self) -> Result<MouseButtonSet, mlua::Error> {
         GlobalHazel::try_with(|hazel| {
-            Ok(hazel
-                .compositor
-                .pointers
-                .get(&self.0)
-                .map(|s| s.pressed_buttons.clone())
-                .unwrap_or_default())
+            Ok(MouseButtonSet(hazel.compositor.pointers.get(&self.0).map(|s| s.pressed_buttons.clone()).unwrap_or_default()))
         })
+    }
+
+    fn send(&self, button: &LuaMouseButton, state: ButtonState) -> mlua::Result<()> {
+        GlobalHazel::try_with(|hazel| {
+            hazel
+                .press_pointer_button(&self.0, None, button.0, state, 0)
+                .map_err(|e| mlua::Error::external(e.to_string()))
+        })
+    }
+}
+
+pub struct MouseButtonSet(Vec<u32>);
+
+impl MouseButtonSet {
+    fn has_named(&self, name: &str) -> bool {
+        LuaMouseButton::named(name).is_some_and(|wanted| self.0.iter().any(|&code| LuaMouseButton(code) == wanted))
+    }
+}
+
+impl UserData for MouseButtonSet {
+    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        add_set_fields(fields, MOUSE_BUTTON_NAMES, Self::has_named);
+    }
+
+    fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "MouseButtonSet");
+        add_set_methods(methods, "MouseButton", |this| this.0.iter().map(|&code| LuaMouseButton(code)).collect());
     }
 }
 
 impl UserData for Pointer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("position: Point", |_, this| this.position());
+        fields.add_typed_field("buttons: MouseButtonSet # the buttons held now", |_, this| this.buttons());
+        fields.add_typed_field("grabbed: boolean", |_, this| Ok(holds_exclusive_grab(&this.0)));
+        fields.add_typed_field("seat: Seat?", |_, this| {
+            GlobalHazel::try_with(|hazel| {
+                Ok(hazel
+                    .compositor
+                    .seats
+                    .values()
+                    .find(|seat| seat.get_pointer().is_some_and(|p| p == this.0))
+                    .map(|s| LuaSeat(s.clone())))
+            })
+        });
         fields.add_typed_field("cursor: Cursor", |_, this| Ok(Cursor(this.0.clone())));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Pointer");
-        methods.add_typed_method("position(): Point", |_, this, (): ()| this.position());
-        methods.add_typed_method("buttons(): integer[]", |_, this, (): ()| this.buttons());
         methods.add_typed_method("window_under(): Window?", |_, this, (): ()| {
             GlobalHazel::with(|hazel| {
                 hazel
@@ -71,25 +106,8 @@ impl UserData for Pointer {
             })
         });
 
-        methods.add_typed_method(
-            "button(button: MouseButton|integer, state: PressState)",
-            |_, this, (button, state): (LuaMouseButton, String)| {
-                let state = match state.as_str() {
-                    "Pressed" | "pressed" => ButtonState::Pressed,
-                    "Released" | "released" => ButtonState::Released,
-                    other => {
-                        return Err(mlua::Error::external(format!(
-                            "button state must be \"pressed\" or \"released\", got {other:?}"
-                        )));
-                    }
-                };
-                GlobalHazel::try_with(|hazel| {
-                    hazel
-                        .press_pointer_button(&this.0, None, button.0, state, 0)
-                        .map_err(|e| mlua::Error::external(e.to_string()))
-                })
-            },
-        );
+        methods.add_typed_method("press(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, ButtonState::Pressed));
+        methods.add_typed_method("release(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, ButtonState::Released));
 
         methods.add_typed_method(
             "scroll(horizontal: number, vertical: number, source: PointerScrollSource?)",
@@ -135,18 +153,7 @@ impl UserData for Pointer {
             })
         });
 
-        methods.add_typed_method("grabbed(): boolean", |_, this, (): ()| Ok(holds_exclusive_grab(&this.0)));
 
-        methods.add_typed_method("seat(): Seat?", |_, this, (): ()| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel
-                    .compositor
-                    .seats
-                    .values()
-                    .find(|seat| seat.get_pointer().is_some_and(|p| p == this.0))
-                    .map(|s| LuaSeat(s.clone())))
-            })
-        });
     }
 }
 
@@ -194,7 +201,7 @@ impl InputEvent for PointerButtonEvent {
 impl UserData for PointerButtonEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("button: MouseButton", |_, this| Ok(LuaMouseButton(this.button)));
-        fields.add_typed_field("state: \"Pressed\"|\"Released\"", |_, this| Ok(format!("{:?}", this.state)));
+        fields.add_typed_field("state: \"pressed\"|\"released\"", |_, this| Ok(press_state_name(this.state == ButtonState::Pressed)));
         fields.add_typed_field("pointer: Pointer", |_, this| Ok(Pointer(this.pointer.clone())));
         add_input_event_fields(fields);
     }
@@ -312,5 +319,26 @@ impl UserData for PointerMoveEvent {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_input_event_methods(methods);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lua::api::{name_set::NameSet, wm_input_sym::LuaMouseButtons};
+
+    #[test]
+    fn held_buttons_answer_by_value_by_name_and_as_a_set() {
+        let lua = mlua::Lua::new();
+        lua.globals().set("Button", LuaMouseButtons).unwrap();
+        lua.globals().set("Set", NameSet::create_constructor(&lua).unwrap()).unwrap();
+        lua.globals().set("held", MouseButtonSet(vec![0x111, 0x110])).unwrap();
+        let (by_value, by_code, by_name, middle, listed, same): (bool, bool, bool, bool, String, bool) = lua
+            .load(r#"return held:has(Button.Left), held:has(272), held.Right, held.Middle,
+                table.concat((function() local t = {} for _, b in ipairs(held:list()) do t[#t + 1] = tostring(b) end return t end)(), ","),
+                held == Set("Left", "Right")"#)
+            .eval()
+            .unwrap();
+        assert_eq!((by_value, by_code, by_name, middle, listed.as_str(), same), (true, true, true, false, "Right,Left", true));
     }
 }

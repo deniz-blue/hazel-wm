@@ -49,7 +49,7 @@ The size the app last drew at, without the shadows it draws around itself.
 
 ```lua
 local drawn_size = window.size
-local frame = drawn_size and Rect(window.box.position:target(), drawn_size)
+local frame = drawn_size and Rect(window.box.position.target, drawn_size)
 ```
 
 ### `window.min_size: Size` <Badge type="info" text="read only" /> {#min_size}
@@ -113,7 +113,7 @@ end)
 Always `"window"`. Layers read `"layer"`, which tells the two apart in what `wm.input:target_under` and `seat:focused()` return.
 
 ```lua
-local target = wm.input:target_under(pointer:position())
+local target = wm.input:target_under(pointer.position)
 if target and target.kind == "window" then target.box:raise() end
 ```
 
@@ -168,7 +168,7 @@ Asks the app to close the window. The app may ask to save first, or ignore it.
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "Pressed" and event.modifiers.super and event.raw_key == Key.q then
+	if event.state == "pressed" and event.modifiers.super and event.raw_key == Key.q then
 		local focused = seat:focused("window")
 		if focused then focused:close() end
 		event:prevent_default()

@@ -33,7 +33,7 @@ What the monitor says about itself.
 
 ### `output.mode: OutputMode?` {#mode}
 
-The mode in use. Assign one of [`output:modes()`](#modes), or a table with `size` and an optional `refresh`, to switch.
+The mode in use. Assign one of [`output.modes`](#modes), or a table with `size` and an optional `refresh`, to switch.
 
 - On a tty it takes the mode with that size and refresh. Without a refresh, the highest one at that size.
 - Under the nested backend it asks the host to resize Hazel's window. The mode changes when the window does.
@@ -44,8 +44,8 @@ The mode in use. Assign one of [`output:modes()`](#modes), or a table with `size
 ```lua
 local function use_highest_refresh(target)
 	local best
-	for _, mode in ipairs(target:modes()) do
-		if mode.size.width == target:size().width and mode.size.height == target:size().height
+	for _, mode in ipairs(target.modes) do
+		if mode.size.width == target.size.width and mode.size.height == target.size.height
 			and (not best or mode.refresh > best.refresh) then
 			best = mode
 		end
@@ -74,7 +74,7 @@ local function place_side_by_side()
 	local x = 0
 	for _, placed in ipairs(wm.outputs:all()) do
 		placed.position = Point(x, 0)
-		x = x + placed:area().width
+		x = x + placed.area.width
 	end
 end
 place_side_by_side()
@@ -101,25 +101,25 @@ output.drawables:add(dimmer)
 output.drawables:remove(dimmer)
 ```
 
-## Methods
-
-### `output:modes() -> OutputMode[]` {#modes}
+### `output.modes: OutputMode[]` <Badge type="info" text="read only" /> {#modes}
 
 Every mode the output offers, in a new table each call.
 
 - Under the nested backend there is one mode: the window's current size.
 
-### `output:size() -> Size?` {#size}
+### `output.size: Size?` <Badge type="info" text="read only" /> {#size}
 
 The size of the current mode, in physical pixels.
 
 - nil when there is no mode.
 
-### `output:area() -> Rect?` {#area}
+### `output.area: Rect?` <Badge type="info" text="read only" /> {#area}
 
 Where the output is in global coordinates. Starts at `position`; the size is the mode's size divided by the scale and turned by the transform.
 
 - A 2560x1440 mode at scale 1.5 gives a 1707x960 area.
+
+## Methods
 
 ### `output:usable_area() -> Rect?` {#usable_area}
 

@@ -63,8 +63,8 @@ end
 for key, step in pairs({ comma = -1, period = 1 }) do
 	bind(Modifiers(mod), key, function()
 		local target = output_after(current_output(), step)
-		local center = target:area():center()
-		local pointer = seat() and seat():pointer()
+		local center = target.area:center()
+		local pointer = seat() and seat().pointer
 		if pointer then pointer:move(center) end
 		local window = wm.windows:under(center)
 		if window then focus(window) end
@@ -74,8 +74,8 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		if not window then return end
 		local source = output_of(window)
 		local target = output_after(source, step)
-		local from, to = source:area(), target:area()
-		window.box.position = window.box.position:target() - Point(from.x, from.y) + Point(to.x, to.y)
+		local from, to = source.area, target.area
+		window.box.position = window.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
 		if wm.store.tiling then wm.store.tiling.outputs[tostring(window.id)] = target.name end
 		wm:emit("arrange")
 	end)
@@ -93,10 +93,10 @@ wm.outputs:on("removed", function(removed)
 		if output ~= removed then fallback = output break end
 	end
 	if not fallback then return end
-	local from, to = removed:area(), fallback:area()
+	local from, to = removed.area, fallback.area
 	for _, window in ipairs(wm.windows:all()) do
-		if from:contains(window.box.position:target()) then
-			window.box.position = window.box.position:target() - Point(from.x, from.y) + Point(to.x, to.y)
+		if from:contains(window.box.position.target) then
+			window.box.position = window.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
 		end
 	end
 end)
@@ -139,8 +139,8 @@ end
 for key, step in pairs({ comma = -1, period = 1 }) do
 	bind(Modifiers(mod), key, function()
 		local target = output_after(current_output(), step)
-		local center = target:area():center()
-		local pointer = seat() and seat():pointer()
+		local center = target.area:center()
+		local pointer = seat() and seat().pointer
 		if pointer then pointer:move(center) end
 		local window = wm.windows:under(center)
 		if window then focus(window) end
@@ -150,8 +150,8 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		if not window then return end
 		local source = output_of(window)
 		local target = output_after(source, step)
-		local from, to = source:area(), target:area()
-		window.box.position = window.box.position:target() - Point(from.x, from.y) + Point(to.x, to.y)
+		local from, to = source.area, target.area
+		window.box.position = window.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
 		if wm.store.tiling then wm.store.tiling.outputs[tostring(window.id)] = target.name end
 		wm:emit("arrange")
 	end)
@@ -163,10 +163,10 @@ wm.outputs:on("removed", function(removed)
 		if output ~= removed then fallback = output break end
 	end
 	if not fallback then return end
-	local from, to = removed:area(), fallback:area()
+	local from, to = removed.area, fallback.area
 	for _, window in ipairs(wm.windows:all()) do
-		if from:contains(window.box.position:target()) then
-			window.box.position = window.box.position:target() - Point(from.x, from.y) + Point(to.x, to.y)
+		if from:contains(window.box.position.target) then
+			window.box.position = window.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
 		end
 	end
 end)

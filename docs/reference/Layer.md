@@ -110,7 +110,7 @@ Asks the app to close the layer. [`closed`](#closed) fires when it does.
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "Pressed" and event.raw_key == Key.Escape then
+	if event.state == "pressed" and event.raw_key == Key.Escape then
 		for _, launcher in ipairs(wm.layers:namespace("launcher")) do launcher:close() end
 	end
 end)

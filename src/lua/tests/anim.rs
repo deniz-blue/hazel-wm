@@ -19,16 +19,16 @@ fn error_of(code: &str) -> String {
 fn targets_come_back_as_the_type_they_went_in_as() {
     let result: Vec<String> = lua_with_anim()
         .load(r##"
-            local point = Anim.spring(Point(1, 2)):target()
-            local size = Anim.tween({ width = 3, height = 4 }, 100):target()
-            local rect = Anim.spring({ x = 1, y = 2, width = 3, height = 4 }):target()
+            local point = Anim.spring(Point(1, 2)).target
+            local size = Anim.tween({ width = 3, height = 4 }, 100).target
+            local rect = Anim.spring({ x = 1, y = 2, width = 3, height = 4 }).target
             return {
                 tostring(point.x) .. "," .. tostring(point.y),
                 tostring(size.width) .. "x" .. tostring(size.height),
                 tostring(rect.width),
-                Anim.tween("#ff0000", 100):target(),
-                tostring(Anim.delay(5, 10):target()),
-                tostring(Anim.mix(0, 10, Anim.tween(0.5, 100)):target()),
+                Anim.tween("#ff0000", 100).target,
+                tostring(Anim.delay(5, 10).target),
+                tostring(Anim.mix(0, 10, Anim.tween(0.5, 100)).target),
             }
         "##)
         .eval()

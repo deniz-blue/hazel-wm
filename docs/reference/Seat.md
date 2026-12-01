@@ -14,19 +14,19 @@ The seat's name, such as `"seat0"`.
 
 This seat's [clipboard](./SeatClipboard).
 
-## Methods
-
-### `seat:pointer() -> Pointer?` {#pointer}
+### `seat.pointer: Pointer?` <Badge type="info" text="read only" /> {#pointer}
 
 The seat's pointer.
 
 - nil while no pointer device is on the seat.
 
-### `seat:keyboard() -> Keyboard?` {#keyboard}
+### `seat.keyboard: Keyboard?` <Badge type="info" text="read only" /> {#keyboard}
 
 The seat's keyboard.
 
 - nil while no keyboard device is on the seat.
+
+## Methods
 
 ### `seat:focused(kind: "window" | "layer" | nil) -> Window | Layer | nil` {#focused}
 

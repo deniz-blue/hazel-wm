@@ -125,7 +125,6 @@ function Drawable.window(spec) end
 ---@alias InputCapability "keyboard"|"pointer"|"touchpad"|"touch"|"tablet_tool"|"tablet_pad"|"gesture"|"switch"
 ---@alias ModifierName "shift"|"ctrl"|"alt"|"super"|"altgr"
 ---@alias LockKeyName "caps_lock"|"num_lock"
----@alias PressState "pressed"|"released"
 ---@alias ResizeEdges "top"|"bottom"|"left"|"right"|"top_left"|"top_right"|"bottom_left"|"bottom_right"|"none"
 
 ---@class Point
@@ -280,6 +279,7 @@ local Timer = {}
 function Timer:cancel() end
 
 ---@class List<T>
+---@operator len: integer
 local List = {}
 
 --- The item at `index`, counting from 1; nil out of range.
@@ -320,13 +320,11 @@ function Set:list() end
 ---@field weight integer? 1 to 1000; the default is 400
 
 ---@class Animated
+---@field target AnimatableValue
 local Animated = {}
 
 ---@return AnimatableValue
 function Animated:now() end
-
----@return AnimatableValue
-function Animated:target() end
 
 ---@return boolean
 function Animated:settled() end
@@ -427,6 +425,7 @@ function InputDeviceList:all() end
 function InputDeviceList:count() end
 
 ---@class InputDevice
+---@field seat Seat?
 ---@field name string
 ---@field capabilities InputCapabilities
 ---@field keyboard_layout string?
@@ -435,9 +434,6 @@ function InputDeviceList:count() end
 ---@field tap_to_click boolean?
 ---@field natural_scroll boolean?
 local InputDevice = {}
-
----@return Seat?
-function InputDevice:seat() end
 
 ---@param name string
 function InputDevice:set_seat(name) end
@@ -463,17 +459,13 @@ function InputCapabilities:has(name) end
 function InputCapabilities:list() end
 
 ---@class ShortcutsInhibitor
+---@field is_active boolean
+---@field window Window?
 local ShortcutsInhibitor = {}
 
 function ShortcutsInhibitor:activate() end
 
 function ShortcutsInhibitor:deactivate() end
-
----@return boolean
-function ShortcutsInhibitor:is_active() end
-
----@return Window?
-function ShortcutsInhibitor:window() end
 
 ---@class OutputList : List<Output>
 local OutputList = {}
@@ -519,10 +511,8 @@ function OutputList:on(event, callback) end
 function OutputList:on(event, callback) end
 
 ---@class SeatClipboard
+---@field current ClipboardOffer?
 local SeatClipboard = {}
-
----@return ClipboardOffer?
-function SeatClipboard:current() end
 
 --- mime type to data
 ---@param contents table<string, string>
@@ -534,34 +524,23 @@ function SeatClipboard:set(contents) end
 function SeatClipboard:on(event, callback) end
 
 ---@class SessionLock
+---@field state "unlocked"|"locking"|"locked"
+---@field surfaces LockSurface[]
 local SessionLock = {}
-
----@return "unlocked"|"locking"|"locked"
-function SessionLock:state() end
-
----@return LockSurface[]
-function SessionLock:surfaces() end
 
 --- "#rrggbb" or "#rrggbbaa"
 ---@param color string
 function SessionLock:set_backdrop_color(color) end
 
 ---@class LockSurface
-local LockSurface = {}
-
----@return Output
-function LockSurface:output() end
-
----@return boolean
-function LockSurface:has_buffer() end
+---@field output Output
+---@field has_content boolean
 
 ---@class ClipboardOffer
+---@field mime_types string[]
 ---@field origin "wayland"|"lua"
 ---@field seat Seat?
 local ClipboardOffer = {}
-
----@return string[]
-function ClipboardOffer:mime_types() end
 
 ---@return boolean
 function ClipboardOffer:is_current() end
@@ -572,15 +551,11 @@ function ClipboardOffer:is_current() end
 function ClipboardOffer:read(mime_type, max_bytes, callback) end
 
 ---@class Seat
+---@field pointer Pointer?
+---@field keyboard Keyboard?
 ---@field name string
 ---@field clipboard SeatClipboard
 local Seat = {}
-
----@return Pointer?
-function Seat:pointer() end
-
----@return Keyboard?
-function Seat:keyboard() end
 
 ---@param kind "window"
 ---@return Window?
@@ -592,14 +567,12 @@ function Seat:focused(kind) end
 function Seat:focus(target) end
 
 ---@class Pointer
+---@field position Point
+---@field buttons MouseButtonSet the buttons held now
+---@field grabbed boolean
+---@field seat Seat?
 ---@field cursor Cursor
 local Pointer = {}
-
----@return Point
-function Pointer:position() end
-
----@return integer[]
-function Pointer:buttons() end
 
 ---@return Window?
 function Pointer:window_under() end
@@ -608,8 +581,10 @@ function Pointer:window_under() end
 function Pointer:move(point) end
 
 ---@param button MouseButton|integer
----@param state PressState
-function Pointer:button(button, state) end
+function Pointer:press(button) end
+
+---@param button MouseButton|integer
+function Pointer:release(button) end
 
 ---@param horizontal number
 ---@param vertical number
@@ -625,18 +600,12 @@ function Pointer:grab() end
 
 function Pointer:ungrab() end
 
----@return boolean
-function Pointer:grabbed() end
-
----@return Seat?
-function Pointer:seat() end
-
 ---@class MouseButton
 ---@operator concat(any): string
 
 ---@class PointerButtonEvent
 ---@field button MouseButton
----@field state "Pressed"|"Released"
+---@field state "pressed"|"released"
 ---@field pointer Pointer
 ---@field modifiers Modifiers
 ---@field locks LockKeys
@@ -699,46 +668,38 @@ local PointerGestureEvent = {}
 function PointerGestureEvent:prevent_default() end
 
 ---@class PointerConstraint
+---@field is_alive boolean
+---@field kind ("locked"|"confined")? nil once the constraint is gone
+---@field is_active boolean
+---@field pointer Pointer
+---@field window Window?
 local PointerConstraint = {}
-
----@return boolean
-function PointerConstraint:alive() end
-
---- nil once the constraint is gone
----@return ("locked"|"confined")?
-function PointerConstraint:kind() end
-
----@return boolean
-function PointerConstraint:is_active() end
 
 function PointerConstraint:activate() end
 
 function PointerConstraint:deactivate() end
 
----@return Pointer
-function PointerConstraint:pointer() end
-
----@return Window?
-function PointerConstraint:window() end
-
 ---@class Keysym
 ---@operator concat(any): string
 
 ---@class Keyboard
+---@field seat Seat?
+---@field modifiers Modifiers held now
+---@field locks LockKeys on now
+---@field pressed KeysymSet the keys held now, as their keysyms without modifiers
 local Keyboard = {}
 
----@return Seat?
-function Keyboard:seat() end
+--- through the key that gives it without modifiers in the current layout
+---@param key Keysym
+function Keyboard:press(key) end
 
---- evdev_code is a linux/input-event-codes.h value, e.g. 30 for A
----@param evdev_code integer
----@param state PressState
-function Keyboard:key(evdev_code, state) end
+---@param key Keysym
+function Keyboard:release(key) end
 
 ---@class KeyEvent
 ---@field keyboard Keyboard
 ---@field shortcuts_inhibited boolean
----@field state "Pressed"|"Released"
+---@field state "pressed"|"released"
 ---@field serial integer
 ---@field time integer
 ---@field keycode integer
@@ -784,6 +745,35 @@ function LockKeys:has(name) end
 ---@return LockKeyName[]
 function LockKeys:list() end
 
+---@class KeysymSet : Set<Keysym>
+local KeysymSet = {}
+
+--- false for a name this kind of set never holds.
+---@param name Keysym
+---@return boolean
+function KeysymSet:has(name) end
+
+--- A new plain array of the names held.
+---@return Keysym[]
+function KeysymSet:list() end
+
+---@class MouseButtonSet : Set<MouseButton>
+---@field Left boolean
+---@field Right boolean
+---@field Middle boolean
+---@field Back boolean
+---@field Forward boolean
+local MouseButtonSet = {}
+
+--- false for a name this kind of set never holds.
+---@param name MouseButton
+---@return boolean
+function MouseButtonSet:has(name) end
+
+--- A new plain array of the names held.
+---@return MouseButton[]
+function MouseButtonSet:list() end
+
 ---@class OutputMode
 ---@field size Size
 ---@field refresh integer millihertz
@@ -791,6 +781,9 @@ function LockKeys:list() end
 ---@field preferred boolean
 
 ---@class Output
+---@field area Rect nil once the output is gone
+---@field modes OutputMode[]
+---@field size Size nil once the output is gone
 ---@field name string nil once the output is gone
 ---@field position Point nil once the output is gone
 ---@field scale number nil once the output is gone
@@ -804,17 +797,6 @@ local Output = {}
 --- nil once the output is gone
 ---@return Rect
 function Output:usable_area() end
-
---- nil once the output is gone
----@return Rect
-function Output:area() end
-
----@return OutputMode[]
-function Output:modes() end
-
---- nil once the output is gone
----@return Size
-function Output:size() end
 
 function Output:remove() end
 
@@ -1095,10 +1077,7 @@ function Layer:on(event, callback) end
 ---@field z integer
 ---@field visible boolean
 ---@field layer DrawableLayer?
-local Drawable = {}
-
----@return Rect?
-function Drawable:drawn_rect() end
+---@field drawn_rect Rect? where it was last drawn, in output coordinates; nil before the first frame
 
 ---@class DrawableRect : Drawable
 ---@field kind "rect"

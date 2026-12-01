@@ -1,6 +1,6 @@
 # Class `PointerButtonEvent`
 
-A button press or release, from a device or from [`pointer:button`](./Pointer#button). [`pointer_button`](./Input#pointer_button) handlers get it before the app under the pointer and can stop it.
+A button press or release, from a device or from [`pointer:press`](./Pointer#press). [`pointer_button`](./Input#pointer_button) handlers get it before the app under the pointer and can stop it.
 
 A right click on a window with Super held, kept from the app:
 
@@ -16,7 +16,7 @@ end)
 
 ### `event.pointer: Pointer` <Badge type="info" text="read only" /> {#pointer}
 
-The pointer whose button it is. [`event.pointer:position()`](./Pointer#position) is where the click happened.
+The pointer whose button it is. [`event.pointer.position`](./Pointer#position) is where the click happened.
 
 ### `event.button: MouseButton` <Badge type="info" text="read only" /> {#button}
 
@@ -24,15 +24,15 @@ Which button. Compare it with a `Button.*` value: `event.button == Button.Left`.
 
 - Comparing with a string or number using `==` is always false. Use `tostring(event.button) == "Back"` to match by name.
 
-### `event.state: "Pressed" | "Released"` <Badge type="info" text="read only" /> {#state}
+### `event.state: "pressed" | "released"` <Badge type="info" text="read only" /> {#state}
 
-Capitalised, unlike the `state` [`pointer:button`](./Pointer#button) takes.
+Whether the button went down or came up.
 
 ### `event.device: InputDevice?` <Badge type="info" text="read only" /> {#device}
 
 The [device](./InputDevice) the button is on.
 
-- nil for events made from Lua with [`pointer:button`](./Pointer#button), and once the device is unplugged.
+- nil for events made from Lua with [`pointer:press`](./Pointer#press), and once the device is unplugged.
 
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
@@ -50,5 +50,5 @@ Whether Caps Lock and Num Lock are on. See [LockKeys](./LockKeys).
 
 Keeps the button from the app, and on a press keeps Hazel from focusing what was clicked. Later `pointer_button` handlers still run.
 
-- [`pointer:buttons()`](./Pointer#buttons) counts the button either way.
+- [`pointer.buttons`](./Pointer#buttons) counts the button either way.
 - Prevent the release as well as the press, or the app gets a release it never saw pressed.

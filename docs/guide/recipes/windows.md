@@ -88,13 +88,13 @@ local function fill(window, state, on)
 	if window.states:has(state) == on then return end
 	local id = tostring(window.id)
 	if on and not (window.states:has("fullscreen") or window.states:has("maximized")) then
-		frames_before_filling[id] = { position = window.box.position:target(), size = window.size }
+		frames_before_filling[id] = { position = window.box.position.target, size = window.size }
 	end
 	local output = output_of(window)
 	window.states:set(state, on)
 	local area
 	if window.states:has("fullscreen") then
-		area = output:area()
+		area = output.area
 	elseif window.states:has("maximized") then
 		area = output:usable_area()
 	end
@@ -160,7 +160,7 @@ local drag
 local function start_drag(window, pointer, edges)
 	drag = {
 		window = window, pointer = pointer, edges = edges,
-		start = pointer:position(), position = window.box.position:target(),
+		start = pointer.position, position = window.box.position.target,
 		size = window.size or { width = 0, height = 0 },
 	}
 	pointer:grab()
@@ -184,13 +184,13 @@ local function drag_to(point)
 end
 
 wm.input:on("pointer_button", function(event)
-	if drag and event.state == "Released" then
+	if drag and event.state == "released" then
 		event:prevent_default()
 		drag.pointer:ungrab()
 		drag = nil
 		return
 	end
-	if drag or event.state ~= "Pressed" or not event.modifiers[mod] then return end
+	if drag or event.state ~= "pressed" or not event.modifiers[mod] then return end
 	if event.button ~= Button.Left and event.button ~= Button.Right then return end
 	local window = event.pointer:window_under()
 	if not window then return end
@@ -268,13 +268,13 @@ local function fill(window, state, on)
 	if window.states:has(state) == on then return end
 	local id = tostring(window.id)
 	if on and not (window.states:has("fullscreen") or window.states:has("maximized")) then
-		frames_before_filling[id] = { position = window.box.position:target(), size = window.size }
+		frames_before_filling[id] = { position = window.box.position.target, size = window.size }
 	end
 	local output = output_of(window)
 	window.states:set(state, on)
 	local area
 	if window.states:has("fullscreen") then
-		area = output:area()
+		area = output.area
 	elseif window.states:has("maximized") then
 		area = output:usable_area()
 	end
@@ -322,7 +322,7 @@ local drag
 local function start_drag(window, pointer, edges)
 	drag = {
 		window = window, pointer = pointer, edges = edges,
-		start = pointer:position(), position = window.box.position:target(),
+		start = pointer.position, position = window.box.position.target,
 		size = window.size or { width = 0, height = 0 },
 	}
 	pointer:grab()
@@ -346,13 +346,13 @@ local function drag_to(point)
 end
 
 wm.input:on("pointer_button", function(event)
-	if drag and event.state == "Released" then
+	if drag and event.state == "released" then
 		event:prevent_default()
 		drag.pointer:ungrab()
 		drag = nil
 		return
 	end
-	if drag or event.state ~= "Pressed" or not event.modifiers[mod] then return end
+	if drag or event.state ~= "pressed" or not event.modifiers[mod] then return end
 	if event.button ~= Button.Left and event.button ~= Button.Right then return end
 	local window = event.pointer:window_under()
 	if not window then return end

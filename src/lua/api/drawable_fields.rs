@@ -19,7 +19,7 @@ use crate::{
         },
     },
     lua::{
-        api::{anim::LuaAnimated, anim_values::animated_from_lua, wm_windows::Window as LuaWindow},
+        api::{anim::LuaAnimated, anim_values::animated_from_lua, geometry::LuaRect, wm_windows::Window as LuaWindow},
         runtime::compositor_dir,
         typedefs::{TableShape, signature::signature_name},
     },
@@ -350,6 +350,7 @@ pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Val
     }
     match (name, drawable) {
         ("kind", drawable) => drawable.kind().into_lua(lua),
+        ("drawn_rect", _) => placement.drawn_area().map(LuaRect).into_lua(lua),
         ("z", _) => placement.z.into_lua(lua),
         ("visible", _) => placement.visible.into_lua(lua),
         ("layer", _) => placement.layer.and_then(|layer| name_of(&DRAWABLE_LAYERS, layer)).into_lua(lua),

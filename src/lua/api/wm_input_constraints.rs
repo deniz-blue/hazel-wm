@@ -10,7 +10,7 @@ use crate::{
     core::{GlobalHazel, Hazel},
     lua::{
         api::{wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow},
-        typedefs::typed_registration::TypedMethods,
+        typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };
 
@@ -66,18 +66,12 @@ impl PointerConstraint {
 }
 
 impl UserData for PointerConstraint {
-    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "PointerConstraint");
-        methods.add_typed_method("alive(): boolean", |_, this, (): ()| Ok(this.alive()));
-        methods.add_typed_method("kind(): (\"locked\"|\"confined\")? # nil once the constraint is gone", |_, this, (): ()| Ok(this.kind()));
-        methods.add_typed_method("is_active(): boolean", |_, this, (): ()| Ok(this.is_active()));
-        methods.add_typed_method("activate()", |_, this, (): ()| {
-            this.activate();
-            Ok(())
-        });
-        methods.add_typed_method("deactivate()", |_, this, (): ()| this.deactivate());
-        methods.add_typed_method("pointer(): Pointer", |_, this, (): ()| Ok(LuaPointer(this.pointer.clone())));
-        methods.add_typed_method("window(): Window?", |_, this, (): ()| {
+    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("is_alive: boolean", |_, this| Ok(this.alive()));
+        fields.add_typed_field("kind: (\"locked\"|\"confined\")? # nil once the constraint is gone", |_, this| Ok(this.kind()));
+        fields.add_typed_field("is_active: boolean", |_, this| Ok(this.is_active()));
+        fields.add_typed_field("pointer: Pointer", |_, this| Ok(LuaPointer(this.pointer.clone())));
+        fields.add_typed_field("window: Window?", |_, this| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor
@@ -85,5 +79,14 @@ impl UserData for PointerConstraint {
                     .map(LuaWindow))
             })
         });
+    }
+
+    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "PointerConstraint");
+        methods.add_typed_method("activate()", |_, this, (): ()| {
+            this.activate();
+            Ok(())
+        });
+        methods.add_typed_method("deactivate()", |_, this, (): ()| this.deactivate());
     }
 }

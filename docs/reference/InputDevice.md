@@ -78,13 +78,13 @@ Whether scrolling is turned around, so the content follows your fingers.
 - Default: libinput's default for the device, usually off.
 - nil for devices without the setting, and for every device when Hazel runs nested in a window.
 
-## Methods
-
-### `device:seat() -> Seat?` {#seat}
+### `device.seat: Seat?` <Badge type="info" text="read only" /> {#seat}
 
 The seat the device is on.
 
 - Inside `new_device`, after [`set_seat`](#set_seat), the seat the device is going to. nil if that seat doesn't exist yet: Hazel makes it once the handlers have run.
+
+## Methods
 
 ### `device:set_seat(name: string) -> nil` {#set_seat}
 

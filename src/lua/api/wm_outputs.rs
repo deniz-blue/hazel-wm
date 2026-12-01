@@ -36,7 +36,7 @@ impl UserData for OutputList {
         add_unknown_field_errors(methods, "OutputList");
         add_checked_events(methods, "wm.outputs", OUTPUT_LIST_EVENTS, |outputs: &OutputList| &outputs.events);
 
-        add_list_methods(methods, "OutputList", "Output", |_| {
+        add_list_methods(methods, "Output", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.space.outputs().map(|o| Output(o.downgrade())).collect()))
         });
 
@@ -210,6 +210,11 @@ impl mlua::FromLua for Output {
 
 impl UserData for Output {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("area: Rect # nil once the output is gone", |_, this| this.area());
+        fields.add_typed_field("modes: OutputMode[]", |lua, this| mode_list(lua, this.modes()));
+        fields.add_typed_field("size: Size # nil once the output is gone", |_, this| {
+            Ok(this.current_mode().map(|mode| LuaSize(mode.mode.size)))
+        });
         fields.add_typed_field("name: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
         fields.add_typed_field("position: Point # nil once the output is gone", |_, this| Ok(this.position()));
         add_field_setter(fields, "position", |_, this, point: LuaPoint<f64, Logical>| this.set_position(point.0));
@@ -249,11 +254,6 @@ impl UserData for Output {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Output");
         methods.add_typed_method("usable_area(): Rect # nil once the output is gone", |_, this, (): ()| this.usable_area());
-        methods.add_typed_method("area(): Rect # nil once the output is gone", |_, this, (): ()| this.area());
-        methods.add_typed_method("modes(): OutputMode[]", |lua, this, (): ()| mode_list(lua, this.modes()));
-        methods.add_typed_method("size(): Size # nil once the output is gone", |_, this, (): ()| {
-            Ok(this.current_mode().map(|mode| LuaSize(mode.mode.size)))
-        });
         methods.add_typed_method("remove()", |_, this, (): ()| {
             let Some(output) = this.0.upgrade() else {
                 return Ok(());

@@ -1,6 +1,6 @@
 # Class `Pointer`
 
-A seat's pointer. Get one from [`seat:pointer()`](./Seat#pointer) or the [`new_pointer`](./Input#new_pointer) event.
+A seat's pointer. Get one from [`seat.pointer`](./Seat#pointer) or the [`new_pointer`](./Input#new_pointer) event.
 
 All pointer devices on a seat share one pointer. `new_pointer` fires again for every pointer after a reload, so one handler sets them all up:
 
@@ -17,11 +17,11 @@ local drag
 
 wm.input:on("pointer_button", function(event)
 	if event.button ~= Button.Left then return end
-	if event.state == "Pressed" then
+	if event.state == "pressed" then
 		local target = event.pointer:window_under()
 		if not (event.modifiers.super and target) then return end
 		event:prevent_default()
-		drag = { window = target, pointer = event.pointer, start = event.pointer:position(), from = target.box.position:target() }
+		drag = { window = target, pointer = event.pointer, start = event.pointer.position, from = target.box.position.target }
 		event.pointer:grab()
 		event.pointer.cursor.shape = "move"
 	elseif drag then
@@ -44,32 +44,37 @@ end)
 
 What this pointer shows on screen. Each pointer has its own.
 
-## Methods
-
-### `pointer:seat() -> Seat?` {#seat}
+### `pointer.seat: Seat?` <Badge type="info" text="read only" /> {#seat}
 
 The seat this pointer belongs to.
 
 - nil once the seat no longer has it.
 
-### `pointer:position() -> Point` {#position}
+### `pointer.position: Point` <Badge type="info" text="read only" /> {#position}
 
 Where the pointer is, in global coordinates. Fractions are kept.
 
 ```lua
-local target = wm.input:target_under(pointer:position())
+local target = wm.input:target_under(pointer.position)
 ```
 
-### `pointer:buttons() -> integer[]` {#buttons}
+### `pointer.buttons: MouseButtonSet` <Badge type="info" text="read only" /> {#buttons}
 
-The buttons held down, as Linux input codes (272 is the left button), in the order they were pressed.
+The buttons held down now.
 
 - A press is added before the [`pointer_button`](./Input#pointer_button) handlers run, and counts even when a handler prevents it. A release removes it the same way.
-- Presses from [`pointer:button`](#button) count too.
+- Presses from [`pointer:press`](#press) count too.
 
 ```lua
-local held = #pointer:buttons() > 0
+local dragging = pointer.buttons:has(Button.Left)
+local any_held = #pointer.buttons:list() > 0
 ```
+
+### `pointer.grabbed: boolean` <Badge type="info" text="read only" /> {#grabbed}
+
+Whether a [`pointer:grab`](#grab) is in place. An app's own grab, such as an open popup menu or a drag and drop, doesn't count.
+
+## Methods
 
 ### `pointer:window_under() -> Window?` {#window_under}
 
@@ -89,24 +94,25 @@ Moves the pointer to `point` as if the device had.
 - Calling it from a `pointer_move` handler fires `pointer_move` again. Guard against a loop.
 
 ```lua
-pointer:move(output:area():center())
+pointer:move(output.area:center())
 ```
 
-### `pointer:button(button: MouseButton | integer, state: "pressed" | "released") -> nil` {#button}
+### `pointer:press(button: MouseButton | integer) -> nil` {#press}
 
-Presses or releases a button as if the device had. `button` is a `Button.*` value or a Linux input code.
+Presses a button as if the device had. `button` is a `Button.*` value or a Linux input code.
 
-- Updates [`pointer:buttons`](#buttons), then fires [`pointer_button`](./Input#pointer_button). Unless a handler prevents it, the app under the pointer gets it, and a press focuses what was clicked.
-- `state` may also be `"Pressed"` or `"Released"`.
+- Updates [`pointer.buttons`](#buttons), then fires [`pointer_button`](./Input#pointer_button). Unless a handler prevents it, the app under the pointer gets it, and a press focuses what was clicked.
 - Release every button you press, or the app thinks it is still held.
 
-**Errors** for any other `state`.
-
 ```lua
-pointer:move(window.box.position:target() + Point(40, 40))
-pointer:button(Button.Left, "pressed")
-pointer:button(Button.Left, "released")
+pointer:move(window.box.position.target + Point(40, 40))
+pointer:press(Button.Left)
+pointer:release(Button.Left)
 ```
+
+### `pointer:release(button: MouseButton | integer) -> nil` {#release}
+
+Releases a button, as [`pointer:press`](#press) presses one.
 
 ### `pointer:scroll(horizontal: number, vertical: number, source: "wheel" | "finger" | "continuous" | nil) -> nil` {#scroll}
 
@@ -157,7 +163,3 @@ Takes the pointer away from apps, for compositor drags and overlays. The pointer
 Ends a [`pointer:grab`](#grab). Whatever is under the pointer gets it back straight away, without waiting for a move.
 
 - Does nothing when the pointer isn't grabbed.
-
-### `pointer:grabbed() -> boolean` {#grabbed}
-
-Whether a [`pointer:grab`](#grab) is in place. An app's own grab, such as an open popup menu or a drag and drop, doesn't count.

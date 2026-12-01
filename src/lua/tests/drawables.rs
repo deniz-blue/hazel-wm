@@ -38,8 +38,8 @@ fn a_field_of_another_kind_is_unknown() {
 
 #[test]
 fn a_drawable_not_yet_drawn_has_no_drawn_rect() {
-    assert_eq!(text_of("return tostring(Drawable.rect():drawn_rect())"), "nil");
-    assert_eq!(text_of("return tostring(Drawable.text():drawn_rect())"), "nil");
+    assert_eq!(text_of("return tostring(Drawable.rect().drawn_rect)"), "nil");
+    assert_eq!(text_of("return tostring(Drawable.text().drawn_rect)"), "nil");
 }
 
 #[test]

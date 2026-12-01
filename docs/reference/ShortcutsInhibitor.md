@@ -9,7 +9,7 @@ To grant it only while its window has focus, follow the window's [`focus`](./Win
 
 ```lua
 wm.input:on("shortcuts_inhibit_request", function(inhibitor)
-	local requesting_window = inhibitor:window()
+	local requesting_window = inhibitor.window
 	if not requesting_window then return end
 	requesting_window:on("focus", function(_, focused)
 		if focused then inhibitor:activate() else inhibitor:deactivate() end
@@ -17,6 +17,18 @@ wm.input:on("shortcuts_inhibit_request", function(inhibitor)
 	if #requesting_window.focused_seats > 0 then inhibitor:activate() end
 end)
 ```
+
+## Properties
+
+### `inhibitor.is_active: boolean` <Badge type="info" text="read only" /> {#is_active}
+
+Whether it is granted right now.
+
+### `inhibitor.window: Window?` <Badge type="info" text="read only" /> {#window}
+
+The window that asked.
+
+- nil when the surface isn't a window's, for example a layer.
 
 ## Methods
 
@@ -27,13 +39,3 @@ Grants it and tells the app. Key events start reporting `shortcuts_inhibited`.
 ### `inhibitor:deactivate() -> nil` {#deactivate}
 
 Takes it back and tells the app. It can be activated again.
-
-### `inhibitor:is_active() -> boolean` {#is_active}
-
-Whether it is granted right now.
-
-### `inhibitor:window() -> Window?` {#window}
-
-The window that asked.
-
-- nil when the surface isn't a window's, for example a layer.

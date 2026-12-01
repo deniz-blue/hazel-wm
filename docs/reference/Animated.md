@@ -107,6 +107,14 @@ local progress = Anim.spring(1)
 window.box.position = Anim.mix(Point(0, 0), Point(400, 0), progress)
 ```
 
+## Properties
+
+### `animated.target: value` <Badge type="info" text="read only" /> {#target}
+
+Where it ends. Use it to lay out against where a window is going rather than where it is now.
+
+- For a mix, the mix of the targets of `a` and `b` by the target of `t`.
+
 ## Methods
 
 ### `animated:now() -> value` {#now}
@@ -118,12 +126,6 @@ The value at the current frame. A colour comes back as `"#rrggbbaa"`.
 ```lua
 local drawn_at = window.box.position:now()
 ```
-
-### `animated:target() -> value` {#target}
-
-Where it ends. Use it to lay out against where a window is going rather than where it is now.
-
-- For a mix, the mix of the targets of `a` and `b` by the target of `t`.
 
 ### `animated:settled() -> boolean` {#settled}
 

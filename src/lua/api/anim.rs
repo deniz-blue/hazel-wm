@@ -15,7 +15,7 @@ use crate::{
         api::anim_values::{animated_from_lua, plain_value_from_lua, value_into_lua},
         typedefs::{
             TableShape,
-            typed_registration::{GlobalTable, TypedMethods},
+            typed_registration::{GlobalTable, TypedFields, TypedMethods},
         },
     },
 };
@@ -37,10 +37,13 @@ fn frame_time_ms() -> mlua::Result<f64> {
 }
 
 impl UserData for LuaAnimated {
+    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("target: AnimatableValue", |lua, this| value_into_lua(lua, this.0.target()));
+    }
+
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Animated");
         methods.add_typed_method("now(): AnimatableValue", |lua, this, (): ()| value_into_lua(lua, this.0.value_at(frame_time_ms()?)));
-        methods.add_typed_method("target(): AnimatableValue", |lua, this, (): ()| value_into_lua(lua, this.0.target()));
         methods.add_typed_method("settled(): boolean", |_, this, (): ()| Ok(this.0.settled(frame_time_ms()?)));
         methods.add_meta_method(mlua::MetaMethod::ToString, |_, this, (): ()| {
             Ok(format!("Animated {}", this.0.kind().name()))

@@ -46,7 +46,7 @@ Whether the point is inside the rect.
 ```lua
 local function output_under(point)
 	for _, candidate in ipairs(wm.outputs:all()) do
-		if candidate:area():contains(point) then return candidate end
+		if candidate.area:contains(point) then return candidate end
 	end
 end
 ```
@@ -68,7 +68,7 @@ The smallest rect that contains both, with any gap between them.
 ```lua
 local bounds
 for _, each in ipairs(wm.outputs:all()) do
-	bounds = bounds and bounds:merge(each:area()) or each:area()
+	bounds = bounds and bounds:merge(each.area) or each.area
 end
 ```
 

@@ -1,10 +1,10 @@
 # Enum `MouseButton`
 
-A pointer button, as in [`event.button`](./PointerButtonEvent#button) and [`pointer:button`](./Pointer#button). The `Button` global holds the named ones.
+A pointer button, as in [`event.button`](./PointerButtonEvent#button) and [`pointer:press`](./Pointer#press). The `Button` global holds the named ones.
 
 ```lua
 wm.input:on("pointer_button", function(event)
-	if event.button == Button.Middle and event.state == "Pressed" and event.modifiers.super then
+	if event.button == Button.Middle and event.state == "pressed" and event.modifiers.super then
 		local target = event.pointer:window_under()
 		if target then target.box:raise() end
 	end
@@ -32,14 +32,14 @@ Code 274, pressing the wheel on most mice.
 Code 278.
 
 - Most mice send their back side button as 275. Both are named `"Back"` and both `==` `Button.Back`.
-- `pointer:button(Button.Back, ...)` sends 278.
+- `pointer:press(Button.Back)` sends 278.
 
 ### `Button.Forward` {#Forward}
 
 Code 277.
 
 - Most mice send their forward side button as 276. Both are named `"Forward"` and both `==` `Button.Forward`.
-- `pointer:button(Button.Forward, ...)` sends 277.
+- `pointer:press(Button.Forward)` sends 277.
 
 ## Operators
 
@@ -65,4 +65,4 @@ local label = "pressed " .. Button.Left
 
 ## Codes
 
-Wherever Hazel takes a MouseButton, a Linux input code works too: `pointer:button(275, "pressed")` presses the side button. [`pointer:buttons()`](./Pointer#buttons) returns codes, not MouseButton values.
+Wherever Hazel takes a MouseButton, a Linux input code works too: `pointer:press(275)` presses the side button.

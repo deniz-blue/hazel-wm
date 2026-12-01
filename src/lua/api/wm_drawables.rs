@@ -18,17 +18,13 @@ use crate::{
             image_path, load_image, pictured_window, set_field,
         },
         list::add_list_methods,
-        geometry::LuaRect,
     },
     lua::typedefs::{
         descriptions::{Description, describe},
         luals::ClassTypedef,
-        signature::signature_name,
         typed_registration::{GlobalTable, TypedMethods, describe_parent},
     },
 };
-
-const DRAWN_RECT: &str = "drawn_rect(): Rect?";
 
 pub struct DrawableKind {
     pub class: &'static str,
@@ -50,6 +46,9 @@ fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlu
             "{}.kind is read-only; make a new one with Drawable.rect, Drawable.text, Drawable.image or Drawable.window",
             shared.borrow().type_name()
         )));
+    }
+    if name == "drawn_rect" {
+        return Err(mlua::Error::external(format!("{}.drawn_rect is read-only", shared.borrow().type_name())));
     }
     GlobalHazel::try_with(|hazel| {
         let mut next = shared.borrow().clone();
@@ -82,7 +81,6 @@ fn add_drawable_methods<T: DrawableHandle, M: UserDataMethods<T>>(methods: &mut 
     methods.add_meta_method(mlua::MetaMethod::Index, |lua, this, name: String| get_field(lua, &this.shared().borrow(), &name));
     methods.add_meta_method(mlua::MetaMethod::NewIndex, |_, this, (name, value): (String, Value)| set_drawable_field(this.shared(), &name, &value));
     methods.add_meta_method(mlua::MetaMethod::ToString, |_, this, ()| Ok(this.shared().borrow().type_name()));
-    methods.add_method(signature_name(DRAWN_RECT), |_, this, ()| Ok(this.shared().borrow().placement().drawn_area().map(LuaRect)));
 }
 
 macro_rules! drawable_handles {
@@ -205,7 +203,8 @@ pub fn drawable_base_class() -> ClassTypedef {
     let kinds: Vec<_> = DRAWABLE_KINDS.iter().map(|kind| format!("{:?}", kind.kind)).collect();
     let mut fields = vec![format!("kind: {}", kinds.join("|"))];
     fields.extend(PLACEMENT_FIELDS.iter().map(|field| format!("{}: {}", field.name, field.lua_type)));
-    ClassTypedef { name: "Drawable".to_owned(), fields, methods: vec![vec![DRAWN_RECT.to_owned()]], ..Default::default() }
+    fields.push("drawn_rect: Rect? # where it was last drawn, in output coordinates; nil before the first frame".to_owned());
+    ClassTypedef { name: "Drawable".to_owned(), fields, ..Default::default() }
 }
 
 fn optional(lua_type: &str) -> String {
@@ -269,7 +268,7 @@ pub fn replace_drawables(parent: &DrawableParent, value: Value) -> mlua::Result<
 impl UserData for DrawableList {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "DrawableList");
-        add_list_methods(methods, "DrawableList", "Drawable", |this: &DrawableList| {
+        add_list_methods(methods, "Drawable", |this: &DrawableList| {
             GlobalHazel::with(|hazel| hazel.compositor.drawing.drawables_of(&this.0).into_iter().map(AnyDrawable).collect())
         });
         methods.add_typed_method("add(drawable: Drawable)", |_, this, drawable: AnyDrawable| {

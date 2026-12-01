@@ -96,7 +96,8 @@ impl ClassTypedef {
         for operator in &self.operators {
             let operator = parsed(FunctionSignature::parse(operator));
             let operands: Vec<_> = operator.params.iter().map(|param| param.lua_type).collect();
-            let _ = writeln!(out, "---@operator {}({}): {}", operator.name, operands.join(", "), operator.returns.unwrap_or("nil"));
+            let operands = if operands.is_empty() { String::new() } else { format!("({})", operands.join(", ")) };
+            let _ = writeln!(out, "---@operator {}{operands}: {}", operator.name, operator.returns.unwrap_or("nil"));
         }
         for constructor in &self.constructors {
             let _ = writeln!(out, "---@overload {}", parsed(FunctionSignature::parse(constructor)).lua_fun_type(None));

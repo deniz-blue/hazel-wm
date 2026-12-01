@@ -159,9 +159,7 @@ Whether the drawable is drawn.
 - Default: true.
 - A hidden drawable stays in its lists.
 
-## Methods
-
-### `drawable:drawn_rect() -> Rect?` {#drawn_rect}
+### `drawable.drawn_rect: Rect?` <Badge type="info" text="read only" /> {#drawn_rect}
 
 The [Rect](./Rect) the drawable was last drawn at, in global coordinates. Use it to hit-test a drawable.
 
@@ -174,9 +172,9 @@ local close_button = Drawable.rect({ right = 8, top = -24, width = 16, height = 
 window.drawables:add(close_button)
 
 wm.input:on("pointer_button", function(event)
-	if event.button ~= Button.Left or event.state ~= "Pressed" then return end
-	local area = close_button:drawn_rect()
-	if area and area:contains(event.pointer:position()) then
+	if event.button ~= Button.Left or event.state ~= "pressed" then return end
+	local area = close_button.drawn_rect
+	if area and area:contains(event.pointer.position) then
 		event:prevent_default()
 		window:close()
 	end

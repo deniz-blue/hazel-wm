@@ -9,13 +9,15 @@ seat.clipboard:set({
 })
 ```
 
-## Methods
+## Properties
 
-### `seat.clipboard:current() -> ClipboardOffer?` {#current}
+### `seat.clipboard.current: ClipboardOffer?` <Badge type="info" text="read only" /> {#current}
 
 What is on the clipboard now. Read the data with [`offer:read`](./ClipboardOffer#read).
 
 - nil when the clipboard is empty.
+
+## Methods
 
 ### `seat.clipboard:set(contents: table) -> nil` {#set}
 
@@ -45,6 +47,6 @@ Something new is on this seat's clipboard.
 ```lua
 seat.clipboard:on("changed", function(offer)
 	if offer == nil then return end
-	print(offer.origin, #offer:mime_types())
+	print(offer.origin, #offer.mime_types)
 end)
 ```

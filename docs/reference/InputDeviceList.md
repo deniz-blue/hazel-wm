@@ -9,6 +9,6 @@ Implements: [`List<InputDevice>`](./List)
 
 ```lua
 for _, device in ipairs(wm.input.devices:all()) do
-	print(device.name, device:seat() and device:seat().name)
+	print(device.name, device.seat and device.seat.name)
 end
 ```

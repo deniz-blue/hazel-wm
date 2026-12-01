@@ -1,11 +1,12 @@
 use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::name_set::{add_set_fields, add_set_methods};
+use crate::lua::api::unknown_fields::unknown_field_error;
 
-use mlua::UserData;
+use mlua::{MetaMethod, UserData, Value};
 use smithay::{
     backend::input::{KeyState, Keycode},
-    input::keyboard::{KeyboardHandle, Keysym, ModifiersState},
+    input::keyboard::{KeyboardHandle, Keysym, ModifiersState, xkb::keysym_get_name},
     utils::Serial,
 };
 
@@ -17,14 +18,45 @@ use crate::{
     },
 };
 
-const EVDEV_TO_XKB_KEYCODE_OFFSET: u32 = 8;
+const LOWEST_XKB_KEYCODE: u32 = 8;
+const HIGHEST_XKB_KEYCODE: u32 = 0x2ff + LOWEST_XKB_KEYCODE;
 
 pub struct Keyboard(pub KeyboardHandle<Hazel>);
 
+impl Keyboard {
+    fn pressed(&self) -> KeysymSet {
+        let mut held: Vec<(Keycode, Vec<Keysym>)> =
+            self.0.with_pressed_keysyms(|keys| keys.iter().map(|key| (key.raw_code(), key.raw_syms())).collect());
+        held.sort_by_key(|(keycode, _)| keycode.raw());
+        let mut keysyms: Vec<Keysym> = Vec::new();
+        for keysym in held.into_iter().flat_map(|(_, keysyms)| keysyms) {
+            if !keysyms.contains(&keysym) {
+                keysyms.push(keysym);
+            }
+        }
+        KeysymSet(keysyms)
+    }
+
+    fn send(&self, keysym: LuaKeysym, state: KeyState) -> mlua::Result<()> {
+        GlobalHazel::try_with(|hazel| {
+            let keycode = self.0.with_xkb_state(hazel, |context| {
+                let xkb = context.xkb().lock().unwrap();
+                let layout = xkb.active_layout();
+                (LOWEST_XKB_KEYCODE..=HIGHEST_XKB_KEYCODE)
+                    .map(Keycode::new)
+                    .find(|&keycode| xkb.raw_syms_for_key_in_layout(keycode, layout).contains(&keysym.0))
+            });
+            let keycode = keycode.ok_or_else(|| {
+                mlua::Error::external(format!("no key gives {} without modifiers in this keyboard's current layout", keysym_get_name(keysym.0)))
+            })?;
+            hazel.press_key(&self.0, None, keycode, state, 0).map_err(|e| mlua::Error::external(e.to_string()))
+        })
+    }
+}
+
 impl UserData for Keyboard {
-    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "Keyboard");
-        methods.add_typed_method("seat(): Seat?", |_, this, (): ()| {
+    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("seat: Seat?", |_, this| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor
@@ -34,24 +66,30 @@ impl UserData for Keyboard {
                     .map(|s| LuaSeat(s.clone())))
             })
         });
+        fields.add_typed_field("modifiers: Modifiers # held now", |_, this| Ok(Modifiers::held(this.0.modifier_state())));
+        fields.add_typed_field("locks: LockKeys # on now", |_, this| Ok(LockKeys::on(this.0.modifier_state())));
+        fields.add_typed_field("pressed: KeysymSet # the keys held now, as their keysyms without modifiers", |_, this| Ok(this.pressed()));
+    }
 
-        methods.add_typed_method("key(evdev_code: integer, state: PressState) # evdev_code is a linux/input-event-codes.h value, e.g. 30 for A", |_, this, (evdev_code, state): (u32, String)| {
-            let state = match state.as_str() {
-                "pressed" | "Pressed" => KeyState::Pressed,
-                "released" | "Released" => KeyState::Released,
-                other => {
-                    return Err(mlua::Error::external(format!(
-                        "key state must be \"pressed\" or \"released\", got {other:?}"
-                    )));
-                }
-            };
-            GlobalHazel::try_with(|hazel| {
-                hazel
-                    .press_key(&this.0, None, Keycode::new(evdev_code + EVDEV_TO_XKB_KEYCODE_OFFSET), state, 0)
-                    .map_err(|e| mlua::Error::external(e.to_string()))
-            })
+    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "Keyboard");
+        methods.add_typed_method("press(key: Keysym) # through the key that gives it without modifiers in the current layout", |_, this, keysym: LuaKeysym| {
+            this.send(keysym, KeyState::Pressed)
         });
+        methods.add_typed_method("release(key: Keysym)", |_, this, keysym: LuaKeysym| this.send(keysym, KeyState::Released));
+    }
+}
 
+#[derive(Clone)]
+pub struct KeysymSet(Vec<Keysym>);
+
+impl UserData for KeysymSet {
+    fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
+        add_set_methods(methods, "Keysym", |this| this.0.iter().map(|keysym| LuaKeysym(*keysym)).collect());
+        methods.add_meta_method(MetaMethod::Index, |_, this, key: Value| match &key {
+            Value::String(name) => Ok(this.0.contains(&LuaKeysym::named(&name.to_str()?)?.0)),
+            _ => Err(unknown_field_error("KeysymSet", &key)),
+        });
     }
 }
 
@@ -95,7 +133,7 @@ impl UserData for KeyEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("keyboard: Keyboard", |_, this| Ok(Keyboard(this.keyboard.clone())));
         fields.add_typed_field("shortcuts_inhibited: boolean", |_, this| Ok(this.shortcuts_inhibited));
-        fields.add_typed_field("state: \"Pressed\"|\"Released\"", |_, this| Ok(format!("{:?}", this.state)));
+        fields.add_typed_field("state: \"pressed\"|\"released\"", |_, this| Ok(press_state_name(this.state == KeyState::Pressed)));
         fields.add_typed_field("serial: integer", |_, this| Ok(Into::<u32>::into(this.serial)));
         fields.add_typed_field("time: integer", |_, this| Ok(this.time));
         fields.add_typed_field("keycode: integer", |_, this| Ok(this.keycode.raw()));
@@ -108,6 +146,10 @@ impl UserData for KeyEvent {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_input_event_methods(methods);
     }
+}
+
+pub fn press_state_name(pressed: bool) -> &'static str {
+    if pressed { "pressed" } else { "released" }
 }
 
 pub const MODIFIER_NAMES: [&str; 5] = ["shift", "ctrl", "alt", "super", "altgr"];
@@ -176,5 +218,28 @@ impl UserData for LockKeys {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "LockKeys");
         add_set_methods(methods, "LockKeyName", |this| this.0.iter().map(|name| (*name).to_owned()).collect());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use smithay::input::keyboard::keysyms;
+
+    use super::*;
+    use crate::lua::api::wm_input_sym::LuaKeys;
+
+    #[test]
+    fn held_keys_answer_by_keysym_and_by_name() {
+        let lua = mlua::Lua::new();
+        lua.globals().set("Key", LuaKeys).unwrap();
+        lua.globals().set("held", KeysymSet(vec![Keysym::new(keysyms::KEY_w), Keysym::new(keysyms::KEY_Shift_L)])).unwrap();
+        let (by_value, by_name, field, missing, listed): (bool, bool, bool, bool, String) = lua
+            .load(r#"return held:has(Key.w), held:has("Shift_L"), held.w, held.Escape,
+                tostring(held:list()[1]) .. "," .. tostring(held:list()[2])"#)
+            .eval()
+            .unwrap();
+        assert_eq!((by_value, by_name, field, missing, listed.as_str()), (true, true, true, false, "w,Shift_L"));
+        let error = lua.load("return held.not_a_key").exec().unwrap_err().to_string();
+        assert!(error.contains("\"not_a_key\" is not a key"), "{error}");
     }
 }

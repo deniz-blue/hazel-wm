@@ -1,35 +1,60 @@
 # Class `Keyboard`
 
-A seat's keyboard, from [`seat:keyboard()`](./Seat#keyboard) or [`event.keyboard`](./KeyEvent#keyboard).
+A seat's keyboard, from [`seat.keyboard`](./Seat#keyboard) or [`event.keyboard`](./KeyEvent#keyboard).
 
 All keyboard devices on a seat share one keyboard. It exists while a keyboard device is on the seat.
 
 Layout and key repeat belong to each device: see [`device.keyboard_layout`](./InputDevice#keyboard_layout).
 
-## Methods
+## Properties
 
-### `keyboard:seat() -> Seat?` {#seat}
+### `keyboard.seat: Seat?` <Badge type="info" text="read only" /> {#seat}
 
 The seat this keyboard is on.
 
 - nil once the seat has no keyboard.
 
-### `keyboard:key(evdev_code: integer, state: "pressed" | "released") -> nil` {#key}
+### `keyboard.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
-Presses or releases a key as if it came from a device on the seat. `evdev_code` is the value from Linux `input-event-codes.h`: 30 is A, 42 is left Shift, 125 is left Super.
-
-- The [`key`](./Input#key) handlers run before it returns. The focused app then gets the key unless a handler prevented it.
-- `state` may also be `"Pressed"` or `"Released"`.
-- The event's `time` is 0 and its [`device`](./KeyEvent#device) is nil.
-- The key is read with the layout of the keyboard device used last on the seat.
-- Release every key you press, or the app thinks it is still held.
-
-**Errors** for any other `state`.
+The modifiers held now, across every keyboard device on the seat.
 
 ```lua
-local KEY_LEFTCTRL, KEY_C = 29, 46
-keyboard:key(KEY_LEFTCTRL, "pressed")
-keyboard:key(KEY_C, "pressed")
-keyboard:key(KEY_C, "released")
-keyboard:key(KEY_LEFTCTRL, "released")
+if seat.keyboard.modifiers.shift then step = step * 10 end
 ```
+
+### `keyboard.locks: LockKeys` <Badge type="info" text="read only" /> {#locks}
+
+The lock keys that are on now.
+
+### `keyboard.pressed: KeysymSet` <Badge type="info" text="read only" /> {#pressed}
+
+The keys held now, as [`Keysym`](./Keysym)s read without modifiers: with Shift and W held it holds `w` and `Shift_L`, not `W`.
+
+```lua
+local keys = seat.keyboard.pressed
+if keys:has(Key.space) or keys.Escape then return end
+```
+
+## Methods
+
+### `keyboard:press(key: Keysym) -> nil` {#press}
+
+Presses a key as if it came from a device on the seat, through the key that gives `key` without modifiers in the current layout (the layout of the device used last).
+
+- The [`key`](./Input#key) handlers run before it returns. The focused app then gets the key unless a handler prevented it.
+- No Shift is added: to type `W`, press `Shift_L` and then `w`.
+- The event's `time` is 0 and its [`device`](./KeyEvent#device) is nil.
+- Release every key you press, or the app thinks it is still held.
+
+**Errors** when no key in the current layout gives `key` without modifiers.
+
+```lua
+keyboard:press(Key.Control_L)
+keyboard:press(Key.c)
+keyboard:release(Key.c)
+keyboard:release(Key.Control_L)
+```
+
+### `keyboard:release(key: Keysym) -> nil` {#release}
+
+Releases a key pressed with [`keyboard:press`](#press), found the same way.

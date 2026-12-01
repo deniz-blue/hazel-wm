@@ -5,12 +5,12 @@ One of the compositor's live collections, such as `wm.windows`. A list kept in a
 Implemented by [`WindowList`](./WindowList), [`OutputList`](./OutputList), [`LayerList`](./LayerList), [`SeatList`](./SeatList), [`InputDeviceList`](./InputDeviceList) and [`DrawableList`](./DrawableList).
 
 ::: warning
-A list is not a table. `list[1]` and `#list` raise an error that points to `:get`, `:count` and `:all`. `table.insert(list, x)` fails too.
+A list is not a table. `list[1]` raises an error that points to `:get` and `:all`, and `table.insert(list, x)` fails.
 :::
 
 ```lua
 local windows = wm.windows
-for index = 1, windows:count() do
+for index = 1, #windows do
 	print(index, windows:get(index).app_id)
 end
 ```
@@ -38,3 +38,9 @@ table.sort(by_title, function(a, b) return (a.title or "") < (b.title or "") end
 ### `list:count() -> integer` {#count}
 
 The number of elements right now.
+
+## Operators
+
+### `#list -> integer` {#length}
+
+The number of elements right now, the same as [`list:count()`](#count).

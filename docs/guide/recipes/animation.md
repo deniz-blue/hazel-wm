@@ -52,7 +52,7 @@ When an app rings the bell, its window shakes sideways. `Timer.after` springs it
 ```lua
 wm.windows:on("new_window", function(window)
 	window:on("bell", function(window)
-		local home = window.box.position:target()
+		local home = window.box.position.target
 		window.box.position = Anim.spring(home + Point(14, 0), { stiffness = 2000 })
 		Timer.after(60, function()
 			window.box.position = Anim.spring(home, { stiffness = 700, damping_ratio = 0.25 })
@@ -103,7 +103,7 @@ end)
 
 wm.windows:on("new_window", function(window)
 	window:on("bell", function(window)
-		local home = window.box.position:target()
+		local home = window.box.position.target
 		window.box.position = Anim.spring(home + Point(14, 0), { stiffness = 2000 })
 		Timer.after(60, function()
 			window.box.position = Anim.spring(home, { stiffness = 700, damping_ratio = 0.25 })

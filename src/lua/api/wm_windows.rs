@@ -62,7 +62,7 @@ impl UserData for WindowList {
             this.events.add_function(lua, event_name, handler)
         });
 
-        add_list_methods(methods, "WindowList", "Window", |_| {
+        add_list_methods(methods, "Window", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect()))
         });
 

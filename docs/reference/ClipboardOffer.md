@@ -1,6 +1,6 @@
 # Class `ClipboardOffer`
 
-One thing put on a seat's clipboard, from [`seat.clipboard:current()`](./SeatClipboard#current) or the [`changed`](./SeatClipboard#changed) event. Once something else is copied, the old offer can no longer be read.
+One thing put on a seat's clipboard, from [`seat.clipboard.current`](./SeatClipboard#current) or the [`changed`](./SeatClipboard#changed) event. Once something else is copied, the old offer can no longer be read.
 
 This keeps the last 20 texts copied in apps, newest first:
 
@@ -8,7 +8,7 @@ This keeps the last 20 texts copied in apps, newest first:
 local clipboard_history = {}
 
 local function offers_type(offer, wanted_type)
-	for _, mime_type in ipairs(offer:mime_types()) do
+	for _, mime_type in ipairs(offer.mime_types) do
 		if mime_type == wanted_type then return true end
 	end
 	return false
@@ -37,14 +37,14 @@ The seat whose clipboard it is on.
 
 - nil when that seat is gone.
 
-## Methods
-
-### `offer:mime_types() -> string[]` {#mime_types}
+### `offer.mime_types: string[]` <Badge type="info" text="read only" /> {#mime_types}
 
 The types the data can be read in, such as `text/plain;charset=utf-8` or `image/png`.
 
 - A new table on every call.
 - Sorted for an offer from Lua. An app's offer keeps the app's order.
+
+## Methods
 
 ### `offer:is_current() -> boolean` {#is_current}
 

@@ -4,7 +4,7 @@ The size of laid-out text, from [`Text.measure`](./Text#measure). It is a plain 
 
 ```lua
 local metrics = Text.measure("Hazel", { size = 20 })
-local centred_left = (output:area().width - metrics.width) / 2
+local centred_left = (output.area.width - metrics.width) / 2
 ```
 
 ## Properties

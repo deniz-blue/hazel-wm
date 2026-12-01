@@ -92,13 +92,16 @@ fn contents_from_table(table: &mlua::Table) -> mlua::Result<Vec<(String, Vec<u8>
 pub struct SeatClipboard(pub Seat<Hazel>);
 
 impl UserData for SeatClipboard {
-    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "SeatClipboard");
-        methods.add_typed_method("current(): ClipboardOffer?", |_, this, ()| {
+    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("current: ClipboardOffer?", |_, this| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.clipboard.current(this.0.name()).cloned().map(ClipboardOffer))
             })
         });
+    }
+
+    fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "SeatClipboard");
 
         methods.add_typed_method("set(contents: table<string, string>) # mime type to data", |_, this, contents: mlua::Table| {
             let entries = contents_from_table(&contents)?;
@@ -125,13 +128,13 @@ pub struct ClipboardOffer(pub clipboard::ClipboardOffer);
 
 impl UserData for ClipboardOffer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("mime_types: string[]", |_, this| Ok(this.0.mime_types.clone()));
         fields.add_typed_field("origin: \"wayland\"|\"lua\"", |_, this| Ok(this.0.origin.name()));
         fields.add_typed_field("seat: Seat?", |_, this| Ok(seat_named(&this.0.seat)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "ClipboardOffer");
-        methods.add_typed_method("mime_types(): string[]", |_, this, ()| Ok(this.0.mime_types.clone()));
 
         methods.add_typed_method("is_current(): boolean", |_, this, ()| {
             GlobalHazel::try_with(|hazel| {

@@ -10,7 +10,7 @@ wm.input:on("pointer_scroll", function(event)
 	local target = event.pointer:window_under()
 	if not target then return end
 	event:prevent_default()
-	local opacity = target.box.opacity:target() - event.delta.y / 150
+	local opacity = target.box.opacity.target - event.delta.y / 150
 	target.box.opacity = math.min(1, math.max(0.2, opacity))
 end)
 ```

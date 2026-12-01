@@ -107,7 +107,7 @@ local function build_field(output, left, top)
 end
 
 local function build_panel(output)
-	local area = output:area()
+	local area = output.area
 	local inner_width = panel_width - 2 * padding
 	local panel_height = padding + 56 + #rows * (row_height + row_gap) - row_gap + 4 + padding
 	local panel_left = math.floor((area.width - panel_width) / 2)
@@ -252,7 +252,7 @@ end
 
 wm.input:on("key", function(event)
 	event:prevent_default()
-	if event.state ~= "Pressed" then return end
+	if event.state ~= "pressed" then return end
 	local name = tostring(event.raw_key)
 	local row = rows[focused_row].name
 	if name == "Return" or name == "KP_Enter" then
@@ -272,14 +272,14 @@ wm.input:on("key", function(event)
 end)
 
 local function inside(drawable, point)
-	local rect = drawable:drawn_rect()
+	local rect = drawable.drawn_rect
 	return rect ~= nil and rect:contains(point)
 end
 
 wm.input:on("pointer_button", function(event)
 	event:prevent_default()
-	if event.button ~= Button.Left or event.state ~= "Pressed" then return end
-	local point = event.pointer:position()
+	if event.button ~= Button.Left or event.state ~= "pressed" then return end
+	local point = event.pointer.position
 	for _, panel in pairs(panels) do
 		for index, row in ipairs(rows) do
 			local control = panel[row.name]

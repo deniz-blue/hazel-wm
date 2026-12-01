@@ -55,6 +55,10 @@ impl LuaInputDevice {
 
 impl UserData for LuaInputDevice {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("seat: Seat?", |_, this| {
+            let seat_name = this.settings()?.seat;
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seats.get(&seat_name).cloned().map(LuaSeat)))
+        });
         fields.add_typed_field("name: string", |_, this| this.read(|device| device.name.clone()));
         fields.add_typed_field("capabilities: InputCapabilities", |_, this| this.read(|device| device.capabilities.clone()));
 
@@ -87,10 +91,6 @@ impl UserData for LuaInputDevice {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "InputDevice");
         add_equality_by_value(methods);
-        methods.add_typed_method("seat(): Seat?", |_, this, (): ()| {
-            let seat_name = this.settings()?.seat;
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seats.get(&seat_name).cloned().map(LuaSeat)))
-        });
         methods.add_typed_method("set_seat(name: string)", |_, this, name: String| {
             if name.is_empty() {
                 return Err(mlua::Error::external("a seat name cannot be empty"));
@@ -120,7 +120,7 @@ pub struct InputDeviceList;
 impl UserData for InputDeviceList {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "InputDeviceList");
-        add_list_methods(methods, "InputDeviceList", "InputDevice", |_| {
+        add_list_methods(methods, "InputDevice", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.input_devices.iter().map(|device| LuaInputDevice(device.id.clone())).collect()))
         });
     }

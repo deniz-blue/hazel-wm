@@ -7,7 +7,32 @@ use smithay::input::keyboard::{
 };
 
 
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct LuaKeysym(pub Keysym);
+
+impl LuaKeysym {
+    pub fn named(name: &str) -> mlua::Result<Self> {
+        let keysym = keysym_from_name(name, KEYSYM_CASE_INSENSITIVE);
+        if keysym.raw() == 0 {
+            return Err(mlua::Error::external(format!("{name:?} is not a key; names are xkb keysym names such as Return, a or F1")));
+        }
+        Ok(Self(keysym))
+    }
+}
+
+impl mlua::FromLua for LuaKeysym {
+    fn from_lua(value: Value, _: &mlua::Lua) -> mlua::Result<Self> {
+        match value {
+            Value::UserData(data) => Ok(*data.borrow::<Self>()?),
+            Value::String(name) => Self::named(&name.to_str()?),
+            other => Err(mlua::Error::FromLuaConversionError {
+                from: other.type_name(),
+                to: "Keysym".to_owned(),
+                message: Some("expected a Key.* value or a keysym name".to_owned()),
+            }),
+        }
+    }
+}
 
 impl UserData for LuaKeysym {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
@@ -48,8 +73,27 @@ impl LuaMouseButton {
         }
     }
 
+    pub fn named(name: &str) -> Option<Self> {
+        Some(Self(match name {
+            "Left" => BTN_LEFT,
+            "Right" => BTN_RIGHT,
+            "Middle" => BTN_MIDDLE,
+            "Back" => BTN_BACK,
+            "Forward" => BTN_FORWARD,
+            _ => return None,
+        }))
+    }
+
     pub fn same_button(&self, other: &LuaMouseButton) -> bool {
         self.0 == other.0 || self.name().is_some_and(|name| other.name().as_ref() == Some(&name))
+    }
+}
+
+pub const MOUSE_BUTTON_NAMES: [&str; 5] = ["Left", "Right", "Middle", "Back", "Forward"];
+
+impl PartialEq for LuaMouseButton {
+    fn eq(&self, other: &Self) -> bool {
+        self.same_button(other)
     }
 }
 
@@ -89,11 +133,7 @@ pub struct LuaKeys;
 impl UserData for LuaKeys {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         methods.add_meta_method(MetaMethod::Index, |_, _, key: String| {
-            let keysym = keysym_from_name(&key, KEYSYM_CASE_INSENSITIVE);
-            if keysym.raw() == 0 {
-                return Err(mlua::Error::external(format!("Key has no field {key:?}; names are xkb keysym names such as Return, a or F1")));
-            }
-            Ok(LuaKeysym(keysym))
+            LuaKeysym::named(&key).map_err(|_| mlua::Error::external(format!("Key has no field {key:?}; names are xkb keysym names such as Return, a or F1")))
         });
     }
 }
@@ -103,14 +143,7 @@ pub struct LuaMouseButtons;
 impl UserData for LuaMouseButtons {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         methods.add_meta_method(MetaMethod::Index, |_, _, key: String| {
-            Ok(LuaMouseButton(match key.as_str() {
-                "Left" => BTN_LEFT,
-                "Right" => BTN_RIGHT,
-                "Middle" => BTN_MIDDLE,
-                "Back" => BTN_BACK,
-                "Forward" => BTN_FORWARD,
-                _ => return Err(mlua::Error::external(format!("Button has no field {key:?}; it has Left, Right, Middle, Back and Forward"))),
-            }))
+            LuaMouseButton::named(&key).ok_or_else(|| mlua::Error::external(format!("Button has no field {key:?}; it has Left, Right, Middle, Back and Forward")))
         });
     }
 }

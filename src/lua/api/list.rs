@@ -14,11 +14,12 @@ pub fn list_base_class() -> ClassTypedef {
     ClassTypedef {
         name: "List<T>".to_owned(),
         methods: [LIST_GET, LIST_ALL, LIST_COUNT].map(|signature| vec![signature.to_owned()]).to_vec(),
+        operators: vec!["len(): integer"],
         ..Default::default()
     }
 }
 
-pub fn add_list_methods<T, M, I>(methods: &mut M, type_name: &'static str, item_type: &'static str, items: fn(&T) -> mlua::Result<Vec<I>>)
+pub fn add_list_methods<T, M, I>(methods: &mut M, item_type: &'static str, items: fn(&T) -> mlua::Result<Vec<I>>)
 where
     T: UserData + 'static,
     M: UserDataMethods<T>,
@@ -33,9 +34,7 @@ where
     });
     methods.add_method(signature_name(LIST_ALL), move |_, this, ()| items(this));
     methods.add_method(signature_name(LIST_COUNT), move |_, this, ()| Ok(items(this)?.len()));
-    methods.add_meta_method(MetaMethod::Len, move |_, _, ()| -> mlua::Result<()> {
-        Err(mlua::Error::external(format!("{type_name} is not a table and has no # length; use :count(), or :all() for a plain table")))
-    });
+    methods.add_meta_method(MetaMethod::Len, move |_, this, ()| Ok(items(this)?.len()));
 }
 
 #[cfg(test)]
@@ -48,7 +47,7 @@ mod tests {
 
     impl UserData for Numbers {
         fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
-            add_list_methods(methods, "Numbers", "integer", |numbers: &Numbers| Ok(numbers.0.clone()));
+            add_list_methods(methods, "integer", |numbers: &Numbers| Ok(numbers.0.clone()));
         }
     }
 
@@ -60,7 +59,7 @@ mod tests {
             .load(
                 "local copy = numbers:all()
                  table.insert(copy, 40)
-                 return numbers:get(1), numbers:get(3), numbers:get(0), numbers:get(4), numbers:count(), #copy, numbers:count()",
+                 return numbers:get(1), numbers:get(3), numbers:get(0), numbers:get(4), numbers:count(), #copy, #numbers",
             )
             .eval()
             .unwrap();

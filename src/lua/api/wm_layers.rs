@@ -58,7 +58,7 @@ impl UserData for LayerList {
             this.events.add_function(lua, event_name, handler)
         });
 
-        add_list_methods(methods, "LayerList", "Layer", |_| {
+        add_list_methods(methods, "Layer", |_| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor

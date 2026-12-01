@@ -7,7 +7,7 @@ The config doesn't lock the session itself. A lock client such as swaylock does,
 ```lua
 wm.session_lock:set_backdrop_color("#1d2021")
 wm.input:on("key", function(event)
-	if event.state == "Pressed" and event.modifiers.super and event.raw_key == Key.l and not wm.is_session_locked then
+	if event.state == "pressed" and event.modifiers.super and event.raw_key == Key.l and not wm.is_session_locked then
 		Process.spawn("swaylock", {})
 	end
 end)
@@ -29,9 +29,9 @@ wm:on("session_unlocked", function()
 end)
 ```
 
-## Methods
+## Properties
 
-### `wm.session_lock:state() -> "unlocked" | "locking" | "locked"` {#state}
+### `wm.session_lock.state: "unlocked" | "locking" | "locked"` <Badge type="info" text="read only" /> {#state}
 
 Where the lock is.
 
@@ -40,14 +40,16 @@ Where the lock is.
 - [`wm.is_session_locked`](./Wm#is_session_locked) is true in both.
 
 ```lua
-local fully_locked = wm.session_lock:state() == "locked"
+local fully_locked = wm.session_lock.state == "locked"
 ```
 
-### `wm.session_lock:surfaces() -> LockSurface[]` {#surfaces}
+### `wm.session_lock.surfaces: LockSurface[]` <Badge type="info" text="read only" /> {#surfaces}
 
 The lock client's surfaces that still exist, usually one per output. Each is the size of its output.
 
 - Empty when unlocked.
+
+## Methods
 
 ### `wm.session_lock:set_backdrop_color(color: string) -> nil` {#set_backdrop_color}
 
