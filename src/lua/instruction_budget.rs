@@ -8,10 +8,10 @@ use mlua::{HookTriggers, IntoLua, Lua, VmState};
 
 use crate::lua::{event_handler::LuaEventHandler, typedefs::TableShape};
 
-pub const DEFAULT_INSTRUCTION_BUDGET: u64 = 500_000;
-pub const MINIMUM_INSTRUCTION_BUDGET: u64 = INSTRUCTIONS_PER_CHECK as u64;
+const DEFAULT_INSTRUCTION_BUDGET: u64 = 500_000;
+const MINIMUM_INSTRUCTION_BUDGET: u64 = INSTRUCTIONS_PER_CHECK as u64;
 const INSTRUCTIONS_PER_CHECK: u32 = 1000;
-pub const OVERRUN_EVENT: &str = "overrun";
+const OVERRUN_EVENT: &str = "overrun";
 
 pub const OVERRUN_INFO: TableShape = TableShape {
     name: "OverrunInfo",
@@ -25,7 +25,7 @@ pub const OVERRUN_INFO: TableShape = TableShape {
 
 struct BudgetExceeded;
 
-pub struct Overrun {
+struct Overrun {
     pub source: String,
     pub traceback: String,
     pub instructions: u64,

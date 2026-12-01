@@ -36,7 +36,7 @@ impl CursorListeners {
         lua.set_app_data(Self(ListenersById::new("cursor", CURSOR_EVENTS)));
     }
 
-    pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
+    fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
         lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("cursor listeners are not registered in this Lua state"))
     }
 }

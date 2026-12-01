@@ -5,7 +5,7 @@ use crate::lua::{
     typedefs::typed_registration::{GlobalClass, TypedFields, TypedMethods},
 };
 
-pub const INSETS_CONSTRUCTORS: &[&str] = &[
+const INSETS_CONSTRUCTORS: &[&str] = &[
     "(all: number): Insets",
     "(vertical: number, horizontal: number): Insets",
     "(top: number, right: number, bottom: number, left: number): Insets",

@@ -18,7 +18,7 @@ pub enum StoreValue {
 }
 
 impl StoreValue {
-    pub fn from_lua(value: &Value, path: &str, depth: usize) -> mlua::Result<Option<Self>> {
+    fn from_lua(value: &Value, path: &str, depth: usize) -> mlua::Result<Option<Self>> {
         Ok(Some(match value {
             Value::Nil => return Ok(None),
             Value::Boolean(value) => Self::Boolean(*value),
@@ -59,7 +59,7 @@ impl StoreValue {
         Ok(entries)
     }
 
-    pub fn into_lua(self, lua: &Lua) -> mlua::Result<Value> {
+    fn into_lua(self, lua: &Lua) -> mlua::Result<Value> {
         Ok(match self {
             Self::Boolean(value) => Value::Boolean(value),
             Self::Integer(value) => Value::Integer(value),

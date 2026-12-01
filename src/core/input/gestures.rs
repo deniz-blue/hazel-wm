@@ -46,7 +46,7 @@ impl Gesture {
         Self { kind, phase, fingers: 0, delta: (0.0, 0.0).into(), scale: 1.0, rotation: 0.0, cancelled: false }
     }
 
-    pub fn check_order(&self, active: Option<&ActiveGesture>) -> Result<(), String> {
+    fn check_order(&self, active: Option<&ActiveGesture>) -> Result<(), String> {
         match (self.phase, active) {
             (GesturePhase::Begin, Some(_)) => Err("a gesture is already in progress".to_owned()),
             (GesturePhase::Begin, None) => Ok(()),

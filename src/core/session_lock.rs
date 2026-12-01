@@ -44,7 +44,7 @@ impl SessionLock {
         !matches!(self.phase, LockPhase::Unlocked)
     }
 
-    pub fn is_locked(&self) -> bool {
+    fn is_locked(&self) -> bool {
         matches!(self.phase, LockPhase::Locked)
     }
 

@@ -31,7 +31,7 @@ use crate::{
     },
 };
 
-pub struct DrawableKind {
+struct DrawableKind {
     pub class: &'static str,
     pub kind: &'static str,
     pub own_fields: &'static [DrawableField],
@@ -55,7 +55,7 @@ fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlu
     })
 }
 
-pub trait DrawableHandle: UserData + Sized + 'static {
+trait DrawableHandle: UserData + Sized + 'static {
     const KIND: DrawableKind;
     fn shared(&self) -> &SharedDrawable;
 }
@@ -111,7 +111,7 @@ drawable_handles!(
 const DRAWABLE_KINDS: [DrawableKind; 4] = [LuaDrawableRect::KIND, LuaDrawableText::KIND, LuaDrawableImage::KIND, LuaDrawableWindow::KIND];
 
 #[derive(Clone)]
-pub struct AnyDrawable(pub SharedDrawable);
+struct AnyDrawable(pub SharedDrawable);
 
 impl AnyDrawable {
     fn from_userdata(data: &AnyUserData) -> Option<Self> {

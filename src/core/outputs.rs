@@ -61,16 +61,16 @@ pub fn check_output_scale(scale: f64) -> Result<(), String> {
     if scale.is_finite() && (0.25..=8.0).contains(&scale) { Ok(()) } else { Err(format!("scale must be between 0.25 and 8, got {scale}")) }
 }
 
-pub fn is_virtual_output(output: &Output) -> bool {
+fn is_virtual_output(output: &Output) -> bool {
     output.user_data().get::<VirtualOutput>().is_some()
 }
 
-pub fn mark_virtual_output(output: &Output) {
+fn mark_virtual_output(output: &Output) {
     output.user_data().insert_if_missing(|| VirtualOutput);
 }
 
 impl HazelCompositor {
-    pub fn position_after_last_output(&self) -> Point<i32, Logical> {
+    fn position_after_last_output(&self) -> Point<i32, Logical> {
         let right_edge = self
             .space
             .outputs()
@@ -264,7 +264,7 @@ impl HazelCompositor {
             .cloned()
     }
 
-    pub fn refresh_fractional_scales(&self) {
+    fn refresh_fractional_scales(&self) {
         let toplevels = self.windows().filter_map(super::shell_window::ShellWindow::root_surface);
         let layers = self.space.outputs().flat_map(|output| layer_map_for_output(output).layers().map(|layer| layer.wl_surface().clone()).collect::<Vec<_>>());
         for root in toplevels.chain(layers) {

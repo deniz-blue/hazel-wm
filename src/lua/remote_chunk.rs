@@ -4,11 +4,11 @@ use mlua::{Function, Lua, Table, Value};
 
 use crate::lua::instruction_budget::run_lua_entry;
 
-pub const REMOTE_CHUNK_SOURCE: &str = "socket";
+const REMOTE_CHUNK_SOURCE: &str = "socket";
 const SHOWN_TABLE_DEPTH: usize = 3;
 const SHOWN_TABLE_ITEMS: usize = 50;
 
-pub fn compile_remote_chunk(lua: &Lua, chunk: &str) -> mlua::Result<Function> {
+fn compile_remote_chunk(lua: &Lua, chunk: &str) -> mlua::Result<Function> {
     let name = format!("={REMOTE_CHUNK_SOURCE}");
     match lua.load(format!("return {chunk}")).set_name(&name).into_function() {
         Ok(function) => Ok(function),

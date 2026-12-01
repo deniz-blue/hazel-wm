@@ -6,9 +6,9 @@ use super::run_to_completion;
 
 const TIMEOUT: Duration = Duration::from_secs(2);
 
-pub const SYSTEMD_COMMAND: [&str; 3] = ["systemctl", "--user", "set-environment"];
-pub const SYSTEMD_UNSET_COMMAND: [&str; 3] = ["systemctl", "--user", "unset-environment"];
-pub const DBUS_COMMAND: [&str; 1] = ["dbus-update-activation-environment"];
+const SYSTEMD_COMMAND: [&str; 3] = ["systemctl", "--user", "set-environment"];
+const SYSTEMD_UNSET_COMMAND: [&str; 3] = ["systemctl", "--user", "unset-environment"];
+const DBUS_COMMAND: [&str; 1] = ["dbus-update-activation-environment"];
 const DEFAULT_DESKTOP_NAME: &str = "hazel";
 
 pub fn is_valid_name(name: &str) -> bool {
@@ -37,7 +37,7 @@ fn run_with_arguments(base: &[&str], arguments: &[String]) -> Result<(), String>
     }
 }
 
-pub fn import_environment_with(systemd: &[&str], dbus: &[&str], variables: &[(String, String)]) -> Vec<String> {
+fn import_environment_with(systemd: &[&str], dbus: &[&str], variables: &[(String, String)]) -> Vec<String> {
     if variables.is_empty() {
         return Vec::new();
     }
@@ -49,7 +49,7 @@ pub fn import_environment(variables: &[(String, String)]) -> Vec<String> {
     import_environment_with(&SYSTEMD_COMMAND, &DBUS_COMMAND, variables)
 }
 
-pub fn withdraw_environment_with(systemd_unset: &[&str], dbus: &[&str], names: &[String]) -> Vec<String> {
+fn withdraw_environment_with(systemd_unset: &[&str], dbus: &[&str], names: &[String]) -> Vec<String> {
     if names.is_empty() {
         return Vec::new();
     }
@@ -57,7 +57,7 @@ pub fn withdraw_environment_with(systemd_unset: &[&str], dbus: &[&str], names: &
     [run_with_arguments(systemd_unset, names), run_with_arguments(dbus, &assignments(&emptied))].into_iter().filter_map(Result::err).collect()
 }
 
-pub fn session_variables(socket_name: &str, current_desktop: Option<String>) -> Vec<(String, String)> {
+fn session_variables(socket_name: &str, current_desktop: Option<String>) -> Vec<(String, String)> {
     let desktop = current_desktop.filter(|name| !name.is_empty()).unwrap_or_else(|| DEFAULT_DESKTOP_NAME.to_owned());
     vec![
         ("WAYLAND_DISPLAY".to_owned(), socket_name.to_owned()),

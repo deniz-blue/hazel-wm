@@ -15,7 +15,7 @@ impl EventList {
         Self { signatures, takes_any_name: true }
     }
 
-    pub fn names(&self) -> impl Iterator<Item = &'static str> {
+    fn names(&self) -> impl Iterator<Item = &'static str> {
         self.signatures.iter().map(|signature| signature_name(signature))
     }
 

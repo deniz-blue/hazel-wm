@@ -23,7 +23,7 @@ use crate::core::{
 const VERSION: u32 = 3;
 const FORMAT: wl_shm::Format = wl_shm::Format::Argb8888;
 
-pub struct FrameRequest {
+struct FrameRequest {
     output: Option<Output>,
     region: Rectangle<i32, Physical>,
     used: AtomicBool,

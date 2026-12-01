@@ -57,7 +57,7 @@ impl HazelCompositor {
         self.restack();
     }
 
-    pub fn set_window_visible(&mut self, window: &Window, visible: bool) {
+    fn set_window_visible(&mut self, window: &Window, visible: bool) {
         if visible == self.is_window_visible(window) {
             return;
         }

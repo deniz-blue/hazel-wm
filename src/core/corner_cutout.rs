@@ -30,7 +30,7 @@ impl CornerRadius {
         Self { top_left: radius, top_right: radius, bottom_right: radius, bottom_left: radius }
     }
 
-    pub fn is_square(&self) -> bool {
+    fn is_square(&self) -> bool {
         [self.top_left, self.top_right, self.bottom_right, self.bottom_left].iter().all(|radius| *radius <= 0.0)
     }
 
@@ -50,7 +50,7 @@ impl CornerRadius {
         distance_to_rounded_box(x as f32, y as f32, (half.0 as f32, half.1 as f32), radius as f32) > 0.0
     }
 
-    pub fn physical_in(&self, area: Size<i32, Physical>, scale: f64) -> [f32; 4] {
+    fn physical_in(&self, area: Size<i32, Physical>, scale: f64) -> [f32; 4] {
         let limit = f64::from(area.w.min(area.h)).max(0.0) / 2.0;
         [self.top_left, self.top_right, self.bottom_right, self.bottom_left].map(|radius| (radius * scale).clamp(0.0, limit) as f32)
     }
@@ -77,7 +77,7 @@ fn compiled_program(renderer: &mut GlesRenderer) -> Option<GlesTexProgram> {
 
 pub type Matrix3 = [f32; 9];
 
-pub fn multiply(a: &Matrix3, b: &Matrix3) -> Matrix3 {
+fn multiply(a: &Matrix3, b: &Matrix3) -> Matrix3 {
     let mut product = [0.0; 9];
     for column in 0..3 {
         for row in 0..3 {
@@ -91,7 +91,7 @@ fn cross(u: [f64; 3], v: [f64; 3]) -> [f64; 3] {
     [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
 }
 
-pub fn inverse(matrix: &Matrix3) -> Option<Matrix3> {
+fn inverse(matrix: &Matrix3) -> Option<Matrix3> {
     let m = matrix.map(f64::from);
     let columns = [[m[0], m[1], m[2]], [m[3], m[4], m[5]], [m[6], m[7], m[8]]];
     let rows = [cross(columns[1], columns[2]), cross(columns[2], columns[0]), cross(columns[0], columns[1])];

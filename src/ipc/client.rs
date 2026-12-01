@@ -90,7 +90,7 @@ pub fn print_lua_errors(display: Option<&OsStr>) -> ExitCode {
     }
 }
 
-pub fn is_incomplete_chunk(lua: &Lua, chunk: &str) -> bool {
+fn is_incomplete_chunk(lua: &Lua, chunk: &str) -> bool {
     if lua.load(format!("return {chunk}")).into_function().is_ok() {
         return false;
     }

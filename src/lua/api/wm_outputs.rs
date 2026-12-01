@@ -92,7 +92,7 @@ impl Output {
     pub fn new(output: &smithay::output::Output) -> Self {
         Self(output.downgrade())
     }
-    pub fn name(&self) -> Option<String> {
+    fn name(&self) -> Option<String> {
         self.0.upgrade().map(|o| o.name())
     }
 
@@ -104,26 +104,26 @@ impl Output {
         LuaOutputMode { mode, is_current: output.current_mode() == Some(mode), is_preferred: output.preferred_mode() == Some(mode) }
     }
 
-    pub fn current_mode(&self) -> Option<LuaOutputMode> {
+    fn current_mode(&self) -> Option<LuaOutputMode> {
         let output = self.0.upgrade()?;
         output.current_mode().map(|mode| Self::describe(&output, mode))
     }
 
-    pub fn modes(&self) -> Vec<LuaOutputMode> {
+    fn modes(&self) -> Vec<LuaOutputMode> {
         let Some(output) = self.0.upgrade() else {
             return Vec::new();
         };
         output.modes().into_iter().map(|mode| Self::describe(&output, mode)).collect()
     }
 
-    pub fn set_mode(&self, mode: Mode) -> mlua::Result<()> {
+    fn set_mode(&self, mode: Mode) -> mlua::Result<()> {
         let Some(output) = self.0.upgrade() else {
             return Ok(());
         };
         GlobalHazel::try_with(|hazel| hazel.set_output_mode(&output, mode).map_err(mlua::Error::external))
     }
 
-    pub fn set_transform(&self, name: &str) -> mlua::Result<()> {
+    fn set_transform(&self, name: &str) -> mlua::Result<()> {
         let transform = parse_transform(name)?;
         if let Some(output) = self.0.upgrade() {
             GlobalHazel::try_with(|hazel| {
@@ -134,30 +134,30 @@ impl Output {
         Ok(())
     }
 
-    pub fn position(&self) -> Option<LuaAnimated> {
+    fn position(&self) -> Option<LuaAnimated> {
         let output = self.0.upgrade()?;
         Some(LuaAnimated::settled_or(output_position_animation_of(&output), AnimatableValue::point(output.current_location().to_f64())))
     }
 
-    pub fn usable_area(&self) -> mlua::Result<Option<LuaRect>> {
+    fn usable_area(&self) -> mlua::Result<Option<LuaRect>> {
         let Some(output) = self.0.upgrade() else {
             return Ok(None);
         };
         GlobalHazel::with(|hazel| hazel.compositor.usable_area(&output).map(|area| LuaRect(area.to_f64())))
     }
 
-    pub fn area(&self) -> mlua::Result<Option<LuaRect>> {
+    fn area(&self) -> mlua::Result<Option<LuaRect>> {
         let Some(output) = self.0.upgrade() else {
             return Ok(None);
         };
         GlobalHazel::with(|hazel| hazel.compositor.space.output_geometry(&output).map(|area| LuaRect(area.to_f64())))
     }
 
-    pub fn scale(&self) -> Option<f64> {
+    fn scale(&self) -> Option<f64> {
         self.0.upgrade().map(|o| o.current_scale().fractional_scale())
     }
 
-    pub fn set_scale(&self, scale: f64) -> Result<(), mlua::Error> {
+    fn set_scale(&self, scale: f64) -> Result<(), mlua::Error> {
         check_output_scale(scale).map_err(mlua::Error::external)?;
         if let Some(output) = self.0.upgrade() {
             GlobalHazel::try_with(|hazel| {
@@ -175,7 +175,7 @@ impl Output {
         GlobalHazel::with(|hazel| set(hazel, &output))
     }
 
-    pub fn set_position(&self, position: Animated) -> mlua::Result<()> {
+    fn set_position(&self, position: Animated) -> mlua::Result<()> {
         let Some(output) = self.0.upgrade() else {
             return Ok(());
         };

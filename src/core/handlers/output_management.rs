@@ -111,7 +111,7 @@ struct RequestedHeadChanges {
     adaptive_sync: Option<bool>,
 }
 
-pub struct ConfigurationHeadData {
+struct ConfigurationHeadData {
     output: WeakOutput,
     changes: Arc<Mutex<RequestedHeadChanges>>,
 }
@@ -127,7 +127,7 @@ struct PendingConfiguration {
     used: bool,
 }
 
-pub struct ConfigurationData {
+struct ConfigurationData {
     serial: u32,
     pending: Mutex<PendingConfiguration>,
 }

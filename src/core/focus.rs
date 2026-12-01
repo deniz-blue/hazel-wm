@@ -18,7 +18,7 @@ pub enum FocusTarget {
 }
 
 impl FocusTarget {
-    pub fn surface(&self) -> Option<WlSurface> {
+    fn surface(&self) -> Option<WlSurface> {
         match self {
             FocusTarget::Window(window) => window.root_surface(),
             FocusTarget::Layer(layer) => Some(layer.wl_surface().clone()),
@@ -26,7 +26,7 @@ impl FocusTarget {
     }
 }
 
-pub fn subsurface_root(surface: &WlSurface) -> WlSurface {
+fn subsurface_root(surface: &WlSurface) -> WlSurface {
     let mut root = surface.clone();
     while let Some(parent) = get_parent(&root) {
         root = parent;
@@ -50,12 +50,12 @@ impl HazelCompositor {
         self.window_of_surface(&toplevel.parent()?)
     }
 
-    pub fn layer_of_surface(&self, surface: &WlSurface) -> Option<LayerSurface> {
+    fn layer_of_surface(&self, surface: &WlSurface) -> Option<LayerSurface> {
         let root = self.shell_root_of(surface);
         self.space.outputs().find_map(|output| layer_map_for_output(output).layer_for_surface(&root, WindowSurfaceType::TOPLEVEL).cloned())
     }
 
-    pub fn focus_target_of_surface(&self, surface: &WlSurface) -> Option<FocusTarget> {
+    fn focus_target_of_surface(&self, surface: &WlSurface) -> Option<FocusTarget> {
         self.window_of_surface(surface).map(FocusTarget::Window).or_else(|| self.layer_of_surface(surface).map(FocusTarget::Layer))
     }
 

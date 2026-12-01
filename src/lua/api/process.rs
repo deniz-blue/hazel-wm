@@ -46,7 +46,7 @@ pub const PROCESS_OPTIONS: TableShape = TableShape {
 };
 
 #[derive(Default)]
-pub struct ProcessOptions {
+struct ProcessOptions {
     pub env: Vec<(Vec<u8>, Option<Vec<u8>>)>,
     pub cwd: Option<PathBuf>,
     pub timeout: Option<Duration>,
@@ -122,7 +122,7 @@ impl ProcessOptions {
     }
 }
 
-pub fn command(program: &mlua::String, args: &[mlua::String], options: &ProcessOptions) -> Command {
+fn command(program: &mlua::String, args: &[mlua::String], options: &ProcessOptions) -> Command {
     let mut command = Command::new(OsStr::from_bytes(&program.as_bytes()));
     command.args(args.iter().map(|arg| OsStr::from_bytes(&arg.as_bytes()).to_owned()));
     for (name, value) in &options.env {

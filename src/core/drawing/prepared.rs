@@ -140,7 +140,7 @@ impl Slices {
     }
 }
 
-pub enum RectanglePiece<'a> {
+enum RectanglePiece<'a> {
     Solid { id: &'a Id, area: Rectangle<i32, Physical>, pixel: [u8; 4] },
     Bitmap { bitmap: &'a Bitmap, location: Point<i32, Physical> },
 }
@@ -162,7 +162,7 @@ impl PreparedRectangle {
         if self.style.border_width > 0 { (self.style.border_width as f32 * self.scale as f32).max(1.0) } else { 0.0 }
     }
 
-    pub fn pieces(&mut self, size: Size<i32, Physical>) -> Vec<RectanglePiece<'_>> {
+    fn pieces(&mut self, size: Size<i32, Physical>) -> Vec<RectanglePiece<'_>> {
         let (width, height) = (size.w.max(0) as u32, size.h.max(0) as u32);
         if width == 0 || height == 0 {
             return Vec::new();

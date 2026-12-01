@@ -32,15 +32,15 @@ use crate::core::{
 
 const ACCEPTED_FORMATS: [wl_shm::Format; 2] = [wl_shm::Format::Argb8888, wl_shm::Format::Xrgb8888];
 
-pub struct OutputSource(Output);
+struct OutputSource(Output);
 
-pub struct SessionData {
+struct SessionData {
     output: Option<Output>,
     size: Mutex<Size<i32, Physical>>,
     has_unfinished_frame: Mutex<bool>,
 }
 
-pub struct FrameData {
+struct FrameData {
     session: ExtImageCopyCaptureSessionV1,
     buffer: Mutex<Option<WlBuffer>>,
     captured: Mutex<bool>,

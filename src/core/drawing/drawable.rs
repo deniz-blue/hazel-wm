@@ -139,14 +139,14 @@ impl AxisAnchors {
 }
 
 impl AxisOffsets {
-    pub fn fixed_length(&self, parent_length: f64) -> Option<f64> {
+    fn fixed_length(&self, parent_length: f64) -> Option<f64> {
         match (self.start, self.end, self.length) {
             (Some(start), Some(end), _) => Some((parent_length - start - end).max(0.0)),
             (_, _, length) => length,
         }
     }
 
-    pub fn resolve(&self, parent_length: f64, natural_length: f64) -> (f64, f64) {
+    fn resolve(&self, parent_length: f64, natural_length: f64) -> (f64, f64) {
         match (self.start, self.end, self.length) {
             (Some(start), Some(end), _) => (start, (parent_length - start - end).max(0.0)),
             (Some(start), None, Some(length)) => (start, length),
@@ -176,7 +176,7 @@ pub enum TextAlignX {
 }
 
 impl TextAlignX {
-    pub fn offset(self, box_width: f64, text_width: f64) -> f64 {
+    fn offset(self, box_width: f64, text_width: f64) -> f64 {
         match self {
             Self::Left => 0.0,
             Self::Center => (box_width - text_width) / 2.0,
@@ -194,7 +194,7 @@ pub enum TextAlignY {
 }
 
 impl TextAlignY {
-    pub fn offset(self, box_height: f64, text_height: f64) -> f64 {
+    fn offset(self, box_height: f64, text_height: f64) -> f64 {
         match self {
             Self::Top => 0.0,
             Self::Center => (box_height - text_height) / 2.0,

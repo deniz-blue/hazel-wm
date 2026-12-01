@@ -36,7 +36,7 @@ impl HazelCompositor {
         Rectangle::new(self.drawn_position(window), self.drawn_size(window))
     }
 
-    pub fn input_box(&self, window: &Window) -> Option<Rectangle<f64, Logical>> {
+    fn input_box(&self, window: &Window) -> Option<Rectangle<f64, Logical>> {
         (!window_properties(window).borrow().click_through).then(|| self.drawn_box(window))
     }
 
@@ -44,7 +44,7 @@ impl HazelCompositor {
         self.window_has_state(window, xdg_toplevel::State::Fullscreen)
     }
 
-    pub fn surface_under(&self, pos: Point<f64, Logical>) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
+    fn surface_under(&self, pos: Point<f64, Logical>) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
         self.surface_under_windows(pos, true).or_else(|| self.surface_under_windows(pos, false))
     }
 

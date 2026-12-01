@@ -20,14 +20,14 @@ pub struct WmTimers {
 }
 
 impl WmTimers {
-    pub fn add(&self, lua: &Lua, now_ms: u64, delay_ms: u64, repeats: bool, callback: Function) -> mlua::Result<u64> {
+    fn add(&self, lua: &Lua, now_ms: u64, delay_ms: u64, repeats: bool, callback: Function) -> mlua::Result<u64> {
         let key = lua.create_registry_value(callback)?;
         let id = self.schedule.borrow_mut().add(now_ms, delay_ms, repeats);
         self.callbacks.borrow_mut().insert(id, key);
         Ok(id)
     }
 
-    pub fn cancel(&self, lua: &Lua, id: u64) -> bool {
+    fn cancel(&self, lua: &Lua, id: u64) -> bool {
         let cancelled = self.schedule.borrow_mut().cancel(id);
         if let Some(key) = self.callbacks.borrow_mut().remove(&id) {
             let _ = lua.remove_registry_value(key);

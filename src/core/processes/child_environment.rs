@@ -1,8 +1,8 @@
 use std::ffi::OsString;
 
-pub const CHILD_ENVIRONMENT_DEFAULTS: [(&str, &str); 1] = [("ELECTRON_OZONE_PLATFORM_HINT", "auto")];
+const CHILD_ENVIRONMENT_DEFAULTS: [(&str, &str); 1] = [("ELECTRON_OZONE_PLATFORM_HINT", "auto")];
 
-pub fn child_environment_defaults_missing_from(variable: impl Fn(&str) -> Option<OsString>) -> Vec<(&'static str, &'static str)> {
+fn child_environment_defaults_missing_from(variable: impl Fn(&str) -> Option<OsString>) -> Vec<(&'static str, &'static str)> {
     CHILD_ENVIRONMENT_DEFAULTS.into_iter().filter(|(name, _)| variable(name).is_none()).collect()
 }
 

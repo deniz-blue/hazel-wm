@@ -25,13 +25,13 @@ pub struct TableShape {
     pub fields: &'static [&'static str],
 }
 
-pub struct GlobalDescriptions {
+struct GlobalDescriptions {
     pub globals: Vec<GlobalTypedef>,
     pub class_functions: HashMap<&'static str, Vec<&'static str>>,
     pub constructors: HashMap<&'static str, &'static [&'static str]>,
 }
 
-pub fn global_descriptions() -> GlobalDescriptions {
+fn global_descriptions() -> GlobalDescriptions {
     let (initialised, descriptions) = record_descriptions(|| HazelLua::new_uninit().init_globals());
     if let Err(error) = initialised {
         panic!("the Lua globals could not be set up to describe them: {error}");

@@ -36,17 +36,17 @@ fn state_name(state: xdg_toplevel::State) -> &'static str {
 }
 
 impl WindowStates {
-    pub fn set(&self, name: &str, enabled: bool) {
+    fn set(&self, name: &str, enabled: bool) {
         if let Some(state) = state_from_name(name) {
             self.0.set_shell_state(state, enabled);
         }
     }
 
-    pub fn has(&self, name: &str) -> bool {
+    fn has(&self, name: &str) -> bool {
         state_from_name(name).is_some_and(|state| self.0.has_shell_state(state))
     }
 
-    pub fn list(&self) -> Vec<String> {
+    fn list(&self) -> Vec<String> {
         self.0.shell_states().iter().map(|state| state_name(*state).to_string()).collect()
     }
 }

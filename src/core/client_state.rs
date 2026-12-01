@@ -14,7 +14,7 @@ use smithay::{
 use tracing::error;
 
 const WL_DISPLAY_NO_MEMORY: u32 = 2;
-pub const MAX_SURFACES_PER_CLIENT: usize = 8192;
+const MAX_SURFACES_PER_CLIENT: usize = 8192;
 
 #[derive(Default)]
 pub struct ClientState {

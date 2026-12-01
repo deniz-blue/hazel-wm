@@ -3,7 +3,7 @@ pub type Color = [f32; 4];
 pub const BYTES_PER_PIXEL: usize = 4;
 pub const MAXIMUM_PIXELS: u64 = 32 * 1024 * 1024;
 
-pub fn physical_length(logical: i32, scale: f64) -> u32 {
+fn physical_length(logical: i32, scale: f64) -> u32 {
     (f64::from(logical.max(0)) * scale).round() as u32
 }
 

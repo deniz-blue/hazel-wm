@@ -32,7 +32,7 @@ pub fn output_position_animation_of(output: &Output) -> Option<Animated> {
 }
 
 impl HazelCompositor {
-    pub fn drawn_output_location(&self, output: &Output) -> Point<i32, Logical> {
+    fn drawn_output_location(&self, output: &Output) -> Point<i32, Logical> {
         let resting = Value::point(output.current_location().to_f64());
         output_position_animation(output).position.borrow().drawn(self.frame_clock.now_ms(), resting).as_point().to_i32_round()
     }

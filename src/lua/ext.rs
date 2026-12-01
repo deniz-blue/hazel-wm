@@ -1,7 +1,7 @@
 use mlua::Error;
 
-pub type BoxError = Box<dyn std::error::Error + 'static>;
-pub type BoxResult<T> = std::result::Result<T, BoxError>;
+type BoxError = Box<dyn std::error::Error + 'static>;
+type BoxResult<T> = std::result::Result<T, BoxError>;
 
 pub trait LuaErrorExt<T> {
     fn into_box(self) -> BoxResult<T>;

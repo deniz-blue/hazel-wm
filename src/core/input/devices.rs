@@ -33,7 +33,7 @@ impl LibinputHandle for WinitVirtualDevice {
 pub struct InputCapabilities(Vec<&'static str>);
 
 impl InputCapabilities {
-    pub fn of(device: &impl Device, libinput: Option<&libinput::Device>) -> Self {
+    fn of(device: &impl Device, libinput: Option<&libinput::Device>) -> Self {
         let smithay_capabilities = [
             ("keyboard", DeviceCapability::Keyboard),
             ("pointer", DeviceCapability::Pointer),
@@ -51,7 +51,7 @@ impl InputCapabilities {
         Self::from_names(&names)
     }
 
-    pub fn from_names(names: &[&'static str]) -> Self {
+    fn from_names(names: &[&'static str]) -> Self {
         Self(CAPABILITY_NAMES.into_iter().filter(|name| names.contains(name)).collect())
     }
 

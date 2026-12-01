@@ -10,12 +10,12 @@ use smithay::{
 
 use crate::core::Hazel;
 
-pub struct ExclusivePointerGrab {
+struct ExclusivePointerGrab {
     start_data: GrabStartData<Hazel>,
 }
 
 impl ExclusivePointerGrab {
-    pub fn new(pointer: &PointerHandle<Hazel>) -> Self {
+    fn new(pointer: &PointerHandle<Hazel>) -> Self {
         Self { start_data: GrabStartData { focus: None, button: 0, location: pointer.current_location() } }
     }
 }

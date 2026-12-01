@@ -72,7 +72,7 @@ where
 pub struct NameSet(Vec<String>);
 
 impl NameSet {
-    pub fn new(names: impl IntoIterator<Item = String>) -> Self {
+    fn new(names: impl IntoIterator<Item = String>) -> Self {
         let mut held = Vec::new();
         for name in names {
             if !held.contains(&name) {

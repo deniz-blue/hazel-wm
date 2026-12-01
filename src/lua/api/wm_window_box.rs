@@ -36,7 +36,7 @@ fn corner(value: LuaValue) -> mlua::Result<Animated> {
     Ok(Animated::fixed(Value::number(radius)))
 }
 
-pub fn corner_radius(value: LuaValue) -> mlua::Result<Option<[Animated; 4]>> {
+fn corner_radius(value: LuaValue) -> mlua::Result<Option<[Animated; 4]>> {
     match value {
         LuaValue::Nil => Ok(None),
         LuaValue::Table(corners) => {

@@ -28,7 +28,7 @@ use crate::core::{
     render::{HazelElement, HazelRenderer},
 };
 
-pub const DEFAULT_BLUR_RADIUS: f64 = 24.0;
+const DEFAULT_BLUR_RADIUS: f64 = 24.0;
 pub const LARGEST_BLUR_RADIUS: f64 = 192.0;
 const MOST_PASSES: u32 = 6;
 const WIDEST_OFFSET: f64 = 3.0;
@@ -41,13 +41,13 @@ const COMPOSITE_SHADER: &str = include_str!("blur_composite.frag");
 const PIXEL_TOLERANCE: f64 = 1.0e-3;
 const UNIT_SQUARE: [f32; 8] = [0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
 
-pub fn passes_and_offset(radius: f64) -> (u32, f64) {
+fn passes_and_offset(radius: f64) -> (u32, f64) {
     let spread = |passes: u32| f64::from(1u32 << passes);
     let passes = (1..=MOST_PASSES).find(|&passes| radius / spread(passes) <= WIDEST_OFFSET).unwrap_or(MOST_PASSES);
     (passes, radius / spread(passes))
 }
 
-pub fn blur_region_rects(region: &RegionAttributes, surface: Rectangle<i32, Logical>) -> Vec<Rectangle<i32, Logical>> {
+fn blur_region_rects(region: &RegionAttributes, surface: Rectangle<i32, Logical>) -> Vec<Rectangle<i32, Logical>> {
     region.rects.iter().fold(Vec::new(), |mut rects, (kind, rect)| match kind {
         RectangleKind::Add => {
             let added = rect.intersection(surface).map(|rect| Rectangle::subtract_rects_many([rect], rects.iter().copied())).unwrap_or_default();
@@ -337,7 +337,7 @@ fn project(projection: &Matrix3, point: Point<f64, Physical>) -> (f64, f64) {
     (m[0] * point.x + m[3] * point.y + m[6], m[1] * point.x + m[4] * point.y + m[7])
 }
 
-pub fn framebuffer_area(projection: &Matrix3, viewport: Rectangle<i32, Physical>, area: Rectangle<i32, Physical>) -> Option<Rectangle<i32, Physical>> {
+fn framebuffer_area(projection: &Matrix3, viewport: Rectangle<i32, Physical>, area: Rectangle<i32, Physical>) -> Option<Rectangle<i32, Physical>> {
     let area = area.to_f64();
     let corners = [area.loc, area.loc + Point::from((area.size.w, 0.0)), area.loc + Point::from((0.0, area.size.h)), area.loc + area.size.to_point()];
     let pixels = corners.map(|corner| {

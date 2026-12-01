@@ -23,7 +23,7 @@ use crate::core::{
     render::{HazelElement, HazelRenderer},
 };
 
-pub const CALLBACK_ERROR_SHOWN_FOR: Duration = Duration::from_secs(10);
+const CALLBACK_ERROR_SHOWN_FOR: Duration = Duration::from_secs(10);
 
 const BOX_MARGIN: f64 = 8.0;
 const BOX_GAP: f64 = 6.0;
@@ -106,7 +106,7 @@ impl LuaErrors {
         self.callback_error.as_ref().filter(|shown| shown.is_shown_as_callback_error(now))
     }
 
-    pub fn shown_lines(&self, now: Instant) -> Vec<String> {
+    fn shown_lines(&self, now: Instant) -> Vec<String> {
         self.load_error.iter().chain(self.shown_callback_error(now)).map(RecordedLuaError::shown_line).collect()
     }
 

@@ -8,7 +8,7 @@ use crate::{
     },
 };
 
-pub const COLOR_CONSTRUCTORS: &[&str] =
+const COLOR_CONSTRUCTORS: &[&str] =
     &["(hex: string): Color # \"#rrggbb\" or \"#rrggbbaa\"", "(r: number, g: number, b: number, a: number?): Color # channels from 0 to 1; a defaults to 1"];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,7 +19,7 @@ fn channel(value: f64, name: &str) -> mlua::Result<f64> {
 }
 
 impl LuaColor {
-    pub fn parse_hex(text: &str) -> Option<Self> {
+    fn parse_hex(text: &str) -> Option<Self> {
         let digits = text.strip_prefix('#')?;
         if !digits.is_ascii() || !matches!(digits.len(), 6 | 8) {
             return None;
@@ -40,11 +40,11 @@ impl LuaColor {
         self.0.map(|channel| channel as f32)
     }
 
-    pub fn from_channels(red: f64, green: f64, blue: f64, alpha: Option<f64>) -> mlua::Result<Self> {
+    fn from_channels(red: f64, green: f64, blue: f64, alpha: Option<f64>) -> mlua::Result<Self> {
         Ok(Self([channel(red, "r")?, channel(green, "g")?, channel(blue, "b")?, channel(alpha.unwrap_or(1.0), "a")?]))
     }
 
-    pub fn from_hsv(hue: f64, saturation: f64, value: f64, alpha: Option<f64>) -> mlua::Result<Self> {
+    fn from_hsv(hue: f64, saturation: f64, value: f64, alpha: Option<f64>) -> mlua::Result<Self> {
         if !hue.is_finite() {
             return Err(mlua::Error::external(format!("h must be a finite number of degrees, got {hue}")));
         }
@@ -64,7 +64,7 @@ impl LuaColor {
         Self::from_channels(red + lightest, green + lightest, blue + lightest, alpha)
     }
 
-    pub fn hsv(self) -> (f64, f64, f64) {
+    fn hsv(self) -> (f64, f64, f64) {
         let [red, green, blue, _] = self.0;
         let (brightest, value) =
             [red, green, blue].into_iter().enumerate().fold((0, f64::MIN), |best, (index, channel)| if channel > best.1 { (index, channel) } else { best });
@@ -82,7 +82,7 @@ impl LuaColor {
         (hue, saturation, value)
     }
 
-    pub fn hex(self) -> String {
+    fn hex(self) -> String {
         let [red, green, blue, alpha] = self.0.map(|channel| (channel.clamp(0.0, 1.0) * 255.0).round() as u8);
         format!("#{red:02x}{green:02x}{blue:02x}{alpha:02x}")
     }

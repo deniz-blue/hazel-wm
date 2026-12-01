@@ -120,7 +120,7 @@ impl HazelTtyBackend {
         }
     }
 
-    pub fn on_device_added(&mut self, loop_handle: &LoopHandle<Hazel>, device_id: u64, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    fn on_device_added(&mut self, loop_handle: &LoopHandle<Hazel>, device_id: u64, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         let node = DrmNode::from_dev_id(device_id)?;
 
         if node.ty() != NodeType::Primary {
@@ -177,7 +177,7 @@ impl HazelTtyBackend {
         Ok(())
     }
 
-    pub fn scan_device_connectors(&mut self, node: DrmNode) -> Vec<ConnectorChange> {
+    fn scan_device_connectors(&mut self, node: DrmNode) -> Vec<ConnectorChange> {
         let mut changes = Vec::new();
         let Some(device) = self.output_devices.get_mut(&node) else {
             error!("scan_device_connectors: device not found");
@@ -220,12 +220,12 @@ impl HazelTtyBackend {
     }
 }
 
-pub enum ConnectorChange {
+enum ConnectorChange {
     Connected { output: Output, crtc: crtc::Handle },
     Disconnected(Output),
 }
 
-pub fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::Handle, generation: u64) {
+fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::Handle, generation: u64) {
     let handle = loop_handle.clone();
     let _ = loop_handle.insert_source(Timer::immediate(), move |_, (), state: &mut Hazel| {
         state.render_tty_output(node, crtc, generation, &handle);
@@ -250,7 +250,7 @@ impl HazelTtyBackend {
 }
 
 impl Hazel {
-    pub fn rescan_drm_connectors(&mut self, device_id: u64) {
+    fn rescan_drm_connectors(&mut self, device_id: u64) {
         let Backend::Udev(tty) = &mut self.backend else {
             return;
         };

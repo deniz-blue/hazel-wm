@@ -113,7 +113,7 @@ impl HazelCompositor {
             .collect()
     }
 
-    pub fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
+    fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
@@ -143,7 +143,7 @@ impl HazelCompositor {
         elements
     }
 
-    pub fn layer_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output, layer: Layer) -> Vec<HazelElement<R>>
+    fn layer_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output, layer: Layer) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Clone + 'static,

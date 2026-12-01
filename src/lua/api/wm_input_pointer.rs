@@ -34,11 +34,7 @@ use crate::{
 pub struct Pointer(pub PointerHandle<Hazel>);
 
 impl Pointer {
-    pub fn position(&self) -> Result<LuaPoint, mlua::Error> {
-        Ok(LuaPoint(self.0.current_location()))
-    }
-
-    pub fn buttons(&self) -> Result<MouseButtonSet, mlua::Error> {
+    fn buttons(&self) -> Result<MouseButtonSet, mlua::Error> {
         GlobalHazel::try_with(|hazel| Ok(MouseButtonSet(hazel.compositor.pointers.get(&self.0).map(|s| s.pressed_buttons.clone()).unwrap_or_default())))
     }
 
@@ -68,7 +64,7 @@ impl UserData for MouseButtonSet {
 
 impl UserData for Pointer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("position: Point", |_, this| this.position());
+        fields.add_typed_field("position: Point", |_, this| Ok(LuaPoint(this.0.current_location())));
         fields.add_typed_field("buttons: MouseButtonSet # the buttons held now", |_, this| this.buttons());
         fields.add_typed_field("grabbed: boolean", |_, this| Ok(holds_exclusive_grab(&this.0)));
         fields.add_typed_field("seat: Seat?", |_, this| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seat_of_pointer(&this.0).map(LuaSeat))));
@@ -248,7 +244,7 @@ pub struct PointerMoveEvent {
 impl PointerMoveEvent {
     pub const EVENT_NAME: &str = "pointer_move";
 
-    pub fn time_msec(&self) -> u32 {
+    fn time_msec(&self) -> u32 {
         (self.utime / 1000) as u32
     }
 

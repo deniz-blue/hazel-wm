@@ -177,13 +177,13 @@ impl ClosingWindows {
         self.fully_imported_snapshot(window).or_else(|| last_imported_frame(window).0.borrow_mut().take())
     }
 
-    pub fn remember_imported_frame(&self, window: &Window) {
+    fn remember_imported_frame(&self, window: &Window) {
         if let Some(snapshot) = self.fully_imported_snapshot(window) {
             *last_imported_frame(window).0.borrow_mut() = Some(snapshot);
         }
     }
 
-    pub fn remember_last_frame(&self, window: &Window) {
+    fn remember_last_frame(&self, window: &Window) {
         let frame = LastFrame { geometry: window.geometry(), snapshot: self.snapshot(window) };
         *last_frame(window).borrow_mut() = Some(frame);
     }

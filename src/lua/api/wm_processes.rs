@@ -89,7 +89,7 @@ impl WmProcesses {
     }
 }
 
-pub fn exit_table(lua: &Lua, report: ExitReport) -> mlua::Result<mlua::Table> {
+fn exit_table(lua: &Lua, report: ExitReport) -> mlua::Result<mlua::Table> {
     let table = lua.create_table()?;
     table.set("status", report.code)?;
     table.set("signal", report.signal)?;

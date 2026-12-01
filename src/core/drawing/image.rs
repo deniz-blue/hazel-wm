@@ -45,7 +45,7 @@ fn premultiplied_bgra_of(color_type: png::ColorType, pixels: &[u8]) -> Result<Ve
     Ok(converted.into_flattened())
 }
 
-pub fn decode_png(path: &Path) -> Result<DecodedImage, String> {
+fn decode_png(path: &Path) -> Result<DecodedImage, String> {
     let file = File::open(path).map_err(|error| format!("cannot open the image {}: {error}", path.display()))?;
     let mut decoder = png::Decoder::new(BufReader::new(file));
     decoder.set_transformations(png::Transformations::normalize_to_color8());

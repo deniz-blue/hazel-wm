@@ -2,7 +2,7 @@ use std::{collections::HashMap, ffi::OsString, path::PathBuf, sync::Arc};
 
 use crate::core::{backdrop::Backdrop, blur::Blur, drawing::pixels::Color};
 
-pub const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];
+const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];
 
 use smithay::{
     backend::allocator::dmabuf::Dmabuf,
@@ -308,7 +308,7 @@ impl HazelCompositor {
         self.input_devices.iter_mut().find(|device| device.id == id)
     }
 
-    pub fn get_seat_of(&self, device_id: &str) -> Option<Seat<Hazel>> {
+    fn get_seat_of(&self, device_id: &str) -> Option<Seat<Hazel>> {
         self.input_device(device_id).and_then(InputDevice::applied_seat).and_then(|seat| self.seats.get(seat).cloned())
     }
 
@@ -332,7 +332,7 @@ impl HazelCompositor {
         self.get_seat_of(device_id).and_then(|seat| seat.get_keyboard().map(|keyboard| (seat, keyboard)))
     }
 
-    pub fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {
+    fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {
         for output in self.space.outputs() {
             let geo = self.drawn_output_area(output)?;
             let local = pos - geo.loc.to_f64();

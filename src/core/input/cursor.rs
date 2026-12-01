@@ -13,7 +13,7 @@ const FALLBACK_CURSOR_SIZE: f64 = 24.0;
 const FALLBACK_CURSOR_THEME: &str = "default";
 const BUILT_IN_CURSOR_PIXELS: u32 = 16;
 
-pub const CURSOR_ICONS: [CursorIcon; 36] = [
+const CURSOR_ICONS: [CursorIcon; 36] = [
     CursorIcon::Default,
     CursorIcon::ContextMenu,
     CursorIcon::Help,

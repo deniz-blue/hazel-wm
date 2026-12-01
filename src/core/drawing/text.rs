@@ -7,8 +7,8 @@ use super::{
     pixels::{BYTES_PER_PIXEL, Color, blend_over, premultiplied_argb},
 };
 
-pub const ELLIPSIS: char = '…';
-pub const MAXIMUM_CHARACTERS: usize = 2048;
+const ELLIPSIS: char = '…';
+const MAXIMUM_CHARACTERS: usize = 2048;
 const LINE_HEIGHT_RATIO: f32 = 1.25;
 const SANS_SERIF_CANDIDATES: [&str; 6] = ["Noto Sans", "DejaVu Sans", "Liberation Sans", "Open Sans", "Adwaita Sans", "Cantarell"];
 const SERIF_CANDIDATES: [&str; 4] = ["Noto Serif", "DejaVu Serif", "Liberation Serif", "Times New Roman"];

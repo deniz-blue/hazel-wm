@@ -142,7 +142,7 @@ impl LayerListeners {
         lua.set_app_data(Self(ListenersById::new("layer", LAYER_EVENTS)));
     }
 
-    pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
+    fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
         lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("layer listeners are not registered in this Lua state"))
     }
 }
@@ -166,11 +166,11 @@ impl mlua::FromLua for Layer {
 }
 
 impl Layer {
-    pub fn id(&self) -> u64 {
+    fn id(&self) -> u64 {
         self.0.user_data().get_or_insert(LayerId::next).0
     }
 
-    pub fn depth_name(&self) -> &'static str {
+    fn depth_name(&self) -> &'static str {
         match self.0.layer() {
             LayerDepth::Background => "background",
             LayerDepth::Bottom => "bottom",
@@ -179,7 +179,7 @@ impl Layer {
         }
     }
 
-    pub fn position(&self) -> mlua::Result<LuaPoint> {
+    fn position(&self) -> mlua::Result<LuaPoint> {
         with_hazel!(hazel => {
             for output in hazel.compositor.space.outputs() {
                 let map = layer_map_for_output(output);
@@ -191,7 +191,7 @@ impl Layer {
         })
     }
 
-    pub fn size(&self) -> mlua::Result<LuaSize> {
+    fn size(&self) -> mlua::Result<LuaSize> {
         with_hazel!(hazel => {
             for output in hazel.compositor.space.outputs() {
                 let map = layer_map_for_output(output);
@@ -203,12 +203,12 @@ impl Layer {
         })
     }
 
-    pub fn output(&self) -> Option<LuaOutput> {
+    fn output(&self) -> Option<LuaOutput> {
         let output = self.0.user_data().get::<LayerOutput>()?.0.upgrade()?;
         Some(LuaOutput::new(&output))
     }
 
-    pub fn keyboard_interactivity(&self) -> &'static str {
+    fn keyboard_interactivity(&self) -> &'static str {
         match self.0.cached_state().keyboard_interactivity {
             KeyboardInteractivity::None => "none",
             KeyboardInteractivity::Exclusive => "exclusive",
@@ -216,7 +216,7 @@ impl Layer {
         }
     }
 
-    pub fn anchor(&self, lua: &Lua) -> mlua::Result<Table> {
+    fn anchor(&self, lua: &Lua) -> mlua::Result<Table> {
         let anchor = LayerProperties::of(&self.0).anchor;
         let table = lua.create_table()?;
         table.set("top", anchor.contains(Anchor::TOP))?;
@@ -226,12 +226,12 @@ impl Layer {
         Ok(table)
     }
 
-    pub fn margin(&self) -> LuaInsets {
+    fn margin(&self) -> LuaInsets {
         let properties = LayerProperties::of(&self.0);
         LuaInsets::from_sides([properties.margin_top, properties.margin_right, properties.margin_bottom, properties.margin_left].map(f64::from))
     }
 
-    pub fn close(&self) {
+    fn close(&self) {
         self.0.layer_surface().send_close();
     }
 }

@@ -24,7 +24,7 @@ impl ValueKind {
         }
     }
 
-    pub fn component_count(self) -> usize {
+    fn component_count(self) -> usize {
         match self {
             ValueKind::Number => 1,
             ValueKind::Point | ValueKind::Size => 2,

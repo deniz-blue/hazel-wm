@@ -88,7 +88,7 @@ pub const FONT: TableShape = TableShape {
     ],
 };
 
-pub fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
+fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
     match drawable {
         Drawable::Rect(_) => &RECT_FIELDS,
         Drawable::Text(_) => &TEXT_FIELDS,
@@ -152,7 +152,7 @@ fn number_or_animated(
     Ok(PlainOrAnimated::Plain(number_within(value, name, minimum, maximum)?))
 }
 
-pub fn colour_or_animated(previous: Option<&PlainOrAnimated<Color>>, value: &Value, name: &str, now_ms: f64) -> mlua::Result<PlainOrAnimated<Color>> {
+fn colour_or_animated(previous: Option<&PlainOrAnimated<Color>>, value: &Value, name: &str, now_ms: f64) -> mlua::Result<PlainOrAnimated<Color>> {
     if is_animated(value) {
         let animation = animated_from_lua(value, Some(ValueKind::Color))?;
         let resting = previous.map_or_else(|| Color::from_value(animation.target()), |previous| previous.value_at(now_ms));
