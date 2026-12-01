@@ -16,5 +16,6 @@ pub fn lua_with_points_and_rects() -> Lua {
     globals.set("Point", LuaPoint::create_ctor(&lua).unwrap()).unwrap();
     globals.set("Rect", LuaRect::create_ctor(&lua).unwrap()).unwrap();
     drop(globals);
+    crate::lua::api::insets::register(&lua).unwrap();
     lua
 }

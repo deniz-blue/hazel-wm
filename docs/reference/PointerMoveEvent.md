@@ -5,7 +5,7 @@ A pointer movement, from a device or from [`pointer:move`](./Pointer#move), pass
 A glow in the top-left corner while the pointer is near it, the start of a hot corner:
 
 ```lua
-local corner_glow = Drawable.rect({ left = 0, top = 0, width = 48, height = 48, radius = 24, fill = "#ffffff00" })
+local corner_glow = DrawableRect({ left = 0, top = 0, width = 48, height = 48, radius = 24, color = "#ffffff00" })
 wm.drawables:add(corner_glow)
 local was_near = false
 
@@ -13,7 +13,7 @@ wm.input:on("pointer_move", function(event)
 	local near = event.position.x < 48 and event.position.y < 48
 	if near == was_near then return end
 	was_near = near
-	corner_glow.fill = Anim.tween(near and "#ffffff40" or "#ffffff00", 150)
+	corner_glow.color = Animated.tween(near and "#ffffff40" or "#ffffff00", 150)
 end)
 ```
 

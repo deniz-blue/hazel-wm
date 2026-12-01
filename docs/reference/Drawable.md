@@ -9,47 +9,64 @@ Making a drawable draws nothing. It is drawn in every [DrawableList](./DrawableL
 A frame and a title bar that follow a window as it moves and resizes:
 
 ```lua
-local frame = Drawable.rect({
-	left = -2, right = -2, top = -28, bottom = -2,
-	z = -1, radius = 8, fill = "#2e3440",
-})
-local title = Drawable.text({
+local frame = DrawableRect{
+	inset = Insets{ top = -28, right = -2, bottom = -2, left = -2 },
+	z = -1, radius = 8, color = "#2e3440",
+}
+local title = DrawableText{
 	left = 10, right = 10, top = -22,
 	text = window.title or "", font = { size = 13, weight = 600 }, color = "#eceff4",
-	max_width = 400,
-})
+}
 window.drawables = { frame, title }
 window:on("title_changed", function(changed) title.text = changed.title or "" end)
 window:on("focus", function(_, focused)
-	frame.fill = Anim.tween(focused and "#5e81ac" or "#2e3440", 150)
+	frame.color = Animated.tween(focused and "#5e81ac" or "#2e3440", 150)
 end)
 ```
 
-## Functions
+## Constructors
 
-The spec table sets fields by name, as if assigned one by one after making the drawable: the kind's own fields and the shared [properties](#properties).
+Each kind is a class, and calling it makes one. The spec table sets fields by name, as if assigned one by one after making the drawable: the kind's own fields and the shared [properties](#properties). With a table and no other argument, `DrawableRect{ ... }` works without the parentheses.
 
 **Errors** for a field the kind doesn't have, and for `kind`.
 
-### `Drawable.rect(spec: table?) -> DrawableRect` {#rect}
+### `DrawableRect(spec: table?) -> DrawableRect` {#rect}
 
-A rectangle with a fill, rounded corners and a border. See [`DrawableRect`](./DrawableRect).
+A rectangle with a colour, rounded corners and a border. See [`DrawableRect`](./DrawableRect).
 
-### `Drawable.text(spec: table?) -> DrawableText` {#text}
+### `DrawableText(spec: table?) -> DrawableText` {#text}
 
 Text on one line, or several with `wrap`. See [`DrawableText`](./DrawableText).
 
-### `Drawable.image(spec: table) -> DrawableImage` {#image}
+### `DrawableImage(spec: table) -> DrawableImage` {#image}
 
 A PNG file. See [`DrawableImage`](./DrawableImage).
 
 **Errors** without `spec.path`, and when the file is missing or isn't a readable PNG.
 
-### `Drawable.window(spec: table) -> DrawableWindow` {#window}
+### `DrawableWindow(spec: table) -> DrawableWindow` {#window}
 
 A live picture of a window. See [`DrawableWindow`](./DrawableWindow).
 
 **Errors** without `spec.window`.
+
+### Shorthands {#shorthands}
+
+A spec can also give its box in one go. These spread into the edge fields, and only work in a spec:
+
+- `size = Size`: `width` and `height`.
+- `position = Point`: `left` and `top`.
+- `rect = Rect`: `left`, `top`, `width` and `height`.
+- `inset = Insets`: `top`, `right`, `bottom` and `left`, each the [Insets](./Insets) side of the same name.
+
+Each takes the value or a table of the same shape, not an [Animated](./Animated). Animate the fields one by one instead.
+
+**Errors** when a shorthand and a field it sets are both given, when two shorthands set the same field, and when an axis ends up with all three of its fields.
+
+```lua
+local badge = DrawableRect{ size = Size(16, 16), right = 4, top = 4, radius = 8, color = "#bf616a" }
+local shade = DrawableRect{ inset = Insets(0), color = Color(0, 0, 0, 0.4) }
+```
 
 ## Anchoring
 
@@ -60,22 +77,22 @@ A drawable is placed inside its parent's box like CSS absolute positioning. Each
 - `width` alone: at the left edge.
 - `left` or `right` alone, or neither: the drawable's own width. That is 0 for a rect, the PNG's width for an image, the window's width for a window picture and the text's width for text.
 
-`top`, `bottom` and `height` work the same way down. Text has no `height` and takes `top` or `bottom`, not both.
+`top`, `bottom` and `height` work the same way down. Every kind has all six.
 
-**Errors** when a third field is set on an axis that has two (clear one with nil first), and for `right` or `bottom` on a drawable in `wm.drawables`.
+**Errors** when a third field is set on an axis that has two (clear one with nil first).
 
 The parent's box is:
 
 - in [`window.drawables`](./Window#drawables), the window's box as drawn, animations included.
 - in [`output.drawables`](./Output#drawables), the whole output.
-- in `wm.drawables`, a point at 0,0 in global coordinates, with no right or bottom edge.
-- in [`cursor.drawables`](./Cursor#drawables), the pointer's hotspot, with no right or bottom edge.
+- in `wm.drawables`, a box of size 0 at 0,0 in global coordinates. `right` and `bottom` measure from that point, so `right = 0` ends the drawable at x 0.
+- in [`cursor.drawables`](./Cursor#drawables), a box of size 0 at the pointer's hotspot, measured the same way.
 
 ```lua
-local underline = Drawable.rect({ left = 0, right = 0, bottom = -3, height = 2, fill = "#88c0d0" })
+local underline = DrawableRect({ left = 0, right = 0, bottom = -3, height = 2, color = "#88c0d0" })
 window.drawables:add(underline)
 underline.right = nil
-underline.width = Anim.spring(120)
+underline.width = Animated.spring(120)
 ```
 
 ## Properties
@@ -86,7 +103,7 @@ underline.width = Anim.spring(120)
 
 ### `drawable.kind: "rect" | "text" | "image" | "window"` <Badge type="info" text="read only" /> {#kind}
 
-Which function made it. To change kind, make a new drawable.
+Which class made it. To change kind, make a new drawable.
 
 ### `drawable.left: number | Animated | nil` {#left}
 
@@ -101,7 +118,6 @@ Distance in from the parent's right edge.
 
 - Default: nil.
 - -16384 to 16384.
-- Not in `wm.drawables` or a cursor's list.
 
 ### `drawable.width: number | Animated | nil` {#width}
 
@@ -109,7 +125,7 @@ The drawable's width.
 
 - Default: nil, the drawable's own width.
 - 0 to 16384.
-- On text it is the box the text is aligned in, not a limit. See [`align`](./DrawableText#align).
+- On text it is the box the text is aligned in, and the width longer text is cut or wrapped to. See [`DrawableText`](./DrawableText).
 
 ### `drawable.top: number | Animated | nil` {#top}
 
@@ -124,11 +140,10 @@ Distance in from the parent's bottom edge.
 
 - Default: nil.
 - -16384 to 16384.
-- Not in `wm.drawables` or a cursor's list.
 
 ### `drawable.height: number | Animated | nil` {#height}
 
-The drawable's height. Every kind but [`DrawableText`](./DrawableText) has it; text is as tall as its lines.
+The drawable's height. On text it is the box the text sits at the top of.
 
 - Default: nil, the drawable's own height.
 - 0 to 16384.
@@ -159,22 +174,23 @@ Whether the drawable is drawn.
 - Default: true.
 - A hidden drawable stays in its lists.
 
-### `drawable.drawn_rect: Rect?` <Badge type="info" text="read only" /> {#drawn_rect}
+## Methods
 
-The [Rect](./Rect) the drawable was last drawn at, in global coordinates. Use it to hit-test a drawable.
+### `drawable:contains(point: Point) -> boolean` {#contains}
 
-- nil before it is first drawn, while [`visible`](#visible) is false, and once it is in no list.
-- In several lists, it is the one drawn last.
-- For text, it is the box the text is aligned in.
+Whether `point`, in global coordinates, is inside the drawable where it was last drawn. Use it to hit-test a drawable.
+
+- In several lists, true if the point is inside any of its copies.
+- false before it is first drawn, while [`visible`](#visible) is false, and once it is in no list.
+- For text, the box is the one the text sits in.
 
 ```lua
-local close_button = Drawable.rect({ right = 8, top = -24, width = 16, height = 16, radius = 8, fill = "#bf616a" })
+local close_button = DrawableRect{ right = 8, top = -24, width = 16, height = 16, radius = 8, color = "#bf616a" }
 window.drawables:add(close_button)
 
 wm.input:on("pointer_button", function(event)
 	if event.button ~= Button.Left or event.state ~= "pressed" then return end
-	local area = close_button.drawn_rect
-	if area and area:contains(event.pointer.position) then
+	if close_button:contains(event.pointer.position) then
 		event:prevent_default()
 		window:close()
 	end

@@ -74,9 +74,9 @@ local function is_top_bar(layer)
 end
 ```
 
-### `layer.margin: { top: integer, right: integer, bottom: integer, left: integer }` <Badge type="info" text="read only" /> {#margin}
+### `layer.margin: Insets` <Badge type="info" text="read only" /> {#margin}
 
-The distance the app wants from each anchored edge, in a new table each read.
+The distance the app wants from each anchored edge, as an [Insets](./Insets).
 
 ### `layer.exclusive_zone: integer` <Badge type="info" text="read only" /> {#exclusive_zone}
 

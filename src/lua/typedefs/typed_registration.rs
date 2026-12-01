@@ -1,4 +1,4 @@
-use mlua::{FromLuaMulti, Function, IntoLua, IntoLuaMulti, Lua, MaybeSend, MetaMethod, Table, UserDataFields, UserDataMethods};
+use mlua::{FromLuaMulti, Function, IntoLua, IntoLuaMulti, Lua, MaybeSend, MetaMethod, MultiValue, Table, UserDataFields, UserDataMethods};
 
 use crate::lua::{
     event_list::EventList,
@@ -99,20 +99,24 @@ pub fn set_typed_global(lua: &Lua, signature: &'static str, value: impl IntoLua)
     lua.globals().set(name, value)
 }
 
-pub fn set_constructor(lua: &Lua, class: &'static str, signatures: &'static [&'static str], constructor: Function) -> mlua::Result<()> {
-    describe(|| Description::Constructor { class, signatures });
-    lua.globals().set(class, constructor)
-}
-
-pub struct GlobalTable<'lua> {
+pub struct GlobalClass<'lua> {
     lua: &'lua Lua,
     name: &'static str,
     table: Table,
 }
 
-impl<'lua> GlobalTable<'lua> {
+impl<'lua> GlobalClass<'lua> {
     pub fn new(lua: &'lua Lua, name: &'static str) -> mlua::Result<Self> {
         Ok(Self { lua, name, table: lua.create_table()? })
+    }
+
+    pub fn set_constructor(&self, signatures: &'static [&'static str], constructor: Function) -> mlua::Result<()> {
+        let name = self.name;
+        describe(|| Description::Constructor { class: name, signatures });
+        let call = self.lua.create_function(move |_, (_, args): (Table, MultiValue)| constructor.call::<MultiValue>(args))?;
+        let metatable = self.lua.create_table()?;
+        metatable.set("__call", call)?;
+        self.table.set_metatable(Some(metatable))
     }
 
     pub fn add_function<F, A, R>(&self, signature: &'static str, function: F) -> mlua::Result<()>
@@ -128,4 +132,10 @@ impl<'lua> GlobalTable<'lua> {
     pub fn install(self) -> mlua::Result<()> {
         self.lua.globals().set(self.name, self.table)
     }
+}
+
+pub fn set_constructor(lua: &Lua, class: &'static str, signatures: &'static [&'static str], constructor: Function) -> mlua::Result<()> {
+    let global = GlobalClass::new(lua, class)?;
+    global.set_constructor(signatures, constructor)?;
+    global.install()
 }

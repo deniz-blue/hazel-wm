@@ -1,13 +1,13 @@
 # Class `Font`
 
-How text looks, as a plain table given to [`DrawableText`](./DrawableText#font) and [`Text.measure`](./Text#measure). Fields left out take their defaults, so `{}` is 14 px sans-serif at weight 400.
+How text looks, as a plain table given to [`DrawableText`](./DrawableText#font) and [`DrawableText.measure`](./DrawableText#measure). Fields left out take their defaults, so `{}` is 14 px sans-serif at weight 400.
 
 **Errors** for a font with both `family` and `file`, a field that isn't one of the four, and a size or weight outside its limits.
 
 ```lua
 local title_font = { family = "sans-serif", size = 13, weight = 600 }
 local clock_font = { family = "monospace", size = 16 }
-local metrics = Text.measure("12:00", clock_font)
+local metrics = DrawableText.measure("12:00", clock_font)
 ```
 
 ## Properties
@@ -25,7 +25,7 @@ The path of a font file, used instead of a family.
 
 - A text drawable with a path that isn't a font draws nothing.
 
-**Errors** in `Text.measure` when the path isn't a font.
+**Errors** in `DrawableText.measure` when the path isn't a font.
 
 ### `font.size: number?` {#size}
 

@@ -14,30 +14,29 @@ local title_bar_colors = { focused = "#5e81ac", unfocused = "#3b4252", text = "#
 
 wm.windows:on("new_window", function(window)
 	window.decoration = "server"
-	local bar = Drawable.rect({
+	local bar = DrawableRect({
 		left = 0, right = 0, top = -title_bar_height, height = title_bar_height + 8,
-		z = -1, radius = 8, fill = title_bar_colors.unfocused,
+		z = -1, radius = 8, color = title_bar_colors.unfocused,
 	})
-	local title = Drawable.text({
+	local title = DrawableText({
 		left = 10, right = 10, top = -title_bar_height + 5,
 		text = window.title or "", font = { size = 13, weight = 600 }, color = title_bar_colors.text,
 	})
 	window.drawables = { bar, title }
 	window:on("title_changed", function(window) title.text = window.title or "" end)
 	window:on("resized", function(window)
-		title.max_width = math.max(0, window.size.width - 20)
 		bar.visible = not window.states:has("fullscreen")
 		title.visible = bar.visible
 	end)
 	window:on("focus", function(_, _, window)
 		local focused = #window.focused_seats > 0
-		bar.fill = Anim.tween(focused and title_bar_colors.focused or title_bar_colors.unfocused, 150)
+		bar.color = Animated.tween(focused and title_bar_colors.focused or title_bar_colors.unfocused, 150)
 	end)
 end)
 ```
 
 - The bar reaches 8 pixels down behind the window (`z = -1` is behind it), so its rounded bottom corners are hidden.
-- `max_width` cuts a long title with "…". It follows the window's width.
+- `left` and `right` give the title a box 20 pixels narrower than the window, and a longer title is cut with "…".
 - With [Tiling](./layouts#tiling), raise `gap` to at least `title_bar_height` plus a few pixels, or the bar covers the window above it.
 
 ## A wallpaper
@@ -48,13 +47,13 @@ A PNG stretched over every output, behind everything. Relative paths are looked 
 local wallpaper = "wallpaper.png"
 
 wm.outputs:on("added", function(output)
-	output.drawables:add(Drawable.image({
+	output.drawables:add(DrawableImage({
 		path = wallpaper, left = 0, right = 0, top = 0, bottom = 0, layer = "background",
 	}))
 end)
 ```
 
-`Drawable.image` reads PNG files only. For other formats, or to keep the picture's aspect ratio, start `swaybg` from [Session](./session#autostart) instead. For a plain colour, use `Drawable.rect` with a `fill` in the same place.
+`DrawableImage` reads PNG files only. For other formats, or to keep the picture's aspect ratio, start `swaybg` from [Session](./session#autostart) instead. For a plain colour, set [`wm.backdrop_color`](../../reference/Wm#backdrop_color), which shows wherever nothing is drawn.
 
 ## A clock
 
@@ -64,7 +63,7 @@ The time in the top-right corner of every output. The timer checks it every seco
 local clocks = {}
 
 wm.outputs:on("added", function(output)
-	local clock = Drawable.text({
+	local clock = DrawableText({
 		right = 16, width = 200, top = 10, align = "right",
 		text = os.date("%H:%M"), font = { family = "monospace", size = 15 }, color = "#eceff4",
 	})
@@ -95,7 +94,7 @@ local indicators = {}
 local function light_dots(current)
 	for _, dots in pairs(indicators) do
 		for number, dot in ipairs(dots) do
-			dot.fill = Anim.tween(number == current and "#eceff4" or "#eceff440", 150)
+			dot.color = Animated.tween(number == current and "#eceff4" or "#eceff440", 150)
 		end
 	end
 end
@@ -105,7 +104,7 @@ wm.outputs:on("added", function(output)
 	local row_width = 9 * dot_size + 8 * dot_gap
 	local area = output.area
 	for number = 1, 9 do
-		dots[number] = Drawable.rect({
+		dots[number] = DrawableRect({
 			left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap),
 			bottom = 12, width = dot_size, height = dot_size, radius = dot_size / 2,
 		})
@@ -129,31 +128,30 @@ local title_bar_colors = { focused = "#5e81ac", unfocused = "#3b4252", text = "#
 
 wm.windows:on("new_window", function(window)
 	window.decoration = "server"
-	local bar = Drawable.rect({
+	local bar = DrawableRect({
 		left = 0, right = 0, top = -title_bar_height, height = title_bar_height + 8,
-		z = -1, radius = 8, fill = title_bar_colors.unfocused,
+		z = -1, radius = 8, color = title_bar_colors.unfocused,
 	})
-	local title = Drawable.text({
+	local title = DrawableText({
 		left = 10, right = 10, top = -title_bar_height + 5,
 		text = window.title or "", font = { size = 13, weight = 600 }, color = title_bar_colors.text,
 	})
 	window.drawables = { bar, title }
 	window:on("title_changed", function(window) title.text = window.title or "" end)
 	window:on("resized", function(window)
-		title.max_width = math.max(0, window.size.width - 20)
 		bar.visible = not window.states:has("fullscreen")
 		title.visible = bar.visible
 	end)
 	window:on("focus", function(_, _, window)
 		local focused = #window.focused_seats > 0
-		bar.fill = Anim.tween(focused and title_bar_colors.focused or title_bar_colors.unfocused, 150)
+		bar.color = Animated.tween(focused and title_bar_colors.focused or title_bar_colors.unfocused, 150)
 	end)
 end)
 
 local wallpaper = "wallpaper.png"
 
 wm.outputs:on("added", function(output)
-	output.drawables:add(Drawable.image({
+	output.drawables:add(DrawableImage({
 		path = wallpaper, left = 0, right = 0, top = 0, bottom = 0, layer = "background",
 	}))
 end)
@@ -161,7 +159,7 @@ end)
 local clocks = {}
 
 wm.outputs:on("added", function(output)
-	local clock = Drawable.text({
+	local clock = DrawableText({
 		right = 16, width = 200, top = 10, align = "right",
 		text = os.date("%H:%M"), font = { family = "monospace", size = 15 }, color = "#eceff4",
 	})
@@ -182,7 +180,7 @@ local indicators = {}
 local function light_dots(current)
 	for _, dots in pairs(indicators) do
 		for number, dot in ipairs(dots) do
-			dot.fill = Anim.tween(number == current and "#eceff4" or "#eceff440", 150)
+			dot.color = Animated.tween(number == current and "#eceff4" or "#eceff440", 150)
 		end
 	end
 end
@@ -192,7 +190,7 @@ wm.outputs:on("added", function(output)
 	local row_width = 9 * dot_size + 8 * dot_gap
 	local area = output.area
 	for number = 1, 9 do
-		dots[number] = Drawable.rect({
+		dots[number] = DrawableRect({
 			left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap),
 			bottom = 12, width = dot_size, height = dot_size, radius = dot_size / 2,
 		})

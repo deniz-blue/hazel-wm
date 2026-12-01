@@ -6,11 +6,13 @@ use crate::{
         api::{
             anim::{LuaAnimated, SPRING_OPTIONS},
             list::{list_base_class, list_methods_of},
-            process::{EXIT_REPORT, PROCESS_OPTIONS},
+            process::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
             text::TEXT_METRICS,
             drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS},
             named_values::names,
+            color::LuaColor,
             geometry::{LuaPoint, LuaRect, LuaSize},
+            insets::LuaInsets,
             wm::Wm,
             wm_clipboard::{ClipboardOffer, SeatClipboard},
             wm_drawables::{DrawableList, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class, drawable_spec_classes},
@@ -25,7 +27,7 @@ use crate::{
             wm_input_seats::{Seat, SeatList},
             wm_input_shortcuts::ShortcutsInhibitor,
             wm_input_sym::{LuaKeysym, LuaMouseButton},
-            wm_layers::{LAYER_ANCHOR, LAYER_MARGIN, Layer, LayerList},
+            wm_layers::{LAYER_ANCHOR, Layer, LayerList},
             wm_output_modes::{OUTPUT_MODE, TRANSFORMS},
             wm_outputs::{Output, OutputList},
             wm_session_lock::{LockSurface, SessionLock},
@@ -83,7 +85,7 @@ fn quoted_union<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
 
 pub fn catalogue() -> Vec<Typedef> {
     let mut typedefs = vec![
-        alias("AnimatableValue", "number|Point|Size|Rect|string"),
+        alias("AnimatableValue", "number|Point|Size|Rect|Insets|Color|string"),
         alias("AnimatedOr<T>", "T|Animated"),
         alias("FocusTarget", "Window|Layer"),
         described_alias(
@@ -111,6 +113,8 @@ pub fn catalogue() -> Vec<Typedef> {
         userdata::<LuaPoint>("Point"),
         userdata::<LuaSize>("Size"),
         userdata::<LuaRect>("Rect"),
+        userdata::<LuaInsets>("Insets"),
+        userdata::<LuaColor>("Color"),
         userdata::<Wm>("Wm"),
         shape(&OVERRUN_INFO),
         userdata::<Timer>("Timer"),
@@ -157,7 +161,6 @@ pub fn catalogue() -> Vec<Typedef> {
         userdata::<LayerList>("LayerList"),
         userdata::<Layer>("Layer"),
         shape(&LAYER_ANCHOR),
-        shape(&LAYER_MARGIN),
         alias("DrawableLayer", quoted_union(names(&DRAWABLE_LAYERS))),
         alias("TextAlign", quoted_union(names(&TEXT_ALIGNS))),
         alias("ImageFit", quoted_union(names(&IMAGE_FITS))),
@@ -170,6 +173,7 @@ pub fn catalogue() -> Vec<Typedef> {
     typedefs.extend(drawable_spec_classes().into_iter().map(Typedef::Class));
     typedefs.extend([
         userdata::<DrawableList>("DrawableList"),
+        userdata::<LuaProcess>("Process"),
         shape(&EXIT_REPORT),
         shape(&PROCESS_OPTIONS),
     ]);

@@ -72,24 +72,23 @@ for _, each in ipairs(wm.outputs:all()) do
 end
 ```
 
-### `rect:inset(top: number, right: number, bottom: number, left: number) -> Rect` {#inset}
+### `rect:inset(insets: Insets) -> Rect` {#inset}
 
-Moves each side inwards by its amount, in CSS order.
+Moves each side inwards by the [Insets](./Insets) side of the same name.
 
 - A negative amount moves a side outwards.
 - The size stops at 0.
 
-**Errors** for two or three amounts.
-
 ```lua
 local content = Rect(100, 100, 800, 600)
-local titlebar = 28
-local frame = content:inset(-titlebar, -2, -2, -2)
+local frame = content:inset(Insets{ top = -28, right = -2, bottom = -2, left = -2 })
 ```
 
-### `rect:inset(amount: number) -> Rect` {#inset-all}
+### `rect:inset(...: number) -> Rect` {#inset-numbers}
 
-The same amount on every side. `rect:inset(-3)` grows a small target by 3 pixels all round.
+The numbers an [`Insets(...)`](./Insets#constructors) takes: one for every side, two for vertical and horizontal, or four in CSS order. `rect:inset(-3)` grows a small target by 3 pixels all round.
+
+**Errors** for three amounts.
 
 ### `rect:center() -> Point` {#center}
 

@@ -1,4 +1,4 @@
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
+use crate::lua::api::{insets::LuaInsets, unknown_fields::add_unknown_field_errors};
 use std::fmt::Display;
 
 use mlua::{FromLua, IntoLua, MetaMethod, UserData};
@@ -351,14 +351,15 @@ impl UserData for LuaRect {
         methods.add_typed_method("intersection(other: Rect): Rect?", |_, this, other: LuaRect| Ok(this.intersection(&other)));
         methods.add_typed_method("merge(other: Rect): Rect", |_, this, other: LuaRect| Ok(this.merge(&other)));
         methods.add_typed_method(
-            ["inset(all: number): Rect", "inset(top: number, right: number, bottom: number, left: number): Rect"],
-            |_, this, sides: mlua::Variadic<f64>| match sides[..] {
-                [all] => this.inset(all, all, all, all),
-                [top, right, bottom, left] => this.inset(top, right, bottom, left),
-                _ => Err(mlua::Error::external(format!(
-                    "rect:inset takes 1 amount for every side or 4 (top, right, bottom, left), got {}",
-                    sides.len()
-                ))),
+            [
+                "inset(insets: Insets): Rect",
+                "inset(all: number): Rect",
+                "inset(vertical: number, horizontal: number): Rect",
+                "inset(top: number, right: number, bottom: number, left: number): Rect",
+            ],
+            |_, this, args: mlua::MultiValue| {
+                let insets = LuaInsets::from_args(&args.into_iter().collect::<Vec<_>>(), "rect:inset")?;
+                this.inset(insets.top, insets.right, insets.bottom, insets.left)
             },
         );
         methods.add_typed_method("center(): Point", |_, this, ()| Ok(LuaPoint(this.center())));

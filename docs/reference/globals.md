@@ -32,7 +32,9 @@ Mouse buttons by name: `Button.Left`, `Button.Right`, `Button.Middle`, `Button.B
 
 **Errors** for any other name.
 
-## Constructors
+## Classes
+
+Every other global is a class. Calling it builds one from its parts. Other ways to build one are functions on the class, such as `Color.hsv`.
 
 ### `Point(x: number, y: number) -> Point` {#point-numbers}
 
@@ -100,32 +102,31 @@ end
 bind(Modifiers("super", "shift"), "q", function() wm:quit() end)
 ```
 
-## Tables
+### `Color(hex: string) -> Color` {#color}
 
-### `Anim: table` {#anim}
+A [colour](./Color) from `"#rrggbb"` or `"#rrggbbaa"`. `Color(r, g, b, a?)` takes channels from 0 to 1, and [`Color.hsv`](./Color#hsv) takes hue, saturation and value.
 
-Makes [animated values](./Animated): `Anim.spring`, `Anim.tween`, `Anim.throttle`, `Anim.delay` and `Anim.mix`.
+### `Insets(...: number) -> Insets` {#insets}
 
-### `Timer: table` {#timer}
+[Distances in from each side](./Insets), in CSS order: `Insets(all)`, `Insets(vertical, horizontal)`, `Insets(top, right, bottom, left)` or `Insets{ top = 8 }`.
 
-[Timers](./Timer): `Timer.after`, `Timer.every` and `Timer.now`.
+### `Animated` {#animated}
 
-### `Process: table` {#process}
+[Animated values](./Animated) come from its functions: `Animated.spring`, `Animated.tween`, `Animated.throttle`, `Animated.delay` and `Animated.mix`. It can't be called.
 
-[Starts and signals programs](./Process): `Process.spawn` and `Process.kill`.
+### `Timer` {#timer}
 
-### `Text: table` {#text}
+[Timers](./Timer) come from `Timer.after` and `Timer.every`. `Timer.now` gives the time. It can't be called.
 
-[`Text.measure`](./Text#measure) measures text before it is drawn.
+### `Process` {#process}
 
-### `Drawable: table` {#drawable}
+[`Process.spawn`](./Process#spawn) starts a program and returns a [`Process`](./Process) to signal it with. It can't be called.
 
-Makes [drawables](./Drawable), things Hazel draws for the config:
+### `DrawableRect(spec)`, `DrawableText(spec)`, `DrawableImage(spec)`, `DrawableWindow(spec)` {#drawables}
 
-- [`Drawable.rect(spec)`](./Drawable#rect) returns a [`DrawableRect`](./DrawableRect).
-- [`Drawable.text(spec)`](./Drawable#text) returns a [`DrawableText`](./DrawableText).
-- [`Drawable.image(spec)`](./Drawable#image) returns a [`DrawableImage`](./DrawableImage).
-- [`Drawable.window(spec)`](./Drawable#window) returns a [`DrawableWindow`](./DrawableWindow), a picture of a window.
+Make [drawables](./Drawable#constructors), things Hazel draws for the config. `DrawableRect{ ... }` with a table and no parentheses is the same call.
+
+- [`DrawableText.measure`](./DrawableText#measure) measures text before it is drawn.
 
 ## Functions
 

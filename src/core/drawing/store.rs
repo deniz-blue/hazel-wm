@@ -1,6 +1,12 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::{Cell, RefCell}, rc::Rc};
 
-use smithay::{desktop::Window, input::pointer::PointerHandle, output::Output, wayland::shell::wlr_layer::Layer};
+use smithay::{
+    desktop::Window,
+    input::pointer::PointerHandle,
+    output::Output,
+    utils::{Logical, Point, Rectangle},
+    wayland::shell::wlr_layer::Layer,
+};
 
 use crate::core::Hazel;
 
@@ -18,11 +24,12 @@ pub struct ListedDrawable {
     pub drawable: SharedDrawable,
     pub prepared: RefCell<PreparedByScale>,
     pub picture_ids: PictureElementIds,
+    pub drawn_area: Cell<Option<Rectangle<f64, Logical>>>,
 }
 
 impl ListedDrawable {
     fn new(drawable: SharedDrawable) -> Self {
-        Self { drawable, prepared: RefCell::default(), picture_ids: PictureElementIds::default() }
+        Self { drawable, prepared: RefCell::default(), picture_ids: PictureElementIds::default(), drawn_area: Cell::new(None) }
     }
 }
 
@@ -36,18 +43,6 @@ pub struct Drawing {
     parents: Vec<ParentDrawables>,
     pub text: RefCell<TextEngine>,
     pub images: ImageCache,
-}
-
-fn refuse_end_anchors(parent: &DrawableParent, drawable: &Drawable) -> Result<(), String> {
-    let edgeless = match parent {
-        DrawableParent::Desktop => "the desktop",
-        DrawableParent::Cursor(_) => "a cursor",
-        DrawableParent::Output(_) | DrawableParent::Window(_) => return Ok(()),
-    };
-    if drawable.placement().anchors_end() {
-        return Err(format!("{edgeless} has no right or bottom edge to anchor to; use left, top, width and height"));
-    }
-    Ok(())
 }
 
 impl Drawing {
@@ -68,7 +63,6 @@ impl Drawing {
     }
 
     pub fn add(&mut self, parent: &DrawableParent, drawable: SharedDrawable) -> Result<(), String> {
-        refuse_end_anchors(parent, &drawable.borrow())?;
         let listed = self.listed_mut(parent);
         if listed.iter().any(|listed| Rc::ptr_eq(&listed.drawable, &drawable)) {
             return Err("the drawable is already in this list".to_owned());
@@ -104,9 +98,7 @@ impl Drawing {
             if self.is_listed(&drawable) {
                 continue;
             }
-            let mut drawable = drawable.borrow_mut();
-            drawable.placement().last_drawn_area.set(None);
-            if let Drawable::Window(picture) = &mut *drawable {
+            if let Drawable::Window(picture) = &mut *drawable.borrow_mut() {
                 picture.closed_frame = None;
             }
         }
@@ -136,7 +128,6 @@ impl Drawing {
 
     pub fn replace(&mut self, parent: &DrawableParent, drawables: Vec<SharedDrawable>) -> Result<(), String> {
         for (index, drawable) in drawables.iter().enumerate() {
-            refuse_end_anchors(parent, &drawable.borrow())?;
             if drawables[..index].iter().any(|earlier| Rc::ptr_eq(earlier, drawable)) {
                 return Err(format!("drawable {} is already in the list at an earlier place", index + 1));
             }
@@ -154,9 +145,14 @@ impl Drawing {
         Ok(())
     }
 
-    pub fn check_change_fits_lists(&self, drawable: &SharedDrawable, changed: &Drawable) -> Result<(), String> {
-        let mut lists = self.parents.iter().filter(|entry| entry.listed.iter().any(|listed| Rc::ptr_eq(&listed.drawable, drawable)));
-        lists.try_for_each(|entry| refuse_end_anchors(&entry.parent, changed))
+    pub fn contains(&self, drawable: &SharedDrawable, point: Point<f64, Logical>) -> bool {
+        drawable.borrow().placement().visible
+            && self
+                .parents
+                .iter()
+                .flat_map(|entry| &entry.listed)
+                .filter(|listed| Rc::ptr_eq(&listed.drawable, drawable))
+                .any(|listed| listed.drawn_area.get().is_some_and(|area| area.contains(point)))
     }
 
     pub fn forget_window(&mut self, window: &Window) {
@@ -297,22 +293,11 @@ mod tests {
     }
 
     #[test]
-    fn the_desktop_refuses_right_and_bottom_anchors() {
+    fn the_desktop_takes_right_and_bottom_anchors() {
         let mut drawing = Drawing::default();
         let drawable = rectangle(0, None);
         drawable.borrow_mut().placement_mut().horizontal.end = Some(crate::core::drawing::drawable::PlainOrAnimated::Plain(0.0));
-        assert!(drawing.add(&DrawableParent::Desktop, drawable).unwrap_err().contains("no right or bottom"));
-    }
-
-    #[test]
-    fn a_change_is_checked_against_every_list_the_drawable_is_in() {
-        let (mut drawing, output) = (Drawing::default(), output("a"));
-        let drawable = add_on(&mut drawing, &output, 0, Layer::Top);
-        let mut changed = drawable.borrow().clone();
-        changed.placement_mut().vertical.end = Some(crate::core::drawing::drawable::PlainOrAnimated::Plain(0.0));
-        drawing.check_change_fits_lists(&drawable, &changed).unwrap();
-        drawing.add(&DrawableParent::Desktop, drawable.clone()).unwrap();
-        assert!(drawing.check_change_fits_lists(&drawable, &changed).unwrap_err().contains("the desktop has no right or bottom"));
+        drawing.add(&DrawableParent::Desktop, drawable).unwrap();
     }
 
     #[test]
@@ -352,17 +337,27 @@ mod tests {
     }
 
     #[test]
-    fn a_drawable_taken_out_of_its_last_list_forgets_where_it_was_drawn() {
+    fn a_drawable_contains_points_inside_any_copy_while_visible_and_listed() {
         let (mut drawing, first, second) = (Drawing::default(), output("a"), output("b"));
         let drawable = add_on(&mut drawing, &first, 0, Layer::Top);
-        let second = DrawableParent::Output(second.downgrade());
+        let (first, second) = (DrawableParent::Output(first.downgrade()), DrawableParent::Output(second.downgrade()));
         drawing.add(&second, drawable.clone()).unwrap();
-        let area = smithay::utils::Rectangle::new((1.5, 2.0).into(), (10.0, 20.0).into());
-        drawable.borrow().placement().last_drawn_area.set(Some(area));
-        drawing.remove(&DrawableParent::Output(first.downgrade()), &drawable);
-        assert_eq!(drawable.borrow().placement().drawn_area(), Some(area));
-        drawing.remove(&second, &drawable);
-        assert_eq!(drawable.borrow().placement().drawn_area(), None);
+        let inside_first = Point::from((5.0, 5.0));
+        let inside_second = Point::from((105.0, 5.0));
+        assert!(!drawing.contains(&drawable, inside_first), "nothing is drawn before the first frame");
+        let draw = |parent: &DrawableParent, x: f64| {
+            let listed = drawing.listed(parent).iter().find(|listed| Rc::ptr_eq(&listed.drawable, &drawable)).unwrap();
+            listed.drawn_area.set(Some(Rectangle::new((x, 0.0).into(), (10.0, 10.0).into())));
+        };
+        draw(&first, 0.0);
+        draw(&second, 100.0);
+        assert!(drawing.contains(&drawable, inside_first) && drawing.contains(&drawable, inside_second));
+        assert!(!drawing.contains(&drawable, Point::from((50.0, 5.0))));
+        drawable.borrow_mut().placement_mut().visible = false;
+        assert!(!drawing.contains(&drawable, inside_first));
+        drawable.borrow_mut().placement_mut().visible = true;
+        drawing.remove(&first, &drawable);
+        assert!(!drawing.contains(&drawable, inside_first) && drawing.contains(&drawable, inside_second));
     }
 
     #[test]

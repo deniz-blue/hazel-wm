@@ -96,15 +96,25 @@ fn every_global_set_up_for_lua_is_described() {
 
     let described = global_descriptions();
     let mut described_names: BTreeSet<String> = described.globals.iter().map(|global| global.name.to_owned()).collect();
-    described_names.extend(described.function_tables.iter().map(|table| table.name.to_owned()));
+    described_names.extend(described.class_functions.keys().map(|class| (*class).to_owned()));
     described_names.extend(described.constructors.keys().map(|class| (*class).to_owned()));
     let expected: BTreeSet<String> = added.into_iter().filter(|name| name != "print").collect();
     assert_eq!(expected, described_names);
 
-    for table in &described.function_tables {
-        let registered: mlua::Table = hazel_lua.lua.globals().get(table.name).unwrap();
+    for (class, functions) in &described.class_functions {
+        let registered: mlua::Table = hazel_lua.lua.globals().get(*class).unwrap();
         let registered: BTreeSet<String> = registered.pairs::<String, mlua::Value>().map(|pair| pair.unwrap().0).collect();
-        assert_eq!(registered, names(table.functions.iter().copied()), "functions of {}", table.name);
+        assert_eq!(registered, names(functions.iter().copied()), "functions of {class}");
+    }
+}
+
+#[test]
+fn every_global_class_is_a_described_class() {
+    let described = global_descriptions();
+    let mut classes: BTreeSet<String> = userdata_classes().iter().map(|class| class.name.to_owned()).collect();
+    classes.extend(base_classes().into_iter().map(|class| class.name.split('<').next().unwrap_or_default().to_owned()));
+    for class in described.class_functions.keys().chain(described.constructors.keys()) {
+        assert!(classes.contains(*class), "the global {class} has no class of that name");
     }
 }
 
@@ -112,10 +122,10 @@ fn every_global_set_up_for_lua_is_described() {
 fn every_described_drawable_field_can_be_read() {
     let lua = mlua::Lua::new();
     register_drawables(&lua).unwrap();
-    for (class, constructor) in [("DrawableRect", "rect"), ("DrawableText", "text")] {
+    for class in ["DrawableRect", "DrawableText"] {
         let class = userdata_classes().into_iter().find(|userdata| userdata.name == class).unwrap();
         let typedef = userdata_class_typedef(&class, Vec::new());
-        let read_field: mlua::Function = lua.load(format!("local drawable = Drawable.{constructor}() return function(name) return drawable[name] end")).eval().unwrap();
+        let read_field: mlua::Function = lua.load(format!("local drawable = {}() return function(name) return drawable[name] end", class.name)).eval().unwrap();
         for field in names(typedef.fields.iter().map(String::as_str)) {
             if let Err(error) = read_field.call::<mlua::Value>(field.as_str()) {
                 panic!("{}.{field} is described but cannot be read: {error}", class.name);
@@ -140,7 +150,7 @@ fn class_types(class: &ClassTypedef) -> Vec<String> {
 fn type_names_used_and_defined() -> (Vec<String>, BTreeSet<String>) {
     let globals = global_descriptions();
     let mut used: Vec<String> = globals.globals.iter().map(|global| global.lua_type.to_owned()).collect();
-    used.extend(globals.function_tables.iter().flat_map(|table| table.functions.iter().flat_map(|function| signature_types(function))));
+    used.extend(globals.class_functions.values().flatten().flat_map(|function| signature_types(function)));
     let mut defined = BTreeSet::new();
     for typedef in catalogue() {
         let (name, types) = match typedef {

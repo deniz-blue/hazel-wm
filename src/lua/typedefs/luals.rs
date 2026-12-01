@@ -13,6 +13,7 @@ pub struct ClassTypedef {
     pub fields: Vec<String>,
     pub operators: Vec<&'static str>,
     pub constructors: Vec<&'static str>,
+    pub functions: Vec<&'static str>,
     pub methods: Vec<Vec<String>>,
     pub events: Option<EventList>,
 }
@@ -20,11 +21,6 @@ pub struct ClassTypedef {
 pub struct GlobalTypedef {
     pub name: &'static str,
     pub lua_type: &'static str,
-}
-
-pub struct FunctionTableTypedef {
-    pub name: &'static str,
-    pub functions: Vec<&'static str>,
 }
 
 pub struct AliasTypedef {
@@ -77,7 +73,11 @@ fn write_events(out: &mut String, class: &str, events: &EventList) {
 
 impl ClassTypedef {
     fn has_table(&self) -> bool {
-        !self.methods.is_empty() || self.events.is_some() || !self.constructors.is_empty()
+        !self.methods.is_empty() || self.events.is_some() || self.is_global()
+    }
+
+    fn is_global(&self) -> bool {
+        !self.constructors.is_empty() || !self.functions.is_empty()
     }
 
     pub fn write(&self, out: &mut String) {
@@ -107,8 +107,11 @@ impl ClassTypedef {
             return;
         }
         let table = self.name.split('<').next().unwrap_or(&self.name);
-        let scope = if self.constructors.is_empty() { "local " } else { "" };
+        let scope = if self.is_global() { "" } else { "local " };
         let _ = writeln!(out, "{scope}{table} = {{}}\n");
+        for function in &self.functions {
+            write_function(out, table, '.', &[function], None);
+        }
         for method in &self.methods {
             write_function(out, table, ':', method, Some(&self.name));
         }
@@ -121,15 +124,6 @@ impl ClassTypedef {
 impl GlobalTypedef {
     pub fn write(&self, out: &mut String) {
         let _ = writeln!(out, "---@type {}\n{} = nil\n", self.lua_type, self.name);
-    }
-}
-
-impl FunctionTableTypedef {
-    pub fn write(&self, out: &mut String) {
-        let _ = writeln!(out, "---@class {}Functions\n{} = {{}}\n", self.name, self.name);
-        for function in &self.functions {
-            write_function(out, self.name, '.', &[function], None);
-        }
     }
 }
 

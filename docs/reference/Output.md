@@ -96,7 +96,7 @@ Drawables on this output, placed against [`area()`](#area), not the usable area.
 - The list is dropped when the output goes.
 
 ```lua
-local dimmer = Drawable.rect({ left = 0, right = 0, top = 0, bottom = 0, fill = "#00000060", layer = "overlay" })
+local dimmer = DrawableRect({ left = 0, right = 0, top = 0, bottom = 0, color = "#00000060", layer = "overlay" })
 output.drawables:add(dimmer)
 output.drawables:remove(dimmer)
 ```
@@ -130,7 +130,7 @@ Where the output is in global coordinates. Starts at `position`; the size is the
 ```lua
 local function maximize_on(target_window, target_output)
 	local usable = target_output:usable_area()
-	target_window.box.position = Anim.spring(Point(usable.x, usable.y))
+	target_window.box.position = Animated.spring(Point(usable.x, usable.y))
 	target_window:request_size({ width = usable.width, height = usable.height })
 end
 ```

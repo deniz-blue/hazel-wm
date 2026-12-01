@@ -19,47 +19,48 @@ fn error_of(code: &str) -> String {
 fn targets_come_back_as_the_type_they_went_in_as() {
     let result: Vec<String> = lua_with_anim()
         .load(r##"
-            local point = Anim.spring(Point(1, 2)).target
-            local size = Anim.tween({ width = 3, height = 4 }, 100).target
-            local rect = Anim.spring({ x = 1, y = 2, width = 3, height = 4 }).target
+            local point = Animated.spring(Point(1, 2)).target
+            local size = Animated.tween({ width = 3, height = 4 }, 100).target
+            local rect = Animated.spring({ x = 1, y = 2, width = 3, height = 4 }).target
             return {
                 tostring(point.x) .. "," .. tostring(point.y),
                 tostring(size.width) .. "x" .. tostring(size.height),
                 tostring(rect.width),
-                Anim.tween("#ff0000", 100).target,
-                tostring(Anim.delay(5, 10).target),
-                tostring(Anim.mix(0, 10, Anim.tween(0.5, 100)).target),
+                tostring(Animated.tween("#ff0000", 100).target),
+                tostring(Animated.spring({ top = 1 }).target.left),
+                tostring(Animated.delay(5, 10).target),
+                tostring(Animated.mix(0, 10, Animated.tween(0.5, 100)).target),
             }
         "##)
         .eval()
         .unwrap();
-    assert_eq!(result, ["1,2", "3x4", "3", "#ff0000ff", "5.0", "5.0"]);
+    assert_eq!(result, ["1,2", "3x4", "3", "#ff0000ff", "0", "5.0", "5.0"]);
 }
 
 #[test]
 fn mixing_different_kinds_is_an_error() {
-    assert!(error_of("Anim.mix(Point(0, 0), { width = 1, height = 1 }, 0.5)").contains("expected a Point here, got a Size"));
-    assert!(error_of("Anim.mix(0, 1, Point(0, 0))").contains("expected a number here, got a Point"));
+    assert!(error_of("Animated.mix(Point(0, 0), { width = 1, height = 1 }, 0.5)").contains("expected a Point here, got a Size"));
+    assert!(error_of("Animated.mix(0, 1, Point(0, 0))").contains("expected a number here, got a Point"));
 }
 
 #[test]
 fn a_spring_needs_a_plain_target_and_known_options() {
-    assert!(error_of("Anim.spring(Anim.spring(1))").contains("plain value"));
-    assert!(error_of("Anim.spring(1, { bounce = 2 })").contains("stiffness and damping_ratio"));
-    assert!(error_of("Anim.spring(1, { stiffness = 0 })").contains("above 0"));
+    assert!(error_of("Animated.spring(Animated.spring(1))").contains("plain value"));
+    assert!(error_of("Animated.spring(1, { bounce = 2 })").contains("stiffness and damping_ratio"));
+    assert!(error_of("Animated.spring(1, { stiffness = 0 })").contains("above 0"));
 }
 
 #[test]
 fn durations_and_easings_are_checked() {
-    assert!(error_of("Anim.tween(1, -5)").contains("0 or more"));
-    assert!(error_of("Anim.tween(1, 100, 'bouncy')").contains("ease_in_out"));
-    assert!(error_of("Anim.throttle(1, 0/0)").contains("finite"));
+    assert!(error_of("Animated.tween(1, -5)").contains("0 or more"));
+    assert!(error_of("Animated.tween(1, 100, 'bouncy')").contains("ease_in_out"));
+    assert!(error_of("Animated.throttle(1, 0/0)").contains("finite"));
 }
 
 #[test]
 fn a_table_that_is_neither_a_point_nor_a_size_is_refused() {
-    assert!(error_of("Anim.spring({ 1, 2 })").contains("x and y, width and height"));
-    assert!(error_of("Anim.tween('#12', 100)").contains("#rrggbb"));
+    assert!(error_of("Animated.spring({ 1, 2 })").contains("x and y, width and height"));
+    assert!(error_of("Animated.tween('#12', 100)").contains("#rrggbb"));
 }
 
 #[test]
@@ -80,7 +81,7 @@ fn a_table_is_read_as_the_kind_the_property_expects() {
 fn a_value_read_before_any_window_has_it_gives_its_target() {
     let lua = lua_with_anim();
     let values: Vec<mlua::Value> = lua
-        .load("return { Anim.spring(Point(3, 4)), Anim.tween(10, 500), Anim.delay(Anim.spring(7), 1000) }")
+        .load("return { Animated.spring(Point(3, 4)), Animated.tween(10, 500), Animated.delay(Animated.spring(7), 1000) }")
         .eval()
         .unwrap();
     let animated: Vec<_> = values.iter().map(|value| animated_from_lua(value, None).unwrap()).collect();

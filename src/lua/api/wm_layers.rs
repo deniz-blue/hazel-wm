@@ -1,3 +1,4 @@
+use crate::lua::api::insets::LuaInsets;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -37,9 +38,6 @@ const LAYER_LIST_EVENTS: EventList = EventList::only(&["new_layer(layer: Layer)"
 
 pub const LAYER_ANCHOR: TableShape =
     TableShape { name: "LayerAnchor", description: None, fields: &["top: boolean", "bottom: boolean", "left: boolean", "right: boolean"] };
-
-pub const LAYER_MARGIN: TableShape =
-    TableShape { name: "LayerMargin", description: None, fields: &["top: integer", "right: integer", "bottom: integer", "left: integer"] };
 
 #[derive(Default)]
 pub struct LayerList {
@@ -226,14 +224,9 @@ impl Layer {
         Ok(table)
     }
 
-    pub fn margin(&self, lua: &Lua) -> mlua::Result<Table> {
+    pub fn margin(&self) -> LuaInsets {
         let properties = LayerProperties::of(&self.0);
-        let table = lua.create_table()?;
-        table.set("top", properties.margin_top)?;
-        table.set("right", properties.margin_right)?;
-        table.set("bottom", properties.margin_bottom)?;
-        table.set("left", properties.margin_left)?;
-        Ok(table)
+        LuaInsets::from_sides([properties.margin_top, properties.margin_right, properties.margin_bottom, properties.margin_left].map(f64::from))
     }
 
     pub fn close(&self) {
@@ -271,7 +264,7 @@ impl UserData for Layer {
             Ok(LuaSize::of(Size::<i32, Logical>::from((properties.requested_width, properties.requested_height))))
         });
         fields.add_typed_field("anchor: LayerAnchor", |lua, this| this.anchor(lua));
-        fields.add_typed_field("margin: LayerMargin", |lua, this| this.margin(lua));
+        fields.add_typed_field("margin: Insets", |_, this| Ok(this.margin()));
         fields.add_typed_field("exclusive_zone: integer", |_, this| Ok(LayerProperties::of(&this.0).exclusive_zone));
         fields.add_typed_field("exclusive_edge: (\"top\"|\"bottom\"|\"left\"|\"right\")?", |_, this| {
             Ok(LayerProperties::of(&this.0).exclusive_edge.and_then(edge_name))

@@ -18,6 +18,7 @@ use smithay::{
 use super::{
     drawable::DrawablePlacement,
     elements::DrawableParentArea,
+    store::ListedDrawable,
     image::{ImageFit, fit_image},
 };
 use crate::core::{
@@ -205,7 +206,7 @@ impl HazelCompositor {
         &self,
         renderer: &mut R,
         picture: &DrawableWindow,
-        ids: &PictureElementIds,
+        listed: &ListedDrawable,
         parent: &DrawableParentArea,
     ) -> Vec<HazelElement<R>>
     where
@@ -213,10 +214,10 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let now_ms = self.frame_clock.now_ms();
-        let mut rename = ids.renamer();
+        let mut rename = listed.picture_ids.renamer();
         let area_for = |geometry: Rectangle<i32, Logical>| {
             let area = picture.placement.area_at(now_ms, parent.area, geometry.size.to_f64());
-            parent.record_drawn_area(&picture.placement, area);
+            parent.record_drawn_area(&listed.drawn_area, area);
             area
         };
         if let Some(window) = picture.live_window() {

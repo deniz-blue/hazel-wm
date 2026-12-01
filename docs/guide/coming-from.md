@@ -16,7 +16,7 @@ In Hyprland and niri you set options and the compositor does the rest. In Hazel 
 | `gaps_in`, `border_size`, `col.active_border` | `gaps`, `focus-ring`, `border` | `gap` in [Tiling](./recipes/layouts#tiling), and [Borders](./recipes/windows#borders-that-show-focus) |
 | `rounding` | `geometry-corner-radius` | `window.box.corner_radius = 8` |
 | `inactive_opacity` | | [Focus fades](./recipes/animation#focus-fades) |
-| `bezier`, `animation = windows, ...` | `animations { window-movement { spring ...; } }` | `Anim.spring` and `Anim.tween` on any property: [Animation](./recipes/animation) |
+| `bezier`, `animation = windows, ...` | `animations { window-movement { spring ...; } }` | `Animated.spring` and `Animated.tween` on any property: [Animation](./recipes/animation) |
 | `general:layout = dwindle` or `master` | the scrolling layout | a function from area and windows to rectangles: [Layouts](./recipes/layouts) |
 | `bind = SUPER, 1, workspace, 1` | `Mod+1 { focus-workspace 1; }` | [Workspaces](./recipes/layouts#workspaces) |
 | `hyprctl dispatch ...`, `hyprctl clients` | `niri msg ...` | `hazel eval '<lua>'`: [Debugging](./debugging#hazel-eval-and-hazel-repl) |

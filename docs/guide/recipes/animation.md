@@ -2,8 +2,8 @@
 
 Any position, size, opacity or colour can be given an animated value instead of a plain one. Hazel has two kinds:
 
-- `Anim.spring(to, { stiffness, damping_ratio })` moves like a weight on a spring. It keeps its speed when you change the target halfway, so a window that is re-tiled mid-animation curves smoothly to its new place. Use it for movement.
-- `Anim.tween(to, ms, easing)` takes exactly `ms` milliseconds along an easing curve. Use it for fades and colours.
+- `Animated.spring(to, { stiffness, damping_ratio })` moves like a weight on a spring. It keeps its speed when you change the target halfway, so a window that is re-tiled mid-animation curves smoothly to its new place. Use it for movement.
+- `Animated.tween(to, ms, easing)` takes exactly `ms` milliseconds along an easing curve. Use it for fades and colours.
 
 Higher `stiffness` is faster. `damping_ratio` 1 arrives without overshoot, lower bounces. A rough match for Hyprland's defaults is `{ stiffness = 300, damping_ratio = 0.85 }`, the one [Tiling](./layouts#tiling) uses. See [Animated values](/reference/Animated) for the rest.
 
@@ -17,7 +17,7 @@ New windows fade in.
 wm.windows:on("new_window", function(window)
 	window.box.opacity = 0
 	window:on("first_content", function(window)
-		window.box.opacity = Anim.tween(1, 180)
+		window.box.opacity = Animated.tween(1, 180)
 	end)
 end)
 ```
@@ -32,12 +32,12 @@ A closed window shrinks a little and fades. Hazel keeps its last frame on screen
 wm.windows:on("new_window", function(window)
 	window:on("closed", function(window)
 		local drawn = window.box.size and window.box.size:now() or window.size
-		window.box.opacity = Anim.tween(0, 160)
+		window.box.opacity = Animated.tween(0, 160)
 		if drawn then
 			local smaller = { width = drawn.width * 0.92, height = drawn.height * 0.92 }
 			local shift = Point((drawn.width - smaller.width) / 2, (drawn.height - smaller.height) / 2)
-			window.box.size = Anim.tween(smaller, 160)
-			window.box.position = Anim.tween(window.box.position:now() + shift, 160)
+			window.box.size = Animated.tween(smaller, 160)
+			window.box.position = Animated.tween(window.box.position:now() + shift, 160)
 		end
 	end)
 end)
@@ -53,9 +53,9 @@ When an app rings the bell, its window shakes sideways. `Timer.after` springs it
 wm.windows:on("new_window", function(window)
 	window:on("bell", function(window)
 		local home = window.box.position.target
-		window.box.position = Anim.spring(home + Point(14, 0), { stiffness = 2000 })
+		window.box.position = Animated.spring(home + Point(14, 0), { stiffness = 2000 })
 		Timer.after(60, function()
-			window.box.position = Anim.spring(home, { stiffness = 700, damping_ratio = 0.25 })
+			window.box.position = Animated.spring(home, { stiffness = 700, damping_ratio = 0.25 })
 		end)
 	end)
 end)
@@ -73,7 +73,7 @@ local unfocused_opacity = 0.9
 wm.windows:on("new_window", function(window)
 	window:on("focus", function(_, _, window)
 		local focused = #window.focused_seats > 0
-		window.box.opacity = Anim.tween(focused and 1 or unfocused_opacity, 200)
+		window.box.opacity = Animated.tween(focused and 1 or unfocused_opacity, 200)
 	end)
 end)
 ```
@@ -84,19 +84,19 @@ end)
 wm.windows:on("new_window", function(window)
 	window.box.opacity = 0
 	window:on("first_content", function(window)
-		window.box.opacity = Anim.tween(1, 180)
+		window.box.opacity = Animated.tween(1, 180)
 	end)
 end)
 
 wm.windows:on("new_window", function(window)
 	window:on("closed", function(window)
 		local drawn = window.box.size and window.box.size:now() or window.size
-		window.box.opacity = Anim.tween(0, 160)
+		window.box.opacity = Animated.tween(0, 160)
 		if drawn then
 			local smaller = { width = drawn.width * 0.92, height = drawn.height * 0.92 }
 			local shift = Point((drawn.width - smaller.width) / 2, (drawn.height - smaller.height) / 2)
-			window.box.size = Anim.tween(smaller, 160)
-			window.box.position = Anim.tween(window.box.position:now() + shift, 160)
+			window.box.size = Animated.tween(smaller, 160)
+			window.box.position = Animated.tween(window.box.position:now() + shift, 160)
 		end
 	end)
 end)
@@ -104,9 +104,9 @@ end)
 wm.windows:on("new_window", function(window)
 	window:on("bell", function(window)
 		local home = window.box.position.target
-		window.box.position = Anim.spring(home + Point(14, 0), { stiffness = 2000 })
+		window.box.position = Animated.spring(home + Point(14, 0), { stiffness = 2000 })
 		Timer.after(60, function()
-			window.box.position = Anim.spring(home, { stiffness = 700, damping_ratio = 0.25 })
+			window.box.position = Animated.spring(home, { stiffness = 700, damping_ratio = 0.25 })
 		end)
 	end)
 end)
@@ -116,7 +116,7 @@ local unfocused_opacity = 0.9
 wm.windows:on("new_window", function(window)
 	window:on("focus", function(_, _, window)
 		local focused = #window.focused_seats > 0
-		window.box.opacity = Anim.tween(focused and 1 or unfocused_opacity, 200)
+		window.box.opacity = Animated.tween(focused and 1 or unfocused_opacity, 200)
 	end)
 end)
 ```

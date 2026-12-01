@@ -1,9 +1,9 @@
 # Class `TextMetrics`
 
-The size of laid-out text, from [`Text.measure`](./Text#measure). It is a plain table.
+The size of laid-out text, from [`DrawableText.measure`](./DrawableText#measure). It is a plain table.
 
 ```lua
-local metrics = Text.measure("Hazel", { size = 20 })
+local metrics = DrawableText.measure("Hazel", { size = 20 })
 local centred_left = (output.area.width - metrics.width) / 2
 ```
 
@@ -31,4 +31,4 @@ What would be drawn.
 
 - With an ellipsis cut, the text that is left.
 - Wrapped text has a `"\n"` where each line breaks.
-- Without `max_width`, the text as given, with line breaks and tabs turned into spaces.
+- Without a `width`, the text as given, with line breaks and tabs turned into spaces.

@@ -9,6 +9,7 @@ pub enum ValueKind {
     Size,
     Rect,
     Color,
+    Insets,
 }
 
 impl ValueKind {
@@ -18,7 +19,8 @@ impl ValueKind {
             ValueKind::Point => "Point",
             ValueKind::Size => "Size",
             ValueKind::Rect => "Rect",
-            ValueKind::Color => "colour",
+            ValueKind::Color => "Color",
+            ValueKind::Insets => "Insets",
         }
     }
 
@@ -26,7 +28,7 @@ impl ValueKind {
         match self {
             ValueKind::Number => 1,
             ValueKind::Point | ValueKind::Size => 2,
-            ValueKind::Rect | ValueKind::Color => 4,
+            ValueKind::Rect | ValueKind::Color | ValueKind::Insets => 4,
         }
     }
 }
@@ -61,9 +63,17 @@ impl Value {
         }
     }
 
-    pub fn color_from_srgba([red, green, blue, alpha]: [f32; 4]) -> Self {
-        let [l, a, b] = srgb_to_oklab([red.into(), green.into(), blue.into()]);
-        Self { kind: ValueKind::Color, components: [l, a, b, alpha.into()] }
+    pub fn insets(sides: [f64; 4]) -> Self {
+        Self { kind: ValueKind::Insets, components: sides }
+    }
+
+    pub fn color_from_srgba(srgba: [f32; 4]) -> Self {
+        Self::color(srgba.map(f64::from))
+    }
+
+    pub fn color([red, green, blue, alpha]: [f64; 4]) -> Self {
+        let [l, a, b] = srgb_to_oklab([red, green, blue]);
+        Self { kind: ValueKind::Color, components: [l, a, b, alpha] }
     }
 
     pub fn as_number(&self) -> f64 {
@@ -84,9 +94,13 @@ impl Value {
     }
 
     pub fn as_srgba(&self) -> [f32; 4] {
+        self.as_color().map(|channel| channel as f32)
+    }
+
+    pub fn as_color(&self) -> [f64; 4] {
         let [l, a, b, alpha] = self.components;
         let [red, green, blue] = oklab_to_srgb([l, a, b]);
-        [red as f32, green as f32, blue as f32, alpha.clamp(0.0, 1.0) as f32]
+        [red, green, blue, alpha.clamp(0.0, 1.0)]
     }
 
     pub fn map(&self, other: &Value, combine: impl Fn(f64, f64) -> f64) -> Value {

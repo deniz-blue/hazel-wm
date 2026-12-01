@@ -14,48 +14,39 @@ use crate::{
     },
     lua::api::{
         drawable_fields::{
-            DrawableField, HEIGHT_FIELD, IMAGE_FIELDS, PLACEMENT_FIELDS, RECT_FIELDS, TEXT_FIELDS, WINDOW_FIELDS, drawable_from_table, get_field,
+            DrawableField, IMAGE_FIELDS, PLACEMENT_FIELDS, RECT_FIELDS, SHORTHAND_FIELDS, TEXT_FIELDS, WINDOW_FIELDS, drawable_from_table, get_field,
             image_path, load_image, pictured_window, set_field,
         },
+        geometry::LuaPoint,
         list::add_list_methods,
+        text::{MEASURE_SIGNATURE, measure},
     },
     lua::typedefs::{
         descriptions::{Description, describe},
         luals::ClassTypedef,
-        typed_registration::{GlobalTable, TypedMethods, describe_parent},
+        typed_registration::{GlobalClass, TypedMethods, describe_parent},
     },
 };
 
 pub struct DrawableKind {
     pub class: &'static str,
     pub kind: &'static str,
-    pub has_height: bool,
     pub own_fields: &'static [DrawableField],
     pub required_in_spec: Option<&'static str>,
-}
-
-impl DrawableKind {
-    fn fields(&self) -> impl Iterator<Item = &'static DrawableField> {
-        self.has_height.then_some(&HEIGHT_FIELD).into_iter().chain(self.own_fields)
-    }
 }
 
 fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlua::Result<()> {
     if name == "kind" {
         return Err(mlua::Error::external(format!(
-            "{}.kind is read-only; make a new one with Drawable.rect, Drawable.text, Drawable.image or Drawable.window",
+            "{}.kind is read-only; make a new one with DrawableRect, DrawableText, DrawableImage or DrawableWindow",
             shared.borrow().type_name()
         )));
-    }
-    if name == "drawn_rect" {
-        return Err(mlua::Error::external(format!("{}.drawn_rect is read-only", shared.borrow().type_name())));
     }
     GlobalHazel::try_with(|hazel| {
         let mut next = shared.borrow().clone();
         let compositor = &mut hazel.compositor;
         set_field(&mut next, name, value, compositor.frame_clock.now_ms(), &mut compositor.drawing.images)?;
         next.check().map_err(mlua::Error::external)?;
-        compositor.drawing.check_change_fits_lists(shared, &next).map_err(mlua::Error::external)?;
         *shared.borrow_mut() = next;
         Ok(())
     })
@@ -69,7 +60,7 @@ pub trait DrawableHandle: UserData + Sized + 'static {
 fn add_drawable_methods<T: DrawableHandle, M: UserDataMethods<T>>(methods: &mut M) {
     describe_parent(|| "Drawable".to_owned());
     describe(|| Description::Field(format!("kind: {:?}", T::KIND.kind)));
-    for field in T::KIND.fields() {
+    for field in T::KIND.own_fields {
         describe(|| Description::Field(format!("{}: {}", field.name, field.lua_type)));
     }
     methods.add_meta_function(mlua::MetaMethod::Eq, |_, (left, right): (AnyUserData, AnyUserData)| {
@@ -77,6 +68,9 @@ fn add_drawable_methods<T: DrawableHandle, M: UserDataMethods<T>>(methods: &mut 
             (Some(left), Some(right)) => Rc::ptr_eq(&left.0, &right.0),
             _ => false,
         })
+    });
+    methods.add_method("contains", |_, this, point: LuaPoint| {
+        GlobalHazel::with(|hazel| hazel.compositor.drawing.contains(this.shared(), point.0))
     });
     methods.add_meta_method(mlua::MetaMethod::Index, |lua, this, name: String| get_field(lua, &this.shared().borrow(), &name));
     methods.add_meta_method(mlua::MetaMethod::NewIndex, |_, this, (name, value): (String, Value)| set_drawable_field(this.shared(), &name, &value));
@@ -107,10 +101,10 @@ macro_rules! drawable_handles {
 }
 
 drawable_handles!(
-    LuaDrawableRect => DrawableKind { class: "DrawableRect", kind: "rect", has_height: true, own_fields: &RECT_FIELDS, required_in_spec: None },
-    LuaDrawableText => DrawableKind { class: "DrawableText", kind: "text", has_height: false, own_fields: &TEXT_FIELDS, required_in_spec: None },
-    LuaDrawableImage => DrawableKind { class: "DrawableImage", kind: "image", has_height: true, own_fields: &IMAGE_FIELDS, required_in_spec: Some("path") },
-    LuaDrawableWindow => DrawableKind { class: "DrawableWindow", kind: "window", has_height: true, own_fields: &WINDOW_FIELDS, required_in_spec: Some("window") },
+    LuaDrawableRect => DrawableKind { class: "DrawableRect", kind: "rect", own_fields: &RECT_FIELDS, required_in_spec: None },
+    LuaDrawableText => DrawableKind { class: "DrawableText", kind: "text", own_fields: &TEXT_FIELDS, required_in_spec: None },
+    LuaDrawableImage => DrawableKind { class: "DrawableImage", kind: "image", own_fields: &IMAGE_FIELDS, required_in_spec: Some("path") },
+    LuaDrawableWindow => DrawableKind { class: "DrawableWindow", kind: "window", own_fields: &WINDOW_FIELDS, required_in_spec: Some("window") },
 );
 
 const DRAWABLE_KINDS: [DrawableKind; 4] = [LuaDrawableRect::KIND, LuaDrawableText::KIND, LuaDrawableImage::KIND, LuaDrawableWindow::KIND];
@@ -173,38 +167,49 @@ fn drawable_with_spec(empty: Drawable, spec: Option<Table>) -> mlua::Result<Shar
 }
 
 fn new_window_picture(spec: Option<Table>) -> mlua::Result<LuaDrawableWindow> {
-    let spec = spec.ok_or_else(|| mlua::Error::external("Drawable.window takes a table with at least a window"))?;
+    let spec = spec.ok_or_else(|| mlua::Error::external("DrawableWindow takes a table with at least a window"))?;
     let window = pictured_window(&spec.get::<Value>("window")?)?
-        .ok_or_else(|| mlua::Error::external("Drawable.window needs a window to show"))?;
+        .ok_or_else(|| mlua::Error::external("DrawableWindow needs a window to show"))?;
     drawable_with_spec(Drawable::Window(DrawableWindow::new(Some(window))), Some(spec)).map(LuaDrawableWindow)
 }
 
 fn new_image(spec: Option<Table>) -> mlua::Result<LuaDrawableImage> {
-    let spec = spec.ok_or_else(|| mlua::Error::external("Drawable.image takes a table with at least a path"))?;
+    let spec = spec.ok_or_else(|| mlua::Error::external("DrawableImage takes a table with at least a path"))?;
     let path = image_path(&spec.get::<Value>("path")?)?;
     let image = GlobalHazel::try_with(|hazel| load_image(&path, &mut hazel.compositor.drawing.images))?;
     drawable_with_spec(Drawable::Image(DrawableImage::new(path, image)), Some(spec)).map(LuaDrawableImage)
 }
 
+fn install_drawable_class<H: IntoLua + 'static>(
+    lua: &Lua,
+    class: &'static str,
+    signatures: &'static [&'static str],
+    make: fn(Option<Table>) -> mlua::Result<H>,
+    add_functions: impl FnOnce(&GlobalClass) -> mlua::Result<()>,
+) -> mlua::Result<()> {
+    let global = GlobalClass::new(lua, class)?;
+    global.set_constructor(signatures, lua.create_function(move |_, spec: Option<Table>| make(spec))?)?;
+    add_functions(&global)?;
+    global.install()
+}
+
 pub fn register(lua: &Lua) -> mlua::Result<()> {
-    let constructors = GlobalTable::new(lua, "Drawable")?;
-    constructors.add_function("rect(spec: DrawableRectSpec?): DrawableRect", |_, spec: Option<Table>| {
+    install_drawable_class(lua, "DrawableRect", &["(spec: DrawableRectSpec?): DrawableRect"], |spec| {
         drawable_with_spec(Drawable::Rect(DrawableRect::default()), spec).map(LuaDrawableRect)
-    })?;
-    constructors.add_function("text(spec: DrawableTextSpec?): DrawableText", |_, spec: Option<Table>| {
+    }, |_| Ok(()))?;
+    install_drawable_class(lua, "DrawableText", &["(spec: DrawableTextSpec?): DrawableText"], |spec| {
         drawable_with_spec(Drawable::Text(DrawableText::default()), spec).map(LuaDrawableText)
-    })?;
-    constructors.add_function("image(spec: DrawableImageSpec): DrawableImage", |_, spec: Option<Table>| new_image(spec))?;
-    constructors.add_function("window(spec: DrawableWindowSpec): DrawableWindow", |_, spec: Option<Table>| new_window_picture(spec))?;
-    constructors.install()
+    }, |class| class.add_function(MEASURE_SIGNATURE, measure))?;
+    install_drawable_class(lua, "DrawableImage", &["(spec: DrawableImageSpec): DrawableImage"], new_image, |_| Ok(()))?;
+    install_drawable_class(lua, "DrawableWindow", &["(spec: DrawableWindowSpec): DrawableWindow"], new_window_picture, |_| Ok(()))
 }
 
 pub fn drawable_base_class() -> ClassTypedef {
     let kinds: Vec<_> = DRAWABLE_KINDS.iter().map(|kind| format!("{:?}", kind.kind)).collect();
     let mut fields = vec![format!("kind: {}", kinds.join("|"))];
     fields.extend(PLACEMENT_FIELDS.iter().map(|field| format!("{}: {}", field.name, field.lua_type)));
-    fields.push("drawn_rect: Rect? # where it was last drawn, in output coordinates; nil before the first frame".to_owned());
-    ClassTypedef { name: "Drawable".to_owned(), fields, ..Default::default() }
+    let contains = "contains(point: Point): boolean # whether the point, in global coordinates, is inside any copy of the drawable as last drawn".to_owned();
+    ClassTypedef { name: "Drawable".to_owned(), fields, methods: vec![vec![contains]], ..Default::default() }
 }
 
 fn optional(lua_type: &str) -> String {
@@ -215,9 +220,11 @@ pub fn drawable_spec_classes() -> Vec<ClassTypedef> {
     DRAWABLE_KINDS
         .iter()
         .map(|kind| {
+            let shorthands = SHORTHAND_FIELDS.iter().map(|(shorthand, _)| shorthand);
             let fields = PLACEMENT_FIELDS
                 .iter()
-                .chain(kind.fields())
+                .chain(shorthands)
+                .chain(kind.own_fields)
                 .map(|field| {
                     let lua_type = if kind.required_in_spec == Some(field.name) { field.lua_type.trim_end_matches('?').to_owned() } else { optional(field.lua_type) };
                     format!("{}: {lua_type}", field.name)

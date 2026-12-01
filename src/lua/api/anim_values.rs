@@ -7,10 +7,11 @@ use crate::{
             animated::Animated,
             value::{Value, ValueKind},
         },
-        drawing::pixels::parse_hex_color,
     },
     lua::api::{
         anim::LuaAnimated,
+        color::LuaColor,
+        insets::{LuaInsets, SIDE_NAMES},
         geometry::{LuaPoint, LuaRect, LuaSize},
     },
 };
@@ -26,6 +27,10 @@ fn number_field(table: &Table, name: &str, index: i64) -> mlua::Result<f64> {
             .get::<Option<f64>>(index)?
             .ok_or_else(|| mlua::Error::external(format!("the table has no `{name}`"))),
     }
+}
+
+fn names_a_side(table: &Table) -> bool {
+    SIDE_NAMES.iter().any(|side| table.contains_key(*side).unwrap_or(false))
 }
 
 fn kind_of_table(table: &Table, expected: Option<ValueKind>) -> mlua::Result<ValueKind> {
@@ -70,12 +75,8 @@ fn plain_value(value: &LuaValue, expected: Option<ValueKind>) -> mlua::Result<Va
     match value {
         LuaValue::Integer(number) => Ok(Value::number(*number as f64)),
         LuaValue::Number(number) => Ok(Value::number(*number)),
-        LuaValue::String(text) => {
-            let text = text.to_str()?;
-            parse_hex_color(&text).map(Value::color_from_srgba).ok_or_else(|| {
-                mlua::Error::external(format!("a colour must look like \"#rrggbb\" or \"#rrggbbaa\", got {text:?}"))
-            })
-        }
+        LuaValue::String(text) => Ok(Value::color(LuaColor::from_hex(&text.to_str()?)?.0)),
+        LuaValue::Table(table) if expected == Some(ValueKind::Insets) || names_a_side(table) => Ok(Value::insets(LuaInsets::from_args(std::slice::from_ref(value), "an Insets table")?.sides())),
         LuaValue::Table(table) => {
             value_of_table(table, kind_of_table(table, expected)?)
         }
@@ -85,6 +86,12 @@ fn plain_value(value: &LuaValue, expected: Option<ValueKind>) -> mlua::Result<Va
             }
             if let Ok(size) = data.borrow::<LuaSize>() {
                 return Ok(Value::size(size.0));
+            }
+            if let Ok(insets) = data.borrow::<LuaInsets>() {
+                return Ok(Value::insets(insets.sides()));
+            }
+            if let Ok(color) = data.borrow::<LuaColor>() {
+                return Ok(Value::color(color.0));
             }
             if let Ok(rect) = data.borrow::<LuaRect>() {
                 return Ok(Value::rect(rect.0));
@@ -117,18 +124,13 @@ pub fn plain_value_from_lua(value: &LuaValue, expected: Option<ValueKind>) -> ml
     }
 }
 
-fn hex_color(value: &Value) -> String {
-    let channel = |part: f32| (part * 255.0).round() as u8;
-    let [red, green, blue, alpha] = value.as_srgba();
-    format!("#{:02x}{:02x}{:02x}{:02x}", channel(red), channel(green), channel(blue), channel(alpha))
-}
-
 pub fn value_into_lua(lua: &Lua, value: Value) -> mlua::Result<LuaValue> {
     match value.kind {
         ValueKind::Number => value.as_number().into_lua(lua),
         ValueKind::Point => LuaPoint(value.as_point()).into_lua(lua),
         ValueKind::Size => LuaSize(value.as_size()).into_lua(lua),
         ValueKind::Rect => LuaRect(value.as_rect()).into_lua(lua),
-        ValueKind::Color => hex_color(&value).into_lua(lua),
+        ValueKind::Color => LuaColor(value.as_color()).into_lua(lua),
+        ValueKind::Insets => LuaInsets::from_sides(value.components).into_lua(lua),
     }
 }

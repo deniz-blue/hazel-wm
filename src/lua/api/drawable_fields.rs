@@ -7,21 +7,24 @@ use smithay::wayland::shell::wlr_layer::Layer;
 
 use crate::{
     core::{
+        GlobalHazel,
         animation::value::ValueKind,
+        backdrop::Backdrop,
+        compositor::HazelCompositor,
         drawing::{
             drawable::{
                 Animatable, AxisAnchors, Drawable, DrawablePlacement, MAXIMUM_BORDER_WIDTH, MAXIMUM_FONT_SIZE, MAXIMUM_OFFSET, MAXIMUM_SIZE,
                 PlainOrAnimated, TextAlign,
             },
             image::{DecodedImage, ImageCache, ImageFit},
-            pixels::{Color, parse_hex_color},
+            pixels::Color,
             text::{FontSource, FontSpec},
         },
     },
     lua::{
-        api::{anim::LuaAnimated, anim_values::animated_from_lua, geometry::LuaRect, wm_windows::Window as LuaWindow},
+        api::{field_setter::add_field_setter, anim::LuaAnimated, anim_values::animated_from_lua, color::LuaColor, geometry::{LuaPoint, LuaRect, LuaSize}, insets::LuaInsets, wm_windows::Window as LuaWindow},
         runtime::compositor_dir,
-        typedefs::{TableShape, signature::signature_name},
+        typedefs::{TableShape, signature::signature_name, typed_registration::TypedFields},
     },
 };
 
@@ -34,28 +37,33 @@ const fn field(name: &'static str, lua_type: &'static str) -> DrawableField {
     DrawableField { name, lua_type }
 }
 
-pub const PLACEMENT_FIELDS: [DrawableField; 8] = [
+pub const PLACEMENT_FIELDS: [DrawableField; 9] = [
     field("left", "AnimatedOr<number>?"),
     field("top", "AnimatedOr<number>?"),
     field("right", "AnimatedOr<number>?"),
     field("bottom", "AnimatedOr<number>?"),
     field("width", "AnimatedOr<number>?"),
+    field("height", "AnimatedOr<number>?"),
     field("z", "integer"),
     field("visible", "boolean"),
     field("layer", "DrawableLayer?"),
 ];
-pub const HEIGHT_FIELD: DrawableField = field("height", "AnimatedOr<number>?");
+pub const SHORTHAND_FIELDS: [(DrawableField, &[&str]); 4] = [
+    (field("size", "Size?"), &["width", "height"]),
+    (field("position", "Point?"), &["left", "top"]),
+    (field("rect", "Rect?"), &["left", "top", "width", "height"]),
+    (field("inset", "Insets?"), &["top", "right", "bottom", "left"]),
+];
 pub const RECT_FIELDS: [DrawableField; 4] = [
-    field("fill", "AnimatedOr<string>?"),
+    field("color", "AnimatedOr<Color|string>?"),
     field("radius", "AnimatedOr<number>"),
     field("border_width", "AnimatedOr<number>"),
-    field("border_color", "AnimatedOr<string>"),
+    field("border_color", "AnimatedOr<Color|string>"),
 ];
-pub const TEXT_FIELDS: [DrawableField; 6] = [
+pub const TEXT_FIELDS: [DrawableField; 5] = [
     field("text", "string"),
     field("font", "Font"),
-    field("color", "AnimatedOr<string>"),
-    field("max_width", "integer?"),
+    field("color", "AnimatedOr<Color|string>"),
     field("wrap", "boolean"),
     field("align", "TextAlign"),
 ];
@@ -72,15 +80,13 @@ pub const FONT: TableShape = TableShape {
     ],
 };
 
-pub fn own_fields(drawable: &Drawable) -> Vec<&'static DrawableField> {
-    let own: &'static [DrawableField] = match drawable {
+pub fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
+    match drawable {
         Drawable::Rect(_) => &RECT_FIELDS,
         Drawable::Text(_) => &TEXT_FIELDS,
         Drawable::Image(_) => &IMAGE_FIELDS,
         Drawable::Window(_) => &WINDOW_FIELDS,
-    };
-    let height = (!matches!(drawable, Drawable::Text(_))).then_some(&HEIGHT_FIELD);
-    height.into_iter().chain(own).collect()
+    }
 }
 
 fn field_names(drawable: &Drawable) -> Vec<&'static str> {
@@ -117,11 +123,10 @@ fn integer_within(value: &Value, name: &str, minimum: i32, maximum: i32) -> mlua
 }
 
 fn plain_colour(value: &Value, name: &str) -> mlua::Result<Color> {
-    let Value::String(text) = value else {
-        return Err(mlua::Error::external(format!("{name} takes a colour string or an Animated colour, got a {}", value.type_name())));
-    };
-    let text = text.to_str()?;
-    parse_hex_color(&text).ok_or_else(|| mlua::Error::external(format!("{name} must look like \"#rrggbb\" or \"#rrggbbaa\", got {text:?}")))
+    let color = LuaColor::of_value(value).unwrap_or_else(|| {
+        Err(mlua::Error::external(format!("{name} takes a Color, a \"#rrggbb\" string or an Animated Color, got a {}", value.type_name())))
+    });
+    color.map(LuaColor::pixel).map_err(|error| mlua::Error::external(format!("{name}: {error}")))
 }
 
 fn number_or_animated(previous: Option<&PlainOrAnimated<f64>>, value: &Value, name: &str, minimum: i32, maximum: i32, now_ms: f64) -> mlua::Result<PlainOrAnimated<f64>> {
@@ -133,13 +138,26 @@ fn number_or_animated(previous: Option<&PlainOrAnimated<f64>>, value: &Value, na
     Ok(PlainOrAnimated::Plain(number_within(value, name, minimum, maximum)?))
 }
 
-fn colour_or_animated(previous: Option<&PlainOrAnimated<Color>>, value: &Value, name: &str, now_ms: f64) -> mlua::Result<PlainOrAnimated<Color>> {
+pub fn colour_or_animated(previous: Option<&PlainOrAnimated<Color>>, value: &Value, name: &str, now_ms: f64) -> mlua::Result<PlainOrAnimated<Color>> {
     if is_animated(value) {
         let animation = animated_from_lua(value, Some(ValueKind::Color))?;
         let resting = previous.map_or_else(|| Color::from_value(animation.target()), |previous| previous.value_at(now_ms));
         return Ok(PlainOrAnimated::animated_from(previous, animation, resting, now_ms));
     }
     Ok(PlainOrAnimated::Plain(plain_colour(value, name)?))
+}
+
+pub fn add_backdrop_color_field<T: mlua::UserData + 'static, F: mlua::UserDataFields<T>>(fields: &mut F, signature: &'static str, backdrop: fn(&mut HazelCompositor) -> &mut Backdrop) {
+    let name = signature_name(signature);
+    fields.add_typed_field(signature, move |lua, _| GlobalHazel::try_with(|hazel| LuaAnimated(backdrop(&mut hazel.compositor).color.animation()).into_lua(lua)));
+    add_field_setter(fields, name, move |_, _, value: Value| {
+        GlobalHazel::try_with(|hazel| {
+            let now_ms = hazel.compositor.frame_clock.now_ms();
+            let backdrop = backdrop(&mut hazel.compositor);
+            backdrop.color = colour_or_animated(Some(&backdrop.color), &value, name, now_ms)?;
+            Ok(())
+        })
+    });
 }
 
 fn absent(value: &Value) -> bool {
@@ -154,11 +172,10 @@ fn anchor(previous: Option<&PlainOrAnimated<f64>>, value: &Value, name: &str, is
     number_or_animated(previous, value, name, minimum, maximum, now_ms).map(Some)
 }
 
-fn anchor_slot<'a>(placement: &'a mut DrawablePlacement, has_height: bool, name: &str) -> Option<(&'a mut Option<PlainOrAnimated<f64>>, bool)> {
+fn anchor_slot<'a>(placement: &'a mut DrawablePlacement, name: &str) -> Option<(&'a mut Option<PlainOrAnimated<f64>>, bool)> {
     let axis: &mut AxisAnchors = match name {
         "left" | "right" | "width" => &mut placement.horizontal,
-        "top" | "bottom" => &mut placement.vertical,
-        "height" if has_height => &mut placement.vertical,
+        "top" | "bottom" | "height" => &mut placement.vertical,
         _ => return None,
     };
     Some(match name {
@@ -168,14 +185,14 @@ fn anchor_slot<'a>(placement: &'a mut DrawablePlacement, has_height: bool, name:
     })
 }
 
-fn anchor_value<'a>(placement: &'a DrawablePlacement, has_height: bool, name: &str) -> Option<&'a Option<PlainOrAnimated<f64>>> {
+fn anchor_value<'a>(placement: &'a DrawablePlacement, name: &str) -> Option<&'a Option<PlainOrAnimated<f64>>> {
     match name {
         "left" => Some(&placement.horizontal.start),
         "right" => Some(&placement.horizontal.end),
         "width" => Some(&placement.horizontal.length),
         "top" => Some(&placement.vertical.start),
         "bottom" => Some(&placement.vertical.end),
-        "height" if has_height => Some(&placement.vertical.length),
+        "height" => Some(&placement.vertical.length),
         _ => None,
     }
 }
@@ -299,8 +316,7 @@ fn boolean(value: &Value, name: &str) -> mlua::Result<bool> {
 }
 
 pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64, images: &mut ImageCache) -> mlua::Result<()> {
-    let has_height = !matches!(drawable, Drawable::Text(_));
-    if let Some((slot, is_length)) = anchor_slot(drawable.placement_mut(), has_height, name) {
+    if let Some((slot, is_length)) = anchor_slot(drawable.placement_mut(), name) {
         *slot = anchor(slot.as_ref(), value, name, is_length, now_ms)?;
         return Ok(());
     }
@@ -308,8 +324,8 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
         return Ok(());
     }
     match (name, &mut *drawable) {
-        ("fill", Drawable::Rect(rect)) => {
-            rect.fill = if absent(value) { None } else { Some(colour_or_animated(rect.fill.as_ref(), value, name, now_ms)?) };
+        ("color", Drawable::Rect(rect)) => {
+            rect.color = if absent(value) { None } else { Some(colour_or_animated(rect.color.as_ref(), value, name, now_ms)?) };
         }
         ("radius", Drawable::Rect(rect)) => rect.radius = number_or_animated(Some(&rect.radius), value, name, 0, MAXIMUM_SIZE, now_ms)?,
         ("border_width", Drawable::Rect(rect)) => {
@@ -323,9 +339,6 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
         },
         ("font", Drawable::Text(text)) => text.font = font_spec(value.clone())?,
         ("color", Drawable::Text(text)) => text.color = colour_or_animated(Some(&text.color), value, name, now_ms)?,
-        ("max_width", Drawable::Text(text)) => {
-            text.max_width = if absent(value) { None } else { Some(integer_within(value, name, 0, MAXIMUM_SIZE)?) };
-        }
         ("wrap", Drawable::Text(text)) => text.wrap = boolean(value, name)?,
         ("align", Drawable::Text(text)) => text.align = named_field_value(&TEXT_ALIGNS, "align", value)?,
         ("path", Drawable::Image(image)) => {
@@ -345,23 +358,21 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
 pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Value> {
     let animated = |property: &PlainOrAnimated<_>| LuaAnimated(property.animation()).into_lua(lua);
     let placement = drawable.placement();
-    if let Some(anchor) = anchor_value(placement, !matches!(drawable, Drawable::Text(_)), name) {
+    if let Some(anchor) = anchor_value(placement, name) {
         return anchor.as_ref().map_or(Ok(Value::Nil), |anchor| LuaAnimated(anchor.animation()).into_lua(lua));
     }
     match (name, drawable) {
         ("kind", drawable) => drawable.kind().into_lua(lua),
-        ("drawn_rect", _) => placement.drawn_area().map(LuaRect).into_lua(lua),
         ("z", _) => placement.z.into_lua(lua),
         ("visible", _) => placement.visible.into_lua(lua),
         ("layer", _) => placement.layer.and_then(|layer| name_of(&DRAWABLE_LAYERS, layer)).into_lua(lua),
-        ("fill", Drawable::Rect(rect)) => rect.fill.as_ref().map_or(Ok(Value::Nil), |fill| LuaAnimated(fill.animation()).into_lua(lua)),
+        ("color", Drawable::Rect(rect)) => rect.color.as_ref().map_or(Ok(Value::Nil), |color| LuaAnimated(color.animation()).into_lua(lua)),
         ("radius", Drawable::Rect(rect)) => animated(&rect.radius),
         ("border_width", Drawable::Rect(rect)) => animated(&rect.border_width),
         ("border_color", Drawable::Rect(rect)) => LuaAnimated(rect.border_color.animation()).into_lua(lua),
         ("text", Drawable::Text(text)) => text.text.as_str().into_lua(lua),
         ("font", Drawable::Text(text)) => font_into_lua(lua, &text.font),
         ("color", Drawable::Text(text)) => LuaAnimated(text.color.animation()).into_lua(lua),
-        ("max_width", Drawable::Text(text)) => text.max_width.into_lua(lua),
         ("wrap", Drawable::Text(text)) => text.wrap.into_lua(lua),
         ("align", Drawable::Text(text)) => name_of(&TEXT_ALIGNS, text.align).into_lua(lua),
         ("path", Drawable::Image(image)) => image.path.as_str().into_lua(lua),
@@ -373,7 +384,35 @@ pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Val
     }
 }
 
+fn shorthand_sides(table: &Table, shorthand: &str) -> mlua::Result<Vec<f64>> {
+    if is_animated(&table.get::<Value>(shorthand)?) {
+        return Err(mlua::Error::external(format!("{shorthand} takes a plain value; animate the fields it sets one by one")));
+    }
+    Ok(match shorthand {
+        "size" => {
+            let size = table.get::<LuaSize>(shorthand)?.0;
+            vec![size.w, size.h]
+        }
+        "position" => {
+            let point = table.get::<LuaPoint>(shorthand)?.0;
+            vec![point.x, point.y]
+        }
+        "rect" => {
+            let rect = table.get::<LuaRect>(shorthand)?.0;
+            vec![rect.loc.x, rect.loc.y, rect.size.w, rect.size.h]
+        }
+        _ => table.get::<LuaInsets>(shorthand)?.sides().to_vec(),
+    })
+}
+
 pub fn drawable_from_table(mut drawable: Drawable, table: &Table, now_ms: f64, images: &mut ImageCache) -> mlua::Result<Drawable> {
+    let mut spread: Vec<(&'static str, &'static str, f64)> = Vec::new();
+    for (shorthand, fields) in &SHORTHAND_FIELDS {
+        if table.contains_key(shorthand.name)? {
+            let sides = shorthand_sides(table, shorthand.name)?;
+            spread.extend(fields.iter().zip(sides).map(|(field, side)| (shorthand.name, *field, side)));
+        }
+    }
     for pair in table.pairs::<Value, Value>() {
         let (key, value) = pair?;
         let Value::String(name) = &key else {
@@ -381,9 +420,21 @@ pub fn drawable_from_table(mut drawable: Drawable, table: &Table, now_ms: f64, i
         };
         let name = name.to_str()?.to_owned();
         if name == "kind" {
-            return Err(mlua::Error::external("kind comes from Drawable.rect, Drawable.text, Drawable.image or Drawable.window, not from the table"));
+            return Err(mlua::Error::external("kind comes from DrawableRect, DrawableText, DrawableImage or DrawableWindow, not from the table"));
+        }
+        if SHORTHAND_FIELDS.iter().any(|(shorthand, _)| shorthand.name == name) {
+            continue;
+        }
+        if let Some((shorthand, _, _)) = spread.iter().find(|(_, field, _)| *field == name) {
+            return Err(mlua::Error::external(format!("{shorthand} sets {name}, so {name} cannot be given too")));
         }
         set_field(&mut drawable, &name, &value, now_ms, images)?;
+    }
+    for (index, (shorthand, field, side)) in spread.iter().enumerate() {
+        if let Some((other, _, _)) = spread[..index].iter().find(|(_, earlier, _)| earlier == field) {
+            return Err(mlua::Error::external(format!("{other} and {shorthand} both set {field}")));
+        }
+        set_field(&mut drawable, field, &Value::Number(*side), now_ms, images)?;
     }
     drawable.check().map_err(mlua::Error::external)?;
     Ok(drawable)
@@ -421,13 +472,13 @@ mod tests {
     #[test]
     fn a_table_sets_each_field_it_names() {
         let lua = Lua::new();
-        let drawable = rectangle(&lua, "{ left = -2.4, right = -2, top = 0, height = 24, radius = 6, fill = '#88c0d0', z = 1 }").unwrap();
+        let drawable = rectangle(&lua, "{ left = -2.4, right = -2, top = 0, height = 24, radius = 6, color = '#88c0d0', z = 1 }").unwrap();
         let offsets = drawable.placement().horizontal.offsets_at(0.0);
         assert_eq!((offsets.start, offsets.end, offsets.length), (Some(-2.4), Some(-2.0), None));
         assert_eq!(drawable.placement().z, 1);
         let Drawable::Rect(rect) = &drawable else { unreachable!() };
         assert_eq!(rect.style_at(0.0).radius, 6);
-        assert!(rect.fill.is_some());
+        assert!(rect.color.is_some());
     }
 
     #[test]
@@ -436,15 +487,41 @@ mod tests {
         let error = rectangle(&lua, "{ text = 'hi' }").unwrap_err().to_string();
         assert!(error.contains("DrawableRect has no field \"text\"") && error.contains("border_color"), "{error}");
         let error = rectangle(&lua, "{ kind = 'rect' }").unwrap_err().to_string();
-        assert!(error.contains("kind comes from Drawable.rect"), "{error}");
+        assert!(error.contains("kind comes from DrawableRect"), "{error}");
+    }
+
+    fn anchors(drawable: &Drawable) -> [Option<f64>; 6] {
+        let (across, down) = (drawable.placement().horizontal.offsets_at(0.0), drawable.placement().vertical.offsets_at(0.0));
+        [across.start, down.start, across.end, down.end, across.length, down.length]
     }
 
     #[test]
-    fn a_text_has_no_height() {
+    fn shorthands_spread_into_the_edges_they_name() {
         let lua = Lua::new();
+        let spread = |source: &str| anchors(&rectangle(&lua, source).unwrap());
+        assert_eq!(spread("{ size = { width = 3, height = 4 }, position = { x = 1, y = 2 } }"), [Some(1.0), Some(2.0), None, None, Some(3.0), Some(4.0)]);
+        assert_eq!(spread("{ rect = { x = 1, y = 2, width = 3, height = 4 } }"), [Some(1.0), Some(2.0), None, None, Some(3.0), Some(4.0)]);
+        assert_eq!(spread("{ inset = { top = 1, right = 2, bottom = 3, left = 4 } }"), [Some(4.0), Some(1.0), Some(2.0), Some(3.0), None, None]);
+        assert_eq!(spread("{ size = { width = 3, height = 4 }, right = 5, bottom = 6 }"), [None, None, Some(5.0), Some(6.0), Some(3.0), Some(4.0)]);
+    }
+
+    #[test]
+    fn a_shorthand_cannot_share_an_edge_or_add_a_third_to_an_axis() {
+        let lua = Lua::new();
+        let error = |source: &str| rectangle(&lua, source).unwrap_err().to_string();
+        assert!(error("{ size = { width = 3, height = 4 }, width = 5 }").contains("size sets width, so width cannot be given too"));
+        assert!(error("{ size = { width = 3, height = 4 }, rect = { x = 0, y = 0, width = 1, height = 1 } }").contains("size and rect both set width"));
+        assert!(error("{ rect = { x = 0, y = 0, width = 1, height = 1 }, right = 0 }").contains("cannot all be set"));
+    }
+
+    #[test]
+    fn a_text_has_a_height_like_every_kind() {
+        let lua = Lua::new();
+        let table: Table = lua.load("{ top = 0, bottom = 0, height = nil }").eval().unwrap();
+        drawable_from_table(Drawable::Text(DrawableText::default()), &table, 0.0, &mut ImageCache::default()).unwrap();
         let table: Table = lua.load("{ height = 3 }").eval().unwrap();
-        let error = drawable_from_table(Drawable::Text(DrawableText::default()), &table, 0.0, &mut ImageCache::default()).unwrap_err().to_string();
-        assert!(error.contains("DrawableText has no field \"height\""), "{error}");
+        let text = drawable_from_table(Drawable::Text(DrawableText::default()), &table, 0.0, &mut ImageCache::default()).unwrap();
+        assert_eq!(anchors(&text)[5], Some(3.0));
     }
 
     #[test]
@@ -454,18 +531,18 @@ mod tests {
         assert!(rectangle(&lua, &format!("{{ width = {} }}", MAXIMUM_SIZE + 1)).is_err());
         assert!(rectangle(&lua, &format!("{{ left = {} }}", MAXIMUM_OFFSET + 1)).is_err());
         assert!(rectangle(&lua, "{ left = 0, right = 0, width = 3 }").unwrap_err().to_string().contains("cannot all be set"));
-        assert!(rectangle(&lua, "{ fill = 'red' }").is_err());
+        assert!(rectangle(&lua, "{ color = 'red' }").is_err());
     }
 
     #[test]
-    fn nil_or_false_clears_an_anchor_and_the_fill() {
+    fn nil_or_false_clears_an_anchor_and_the_color() {
         let lua = Lua::new();
-        let mut drawable = rectangle(&lua, "{ left = 3, width = 5, fill = '#ffffff' }").unwrap();
+        let mut drawable = rectangle(&lua, "{ left = 3, width = 5, color = '#ffffff' }").unwrap();
         set_field(&mut drawable, "width", &Value::Nil, 0.0, &mut ImageCache::default()).unwrap();
-        set_field(&mut drawable, "fill", &Value::Boolean(false), 0.0, &mut ImageCache::default()).unwrap();
+        set_field(&mut drawable, "color", &Value::Boolean(false), 0.0, &mut ImageCache::default()).unwrap();
         assert!(drawable.placement().horizontal.length.is_none());
         let Drawable::Rect(rect) = &drawable else { unreachable!() };
-        assert!(rect.fill.is_none());
+        assert!(rect.color.is_none());
     }
 
     #[test]

@@ -1,18 +1,5 @@
 pub type Color = [f32; 4];
 
-pub fn parse_hex_color(text: &str) -> Option<Color> {
-    let digits = text.strip_prefix('#')?;
-    if !digits.is_ascii() || !matches!(digits.len(), 6 | 8) {
-        return None;
-    }
-    let channel = |index: usize| {
-        let byte = u8::from_str_radix(digits.get(index * 2..index * 2 + 2)?, 16).ok()?;
-        Some(f32::from(byte) / 255.0)
-    };
-    let alpha = if digits.len() == 8 { channel(3)? } else { 1.0 };
-    Some([channel(0)?, channel(1)?, channel(2)?, alpha])
-}
-
 pub const BYTES_PER_PIXEL: usize = 4;
 pub const MAXIMUM_PIXELS: u64 = 32 * 1024 * 1024;
 
@@ -105,19 +92,6 @@ mod tests {
 
     const RED: Color = [1.0, 0.0, 0.0, 1.0];
     const BLUE: Color = [0.0, 0.0, 1.0, 1.0];
-
-    #[test]
-    fn hex_colors_with_and_without_alpha() {
-        assert_eq!(parse_hex_color("#ff0000"), Some([1.0, 0.0, 0.0, 1.0]));
-        assert_eq!(parse_hex_color("#00ff0080"), Some([0.0, 1.0, 0.0, 128.0 / 255.0]));
-    }
-
-    #[test]
-    fn malformed_hex_colors_are_rejected() {
-        for text in ["ff0000", "#fff", "#gg0000", "#ff00000", "#é00000", ""] {
-            assert_eq!(parse_hex_color(text), None, "{text}");
-        }
-    }
 
     fn pixel(pixels: &[u8], width: u32, x: u32, y: u32) -> [u8; 4] {
         let offset = (y * width + x) as usize * BYTES_PER_PIXEL;

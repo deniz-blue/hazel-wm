@@ -1,4 +1,4 @@
-use std::{cell::Cell, rc::Rc};
+use std::rc::Rc;
 
 use smithay::{
     desktop::Window,
@@ -140,6 +140,13 @@ impl AxisAnchors {
 }
 
 impl AxisOffsets {
+    pub fn fixed_length(&self, parent_length: f64) -> Option<f64> {
+        match (self.start, self.end, self.length) {
+            (Some(start), Some(end), _) => Some((parent_length - start - end).max(0.0)),
+            (_, _, length) => length,
+        }
+    }
+
     pub fn resolve(&self, parent_length: f64, natural_length: f64) -> (f64, f64) {
         match (self.start, self.end, self.length) {
             (Some(start), Some(end), _) => (start, (parent_length - start - end).max(0.0)),
@@ -184,14 +191,14 @@ pub struct TextStyle {
     pub text: String,
     pub font: FontSpec,
     pub color: Color,
-    pub max_width: Option<i32>,
+    pub box_width: Option<i32>,
     pub wrap: bool,
     pub align: TextAlign,
 }
 
 impl TextStyle {
     pub fn width_limit(&self) -> TextWidthLimit {
-        match self.max_width {
+        match self.box_width {
             None => TextWidthLimit::None,
             Some(width) if self.wrap => TextWidthLimit::WrapLines(width as f32),
             Some(width) => TextWidthLimit::CutWithEllipsis(width as f32),
@@ -206,22 +213,17 @@ pub struct DrawablePlacement {
     pub z: i32,
     pub layer: Option<Layer>,
     pub visible: bool,
-    pub last_drawn_area: Cell<Option<Rectangle<f64, Logical>>>,
 }
 
 impl Default for DrawablePlacement {
     fn default() -> Self {
-        Self { horizontal: AxisAnchors::default(), vertical: AxisAnchors::default(), z: 0, layer: None, visible: true, last_drawn_area: Cell::new(None) }
+        Self { horizontal: AxisAnchors::default(), vertical: AxisAnchors::default(), z: 0, layer: None, visible: true }
     }
 }
 
 impl DrawablePlacement {
     pub fn layer_or_default(&self) -> Layer {
         self.layer.unwrap_or(Layer::Top)
-    }
-
-    pub fn anchors_end(&self) -> bool {
-        self.horizontal.end.is_some() || self.vertical.end.is_some()
     }
 
     pub fn area_at(&self, now_ms: f64, parent: Rectangle<f64, Logical>, natural: Size<f64, Logical>) -> Rectangle<f64, Logical> {
@@ -233,10 +235,6 @@ impl DrawablePlacement {
     pub fn text_location_at(&self, now_ms: f64, parent: Rectangle<f64, Logical>, text_size: Size<f64, Logical>, align: TextAlign) -> Point<f64, Logical> {
         let area = self.area_at(now_ms, parent, text_size);
         area.loc + Point::from((align.offset(area.size.w, text_size.w), 0.0))
-    }
-
-    pub fn drawn_area(&self) -> Option<Rectangle<f64, Logical>> {
-        self.last_drawn_area.get().filter(|_| self.visible)
     }
 
     fn check(&self) -> Result<(), String> {
@@ -256,7 +254,7 @@ impl DrawablePlacement {
 #[derive(Clone, Debug)]
 pub struct DrawableRect {
     pub placement: DrawablePlacement,
-    pub fill: Option<PlainOrAnimated<Color>>,
+    pub color: Option<PlainOrAnimated<Color>>,
     pub radius: PlainOrAnimated<f64>,
     pub border_width: PlainOrAnimated<f64>,
     pub border_color: PlainOrAnimated<Color>,
@@ -266,7 +264,7 @@ impl Default for DrawableRect {
     fn default() -> Self {
         Self {
             placement: DrawablePlacement::default(),
-            fill: None,
+            color: None,
             radius: PlainOrAnimated::Plain(0.0),
             border_width: PlainOrAnimated::Plain(0.0),
             border_color: PlainOrAnimated::Plain([0.0, 0.0, 0.0, 1.0]),
@@ -277,7 +275,7 @@ impl Default for DrawableRect {
 impl DrawableRect {
     pub fn style_at(&self, now_ms: f64) -> RectangleStyle {
         RectangleStyle {
-            fill: self.fill.as_ref().map(|fill| fill.value_at(now_ms)),
+            fill: self.color.as_ref().map(|color| color.value_at(now_ms)),
             radius: rounded_within(self.radius.value_at(now_ms), 0, MAXIMUM_SIZE),
             border_width: rounded_within(self.border_width.value_at(now_ms), 0, MAXIMUM_BORDER_WIDTH),
             border_color: self.border_color.value_at(now_ms),
@@ -285,7 +283,7 @@ impl DrawableRect {
     }
 
     fn settled(&self, now_ms: f64) -> bool {
-        self.fill.as_ref().is_none_or(|fill| fill.settled(now_ms))
+        self.color.as_ref().is_none_or(|color| color.settled(now_ms))
             && self.radius.settled(now_ms)
             && self.border_width.settled(now_ms)
             && self.border_color.settled(now_ms)
@@ -298,7 +296,6 @@ pub struct DrawableText {
     pub text: String,
     pub font: FontSpec,
     pub color: PlainOrAnimated<Color>,
-    pub max_width: Option<i32>,
     pub wrap: bool,
     pub align: TextAlign,
 }
@@ -310,7 +307,6 @@ impl Default for DrawableText {
             text: String::new(),
             font: FontSpec::default(),
             color: PlainOrAnimated::Plain([1.0, 1.0, 1.0, 1.0]),
-            max_width: None,
             wrap: false,
             align: TextAlign::Left,
         }
@@ -318,12 +314,12 @@ impl Default for DrawableText {
 }
 
 impl DrawableText {
-    pub fn style_at(&self, now_ms: f64) -> TextStyle {
+    pub fn style_at(&self, now_ms: f64, parent_width: f64) -> TextStyle {
         TextStyle {
             text: self.text.clone(),
             font: self.font.clone(),
             color: self.color.value_at(now_ms),
-            max_width: self.max_width,
+            box_width: self.placement.horizontal.offsets_at(now_ms).fixed_length(parent_width).map(|width| width.round() as i32),
             wrap: self.wrap,
             align: self.align,
         }
@@ -390,12 +386,7 @@ impl Drawable {
     }
 
     pub fn check(&self) -> Result<(), String> {
-        let placement = self.placement();
-        placement.check()?;
-        if matches!(self, Self::Text(_)) && placement.vertical.start.is_some() && placement.vertical.end.is_some() {
-            return Err("a text drawable is placed by top or bottom, not both".to_owned());
-        }
-        Ok(())
+        self.placement().check()
     }
 
     pub fn settled(&self, now_ms: f64) -> bool {
@@ -427,6 +418,18 @@ mod tests {
         assert_eq!(offsets(None, None, Some(30.0)).resolve(parent, 5.0), (0.0, 30.0));
         assert_eq!(offsets(None, None, None).resolve(parent, 5.0), (0.0, 5.0));
         assert_eq!(offsets(Some(60.0), Some(60.0), None).resolve(parent, 5.0), (60.0, 0.0));
+    }
+
+    #[test]
+    fn text_is_cut_or_wrapped_to_its_box_width_when_the_box_has_one() {
+        let mut text = DrawableText::default();
+        assert_eq!(text.style_at(0.0, 300.0).box_width, None);
+        text.placement.horizontal = AxisAnchors { start: Some(Plain(10.0)), end: Some(Plain(20.0)), length: None };
+        assert_eq!(text.style_at(0.0, 300.0).box_width, Some(270));
+        text.placement.horizontal = AxisAnchors { start: None, end: Some(Plain(0.0)), length: Some(Plain(120.4)) };
+        assert_eq!(text.style_at(0.0, 300.0).box_width, Some(120));
+        text.wrap = true;
+        assert_eq!(text.style_at(0.0, 300.0).width_limit(), TextWidthLimit::WrapLines(120.0));
     }
 
     #[test]
@@ -465,13 +468,6 @@ mod tests {
     }
 
     #[test]
-    fn text_is_placed_by_top_or_bottom_but_not_both() {
-        let mut drawable = Drawable::Text(DrawableText::default());
-        drawable.placement_mut().vertical = AxisAnchors { start: Some(Plain(0.0)), end: Some(Plain(0.0)), length: None };
-        assert!(drawable.check().unwrap_err().contains("top or bottom"));
-    }
-
-    #[test]
     fn an_animated_offset_keeps_its_fractions_and_moves_from_where_it_was() {
         let tween = Animated::new(Motion::Tween {
             target: Value::number(100.0),
@@ -485,17 +481,6 @@ mod tests {
         assert!((anchors.offsets_at(1033.5).start.unwrap() - 33.5).abs() < 1e-9);
         assert_eq!(anchors.offsets_at(1100.0).start, Some(100.0));
         assert!(!anchors.settled(1050.0) && anchors.settled(1100.0));
-    }
-
-    #[test]
-    fn a_drawn_area_is_only_given_while_visible() {
-        let mut placement = DrawablePlacement::default();
-        assert_eq!(placement.drawn_area(), None);
-        let area = Rectangle::<f64, Logical>::new((10.5, 20.0).into(), (30.0, 40.25).into());
-        placement.last_drawn_area.set(Some(area));
-        assert_eq!(placement.drawn_area(), Some(area));
-        placement.visible = false;
-        assert_eq!(placement.drawn_area(), None);
     }
 
     #[test]

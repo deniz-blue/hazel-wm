@@ -5,7 +5,7 @@ The lock screen, as [`wm.session_lock`](./Wm#session_lock).
 The config doesn't lock the session itself. A lock client such as swaylock does, usually started from a key binding:
 
 ```lua
-wm.session_lock:set_backdrop_color("#1d2021")
+wm.session_lock.backdrop_color = "#1d2021"
 wm.input:on("key", function(event)
 	if event.state == "pressed" and event.modifiers.super and event.raw_key == Key.l and not wm.is_session_locked then
 		Process.spawn("swaylock", {})
@@ -31,6 +31,15 @@ end)
 
 ## Properties
 
+### `wm.session_lock.backdrop_color: Color | string | Animated` {#backdrop_color}
+
+The colour behind the lock surfaces. It shows on an output until its lock surface draws, and everywhere if the lock client dies. Reads back as an [Animated](./Animated).
+
+- Default: black.
+- It stays set across locks and reloads.
+
+**Errors** for a string that isn't `#rrggbb` or `#rrggbbaa`.
+
 ### `wm.session_lock.state: "unlocked" | "locking" | "locked"` <Badge type="info" text="read only" /> {#state}
 
 Where the lock is.
@@ -48,14 +57,3 @@ local fully_locked = wm.session_lock.state == "locked"
 The lock client's surfaces that still exist, usually one per output. Each is the size of its output.
 
 - Empty when unlocked.
-
-## Methods
-
-### `wm.session_lock:set_backdrop_color(color: string) -> nil` {#set_backdrop_color}
-
-The colour behind the lock surfaces, as `#rrggbb` or `#rrggbbaa`. It shows on an output until its lock surface draws, and everywhere if the lock client dies.
-
-- Default: black.
-- It stays set across locks and reloads.
-
-**Errors** for any other colour format.

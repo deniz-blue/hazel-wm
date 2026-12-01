@@ -61,25 +61,25 @@ end
 local function text(spec)
 	spec.font = spec.font or { family = font_family, size = 15 }
 	spec.color = spec.color or colors.text
-	return Drawable.text(spec)
+	return DrawableText(spec)
 end
 
 local function vertically_centered_top(top, height, size)
-	local metrics = Text.measure("Hg", { family = font_family, size = size })
+	local metrics = DrawableText.measure("Hg", { family = font_family, size = size })
 	return top + math.floor((height - metrics.height) / 2)
 end
 
 local function build_segments(output, row, left, top)
-	local container = Drawable.rect({
+	local container = DrawableRect({
 		left = left, top = top, width = control_width, height = row_height,
-		radius = 10, fill = colors.control, border_width = 2, border_color = colors.control,
+		radius = 10, color = colors.control, border_width = 2, border_color = colors.control,
 	})
 	output.drawables:add(container)
 	local segments = {}
 	local segment_width = (control_width - 8) / #options[row.name]
 	for index, option in ipairs(options[row.name]) do
 		local segment_left = left + 4 + (index - 1) * segment_width
-		local background = Drawable.rect({
+		local background = DrawableRect({
 			left = segment_left, top = top + 4, width = segment_width, height = row_height - 8, radius = 7,
 		})
 		local label = text({
@@ -94,12 +94,12 @@ local function build_segments(output, row, left, top)
 end
 
 local function build_field(output, left, top)
-	local field = Drawable.rect({
+	local field = DrawableRect({
 		left = left, top = top, width = control_width, height = row_height,
-		radius = 10, fill = colors.control, border_width = 2, border_color = colors.control,
+		radius = 10, color = colors.control, border_width = 2, border_color = colors.control,
 	})
 	local value = text({ left = left + 14, top = vertically_centered_top(top, row_height, 15), text = choices.keyboard })
-	local caret = Drawable.rect({ left = left + 14, top = top + 12, width = 2, height = row_height - 24, fill = colors.focus })
+	local caret = DrawableRect({ left = left + 14, top = top + 12, width = 2, height = row_height - 24, color = colors.focus })
 	output.drawables:add(field)
 	output.drawables:add(value)
 	output.drawables:add(caret)
@@ -113,9 +113,9 @@ local function build_panel(output)
 	local panel_left = math.floor((area.width - panel_width) / 2)
 	local panel_top = math.floor((area.height - panel_height) / 2)
 
-	output.drawables:add(Drawable.rect({ left = 0, right = 0, top = 0, bottom = 0, layer = "background", fill = colors.background }))
-	output.drawables:add(Drawable.rect({
-		left = panel_left, top = panel_top, width = panel_width, height = panel_height, radius = 16, fill = colors.panel,
+	output.drawables:add(DrawableRect({ left = 0, right = 0, top = 0, bottom = 0, layer = "background", color = colors.background }))
+	output.drawables:add(DrawableRect({
+		left = panel_left, top = panel_top, width = panel_width, height = panel_height, radius = 16, color = colors.panel,
 	}))
 	output.drawables:add(text({
 		left = panel_left + padding, top = panel_top + padding, text = "Hazel",
@@ -138,9 +138,9 @@ local function build_panel(output)
 			panel.keyboard = build_field(output, control_left, top)
 		else
 			panel.start = {
-				container = Drawable.rect({
+				container = DrawableRect({
 					left = panel_left + padding, top = top, width = inner_width, height = row_height + 4,
-					radius = 10, fill = colors.picked, border_width = 2, border_color = colors.picked,
+					radius = 10, color = colors.picked, border_width = 2, border_color = colors.picked,
 				}),
 			}
 			output.drawables:add(panel.start.container)
@@ -150,7 +150,7 @@ local function build_panel(output)
 			}))
 			panel.error = text({
 				left = panel_left + padding, top = top + row_height + 4 + padding + 12, width = inner_width,
-				align = "center", max_width = inner_width, wrap = true, text = "", color = colors.error, font = { family = font_family, size = 13 },
+				align = "center", wrap = true, text = "", color = colors.error, font = { family = font_family, size = 13 },
 			})
 			output.drawables:add(panel.error)
 		end
@@ -165,14 +165,14 @@ local function redraw()
 			local focused = index == focused_row
 			local border = focused and colors.focus or (row.name == "start" and colors.picked or colors.control)
 			if row.name == "keyboard" and not layout_loads then border = colors.error end
-			control.container.border_color = Anim.tween(border, 120)
+			control.container.border_color = Animated.tween(border, 120)
 			for _, segment in ipairs(control.segments or {}) do
-				segment.background.fill = Anim.tween(segment.value == choices[row.name] and colors.picked or colors.control, 120)
+				segment.background.color = Animated.tween(segment.value == choices[row.name] and colors.picked or colors.control, 120)
 			end
 		end
 		local field = panel.keyboard
 		field.value.text = choices.keyboard
-		field.caret.left = field.left + Text.measure(choices.keyboard, { family = font_family, size = 15 }).width + 1
+		field.caret.left = field.left + DrawableText.measure(choices.keyboard, { family = font_family, size = 15 }).width + 1
 		field.caret.visible = rows[focused_row].name == "keyboard"
 		panel.error.text = write_error or ""
 	end
@@ -271,11 +271,6 @@ wm.input:on("key", function(event)
 	redraw()
 end)
 
-local function inside(drawable, point)
-	local rect = drawable.drawn_rect
-	return rect ~= nil and rect:contains(point)
-end
-
 wm.input:on("pointer_button", function(event)
 	event:prevent_default()
 	if event.button ~= Button.Left or event.state ~= "pressed" then return end
@@ -284,12 +279,12 @@ wm.input:on("pointer_button", function(event)
 		for index, row in ipairs(rows) do
 			local control = panel[row.name]
 			for _, segment in ipairs(control.segments or {}) do
-				if inside(segment.background, point) then
+				if segment.background:contains(point) then
 					choices[row.name] = segment.value
 					focused_row = index
 				end
 			end
-			if inside(control.container, point) then
+			if control.container:contains(point) then
 				focused_row = index
 				if row.name == "start" then return start() end
 			end

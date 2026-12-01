@@ -11,7 +11,7 @@ A larger cursor with a ring around the hotspot, on every pointer:
 wm.input:on("new_pointer", function(pointer)
 	pointer.cursor.size = 32
 	pointer.cursor.drawables = {
-		Drawable.rect({ left = -14, top = -14, width = 28, height = 28, radius = 14, border_width = 2, border_color = "#ffffff99" }),
+		DrawableRect({ left = -14, top = -14, width = 28, height = 28, radius = 14, border_width = 2, border_color = "#ffffff99" }),
 	}
 end)
 ```
@@ -59,7 +59,7 @@ The cursor's size in logical pixels. Reads back as an [Animated](./Animated).
 **Errors** for a size of 0 or less.
 
 ```lua
-pointer.cursor.size = Anim.spring(48)
+pointer.cursor.size = Animated.spring(48)
 pointer.cursor.size = nil
 ```
 
@@ -85,7 +85,7 @@ The XCursor theme to load shapes from.
 
 ```lua
 pointer.cursor.shape = "none"
-pointer.cursor.drawables = { Drawable.rect({ left = -4, top = -4, width = 8, height = 8, radius = 4, fill = "#ff8800" }) }
+pointer.cursor.drawables = { DrawableRect({ left = -4, top = -4, width = 8, height = 8, radius = 4, color = "#ff8800" }) }
 pointer.cursor.drawables = {}
 pointer.cursor.shape = nil
 ```

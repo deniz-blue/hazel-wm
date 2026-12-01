@@ -15,7 +15,7 @@ use crate::lua::{
     typedefs::{
         catalogue::{Typedef, catalogue, userdata_class_typedef},
         descriptions::{Description, record_descriptions},
-        luals::{FunctionTableTypedef, GlobalTypedef},
+        luals::GlobalTypedef,
     },
 };
 
@@ -27,7 +27,7 @@ pub struct TableShape {
 
 pub struct GlobalDescriptions {
     pub globals: Vec<GlobalTypedef>,
-    pub function_tables: Vec<FunctionTableTypedef>,
+    pub class_functions: HashMap<&'static str, Vec<&'static str>>,
     pub constructors: HashMap<&'static str, &'static [&'static str]>,
 }
 
@@ -36,16 +36,11 @@ pub fn global_descriptions() -> GlobalDescriptions {
     if let Err(error) = initialised {
         panic!("the Lua globals could not be set up to describe them: {error}");
     }
-    let mut described = GlobalDescriptions { globals: Vec::new(), function_tables: Vec::new(), constructors: HashMap::new() };
+    let mut described = GlobalDescriptions { globals: Vec::new(), class_functions: HashMap::new(), constructors: HashMap::new() };
     for description in descriptions {
         match description {
             Description::Global { name, lua_type } => described.globals.push(GlobalTypedef { name, lua_type }),
-            Description::GlobalFunction { table, signature } => {
-                match described.function_tables.iter_mut().find(|function_table| function_table.name == table) {
-                    Some(function_table) => function_table.functions.push(signature),
-                    None => described.function_tables.push(FunctionTableTypedef { name: table, functions: vec![signature] }),
-                }
-            }
+            Description::GlobalFunction { table, signature } => described.class_functions.entry(table).or_default().push(signature),
             Description::Constructor { class, signatures } => {
                 described.constructors.insert(class, signatures);
             }
@@ -61,9 +56,6 @@ pub fn lua_typedefs() -> String {
     for global in &globals.globals {
         global.write(&mut out);
     }
-    for function_table in &globals.function_tables {
-        function_table.write(&mut out);
-    }
     let mut after_alias = false;
     for typedef in catalogue() {
         let is_alias = matches!(typedef, Typedef::Alias(_));
@@ -76,7 +68,9 @@ pub fn lua_typedefs() -> String {
             Typedef::Class(class) => class.write(&mut out),
             Typedef::Userdata(class) => {
                 let constructors = globals.constructors.get(class.name).map(|signatures| signatures.to_vec()).unwrap_or_default();
-                userdata_class_typedef(&class, constructors).write(&mut out);
+                let mut typedef = userdata_class_typedef(&class, constructors);
+                typedef.functions = globals.class_functions.get(class.name).cloned().unwrap_or_default();
+                typedef.write(&mut out);
             }
         }
     }

@@ -1,33 +1,33 @@
 # Class `DrawableRect`
 
-A rectangle with a fill, rounded corners and a border, made with [`Drawable.rect`](./Drawable#rect).
+A rectangle with a colour, rounded corners and a border, made with [`DrawableRect`](./Drawable#constructors).
 
 Extends: [`Drawable`](./Drawable)
 
-`Drawable.rect(spec)` takes the same fields by name: the ones below and the [shared ones](./Drawable#properties).
+`DrawableRect(spec)` takes the same fields by name: the ones below and the [shared ones](./Drawable#properties).
 
-- With no spec it draws nothing until it has anchors and a `fill` or `border_width`.
+- With no spec it draws nothing until it has anchors and a `color` or `border_width`.
 
 A focus ring that fades in around a window:
 
 ```lua
-local focus_ring = Drawable.rect({
+local focus_ring = DrawableRect({
 	left = -3, right = -3, top = -3, bottom = -3,
 	radius = 10, border_width = 3, border_color = "#ebcb8b00",
 })
 window.drawables:add(focus_ring)
-focus_ring.border_color = Anim.tween("#ebcb8bff", 200)
+focus_ring.border_color = Animated.tween("#ebcb8bff", 200)
 ```
 
 ## Properties
 
-Every field here reads back as an [Animated](./Animated), even when given a plain value. Colours are `"#rrggbb"` or `"#rrggbbaa"`.
+Every field here reads back as an [Animated](./Animated), even when given a plain value. Colours take a [Color](./Color) or a `"#rrggbb"` or `"#rrggbbaa"` string.
 
-### `drawable.fill: string | Animated | nil` {#fill}
+### `drawable.color: Color | string | Animated | nil` {#color}
 
 The colour inside the rectangle.
 
-- Default: nil, no fill. false clears it too.
+- Default: nil, nothing inside. false clears it too.
 
 ### `drawable.radius: number | Animated` {#radius}
 
@@ -43,7 +43,7 @@ A border drawn inside the edges, so it doesn't change the size.
 - Default: 0.
 - 0 to 4096.
 
-### `drawable.border_color: string | Animated` {#border_color}
+### `drawable.border_color: Color | string | Animated` {#border_color}
 
 The border's colour.
 

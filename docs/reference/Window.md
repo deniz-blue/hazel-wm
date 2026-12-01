@@ -18,7 +18,7 @@ wm.windows:on("new_window", function(window)
 		wm.input.seats:default():focus(window)
 	end)
 	window:on("closed", function(window)
-		window.box.opacity = Anim.tween(0, 160)
+		window.box.opacity = Animated.tween(0, 160)
 	end)
 end)
 ```
@@ -35,8 +35,8 @@ Where and how the window is drawn. See [WindowBox](./WindowBox).
 - Moving or resizing the box tells the app nothing. Call [`request_size`](#request_size) for the app to draw at a new size.
 
 ```lua
-window.box.position = Anim.spring(Point(100, 80))
-window.box.size = Anim.spring({ width = 800, height = 600 })
+window.box.position = Animated.spring(Point(100, 80))
+window.box.size = Animated.spring({ width = 800, height = 600 })
 window:request_size({ width = 800, height = 600 })
 ```
 
@@ -152,9 +152,9 @@ Drawables that move and resize with the window's box. See [DrawableList](./Drawa
 - They go when the window does, after its close animation.
 
 ```lua
-window.drawables:add(Drawable.rect({
+window.drawables:add(DrawableRect({
 	left = -2, right = -2, top = -2, bottom = -2,
-	z = -1, radius = 10, fill = "#88c0d0ff",
+	z = -1, radius = 10, color = "#88c0d0ff",
 }))
 ```
 
@@ -182,10 +182,10 @@ Tells the app what size to draw at. [`window.size`](#size) reads what it drew, w
 
 - nil lets the app pick its own size.
 - A new request replaces a running animated one.
-- An animated size is sent each time it changes. Wrap it in `Anim.throttle` to send fewer.
+- An animated size is sent each time it changes. Wrap it in `Animated.throttle` to send fewer.
 
 ```lua
-window:request_size(Anim.throttle(Anim.spring({ width = 900, height = 600 }), 50))
+window:request_size(Animated.throttle(Animated.spring({ width = 900, height = 600 }), 50))
 ```
 
 ### `window:on(event: string, fn: function) -> function` {#on}
@@ -221,7 +221,7 @@ end)
 
 ```lua
 window:on("resized", function(window)
-	window.box.size = Anim.spring(window.size)
+	window.box.size = Animated.spring(window.size)
 end)
 ```
 
@@ -241,8 +241,8 @@ Without animations it disappears at once, drawables too. If the handler starts a
 ```lua
 window:on("closed", function(window)
 	local drawn = window.box.size:now()
-	window.box.opacity = Anim.tween(0, 160)
-	window.box.size = Anim.tween({ width = drawn.width * 0.9, height = drawn.height * 0.9 }, 160)
+	window.box.opacity = Animated.tween(0, 160)
+	window.box.size = Animated.tween({ width = drawn.width * 0.9, height = drawn.height * 0.9 }, 160)
 end)
 ```
 

@@ -15,7 +15,7 @@ use crate::{
         api::anim_values::{animated_from_lua, plain_value_from_lua, value_into_lua},
         typedefs::{
             TableShape,
-            typed_registration::{GlobalTable, TypedFields, TypedMethods},
+            typed_registration::{GlobalClass, TypedFields, TypedMethods},
         },
     },
 };
@@ -120,15 +120,15 @@ fn mix(_: &Lua, (from, to, amount): (LuaValue, LuaValue, LuaValue)) -> mlua::Res
 }
 
 pub fn register(lua: &Lua) -> mlua::Result<()> {
-    let anim = GlobalTable::new(lua, "Anim")?;
-    anim.add_function("spring(to: AnimatableValue, options: SpringOptions?): Animated", spring)?;
-    anim.add_function(
+    let animated = GlobalClass::new(lua, "Animated")?;
+    animated.add_function("spring(to: AnimatableValue, options: SpringOptions?): Animated", spring)?;
+    animated.add_function(
         "tween(to: AnimatableValue, ms: number, easing: (\"linear\"|\"ease_in\"|\"ease_out\"|\"ease_in_out\")?): Animated # easing defaults to \"ease_out\"",
         tween,
     )?;
-    anim.add_function("throttle(value: AnimatedOr<AnimatableValue>, ms: number): Animated", throttle)?;
-    anim.add_function("delay(value: AnimatedOr<AnimatableValue>, ms: number): Animated", delay)?;
-    anim.add_function("mix(a: AnimatedOr<AnimatableValue>, b: AnimatedOr<AnimatableValue>, t: AnimatedOr<number>): Animated", mix)?;
-    anim.install()
+    animated.add_function("throttle(value: AnimatedOr<AnimatableValue>, ms: number): Animated", throttle)?;
+    animated.add_function("delay(value: AnimatedOr<AnimatableValue>, ms: number): Animated", delay)?;
+    animated.add_function("mix(a: AnimatedOr<AnimatableValue>, b: AnimatedOr<AnimatableValue>, t: AnimatedOr<number>): Animated", mix)?;
+    animated.install()
 }
 

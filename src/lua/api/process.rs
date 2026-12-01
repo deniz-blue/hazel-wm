@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use mlua::{FromLua, Function, Lua, Table, Value};
+use mlua::{FromLua, Function, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
 use rustix::process::Signal;
 
 use crate::{
@@ -16,8 +16,14 @@ use crate::{
         processes::{OnReload, Watch},
     },
     lua::{
-        api::wm_processes::{Callbacks, WmProcesses},
-        typedefs::{TableShape, typed_registration::GlobalTable},
+        api::{
+            unknown_fields::add_unknown_field_errors,
+            wm_processes::{Callbacks, WmProcesses},
+        },
+        typedefs::{
+            TableShape,
+            typed_registration::{GlobalClass, TypedFields, TypedMethods},
+        },
     },
 };
 
@@ -146,10 +152,29 @@ pub fn command(program: &mlua::String, args: &[mlua::String], options: &ProcessO
     command
 }
 
+pub struct LuaProcess {
+    pid: u32,
+}
+
+impl UserData for LuaProcess {
+    fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("pid: integer", |_, this| Ok(this.pid));
+    }
+
+    fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "Process");
+        methods.add_typed_method(
+            "kill(signal: (\"term\"|\"kill\"|\"int\"|\"hup\")?): boolean running # Signals the process; false once it has exited.",
+            |_, this, signal: Option<String>| kill(this.pid, signal.as_deref()),
+        );
+        methods.add_meta_method(mlua::MetaMethod::ToString, |_, this, ()| Ok(format!("Process {}", this.pid)));
+    }
+}
+
 pub fn register(lua: &Lua, processes: Rc<WmProcesses>) -> mlua::Result<()> {
-    let process = GlobalTable::new(lua, "Process")?;
+    let process = GlobalClass::new(lua, "Process")?;
     process.add_function(
-        "spawn(program: string, args: string[]?, options: ProcessOptions?): integer pid # Starts a process without waiting for it. Processes with an on_* callback are stopped on reload unless survives_reload is set.",
+        "spawn(program: string, args: string[]?, options: ProcessOptions?): Process # Starts a process without waiting for it. Processes with an on_* callback are stopped on reload unless survives_reload is set.",
         move |lua, (program, args, options): (mlua::String, Option<Vec<mlua::String>>, ProcessOptions)| {
             let command = command(&program, &args.unwrap_or_default(), &options);
             let callbacks = options.callbacks(lua)?;
@@ -158,19 +183,15 @@ pub fn register(lua: &Lua, processes: Rc<WmProcesses>) -> mlua::Result<()> {
                     mlua::Error::external(format!("can't start {}: {error}", program.to_string_lossy()))
                 })?;
                 processes.register(pid, callbacks);
-                Ok(pid)
+                Ok(LuaProcess { pid })
             })
         },
-    )?;
-    process.add_function(
-        "kill(pid: integer, signal: (\"term\"|\"kill\"|\"int\"|\"hup\")?): boolean found # Signals a process started with Process.spawn.",
-        kill,
     )?;
     process.install()
 }
 
-fn kill(_: &Lua, (pid, signal): (u32, Option<String>)) -> mlua::Result<bool> {
-    let signal = match signal.as_deref() {
+fn kill(pid: u32, signal: Option<&str>) -> mlua::Result<bool> {
+    let signal = match signal {
         None | Some("term") => Signal::TERM,
         Some("kill") => Signal::KILL,
         Some("int") => Signal::INT,

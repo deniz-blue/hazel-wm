@@ -55,7 +55,7 @@ rofi 2.0 and later, wofi and tofi work the same way.
 `mod` + Escape locks with swaylock. hyprlock works too.
 
 ```lua
-wm.session_lock:set_backdrop_color("#1d2021")
+wm.session_lock.backdrop_color = "#1d2021"
 
 bind(Modifiers(mod), "Escape", function() spawn("swaylock") end)
 
@@ -97,7 +97,7 @@ wm.layers:on("new_layer", function(layer)
 	end)
 end)
 
-wm.session_lock:set_backdrop_color("#1d2021")
+wm.session_lock.backdrop_color = "#1d2021"
 
 bind(Modifiers(mod), "Escape", function() spawn("swaylock") end)
 

@@ -14,7 +14,7 @@ local border_colors = { focused = "#88c0d0", unfocused = "#4c566a" }
 
 wm.windows:on("new_window", function(window)
 	window.decoration = "server"
-	local border = Drawable.rect({
+	local border = DrawableRect({
 		left = -border_width, right = -border_width, top = -border_width, bottom = -border_width,
 		border_width = border_width, border_color = border_colors.unfocused,
 	})
@@ -217,7 +217,7 @@ local border_colors = { focused = "#88c0d0", unfocused = "#4c566a" }
 
 wm.windows:on("new_window", function(window)
 	window.decoration = "server"
-	local border = Drawable.rect({
+	local border = DrawableRect({
 		left = -border_width, right = -border_width, top = -border_width, bottom = -border_width,
 		border_width = border_width, border_color = border_colors.unfocused,
 	})

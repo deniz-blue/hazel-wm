@@ -8,11 +8,11 @@ const referencePages = readdirSync(referenceDir)
 const typeNames = referencePages.filter((page) => /^[A-Z]/.test(page))
 
 const referenceGroups: [string, string[]][] = [
-	['Basics', ['globals', 'Wm', 'List', 'Set', 'Point', 'Size', 'Rect', 'Animated', 'Timer', 'Process', 'instruction-budget', 'socket']],
+	['Basics', ['globals', 'Wm', 'List', 'Set', 'Point', 'Size', 'Rect', 'Insets', 'Color', 'Animated', 'Timer', 'Process', 'instruction-budget', 'socket']],
 	['Windows', ['WindowList', 'Window', 'WindowBox', 'WindowStates', 'WindowDragRequest']],
 	['Layers and locking', ['LayerList', 'Layer', 'SessionLock', 'LockSurface']],
 	['Outputs', ['OutputList', 'Output', 'OutputMode']],
-	['Drawing', ['Drawable', 'DrawableRect', 'DrawableText', 'DrawableImage', 'DrawableWindow', 'DrawableList', 'Text', 'TextMetrics', 'Font']],
+	['Drawing', ['Drawable', 'DrawableRect', 'DrawableText', 'DrawableImage', 'DrawableWindow', 'DrawableList', 'TextMetrics', 'Font']],
 	['Input', ['Input', 'InputDeviceList', 'InputDevice', 'InputCapabilities', 'SeatList', 'Seat', 'SeatClipboard', 'ClipboardOffer', 'ShortcutsInhibitor', 'Keyboard', 'KeyEvent', 'Modifiers', 'LockKeys', 'Keysym', 'KeysymSet']],
 	['Pointer', ['Pointer', 'Cursor', 'PointerMoveEvent', 'PointerButtonEvent', 'PointerScrollEvent', 'PointerGestureEvent', 'PointerConstraint', 'MouseButton', 'MouseButtonSet']],
 ]

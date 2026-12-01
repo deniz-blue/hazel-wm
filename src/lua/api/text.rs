@@ -4,7 +4,7 @@ use crate::{
     core::{GlobalHazel, drawing::text::TextWidthLimit},
     lua::{
         api::{drawable_fields::font_spec, option_tables::single_boolean_option},
-        typedefs::{TableShape, typed_registration::GlobalTable},
+        typedefs::TableShape,
     },
 };
 
@@ -15,17 +15,17 @@ pub const TEXT_METRICS: TableShape = TableShape {
         "width: number",
         "height: number",
         "baseline: number # distance from the top to the baseline",
-        "text: string # what would be drawn: line breaks turned into spaces, and cut with an ellipsis to max_width",
+        "text: string # what would be drawn: line breaks turned into spaces, and cut with an ellipsis to width",
     ],
 };
 
-fn measure(lua: &Lua, (text, font, max_width, options): (mlua::String, Value, Option<f32>, Option<Table>)) -> mlua::Result<Table> {
+pub fn measure(lua: &Lua, (text, font, width, options): (mlua::String, Value, Option<f32>, Option<Table>)) -> mlua::Result<Table> {
     if font.is_nil() {
-        return Err(mlua::Error::external("Text.measure needs a Font table as its second argument; {} takes the defaults"));
+        return Err(mlua::Error::external("DrawableText.measure needs a Font table as its second argument; {} takes the defaults"));
     }
     let font = font_spec(font)?;
     let text = text.to_string_lossy();
-    let limit = match (max_width, single_boolean_option(options, "Text.measure", "wrap")?) {
+    let limit = match (width, single_boolean_option(options, "DrawableText.measure", "wrap")?) {
         (None, _) => TextWidthLimit::None,
         (Some(width), true) => TextWidthLimit::WrapLines(width),
         (Some(width), false) => TextWidthLimit::CutWithEllipsis(width),
@@ -41,11 +41,4 @@ fn measure(lua: &Lua, (text, font, max_width, options): (mlua::String, Value, Op
     Ok(table)
 }
 
-pub fn register(lua: &Lua) -> mlua::Result<()> {
-    let text = GlobalTable::new(lua, "Text")?;
-    text.add_function(
-        "measure(text: string, font: Font, max_width: number?, options: { wrap: boolean? }?): TextMetrics # Lays `text` out the way a text drawable would, at scale 1, without drawing it.",
-        measure,
-    )?;
-    text.install()
-}
+pub const MEASURE_SIGNATURE: &str = "measure(text: string, font: Font, width: number?, options: { wrap: boolean? }?): TextMetrics # Lays `text` out the way a text drawable would, at scale 1, without drawing it. With `width`, it is cut with an ellipsis to that width, or wrapped with `wrap`.";

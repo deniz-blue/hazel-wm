@@ -25,7 +25,6 @@ use crate::{
     core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport},
 };
 
-pub(super) const CLEAR_COLOR: [f32; 4] = [0.1, 0.1, 0.1, 1.0];
 const FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_micros(16_667);
 
 /// The window framebuffer has its origin at the bottom left, so what the output shows is flipped on top of the output transform.
@@ -189,12 +188,13 @@ impl HazelWinitBackend {
                                 let elements = state
                                     .compositor
                                     .output_elements(renderer, &cloned_output, false);
+                                let clear_color = state.compositor.backdrop_color();
                                 match window_tracker.for_output(&cloned_output, size).render_output(
                                     renderer,
                                     &mut framebuffer,
                                     age,
                                     &elements,
-                                    CLEAR_COLOR,
+                                    clear_color,
                                 ) {
                                     Ok(result) => result.damage.cloned(),
                                     Err(e) => {

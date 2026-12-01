@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use smithay::{
     backend::renderer::RendererSuper,
     desktop::Window,
@@ -8,7 +10,7 @@ use smithay::{
 };
 
 use super::{
-    drawable::{Drawable, DrawablePlacement},
+    drawable::Drawable,
     image::fit_image,
     store::ListedDrawable,
 };
@@ -42,8 +44,8 @@ impl DrawableParentArea {
         physical_area(area, self.scale)
     }
 
-    pub fn record_drawn_area(&self, placement: &DrawablePlacement, area: Rectangle<f64, Logical>) {
-        placement.last_drawn_area.set(Some(Rectangle::new(area.loc + self.output_origin, area.size)));
+    pub fn record_drawn_area(&self, drawn_area: &Cell<Option<Rectangle<f64, Logical>>>, area: Rectangle<f64, Logical>) {
+        drawn_area.set(Some(Rectangle::new(area.loc + self.output_origin, area.size)));
     }
 }
 
@@ -59,7 +61,7 @@ impl HazelCompositor {
         match &*drawable {
             Drawable::Rect(rect) => {
                 let area = rect.placement.area_at(now_ms, parent.area, Size::default());
-                parent.record_drawn_area(&rect.placement, area);
+                parent.record_drawn_area(&listed.drawn_area, area);
                 let area = parent.physical(area);
                 if !area.overlaps(parent.output_area) {
                     return Vec::new();
@@ -67,13 +69,13 @@ impl HazelCompositor {
                 prepared.rectangle(parent.scale.x, &rect.style_at(now_ms)).elements(renderer, area, parent.alpha)
             }
             Drawable::Text(text) => {
-                let style = text.style_at(now_ms);
+                let style = text.style_at(now_ms, parent.area.size.w);
                 let mut engine = self.drawing.text.borrow_mut();
                 let prepared = prepared.text(parent.scale.x, &style, &mut engine);
                 let Some(text_size) = prepared.bitmap().map(|bitmap| bitmap.logical_size().to_f64()) else {
                     return Vec::new();
                 };
-                parent.record_drawn_area(&text.placement, text.placement.area_at(now_ms, parent.area, text_size));
+                parent.record_drawn_area(&listed.drawn_area, text.placement.area_at(now_ms, parent.area, text_size));
                 let location = text.placement.text_location_at(now_ms, parent.area, text_size, style.align);
                 let area = parent.physical(Rectangle::new(location, text_size));
                 if !area.overlaps(parent.output_area) {
@@ -83,7 +85,7 @@ impl HazelCompositor {
             }
             Drawable::Image(image) => {
                 let area = image.placement.area_at(now_ms, parent.area, image.image.size());
-                parent.record_drawn_area(&image.placement, area);
+                parent.record_drawn_area(&listed.drawn_area, area);
                 let fitted = fit_image(image.fit, image.image.size(), area);
                 let destination = parent.physical(fitted.destination);
                 if destination.is_empty() || !destination.overlaps(parent.output_area) {
@@ -92,7 +94,7 @@ impl HazelCompositor {
                 let size = Size::from((fitted.destination.size.w.round() as i32, fitted.destination.size.h.round() as i32));
                 prepared.image(&image.image).element(renderer, destination.loc, fitted.source, size, parent.alpha).into_iter().collect()
             }
-            Drawable::Window(picture) => self.window_picture_elements(renderer, picture, &listed.picture_ids, parent),
+            Drawable::Window(picture) => self.window_picture_elements(renderer, picture, listed, parent),
         }
     }
 

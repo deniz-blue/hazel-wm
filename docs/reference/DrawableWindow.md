@@ -1,15 +1,15 @@
 # Class `DrawableWindow`
 
-A live picture of a window, made with [`Drawable.window`](./Drawable#window). Use it for previews, overviews and switchers.
+A live picture of a window, made with [`DrawableWindow`](./Drawable#constructors). Use it for previews, overviews and switchers.
 
 Extends: [`Drawable`](./Drawable)
 
-`Drawable.window(spec)` takes the same fields by name: the ones below and the [shared ones](./Drawable#properties). `window` is required. Without a `width` or `height`, the picture takes the window's own size on that axis.
+`DrawableWindow(spec)` takes the same fields by name: the ones below and the [shared ones](./Drawable#properties). `window` is required. Without a `width` or `height`, the picture takes the window's own size on that axis.
 
 A preview of another window in the top-right corner, above fullscreen windows:
 
 ```lua
-local preview = Drawable.window({
+local preview = DrawableWindow({
 	window = other,
 	right = 16, top = 16, width = 320, height = 200,
 	fit = "contain", layer = "overlay",

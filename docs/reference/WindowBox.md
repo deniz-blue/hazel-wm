@@ -6,7 +6,7 @@ Where and how a window is drawn and stacked, read from [`window.box`](./Window#b
 
 ```lua
 local going_to = window.box.position.target
-window.box.position = Anim.spring(going_to + Point(0, 40))
+window.box.position = Animated.spring(going_to + Point(0, 40))
 ```
 
 ## Properties
@@ -19,7 +19,7 @@ The window's top-left corner in global coordinates.
 - A hidden window keeps its position. Assigning one while hidden sets where it comes back.
 
 ```lua
-window.box.position = Anim.spring(Point(200, 120), { stiffness = 300 })
+window.box.position = Animated.spring(Point(200, 120), { stiffness = 300 })
 ```
 
 ### `box.size: Size | Animated | nil` {#size}
@@ -31,7 +31,7 @@ The size the window is drawn at. The window's content is scaled to fill it.
 
 ```lua
 local size = { width = 640, height = 480 }
-window.box.size = Anim.spring(size)
+window.box.size = Animated.spring(size)
 window:request_size(size)
 ```
 
@@ -43,7 +43,7 @@ How opaque the window and its drawables are, from 0 to 1.
 - At 0 the window still takes input. Set [`visible`](#visible) to false to remove it.
 
 ```lua
-window.box.opacity = Anim.tween(0.85, 200)
+window.box.opacity = Animated.tween(0.85, 200)
 ```
 
 ### `box.corner_radius: number | Animated | (number | Animated)[] | nil` {#corner_radius}

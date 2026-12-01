@@ -14,7 +14,6 @@ use smithay::{
 };
 use tracing::{error, info, warn};
 
-use super::winit::CLEAR_COLOR;
 use crate::core::{
     Hazel,
     compositor::ScreenshotRequest,
@@ -68,7 +67,7 @@ fn serve(
     let mut target = renderer.bind(&mut texture)?;
     let elements = state.compositor.output_elements(renderer, output, false);
     OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform())
-        .render_output(renderer, &mut target, 0, &elements, CLEAR_COLOR)?;
+        .render_output(renderer, &mut target, 0, &elements, state.compositor.backdrop_color())?;
 
     let needs_pixels = wants_pixels || requests.iter().any(|request| matches!(request.target, CaptureTarget::Shm(_)));
     let pixels = if needs_pixels { Some(read_pixels(renderer, &target, size)?) } else { None };
@@ -158,6 +157,6 @@ fn render_pixels(
     let mut target = renderer.bind(&mut texture)?;
     let elements = state.compositor.output_elements(renderer, output, with_cursor);
     OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform())
-        .render_output(renderer, &mut target, 0, &elements, CLEAR_COLOR)?;
+        .render_output(renderer, &mut target, 0, &elements, state.compositor.backdrop_color())?;
     read_pixels(renderer, &target, size)
 }

@@ -1,6 +1,6 @@
 # Class `Process`
 
-Starts programs and signals them.
+A program Hazel started, made by [`Process.spawn`](#spawn). It can be signalled until it exits.
 
 ```lua
 Process.spawn("sh", { "-c", "date +%H:%M" }, {
@@ -11,7 +11,7 @@ Process.spawn("sh", { "-c", "date +%H:%M" }, {
 
 ## Functions
 
-### `Process.spawn(program: string, args: string[]?, options: ProcessOptions?) -> integer` {#spawn}
+### `Process.spawn(program: string, args: string[]?, options: ProcessOptions?) -> Process` {#spawn}
 
 Starts `program` without waiting for it to exit.
 
@@ -19,7 +19,7 @@ Starts `program` without waiting for it to exit.
 - There is no shell. For a command line, start `sh` with `{ "-c", line }`.
 - The process gets Hazel's environment, `WAYLAND_DISPLAY` included, plus [`options.env`](#env). Hazel adds `ELECTRON_OZONE_PLATFORM_HINT=auto` to its environment at start unless it was already set.
 - Its standard input is empty. Its output is thrown away unless [`on_stdout`](#on_stdout) or [`on_stderr`](#on_stderr) is set.
-- It gets a process group of its own, so [`Process.kill`](#kill) and [`timeout`](#timeout) reach the programs it starts too.
+- It gets a process group of its own, so [`process:kill`](#kill) and [`timeout`](#timeout) reach the programs it starts too.
 - At a reload, a process with any `on_*` callback gets SIGTERM unless [`survives_reload`](#survives_reload) is set. One started without callbacks keeps running.
 - When Hazel quits, every process it started gets SIGTERM, then SIGKILL half a second later if it's still running.
 
@@ -31,18 +31,26 @@ if not wm.is_reload then
 end
 ```
 
-### `Process.kill(pid: integer, signal: "term" | "kill" | "int" | "hup"?) -> boolean` {#kill}
+## Properties
 
-Sends `signal` to the process group of a process started with `Process.spawn`.
+### `process.pid: integer` <Badge type="info" text="read only" /> {#pid}
+
+The process id.
+
+## Methods
+
+### `process:kill(signal: "term" | "kill" | "int" | "hup"?) -> boolean` {#kill}
+
+Sends `signal` to the process's group.
 
 - `signal` defaults to `"term"`.
-- true when the process was still running. false when it has exited, or Hazel didn't start it.
+- true when the process was still running. false once it has exited.
 
 **Errors** for any other signal name.
 
 ```lua
 local sleeper = Process.spawn("sleep", { "60" })
-Timer.after(1000, function() Process.kill(sleeper, "int") end)
+Timer.after(1000, function() sleeper:kill("int") end)
 ```
 
 ## Options

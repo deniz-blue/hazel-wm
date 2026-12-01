@@ -1,5 +1,9 @@
 use std::{collections::HashMap, ffi::OsString, path::PathBuf, sync::Arc};
 
+use crate::core::{backdrop::Backdrop, drawing::pixels::Color};
+
+pub const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];
+
 use smithay::{
     output::Output,
     desktop::{PopupManager, Space, Window, WindowSurfaceType, layer_map_for_output},
@@ -100,6 +104,7 @@ pub struct HazelCompositor {
     pub screenshot_requests: Vec<ScreenshotRequest>,
     pub clipboard: ClipboardState,
     pub session_lock: SessionLock,
+    pub backdrop: Backdrop,
     pub listed_toplevels: Vec<(Window, ForeignToplevelHandle)>,
     pub pending_dmabuf_imports: Vec<(Dmabuf, ImportNotifier)>,
     pub hidden_windows: Vec<(Window, Point<i32, Logical>)>,
@@ -235,6 +240,7 @@ impl HazelCompositor {
             screenshot_requests: Vec::new(),
             clipboard: ClipboardState::default(),
             session_lock: SessionLock::default(),
+            backdrop: Backdrop::new(DEFAULT_BACKDROP_COLOR),
             listed_toplevels: Vec::new(),
             pending_dmabuf_imports: Vec::new(),
             hidden_windows: Vec::new(),

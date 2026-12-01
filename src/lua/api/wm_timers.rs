@@ -9,7 +9,7 @@ use crate::{
     lua::{
         instruction_budget::run_lua_entry,
         timers::Timers,
-        typedefs::typed_registration::{GlobalTable, TypedMethods},
+        typedefs::typed_registration::{GlobalClass, TypedMethods},
     },
 };
 
@@ -91,7 +91,7 @@ fn start(lua: &Lua, timers: &Rc<WmTimers>, delay_ms: f64, callback: Function, re
 }
 
 pub fn register(lua: &Lua, timers: Rc<WmTimers>) -> mlua::Result<()> {
-    let timer = GlobalTable::new(lua, "Timer")?;
+    let timer = GlobalClass::new(lua, "Timer")?;
     let after = timers.clone();
     timer.add_function(
         "after(delay_ms: number, callback: fun()): Timer # Runs `callback` once, `delay_ms` from now.",

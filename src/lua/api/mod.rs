@@ -1,6 +1,8 @@
 pub mod anim;
 pub mod anim_values;
+pub mod color;
 pub mod globals;
+pub mod insets;
 pub mod field_setter;
 pub mod list;
 pub mod named_values;

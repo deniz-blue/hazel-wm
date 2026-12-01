@@ -11,103 +11,7 @@ Key = nil
 ---@type table<string, MouseButton>
 Button = nil
 
----@class ProcessFunctions
-Process = {}
-
---- Starts a process without waiting for it. Processes with an on_* callback are stopped on reload unless survives_reload is set.
----@param program string
----@param args string[]?
----@param options ProcessOptions?
----@return integer pid
-function Process.spawn(program, args, options) end
-
---- Signals a process started with Process.spawn.
----@param pid integer
----@param signal ("term"|"kill"|"int"|"hup")?
----@return boolean found
-function Process.kill(pid, signal) end
-
----@class AnimFunctions
-Anim = {}
-
----@param to AnimatableValue
----@param options SpringOptions?
----@return Animated
-function Anim.spring(to, options) end
-
---- easing defaults to "ease_out"
----@param to AnimatableValue
----@param ms number
----@param easing ("linear"|"ease_in"|"ease_out"|"ease_in_out")?
----@return Animated
-function Anim.tween(to, ms, easing) end
-
----@param value AnimatedOr<AnimatableValue>
----@param ms number
----@return Animated
-function Anim.throttle(value, ms) end
-
----@param value AnimatedOr<AnimatableValue>
----@param ms number
----@return Animated
-function Anim.delay(value, ms) end
-
----@param a AnimatedOr<AnimatableValue>
----@param b AnimatedOr<AnimatableValue>
----@param t AnimatedOr<number>
----@return Animated
-function Anim.mix(a, b, t) end
-
----@class TimerFunctions
-Timer = {}
-
---- Runs `callback` once, `delay_ms` from now.
----@param delay_ms number
----@param callback fun()
----@return Timer
-function Timer.after(delay_ms, callback) end
-
---- Runs `callback` every `interval_ms` until the timer is cancelled.
----@param interval_ms number
----@param callback fun()
----@return Timer
-function Timer.every(interval_ms, callback) end
-
---- Milliseconds since the compositor started.
----@return integer
-function Timer.now() end
-
----@class TextFunctions
-Text = {}
-
---- Lays `text` out the way a text drawable would, at scale 1, without drawing it.
----@param text string
----@param font Font
----@param max_width number?
----@param options { wrap: boolean? }?
----@return TextMetrics
-function Text.measure(text, font, max_width, options) end
-
----@class DrawableFunctions
-Drawable = {}
-
----@param spec DrawableRectSpec?
----@return DrawableRect
-function Drawable.rect(spec) end
-
----@param spec DrawableTextSpec?
----@return DrawableText
-function Drawable.text(spec) end
-
----@param spec DrawableImageSpec
----@return DrawableImage
-function Drawable.image(spec) end
-
----@param spec DrawableWindowSpec
----@return DrawableWindow
-function Drawable.window(spec) end
-
----@alias AnimatableValue number|Point|Size|Rect|string
+---@alias AnimatableValue number|Point|Size|Rect|Insets|Color|string
 ---@alias AnimatedOr<T> T|Animated
 ---@alias FocusTarget Window|Layer
 --- One value, or four in CSS order: top-left, top-right, bottom-right, bottom-left.
@@ -178,10 +82,12 @@ function Rect:intersection(other) end
 ---@return Rect
 function Rect:merge(other) end
 
----@param all number
+---@param insets Insets
 ---@return Rect
+---@overload fun(self: Rect, all: number): Rect
+---@overload fun(self: Rect, vertical: number, horizontal: number): Rect
 ---@overload fun(self: Rect, top: number, right: number, bottom: number, left: number): Rect
-function Rect:inset(all) end
+function Rect:inset(insets) end
 
 ---@return Point
 function Rect:center() end
@@ -197,6 +103,42 @@ function Rect:constrain(point) end
 ---@return Rect, Rect
 function Rect:split(axis, ratio, gap) end
 
+---@class Insets
+---@field top number
+---@field right number
+---@field bottom number
+---@field left number
+---@operator concat(any): string
+---@operator add(Insets): Insets
+---@operator sub(Insets): Insets
+---@operator mul(number): Insets
+---@overload fun(all: number): Insets
+---@overload fun(vertical: number, horizontal: number): Insets
+---@overload fun(top: number, right: number, bottom: number, left: number): Insets
+---@overload fun(sides: Insets|{ top: number?, right: number?, bottom: number?, left: number? }): Insets
+Insets = {}
+
+---@class Color
+---@field r number red, 0 to 1
+---@field g number green, 0 to 1
+---@field b number blue, 0 to 1
+---@field a number alpha, 0 to 1
+---@overload fun(hex: string): Color
+---@overload fun(r: number, g: number, b: number, a: number?): Color
+Color = {}
+
+--- hue in degrees from 0 to 360; saturation, value and alpha from 0 to 1
+---@param h number
+---@param s number
+---@param v number
+---@param a number?
+---@return Color
+function Color.hsv(h, s, v, a) end
+
+--- hue in degrees from 0 to 360, then saturation and value from 0 to 1
+---@return number, number, number
+function Color:hsv() end
+
 ---@class Wm
 ---@field name string
 ---@field input Input
@@ -205,6 +147,7 @@ function Rect:split(axis, ratio, gap) end
 ---@field layers LayerList
 ---@field outputs OutputList
 ---@field drawables DrawableList
+---@field backdrop_color AnimatedOr<Color|string> what shows where nothing is drawn, on every output; the default is #1a1a1a
 ---@field is_reload boolean
 ---@field compositor_dir string
 ---@field config_dir string
@@ -273,7 +216,23 @@ function Wm:on(event, callback) end
 ---@field instructions integer counted in steps of 1000
 
 ---@class Timer
-local Timer = {}
+Timer = {}
+
+--- Runs `callback` once, `delay_ms` from now.
+---@param delay_ms number
+---@param callback fun()
+---@return Timer
+function Timer.after(delay_ms, callback) end
+
+--- Runs `callback` every `interval_ms` until the timer is cancelled.
+---@param interval_ms number
+---@param callback fun()
+---@return Timer
+function Timer.every(interval_ms, callback) end
+
+--- Milliseconds since the compositor started.
+---@return integer
+function Timer.now() end
 
 ---@return boolean
 function Timer:cancel() end
@@ -311,7 +270,7 @@ function Set:list() end
 ---@field width number
 ---@field height number
 ---@field baseline number distance from the top to the baseline
----@field text string what would be drawn: line breaks turned into spaces, and cut with an ellipsis to max_width
+---@field text string what would be drawn: line breaks turned into spaces, and cut with an ellipsis to width
 
 ---@class Font
 ---@field family string? a family name, or "sans-serif", "serif", "monospace"; the default is "sans-serif"
@@ -321,7 +280,35 @@ function Set:list() end
 
 ---@class Animated
 ---@field target AnimatableValue
-local Animated = {}
+Animated = {}
+
+---@param to AnimatableValue
+---@param options SpringOptions?
+---@return Animated
+function Animated.spring(to, options) end
+
+--- easing defaults to "ease_out"
+---@param to AnimatableValue
+---@param ms number
+---@param easing ("linear"|"ease_in"|"ease_out"|"ease_in_out")?
+---@return Animated
+function Animated.tween(to, ms, easing) end
+
+---@param value AnimatedOr<AnimatableValue>
+---@param ms number
+---@return Animated
+function Animated.throttle(value, ms) end
+
+---@param value AnimatedOr<AnimatableValue>
+---@param ms number
+---@return Animated
+function Animated.delay(value, ms) end
+
+---@param a AnimatedOr<AnimatableValue>
+---@param b AnimatedOr<AnimatableValue>
+---@param t AnimatedOr<number>
+---@return Animated
+function Animated.mix(a, b, t) end
 
 ---@return AnimatableValue
 function Animated:now() end
@@ -526,11 +513,7 @@ function SeatClipboard:on(event, callback) end
 ---@class SessionLock
 ---@field state "unlocked"|"locking"|"locked"
 ---@field surfaces LockSurface[]
-local SessionLock = {}
-
---- "#rrggbb" or "#rrggbbaa"
----@param color string
-function SessionLock:set_backdrop_color(color) end
+---@field backdrop_color AnimatedOr<Color|string> what shows behind the lock surfaces; the default is black
 
 ---@class LockSurface
 ---@field output Output
@@ -1027,7 +1010,7 @@ function LayerList:on(event, callback) end
 ---@field size Size
 ---@field requested_size Size
 ---@field anchor LayerAnchor
----@field margin LayerMargin
+---@field margin Insets
 ---@field exclusive_zone integer
 ---@field exclusive_edge ("top"|"bottom"|"left"|"right")?
 ---@field keyboard_interactivity "none"|"exclusive"|"on_demand"
@@ -1057,12 +1040,6 @@ function Layer:on(event, callback) end
 ---@field left boolean
 ---@field right boolean
 
----@class LayerMargin
----@field top integer
----@field right integer
----@field bottom integer
----@field left integer
-
 ---@alias DrawableLayer "background"|"bottom"|"top"|"overlay"
 ---@alias TextAlign "left"|"center"|"right"
 ---@alias ImageFit "stretch"|"contain"|"cover"
@@ -1074,40 +1051,58 @@ function Layer:on(event, callback) end
 ---@field right AnimatedOr<number>?
 ---@field bottom AnimatedOr<number>?
 ---@field width AnimatedOr<number>?
+---@field height AnimatedOr<number>?
 ---@field z integer
 ---@field visible boolean
 ---@field layer DrawableLayer?
----@field drawn_rect Rect? where it was last drawn, in output coordinates; nil before the first frame
+local Drawable = {}
+
+--- whether the point, in global coordinates, is inside any copy of the drawable as last drawn
+---@param point Point
+---@return boolean
+function Drawable:contains(point) end
 
 ---@class DrawableRect : Drawable
 ---@field kind "rect"
----@field height AnimatedOr<number>?
----@field fill AnimatedOr<string>?
+---@field color AnimatedOr<Color|string>?
 ---@field radius AnimatedOr<number>
 ---@field border_width AnimatedOr<number>
----@field border_color AnimatedOr<string>
+---@field border_color AnimatedOr<Color|string>
+---@overload fun(spec: DrawableRectSpec?): DrawableRect
+DrawableRect = {}
 
 ---@class DrawableText : Drawable
 ---@field kind "text"
 ---@field text string
 ---@field font Font
----@field color AnimatedOr<string>
----@field max_width integer?
+---@field color AnimatedOr<Color|string>
 ---@field wrap boolean
 ---@field align TextAlign
+---@overload fun(spec: DrawableTextSpec?): DrawableText
+DrawableText = {}
+
+--- Lays `text` out the way a text drawable would, at scale 1, without drawing it. With `width`, it is cut with an ellipsis to that width, or wrapped with `wrap`.
+---@param text string
+---@param font Font
+---@param width number?
+---@param options { wrap: boolean? }?
+---@return TextMetrics
+function DrawableText.measure(text, font, width, options) end
 
 ---@class DrawableImage : Drawable
 ---@field kind "image"
----@field height AnimatedOr<number>?
 ---@field path string
 ---@field fit ImageFit
+---@overload fun(spec: DrawableImageSpec): DrawableImage
+DrawableImage = {}
 
 ---@class DrawableWindow : Drawable
 ---@field kind "window"
----@field height AnimatedOr<number>?
 ---@field window Window?
 ---@field popups boolean
 ---@field fit ImageFit
+---@overload fun(spec: DrawableWindowSpec): DrawableWindow
+DrawableWindow = {}
 
 ---@class DrawableRectSpec
 ---@field left AnimatedOr<number>?
@@ -1115,14 +1110,18 @@ function Layer:on(event, callback) end
 ---@field right AnimatedOr<number>?
 ---@field bottom AnimatedOr<number>?
 ---@field width AnimatedOr<number>?
+---@field height AnimatedOr<number>?
 ---@field z integer?
 ---@field visible boolean?
 ---@field layer DrawableLayer?
----@field height AnimatedOr<number>?
----@field fill AnimatedOr<string>?
+---@field size Size?
+---@field position Point?
+---@field rect Rect?
+---@field inset Insets?
+---@field color AnimatedOr<Color|string>?
 ---@field radius AnimatedOr<number>?
 ---@field border_width AnimatedOr<number>?
----@field border_color AnimatedOr<string>?
+---@field border_color AnimatedOr<Color|string>?
 
 ---@class DrawableTextSpec
 ---@field left AnimatedOr<number>?
@@ -1130,13 +1129,17 @@ function Layer:on(event, callback) end
 ---@field right AnimatedOr<number>?
 ---@field bottom AnimatedOr<number>?
 ---@field width AnimatedOr<number>?
+---@field height AnimatedOr<number>?
 ---@field z integer?
 ---@field visible boolean?
 ---@field layer DrawableLayer?
+---@field size Size?
+---@field position Point?
+---@field rect Rect?
+---@field inset Insets?
 ---@field text string?
 ---@field font Font?
----@field color AnimatedOr<string>?
----@field max_width integer?
+---@field color AnimatedOr<Color|string>?
 ---@field wrap boolean?
 ---@field align TextAlign?
 
@@ -1146,10 +1149,14 @@ function Layer:on(event, callback) end
 ---@field right AnimatedOr<number>?
 ---@field bottom AnimatedOr<number>?
 ---@field width AnimatedOr<number>?
+---@field height AnimatedOr<number>?
 ---@field z integer?
 ---@field visible boolean?
 ---@field layer DrawableLayer?
----@field height AnimatedOr<number>?
+---@field size Size?
+---@field position Point?
+---@field rect Rect?
+---@field inset Insets?
 ---@field path string
 ---@field fit ImageFit?
 
@@ -1159,10 +1166,14 @@ function Layer:on(event, callback) end
 ---@field right AnimatedOr<number>?
 ---@field bottom AnimatedOr<number>?
 ---@field width AnimatedOr<number>?
+---@field height AnimatedOr<number>?
 ---@field z integer?
 ---@field visible boolean?
 ---@field layer DrawableLayer?
----@field height AnimatedOr<number>?
+---@field size Size?
+---@field position Point?
+---@field rect Rect?
+---@field inset Insets?
 ---@field window Window
 ---@field popups boolean?
 ---@field fit ImageFit?
@@ -1190,6 +1201,22 @@ function DrawableList:add(drawable) end
 function DrawableList:remove(drawable) end
 
 function DrawableList:clear() end
+
+---@class Process
+---@field pid integer
+Process = {}
+
+--- Starts a process without waiting for it. Processes with an on_* callback are stopped on reload unless survives_reload is set.
+---@param program string
+---@param args string[]?
+---@param options ProcessOptions?
+---@return Process
+function Process.spawn(program, args, options) end
+
+--- Signals the process; false once it has exited.
+---@param signal ("term"|"kill"|"int"|"hup")?
+---@return boolean running
+function Process:kill(signal) end
 
 ---@class ExitReport
 ---@field status integer? exit code, nil when the process was killed by a signal

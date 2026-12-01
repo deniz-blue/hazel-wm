@@ -1,10 +1,10 @@
 # Class `DrawableImage`
 
-A PNG file, made with [`Drawable.image`](./Drawable#image).
+A PNG file, made with [`DrawableImage`](./Drawable#constructors).
 
 Extends: [`Drawable`](./Drawable)
 
-`Drawable.image(spec)` takes the same fields by name: the ones below and the [shared ones](./Drawable#properties).
+`DrawableImage(spec)` takes the same fields by name: the ones below and the [shared ones](./Drawable#properties).
 
 - `path` is required.
 - Without a `width` or `height`, the image keeps its own pixel size on that axis.
@@ -12,7 +12,7 @@ Extends: [`Drawable`](./Drawable)
 A logo in the bottom-right corner of an output:
 
 ```lua
-local logo = Drawable.image({
+local logo = DrawableImage({
 	path = "/usr/share/pixmaps/archlinux-logo.png",
 	right = 16, bottom = 16, width = 64, height = 64, fit = "contain",
 })

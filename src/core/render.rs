@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use crate::core::drawing::pixels::Color;
 use smithay::{
     backend::{
         drm::{DrmNode, compositor::FrameFlags},
@@ -218,7 +219,7 @@ impl HazelCompositor {
             .into_iter()
             .flatten()
             .map(HazelElement::Space)
-            .chain([HazelElement::Solid(self.session_lock.backdrop(output, geometry, scale))])
+            .chain([HazelElement::Solid(self.session_lock.backdrop.element(output, geometry.size, scale, self.frame_clock.now_ms()))])
             .collect()
     }
 
@@ -250,7 +251,18 @@ impl HazelCompositor {
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Bottom));
         elements.extend(self.layer_elements(renderer, output, Layer::Background));
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Background));
+        if let Some(geometry) = self.space.output_geometry(output) {
+            let scale = Scale::from(output.current_scale().fractional_scale());
+            elements.push(HazelElement::Solid(self.backdrop.element(output, geometry.size, scale, self.frame_clock.now_ms())));
+        }
         elements
+    }
+
+    pub fn backdrop_color(&self) -> Color {
+        if self.session_lock.is_active() {
+            return self.session_lock.backdrop.color.value_at(self.frame_clock.now_ms());
+        }
+        self.backdrop.color.value_at(self.frame_clock.now_ms())
     }
 }
 
@@ -286,7 +298,7 @@ impl Hazel {
         self.compositor.frame_clock.advance_to(now_ms);
         let elements = self.compositor.output_elements(&mut renderer, &output, true);
 
-        let clear_color = [0.2, 0.4, 0.8, 1.0];
+        let clear_color = self.compositor.backdrop_color();
         let queued = match surface.compositor.render_frame::<_, _>(
             &mut renderer,
             &elements,

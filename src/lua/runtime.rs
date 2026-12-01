@@ -8,7 +8,7 @@ use tracing::info;
 use crate::{
     core::{GlobalHazel, Hazel},
     lua::api::{
-        anim, process, text, wm_drawables, wm_timers,
+        anim, color, insets, process, wm_drawables, wm_timers,
         wm_layers::LayerListeners,
         wm_input_cursor::CursorListeners,
         wm_window_events::WindowListeners,
@@ -149,8 +149,9 @@ impl HazelLua {
 
         process::register(&self.lua, self.wm.processes.clone())?;
         anim::register(&self.lua)?;
+        color::register(&self.lua)?;
+        insets::register(&self.lua)?;
         wm_timers::register(&self.lua, self.wm.timers.clone())?;
-        text::register(&self.lua)?;
         wm_drawables::register(&self.lua)?;
         WindowListeners::register(&self.lua);
         CursorListeners::register(&self.lua);

@@ -87,7 +87,9 @@ fn insetting_each_side_and_growing_with_negative_amounts() {
     assert_eq!(text_of("return Rect(10, 10, 100, 100):inset(28, 2, 2, 2)"), "Rect { x: 12, y: 38, width: 96, height: 70 }");
     assert_eq!(text_of("return Rect(12, 38, 96, 70):inset(-28, -2, -2, -2)"), "Rect { x: 10, y: 10, width: 100, height: 100 }");
     assert_eq!(text_of("return Rect(10, 10, 100, 100):inset(5)"), "Rect { x: 15, y: 15, width: 90, height: 90 }");
-    assert!(error_text("return Rect(0, 0, 10, 10):inset(1, 2)").contains("1 amount for every side or 4"));
+    assert_eq!(text_of("return Rect(10, 10, 100, 100):inset(1, 2)"), "Rect { x: 12, y: 11, width: 96, height: 98 }");
+    assert_eq!(text_of("return Rect(10, 10, 100, 100):inset(Insets{ top = 8 })"), "Rect { x: 10, y: 18, width: 100, height: 92 }");
+    assert!(error_text("return Rect(0, 0, 10, 10):inset(1, 2, 3)").contains("takes 1 number for every side, 2"));
 }
 
 #[test]

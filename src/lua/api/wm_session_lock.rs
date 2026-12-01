@@ -3,8 +3,11 @@ use mlua::UserData;
 use smithay::{output::Output, wayland::session_lock};
 
 use crate::{
-    core::{GlobalHazel, drawing::pixels::parse_hex_color},
-    lua::{api::wm_outputs::Output as LuaOutput, typedefs::typed_registration::{TypedFields, TypedMethods}},
+    core::GlobalHazel,
+    lua::{
+        api::{drawable_fields::add_backdrop_color_field, wm_outputs::Output as LuaOutput},
+        typedefs::typed_registration::TypedFields,
+    },
 };
 
 #[derive(Default)]
@@ -26,20 +29,13 @@ impl UserData for SessionLock {
                 Ok(surfaces)
             })
         });
+        add_backdrop_color_field(fields, "backdrop_color: AnimatedOr<Color|string> # what shows behind the lock surfaces; the default is black", |compositor| &mut compositor.session_lock.backdrop);
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "SessionLock");
 
 
-        methods.add_typed_method("set_backdrop_color(color: string) # \"#rrggbb\" or \"#rrggbbaa\"", |_, _, color: String| {
-            let rgba = parse_hex_color(&color)
-                .ok_or_else(|| mlua::Error::external(format!("{color:?} is not a #rrggbb or #rrggbbaa colour")))?;
-            GlobalHazel::try_with(|hazel| {
-                hazel.compositor.session_lock.set_backdrop_color(rgba);
-                Ok(())
-            })
-        });
     }
 }
 

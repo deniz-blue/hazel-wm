@@ -57,8 +57,22 @@ Drawables in global coordinates, the ones windows use. Each is drawn on every ou
 
 ```lua
 wm.drawables = {
-	Drawable.rect({ left = 0, top = 0, width = 200, height = 4, fill = "#4c7899", z = 10 }),
+	DrawableRect({ left = 0, top = 0, width = 200, height = 4, color = "#4c7899", z = 10 }),
 }
+```
+
+### `wm.backdrop_color: Color | string | Animated` {#backdrop_color}
+
+What shows where nothing is drawn, on every output. Reads back as an [Animated](./Animated).
+
+- Default: `#1a1a1a`.
+- A reload keeps it.
+- The lock screen has its own, [`wm.session_lock.backdrop_color`](./SessionLock#backdrop_color).
+
+**Errors** for a string that isn't `#rrggbb` or `#rrggbbaa`.
+
+```lua
+wm.backdrop_color = Animated.tween("#2e3440", 300)
 ```
 
 ### `wm.is_reload: boolean` <Badge type="info" text="read only" /> {#is_reload}

@@ -60,13 +60,13 @@ local offscreen = {}
 local function place(window, rect, output)
 	local x, y = math.floor(rect.x), math.floor(rect.y)
 	local size = { width = math.floor(rect.x + rect.width) - x, height = math.floor(rect.y + rect.height) - y }
-	window.box.position = Anim.spring(Point(x, y), spring)
-	window.box.size = Anim.spring(size, spring)
+	window.box.position = Animated.spring(Point(x, y), spring)
+	window.box.size = Animated.spring(size, spring)
 	window:request_size(size)
 	local outside = not output.area:contains(Point(x + size.width / 2, y + size.height / 2))
 	if outside ~= (offscreen[window.id] or false) then
 		offscreen[window.id] = outside
-		window.box.opacity = Anim.tween(outside and 0 or 1, 150)
+		window.box.opacity = Animated.tween(outside and 0 or 1, 150)
 		window.box.input = not outside
 	end
 end
@@ -109,7 +109,7 @@ wm.windows:on("new_window", function(window)
 		arrange()
 	end)
 	window:on("resized", function(window)
-		if is_tiled(window) then window.box.size = Anim.spring(window.size, spring) end
+		if is_tiled(window) then window.box.size = Animated.spring(window.size, spring) end
 	end)
 	local function stay_in_tile(request, window)
 		if is_tiled(window) then request:prevent_default() end
@@ -352,13 +352,13 @@ local offscreen = {}
 local function place(window, rect, output)
 	local x, y = math.floor(rect.x), math.floor(rect.y)
 	local size = { width = math.floor(rect.x + rect.width) - x, height = math.floor(rect.y + rect.height) - y }
-	window.box.position = Anim.spring(Point(x, y), spring)
-	window.box.size = Anim.spring(size, spring)
+	window.box.position = Animated.spring(Point(x, y), spring)
+	window.box.size = Animated.spring(size, spring)
 	window:request_size(size)
 	local outside = not output.area:contains(Point(x + size.width / 2, y + size.height / 2))
 	if outside ~= (offscreen[window.id] or false) then
 		offscreen[window.id] = outside
-		window.box.opacity = Anim.tween(outside and 0 or 1, 150)
+		window.box.opacity = Animated.tween(outside and 0 or 1, 150)
 		window.box.input = not outside
 	end
 end
@@ -401,7 +401,7 @@ wm.windows:on("new_window", function(window)
 		arrange()
 	end)
 	window:on("resized", function(window)
-		if is_tiled(window) then window.box.size = Anim.spring(window.size, spring) end
+		if is_tiled(window) then window.box.size = Animated.spring(window.size, spring) end
 	end)
 	local function stay_in_tile(request, window)
 		if is_tiled(window) then request:prevent_default() end
