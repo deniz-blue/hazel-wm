@@ -7,7 +7,7 @@ use crate::{
             animated::Animated,
             value::{Value, ValueKind},
         },
-        window_properties::window_properties,
+        window::properties::window_properties,
     },
     lua::{
         api::{

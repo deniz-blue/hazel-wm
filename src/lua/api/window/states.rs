@@ -2,7 +2,7 @@ use mlua::UserData;
 use smithay::{desktop::Window, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel};
 
 use crate::{
-    core::shell_window::ShellWindow,
+    core::window::shell_window::ShellWindow,
     lua::{
         api::{
             name_set::{add_set_fields, add_set_methods},

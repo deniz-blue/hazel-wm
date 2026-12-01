@@ -7,7 +7,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow},
+    core::{Hazel, compositor::HazelCompositor, window::shell_window::ShellWindow},
     lua::api::input::seats::Seat as LuaSeat,
 };
 

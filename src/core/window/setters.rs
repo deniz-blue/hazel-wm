@@ -6,8 +6,7 @@ use smithay::{
 use crate::core::{
     animation::{animated::Animated, property::AnimatedProperty, value::Value},
     compositor::HazelCompositor,
-    shell_window::ShellWindow,
-    window_properties::window_properties,
+    window::{properties::window_properties, shell_window::ShellWindow},
 };
 
 impl HazelCompositor {

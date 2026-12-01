@@ -15,7 +15,7 @@ use smithay::{
 use tracing::{error, info};
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow},
+    core::{Hazel, compositor::HazelCompositor, window::shell_window::ShellWindow},
     lua::api::output::Output as LuaOutput,
 };
 

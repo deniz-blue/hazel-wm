@@ -9,7 +9,7 @@ use smithay::{
     wayland::shell::xdg::PopupSurface,
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow};
+use crate::core::{Hazel, compositor::HazelCompositor, window::shell_window::ShellWindow};
 
 struct PopupRoot {
     origin: Point<i32, Logical>,

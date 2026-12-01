@@ -2,7 +2,7 @@ use mlua::UserData;
 use smithay::{input::pointer::PointerHandle, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge};
 
 use crate::{
-    core::{Hazel, window_drag::resize_edge_name},
+    core::{Hazel, window::drag::resize_edge_name},
     lua::{
         api::{
             input::{events::PreventableDefault, pointer::Pointer as LuaPointer},

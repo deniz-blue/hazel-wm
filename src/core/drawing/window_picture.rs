@@ -25,7 +25,7 @@ use crate::core::{
     closing_windows::WindowSnapshot,
     compositor::HazelCompositor,
     render::{HazelElement, HazelRenderer},
-    window_rendering::popup_elements,
+    window::rendering::popup_elements,
 };
 
 #[derive(Clone)]

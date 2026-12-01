@@ -4,7 +4,7 @@ use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
-    core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error, window_mapping::is_mapped},
+    core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error, window::mapping::is_mapped},
     lua::{
         api::{layers::Layer as LuaLayer, output::Output as LuaOutput, window::Window as LuaWindow},
         compositor_dir::{CompositorDirWatch, compositor_dir},

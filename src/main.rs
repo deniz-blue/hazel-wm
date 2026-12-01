@@ -16,7 +16,7 @@ use crate::{
     core::{
         GlobalHazel, Hazel, HazelEventLoop,
         processes::{PublishedSessionEnvironment, set_child_environment_defaults},
-        shell_window::ShellWindow,
+        window::shell_window::ShellWindow,
     },
     lua::{compositor_dir::search_compositor_dir, typedefs::lua_typedefs},
 };

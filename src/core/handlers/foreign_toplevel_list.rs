@@ -3,7 +3,10 @@ use smithay::{
     wayland::foreign_toplevel_list::{ForeignToplevelListHandler, ForeignToplevelListState},
 };
 
-use crate::core::{Hazel, shell_window::ShellWindow, window_mapping::is_mapped};
+use crate::core::{
+    Hazel,
+    window::{mapping::is_mapped, shell_window::ShellWindow},
+};
 
 impl ForeignToplevelListHandler for Hazel {
     fn foreign_toplevel_list_state(&mut self) -> &mut ForeignToplevelListState {

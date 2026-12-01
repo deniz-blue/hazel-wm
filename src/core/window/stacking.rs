@@ -1,6 +1,6 @@
 use smithay::desktop::Window;
 
-use crate::core::{compositor::HazelCompositor, window_properties::window_properties};
+use crate::core::{compositor::HazelCompositor, window::properties::window_properties};
 
 fn window_z(window: &Window) -> i32 {
     window_properties(window).borrow().z

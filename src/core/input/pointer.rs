@@ -8,7 +8,7 @@ use smithay::{
 
 use crate::core::{
     input::{cursor::CursorSettings, gestures::ActiveGesture},
-    window_drag::WindowDrag,
+    window::drag::WindowDrag,
 };
 
 pub struct PointerState {

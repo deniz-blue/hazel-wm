@@ -14,7 +14,10 @@ use smithay::{
 };
 
 use crate::{
-    core::{Hazel, shell_window::ShellWindow, window_mapping::is_mapped},
+    core::{
+        Hazel,
+        window::{mapping::is_mapped, shell_window::ShellWindow},
+    },
     lua::api::window::Window as LuaWindow,
 };
 

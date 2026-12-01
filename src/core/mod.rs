@@ -47,17 +47,7 @@ pub mod protocol_states;
 pub mod render;
 pub mod screenshot;
 pub mod session_lock;
-pub mod shell_window;
-pub mod window_drag;
-pub mod window_drawn;
-pub mod window_lifecycle;
-pub mod window_mapping;
-pub mod window_properties;
-pub mod window_rendering;
-pub mod window_setters;
-pub mod window_stacking;
-pub mod window_state;
-pub mod window_visibility;
+pub mod window;
 
 pub struct Hazel {
     pub start_time: Instant,

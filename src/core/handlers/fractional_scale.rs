@@ -8,7 +8,7 @@ use smithay::{
     },
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow};
+use crate::core::{Hazel, compositor::HazelCompositor, window::shell_window::ShellWindow};
 
 impl FractionalScaleHandler for Hazel {
     fn new_fractional_scale(&mut self, surface: WlSurface) {

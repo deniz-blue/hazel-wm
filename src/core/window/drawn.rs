@@ -8,8 +8,10 @@ use crate::core::{
     animation::value::Value,
     compositor::HazelCompositor,
     corner_cutout::CornerRadius,
-    shell_window::ShellWindow,
-    window_properties::{point_in_window, window_properties},
+    window::{
+        properties::{point_in_window, window_properties},
+        shell_window::ShellWindow,
+    },
 };
 
 impl HazelCompositor {

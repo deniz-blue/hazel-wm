@@ -10,7 +10,7 @@ use crate::{
         Hazel,
         animation::{animated::Animated, value::Value},
         input::pointer_grab::holds_exclusive_grab,
-        shell_window::ShellWindow,
+        window::shell_window::ShellWindow,
     },
     lua::api::window::{Window as LuaWindow, requests::WindowDragRequest},
 };
