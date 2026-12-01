@@ -12,8 +12,9 @@ It downloads the latest release build for your machine from GitHub, checks it ag
 
 - `hazel` and `hazel-session` to `/usr/local/bin`
 - `hazel.desktop` to `/usr/share/wayland-sessions`, so display managers list Hazel
+- `hazel-portals.conf` to `/usr/local/share/xdg-desktop-portal`, which picks the [portals](./recipes/session#portals)
 
-It asks before it uses `sudo`, and prints what it put where and how to remove it. [Read it first](https://hazel.deniz.blue/install.sh) if you like. `HAZEL_BIN_DIR` and `HAZEL_SESSION_DIR` change where the files go.
+It asks before it uses `sudo`, and prints what it put where and how to remove it. [Read it first](https://hazel.deniz.blue/install.sh) if you like. `HAZEL_BIN_DIR`, `HAZEL_SESSION_DIR` and `HAZEL_SHARE_DIR` change where the files go.
 
 Release builds are for x86_64. On other machines, build from source.
 
@@ -28,12 +29,13 @@ cd hazel-wm
 cargo build --release
 ```
 
-Then install the binary, the session script and the session file:
+Then install the binary, the session script, the session file and the portal config:
 
 ```sh
 sudo install -Dm755 target/release/hazel /usr/local/bin/hazel
 sudo install -Dm755 packaging/hazel-session /usr/local/bin/hazel-session
 sudo install -Dm644 packaging/hazel.desktop /usr/share/wayland-sessions/hazel.desktop
+sudo install -Dm644 packaging/hazel-portals.conf /usr/local/share/xdg-desktop-portal/hazel-portals.conf
 ```
 
 On other distributions you need the development packages for libinput, libxkbcommon, libgbm, libseat and libudev, plus a recent stable Rust.

@@ -10,7 +10,8 @@ makedepends=('cargo')
 options=('!lto')
 optdepends=(
 	'xwayland-satellite: X apps'
-	'xdg-desktop-portal-wlr: screen sharing'
+	'xdg-desktop-portal-wlr: screen sharing and screenshots in apps'
+	'xdg-desktop-portal-gtk: file pickers and the other portals'
 )
 conflicts=('hazel-wm-git')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/deniz-blue/hazel-wm/archive/refs/tags/v$pkgver.tar.gz")
@@ -34,6 +35,7 @@ package() {
 	install -Dm755 target/release/hazel "$pkgdir/usr/bin/hazel"
 	install -Dm755 packaging/hazel-session "$pkgdir/usr/bin/hazel-session"
 	install -Dm644 packaging/hazel.desktop "$pkgdir/usr/share/wayland-sessions/hazel.desktop"
+	install -Dm644 packaging/hazel-portals.conf "$pkgdir/usr/share/xdg-desktop-portal/hazel-portals.conf"
 	install -Dm644 LICENSE-MIT "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
 	install -Dm644 LICENSE-APACHE "$pkgdir/usr/share/licenses/$pkgname/LICENSE-APACHE"
 }

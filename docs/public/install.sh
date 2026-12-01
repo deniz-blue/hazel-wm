@@ -4,6 +4,8 @@ set -eu
 release_url="${HAZEL_RELEASE_URL:-https://github.com/deniz-blue/hazel-wm/releases/latest/download}"
 bin_dir="${HAZEL_BIN_DIR:-/usr/local/bin}"
 session_dir="${HAZEL_SESSION_DIR:-/usr/share/wayland-sessions}"
+share_dir="${HAZEL_SHARE_DIR:-/usr/local/share}"
+portal_config="$share_dir/xdg-desktop-portal/hazel-portals.conf"
 
 fail() {
 	printf 'hazel install: %s\n' "$*" >&2
@@ -49,15 +51,15 @@ writable() {
 }
 
 as_root=""
-if [ "$(id -u)" -ne 0 ] && ! { writable "$bin_dir" && writable "$session_dir"; }; then
+if [ "$(id -u)" -ne 0 ] && ! { writable "$bin_dir" && writable "$session_dir" && writable "$share_dir"; }; then
 	if command -v sudo >/dev/null 2>&1; then
 		as_root="sudo"
 	elif command -v doas >/dev/null 2>&1; then
 		as_root="doas"
 	else
-		fail "$bin_dir or $session_dir needs root, and there is no sudo or doas"
+		fail "$bin_dir, $session_dir or $share_dir needs root, and there is no sudo or doas"
 	fi
-	printf 'Installing to %s and %s needs root. Use %s? [y/N] ' "$bin_dir" "$session_dir" "$as_root"
+	printf 'Installing to %s, %s and %s needs root. Use %s? [y/N] ' "$bin_dir" "$session_dir" "$share_dir" "$as_root"
 	answer=""
 	{ read -r answer < /dev/tty; } 2>/dev/null || true
 	case "$answer" in
@@ -69,6 +71,7 @@ fi
 $as_root install -Dm755 "$files/hazel" "$bin_dir/hazel"
 $as_root install -Dm755 "$files/hazel-session" "$bin_dir/hazel-session"
 $as_root install -Dm644 "$work/hazel.desktop" "$session_dir/hazel.desktop"
+$as_root install -Dm644 "$files/hazel-portals.conf" "$portal_config"
 
 cat <<EOF
 
@@ -76,7 +79,8 @@ Installed:
   $bin_dir/hazel
   $bin_dir/hazel-session, which starts Hazel with its log in ~/.local/state/hazel/hazel.log
   $session_dir/hazel.desktop, so display managers list Hazel
+  $portal_config, which picks the portals for screen sharing and file pickers
 
 Next, write a config: https://hazel.deniz.blue/guide/first-config
-To remove Hazel: ${as_root:+$as_root }rm $bin_dir/hazel $bin_dir/hazel-session $session_dir/hazel.desktop
+To remove Hazel: ${as_root:+$as_root }rm $bin_dir/hazel $bin_dir/hazel-session $session_dir/hazel.desktop $portal_config
 EOF

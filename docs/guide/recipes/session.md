@@ -72,16 +72,15 @@ end
 
 ## Portals
 
-Screen sharing, screenshots in Flatpak apps, and file pickers go through xdg-desktop-portal. It reads `XDG_CURRENT_DESKTOP`, which is `hazel`, and looks for `~/.config/xdg-desktop-portal/hazel-portals.conf`:
+Screen sharing, screenshots in Flatpak apps, and file pickers go through xdg-desktop-portal. Install it with the two portals Hazel's install picks:
 
-```ini
-[preferred]
-default=gtk
-org.freedesktop.impl.portal.ScreenCast=wlr
-org.freedesktop.impl.portal.Screenshot=wlr
+```sh
+sudo pacman -S xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 ```
 
-Install `xdg-desktop-portal`, `xdg-desktop-portal-gtk` and `xdg-desktop-portal-wlr`. The wlr portal captures the screen the same way `grim` does. When you share a screen it asks which output with a chooser of its own. See `man xdg-desktop-portal-wlr` to set one, such as `slurp`.
+The wlr portal shares the screen and asks which output with a chooser of its own (`man xdg-desktop-portal-wlr` to change it, for example to `slurp`). The gtk portal does the rest, such as file pickers.
+
+To pick other portals, write `~/.config/xdg-desktop-portal/hazel-portals.conf`. It replaces the one Hazel installs.
 
 ## All of them
 
