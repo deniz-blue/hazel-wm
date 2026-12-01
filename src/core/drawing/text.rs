@@ -1,38 +1,14 @@
-use std::{collections::HashMap, path::PathBuf};
-
-use cosmic_text::{Align, Attrs, Buffer, Color as TextColor, FamilyOwned, FontSystem, Metrics, Shaping, SwashCache, Weight, Wrap, fontdb};
+use cosmic_text::{Align, Attrs, Buffer, Color as TextColor, Metrics, Shaping, SwashCache, Weight, Wrap};
 
 use super::{
     drawable_text::TextAlignX,
+    fonts::{FontLibrary, FontSpec},
     pixels::{BYTES_PER_PIXEL, Color, blend_over, premultiplied_argb},
 };
 
 const ELLIPSIS: char = '…';
 const MAXIMUM_CHARACTERS: usize = 2048;
 const LINE_HEIGHT_RATIO: f32 = 1.25;
-const SANS_SERIF_CANDIDATES: [&str; 6] = ["Noto Sans", "DejaVu Sans", "Liberation Sans", "Open Sans", "Adwaita Sans", "Cantarell"];
-const SERIF_CANDIDATES: [&str; 4] = ["Noto Serif", "DejaVu Serif", "Liberation Serif", "Times New Roman"];
-const MONOSPACE_CANDIDATES: [&str; 5] = ["Noto Sans Mono", "DejaVu Sans Mono", "Liberation Mono", "Adwaita Mono", "Courier New"];
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum FontSource {
-    Family(String),
-    File(PathBuf),
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub struct FontSpec {
-    pub source: FontSource,
-    pub size: f32,
-    pub weight: u16,
-}
-
-impl Default for FontSpec {
-    fn default() -> Self {
-        Self { source: FontSource::Family("sans-serif".to_owned()), size: 14.0, weight: 400 }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum TextWidthLimit {
     None,
@@ -56,28 +32,8 @@ pub struct TextBitmap {
 
 #[derive(Default)]
 pub struct TextEngine {
-    fonts: Option<FontSystem>,
+    fonts: FontLibrary,
     swash: Option<SwashCache>,
-    family_of_file: HashMap<PathBuf, String>,
-}
-
-fn first_installed(database: &fontdb::Database, candidates: &[&str]) -> Option<String> {
-    candidates.iter().find(|name| database.faces().any(|face| face.families.iter().any(|(family, _)| family == *name))).map(|name| (*name).to_owned())
-}
-
-fn system_fonts() -> FontSystem {
-    let mut database = fontdb::Database::new();
-    database.load_system_fonts();
-    if let Some(family) = first_installed(&database, &SANS_SERIF_CANDIDATES) {
-        database.set_sans_serif_family(family);
-    }
-    if let Some(family) = first_installed(&database, &SERIF_CANDIDATES) {
-        database.set_serif_family(family);
-    }
-    if let Some(family) = first_installed(&database, &MONOSPACE_CANDIDATES) {
-        database.set_monospace_family(family);
-    }
-    FontSystem::new_with_locale_and_db("en-US".to_owned(), database)
 }
 
 fn single_line(text: &str) -> String {
@@ -91,44 +47,14 @@ fn text_color(color: Color) -> TextColor {
 
 impl TextEngine {
     pub fn font_count(&mut self) -> usize {
-        self.fonts().db().faces().count()
-    }
-
-    fn fonts(&mut self) -> &mut FontSystem {
-        self.fonts.get_or_insert_with(system_fonts)
-    }
-
-    fn family(&mut self, source: &FontSource) -> Result<FamilyOwned, String> {
-        match source {
-            FontSource::Family(name) => Ok(match name.to_ascii_lowercase().as_str() {
-                "sans-serif" => FamilyOwned::SansSerif,
-                "serif" => FamilyOwned::Serif,
-                "monospace" => FamilyOwned::Monospace,
-                _ => FamilyOwned::Name(name.as_str().into()),
-            }),
-            FontSource::File(path) => {
-                if let Some(name) = self.family_of_file.get(path) {
-                    return Ok(FamilyOwned::Name(name.as_str().into()));
-                }
-                let database = self.fonts().db_mut();
-                let ids = database.load_font_source(fontdb::Source::File(path.clone()));
-                let name = ids
-                    .first()
-                    .and_then(|id| database.face(*id))
-                    .and_then(|face| face.families.first())
-                    .map(|(family, _)| family.clone())
-                    .ok_or_else(|| format!("{} is not a font file", path.display()))?;
-                self.family_of_file.insert(path.clone(), name.clone());
-                Ok(FamilyOwned::Name(name.as_str().into()))
-            }
-        }
+        self.fonts.count()
     }
 
     fn shape(&mut self, text: &str, font: &FontSpec, scale: f32, wrap_width: Option<f32>, align: TextAlignX) -> Result<(Buffer, TextMetrics), String> {
-        let family = self.family(&font.source)?;
+        let family = self.fonts.family(&font.source)?;
         let size = (font.size * scale).max(1.0);
         let line_height = (size * LINE_HEIGHT_RATIO).round();
-        let fonts = self.fonts();
+        let fonts = self.fonts.system();
         let mut buffer = Buffer::new(fonts, Metrics::new(size, line_height));
         buffer.set_wrap(fonts, Wrap::WordOrGlyph);
         buffer.set_size(fonts, wrap_width.map(|width| width * scale), None);
@@ -213,7 +139,7 @@ impl TextEngine {
     pub fn rasterize(&mut self, shown: &str, font: &FontSpec, color: Color, scale: f32, canvas: (u32, u32), align: TextAlignX) -> Result<TextBitmap, String> {
         let (buffer, _) = self.shape(shown, font, scale, None, align)?;
         let mut pixels = vec![0; canvas.0 as usize * canvas.1 as usize * BYTES_PER_PIXEL];
-        let fonts = self.fonts.as_mut().ok_or("the fonts are not loaded")?;
+        let fonts = self.fonts.system();
         let swash = self.swash.get_or_insert_with(SwashCache::new);
         buffer.draw(fonts, swash, text_color(color), |x, y, width, height, glyph| {
             let opacity = f32::from(glyph.a()) / 255.0 * color[3];
@@ -232,6 +158,7 @@ impl TextEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::drawing::fonts::FontSource;
 
     const WHITE: Color = [1.0, 1.0, 1.0, 1.0];
 

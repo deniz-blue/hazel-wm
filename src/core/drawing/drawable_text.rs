@@ -1,9 +1,4 @@
-use super::{
-    pixels::Color,
-    placement::DrawablePlacement,
-    plain_or_animated::PlainOrAnimated,
-    text::{FontSpec, TextWidthLimit},
-};
+use super::{fonts::FontSpec, pixels::Color, placement::DrawablePlacement, plain_or_animated::PlainOrAnimated, text::TextWidthLimit};
 
 pub const MAXIMUM_FONT_SIZE: f32 = 1024.0;
 

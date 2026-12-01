@@ -5,7 +5,7 @@ use mlua::{Lua, Table, Value};
 use crate::{
     core::drawing::{
         drawable_text::{MAXIMUM_FONT_SIZE, TextAlignX, TextAlignY},
-        text::{FontSource, FontSpec},
+        fonts::{FontSource, FontSpec},
     },
     lua::typedefs::{TableShape, signature::signature_name},
 };

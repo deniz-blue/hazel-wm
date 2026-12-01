@@ -17,9 +17,9 @@ use crate::core::{
         drawable::RectangleStyle,
         drawable_text::{TextAlignX, TextAlignY, TextStyle},
         elements::physical_area,
+        fonts::{FontSource, FontSpec},
         pixels::Color,
         prepared::PreparedByScale,
-        text::{FontSource, FontSpec},
     },
     render::{HazelElement, HazelRenderer},
 };

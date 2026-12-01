@@ -1,6 +1,7 @@
 pub mod drawable;
 pub mod drawable_text;
 pub mod elements;
+pub mod fonts;
 pub mod image;
 pub mod pixels;
 pub mod placement;
