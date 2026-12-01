@@ -13,7 +13,7 @@ use crate::{
     lua::{
         api::{
             backdrop_color::add_backdrop_color_field,
-            clipboard::WmClipboard,
+            clipboard::ClipboardCallbacks,
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             geometry::lua_number,
@@ -51,7 +51,7 @@ const WM_EVENTS: EventList = EventList::and_any_name(&[
 pub struct Wm {
     pub events: LuaEventHandler,
     pub input: Rc<Input>,
-    pub clipboard: Rc<WmClipboard>,
+    pub clipboard: Rc<ClipboardCallbacks>,
     session_lock: Rc<SessionLock>,
     pub windows: Rc<WindowList>,
     pub layers: Rc<LayerList>,

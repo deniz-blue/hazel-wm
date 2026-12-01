@@ -22,12 +22,12 @@ use crate::{
 const SEAT_CLIPBOARD_EVENTS: EventList = EventList::only(&["changed(offer: ClipboardOffer?)"]);
 
 #[derive(Default)]
-pub struct WmClipboard {
+pub struct ClipboardCallbacks {
     listeners_by_seat: RefCell<HashMap<String, LuaEventHandler>>,
     pending_reads: RefCell<HashMap<u64, RegistryKey>>,
 }
 
-impl WmClipboard {
+impl ClipboardCallbacks {
     fn listeners_of(&self, seat: &str) -> LuaEventHandler {
         self.listeners_by_seat.borrow_mut().entry(seat.to_owned()).or_default().clone()
     }
