@@ -178,7 +178,8 @@ impl HazelCompositor {
         elements
     }
 
-    pub fn send_frame_callbacks(&self, output: &smithay::output::Output, time: Duration) {
+    pub fn send_frame_callbacks(&self, output: &smithay::output::Output) {
+        let time = Duration::from(self.presentation_clock.now());
         if self.session_lock.is_active() {
             if let Some(lock_surface) = self.session_lock.surface_on(output) {
                 send_frames_surface_tree(lock_surface.wl_surface(), output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
@@ -188,10 +189,11 @@ impl HazelCompositor {
         for window in self.space.elements().chain(self.windows_only_in_pictures().iter()) {
             window.send_frame(output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
         }
-        self.send_layer_frame_callbacks(output, time);
+        self.send_layer_frame_callbacks(output);
     }
 
-    pub fn send_layer_frame_callbacks(&self, output: &smithay::output::Output, time: Duration) {
+    pub fn send_layer_frame_callbacks(&self, output: &smithay::output::Output) {
+        let time = Duration::from(self.presentation_clock.now());
         for layer in layer_map_for_output(output).layers() {
             if layer.alive() {
                 layer.send_frame(output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
@@ -309,7 +311,7 @@ impl Hazel {
             _ => false,
         };
 
-        self.compositor.send_frame_callbacks(&output, Duration::ZERO);
+        self.compositor.send_frame_callbacks(&output);
 
         if queued {
             info!("Flip on {} ({} elements)", output.name(), elements.len());

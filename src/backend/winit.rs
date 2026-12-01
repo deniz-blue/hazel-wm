@@ -221,15 +221,13 @@ impl HazelWinitBackend {
                         for output in state.compositor.virtual_outputs() {
                             let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
                             serve_capture_requests(state, backend.renderer(), &output, size, false);
-                            state.compositor.send_layer_frame_callbacks(&output, state.start_time.elapsed());
+                            state.compositor.send_layer_frame_callbacks(&output);
                         }
                         if let Err(e) = backend.renderer().cleanup_texture_cache() {
                             error!("Could not clean up the texture cache: {e}");
                         }
 
-                        state
-                            .compositor
-                            .send_frame_callbacks(&cloned_output, state.start_time.elapsed());
+                        state.compositor.send_frame_callbacks(&cloned_output);
 
                         backend.window().request_redraw();
                     }
