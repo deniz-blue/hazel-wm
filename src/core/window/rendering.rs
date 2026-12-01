@@ -20,7 +20,10 @@ use crate::core::{
     corner_cutout::CornerCutout,
     drawing::elements::physical_area,
     render::{HazelElement, HazelRenderer},
-    window::closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
+    window::{
+        closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
+        stacking::RelativeToTopLayer,
+    },
 };
 
 struct Placement {
@@ -156,7 +159,7 @@ impl HazelCompositor {
         drawables.in_front.into_iter().chain(content).chain(drawables.behind).collect()
     }
 
-    pub fn window_elements<R>(&self, renderer: &mut R, output: &Output, fullscreen: bool) -> Vec<HazelElement<R>>
+    pub fn window_elements<R>(&self, renderer: &mut R, output: &Output, side: RelativeToTopLayer) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
@@ -166,13 +169,13 @@ impl HazelCompositor {
         };
         self.closing_windows.learn_renderer(Renderer::context_id(renderer));
         let scale = Scale::from(output.current_scale().fractional_scale());
-        let live: Vec<&Window> = self.space.elements().rev().filter(|window| self.is_drawn_over_top_layer(window) == fullscreen).collect();
-        let closing: Vec<(&Window, Option<&Window>)> =
-            if fullscreen { Vec::new() } else { self.closing_windows.windows.iter().map(|closing| (&closing.window, closing.window_above.as_ref())).collect() };
-        let global = if fullscreen { None } else { Some(self.desktop_drawable_elements(renderer, output)) };
-        let (mut elements, behind_windows) = match global {
-            Some(global) => (global.in_front, global.behind),
-            None => (Vec::new(), Vec::new()),
+        let live: Vec<&Window> = self.space.elements().rev().filter(|window| self.relative_to_top_layer(window) == side).collect();
+        let (closing, mut elements, behind_windows): (Vec<(&Window, Option<&Window>)>, _, _) = match side {
+            RelativeToTopLayer::Above => (Vec::new(), Vec::new(), Vec::new()),
+            RelativeToTopLayer::Below => {
+                let global = self.desktop_drawable_elements(renderer, output);
+                (self.closing_windows.windows.iter().map(|closing| (&closing.window, closing.window_above.as_ref())).collect(), global.in_front, global.behind)
+            }
         };
         let origin = output_geometry.loc;
         for entry in interleave_closing_windows(&live, &closing) {

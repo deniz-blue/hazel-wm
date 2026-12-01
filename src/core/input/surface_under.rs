@@ -5,7 +5,7 @@ use smithay::{
     wayland::shell::wlr_layer::Layer,
 };
 
-use crate::core::compositor::HazelCompositor;
+use crate::core::{compositor::HazelCompositor, window::stacking::RelativeToTopLayer};
 
 impl HazelCompositor {
     fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {
@@ -32,11 +32,11 @@ impl HazelCompositor {
         if self.session_lock.is_active() {
             return self.session_lock.surface_at(pos, |output| self.drawn_output_area(output));
         }
-        let window_surface = |over_top_layer| self.surface_under_windows(pos, over_top_layer).map(|(_, surface, location)| (surface, location));
+        let window_surface = |side| self.surface_under_windows(pos, side).map(|(_, surface, location)| (surface, location));
         self.layer_under(pos, &[Layer::Overlay])
-            .or_else(|| window_surface(true))
+            .or_else(|| window_surface(RelativeToTopLayer::Above))
             .or_else(|| self.layer_under(pos, &[Layer::Top]))
-            .or_else(|| window_surface(false))
+            .or_else(|| window_surface(RelativeToTopLayer::Below))
             .or_else(|| self.layer_under(pos, &[Layer::Bottom, Layer::Background]))
     }
 }

@@ -1,12 +1,22 @@
-use smithay::desktop::Window;
+use smithay::{desktop::Window, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel};
 
 use crate::core::{compositor::HazelCompositor, window::properties::window_properties};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RelativeToTopLayer {
+    Above,
+    Below,
+}
 
 fn window_z(window: &Window) -> i32 {
     window_properties(window).borrow().z
 }
 
 impl HazelCompositor {
+    pub fn relative_to_top_layer(&self, window: &Window) -> RelativeToTopLayer {
+        if self.window_has_state(window, xdg_toplevel::State::Fullscreen) { RelativeToTopLayer::Above } else { RelativeToTopLayer::Below }
+    }
+
     pub fn restack(&mut self) {
         let mut order: Vec<Window> = self.space.elements().cloned().collect();
         if order.windows(2).all(|pair| window_z(&pair[0]) <= window_z(&pair[1])) {

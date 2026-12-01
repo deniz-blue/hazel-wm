@@ -24,6 +24,7 @@ use crate::core::{
     corner_cutout::CornerCutoutElement,
     drawing::{pixels::Color, window_picture::PictureElement},
     gles_backed::GlesBackedRenderer,
+    window::stacking::RelativeToTopLayer,
 };
 
 pub trait HazelRenderer: ImportAll + ImportMem + GlesBackedRenderer {}
@@ -149,10 +150,10 @@ impl HazelCompositor {
     {
         elements.extend(self.layer_elements(renderer, output, Layer::Overlay));
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Overlay));
-        elements.extend(self.window_elements(renderer, output, true));
+        elements.extend(self.window_elements(renderer, output, RelativeToTopLayer::Above));
         elements.extend(self.layer_elements(renderer, output, Layer::Top));
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Top));
-        elements.extend(self.window_elements(renderer, output, false));
+        elements.extend(self.window_elements(renderer, output, RelativeToTopLayer::Below));
         elements.extend(self.layer_elements(renderer, output, Layer::Bottom));
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Bottom));
         elements.extend(self.layer_elements(renderer, output, Layer::Background));

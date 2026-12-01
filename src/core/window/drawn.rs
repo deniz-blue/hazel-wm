@@ -1,6 +1,6 @@
 use smithay::{
     desktop::{Window, WindowSurfaceType},
-    reexports::{wayland_protocols::xdg::shell::server::xdg_toplevel, wayland_server::protocol::wl_surface::WlSurface},
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, Rectangle, Size},
 };
 
@@ -11,6 +11,7 @@ use crate::core::{
     window::{
         properties::{point_in_window, window_properties},
         shell_window::ShellWindow,
+        stacking::RelativeToTopLayer,
     },
 };
 
@@ -42,16 +43,12 @@ impl HazelCompositor {
         (!window_properties(window).borrow().click_through).then(|| self.drawn_box(window))
     }
 
-    pub fn is_drawn_over_top_layer(&self, window: &Window) -> bool {
-        self.window_has_state(window, xdg_toplevel::State::Fullscreen)
-    }
-
     fn surface_under(&self, pos: Point<f64, Logical>) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
-        self.surface_under_windows(pos, true).or_else(|| self.surface_under_windows(pos, false))
+        self.surface_under_windows(pos, RelativeToTopLayer::Above).or_else(|| self.surface_under_windows(pos, RelativeToTopLayer::Below))
     }
 
-    pub fn surface_under_windows(&self, pos: Point<f64, Logical>, over_top_layer: bool) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
-        let mut front_first = self.space.elements().rev().filter(|window| self.is_drawn_over_top_layer(window) == over_top_layer);
+    pub fn surface_under_windows(&self, pos: Point<f64, Logical>, side: RelativeToTopLayer) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
+        let mut front_first = self.space.elements().rev().filter(|window| self.relative_to_top_layer(window) == side);
         front_first.find_map(|window| {
             let input_box = self.input_box(window)?;
             let in_window = point_in_window(input_box, window.geometry(), pos)?;
