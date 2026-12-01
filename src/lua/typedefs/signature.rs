@@ -126,7 +126,9 @@ mod tests {
 
     #[test]
     fn a_signature_keeps_nested_types_whole() {
-        let signature = FunctionSignature::parse("measure(text: string, options: { wrap: boolean? }?, done: fun(a: integer, b: string)): Rect, Rect # lays text out").unwrap();
+        let signature =
+            FunctionSignature::parse("measure(text: string, options: { wrap: boolean? }?, done: fun(a: integer, b: string)): Rect, Rect # lays text out")
+                .unwrap();
         assert_eq!(signature.name, "measure");
         let params: Vec<_> = signature.params.iter().map(|param| (param.name, param.lua_type)).collect();
         assert_eq!(params, [("text", "string"), ("options", "{ wrap: boolean? }?"), ("done", "fun(a: integer, b: string)")]);

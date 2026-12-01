@@ -70,9 +70,7 @@ fn add_drawable_methods<T: DrawableHandle, M: UserDataMethods<T>>(methods: &mut 
             _ => false,
         })
     });
-    methods.add_method("contains", |_, this, point: LuaPoint| {
-        GlobalHazel::with(|hazel| hazel.compositor.drawing.contains(this.shared(), point.0))
-    });
+    methods.add_method("contains", |_, this, point: LuaPoint| GlobalHazel::with(|hazel| hazel.compositor.drawing.contains(this.shared(), point.0)));
     methods.add_meta_method(mlua::MetaMethod::Index, |lua, this, name: String| get_field(lua, &this.shared().borrow(), &name));
     methods.add_meta_method(mlua::MetaMethod::NewIndex, |_, this, (name, value): (String, Value)| set_drawable_field(this.shared(), &name, &value));
     add_text_metamethods(methods, |_, this| Ok(this.shared().borrow().type_name().to_owned()));
@@ -169,8 +167,7 @@ fn drawable_with_spec(empty: Drawable, spec: Option<Table>) -> mlua::Result<Shar
 
 fn new_window_picture(spec: Option<Table>) -> mlua::Result<LuaDrawableWindow> {
     let spec = spec.ok_or_else(|| mlua::Error::external("DrawableWindow takes a table with at least a window"))?;
-    let window = pictured_window(&spec.get::<Value>("window")?)?
-        .ok_or_else(|| mlua::Error::external("DrawableWindow needs a window to show"))?;
+    let window = pictured_window(&spec.get::<Value>("window")?)?.ok_or_else(|| mlua::Error::external("DrawableWindow needs a window to show"))?;
     drawable_with_spec(Drawable::Window(DrawableWindow::new(Some(window))), Some(spec)).map(LuaDrawableWindow)
 }
 
@@ -195,12 +192,20 @@ fn install_drawable_class<H: IntoLua + 'static>(
 }
 
 pub fn register(lua: &Lua) -> mlua::Result<()> {
-    install_drawable_class(lua, "DrawableRect", &["(spec: DrawableRectSpec?): DrawableRect"], |spec| {
-        drawable_with_spec(Drawable::Rect(DrawableRect::default()), spec).map(LuaDrawableRect)
-    }, |_| Ok(()))?;
-    install_drawable_class(lua, "DrawableText", &["(spec: DrawableTextSpec?): DrawableText"], |spec| {
-        drawable_with_spec(Drawable::Text(DrawableText::default()), spec).map(LuaDrawableText)
-    }, |class| class.add_function(MEASURE_SIGNATURE, measure))?;
+    install_drawable_class(
+        lua,
+        "DrawableRect",
+        &["(spec: DrawableRectSpec?): DrawableRect"],
+        |spec| drawable_with_spec(Drawable::Rect(DrawableRect::default()), spec).map(LuaDrawableRect),
+        |_| Ok(()),
+    )?;
+    install_drawable_class(
+        lua,
+        "DrawableText",
+        &["(spec: DrawableTextSpec?): DrawableText"],
+        |spec| drawable_with_spec(Drawable::Text(DrawableText::default()), spec).map(LuaDrawableText),
+        |class| class.add_function(MEASURE_SIGNATURE, measure),
+    )?;
     install_drawable_class(lua, "DrawableImage", &["(spec: DrawableImageSpec): DrawableImage"], new_image, |_| Ok(()))?;
     install_drawable_class(lua, "DrawableWindow", &["(spec: DrawableWindowSpec): DrawableWindow"], new_window_picture, |_| Ok(()))
 }
@@ -227,7 +232,8 @@ pub fn drawable_spec_classes() -> Vec<ClassTypedef> {
                 .chain(shorthands)
                 .chain(kind.own_fields)
                 .map(|field| {
-                    let lua_type = if kind.required_in_spec == Some(field.name) { field.lua_type.trim_end_matches('?').to_owned() } else { optional(field.lua_type) };
+                    let lua_type =
+                        if kind.required_in_spec == Some(field.name) { field.lua_type.trim_end_matches('?').to_owned() } else { optional(field.lua_type) };
                     format!("{}: {lua_type}", field.name)
                 })
                 .collect();

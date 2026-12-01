@@ -1,6 +1,6 @@
 use smithay::{
-    input::{Seat, pointer::Focus},
     input::dnd::{DnDGrab, DndGrabHandler, DndTarget, GrabType, Source},
+    input::{Seat, pointer::Focus},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, Serial},
     wayland::selection::data_device::WaylandDndGrabHandler,
@@ -9,14 +9,7 @@ use smithay::{
 use crate::core::Hazel;
 
 impl WaylandDndGrabHandler for Hazel {
-    fn dnd_requested<S: Source>(
-        &mut self,
-        source: S,
-        _icon: Option<WlSurface>,
-        seat: Seat<Self>,
-        serial: Serial,
-        type_: GrabType,
-    ) {
+    fn dnd_requested<S: Source>(&mut self, source: S, _icon: Option<WlSurface>, seat: Seat<Self>, serial: Serial, type_: GrabType) {
         match type_ {
             GrabType::Pointer => {
                 let Some(pointer) = seat.get_pointer() else { return };

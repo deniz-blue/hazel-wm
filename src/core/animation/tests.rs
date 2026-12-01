@@ -88,11 +88,7 @@ fn a_delayed_value_holds_still_then_moves() {
 
 #[test]
 fn mix_blends_two_values_by_an_animated_amount() {
-    let mix = Animated::new(Motion::Mix {
-        from: Animated::fixed(Value::number(0.0)),
-        to: Animated::fixed(Value::number(200.0)),
-        amount: tween_to(1.0, 100.0),
-    });
+    let mix = Animated::new(Motion::Mix { from: Animated::fixed(Value::number(0.0)), to: Animated::fixed(Value::number(200.0)), amount: tween_to(1.0, 100.0) });
     let mut property = AnimatedProperty::default();
     property.assign(mix.clone(), Value::number(0.0), 0.0);
     assert_eq!(number_at(&property, 25.0), 50.0);

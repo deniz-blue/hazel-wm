@@ -61,15 +61,8 @@ impl LuaEventHandler {
         if let Some(key) = &self.listeners.borrow().source {
             args.push_back(lua.registry_value::<Value>(key)?);
         }
-        let handlers: Vec<Function> = self
-            .listeners
-            .borrow()
-            .by_event
-            .get(event_name)
-            .into_iter()
-            .flatten()
-            .filter_map(|(_, key)| lua.registry_value::<Function>(key).ok())
-            .collect();
+        let handlers: Vec<Function> =
+            self.listeners.borrow().by_event.get(event_name).into_iter().flatten().filter_map(|(_, key)| lua.registry_value::<Function>(key).ok()).collect();
         for handler in handlers {
             if let Err(e) = run_lua_entry(lua, event_name, || handler.call::<mlua::Value>(args.clone())) {
                 report_callback_error(lua, &format!("Error in the {event_name} event handler"), &e);

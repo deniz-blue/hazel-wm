@@ -1,8 +1,6 @@
 use smithay::{
+    desktop::{LayerSurface, Window, WindowSurface, WindowSurfaceType, find_popup_root_surface, layer_map_for_output},
     input::Seat,
-    desktop::{
-        LayerSurface, Window, WindowSurface, WindowSurfaceType, find_popup_root_surface, layer_map_for_output,
-    },
     reexports::wayland_server::{Client, Resource, protocol::wl_surface::WlSurface},
     utils::{Logical, Point, SERIAL_COUNTER},
     wayland::{compositor::get_parent, shell::xdg::ToplevelSurface},
@@ -39,11 +37,7 @@ pub fn subsurface_root(surface: &WlSurface) -> WlSurface {
 impl HazelCompositor {
     pub fn shell_root_of(&self, surface: &WlSurface) -> WlSurface {
         let root = subsurface_root(surface);
-        self.smithay
-            .popups
-            .find_popup(&root)
-            .and_then(|popup| find_popup_root_surface(&popup).ok())
-            .unwrap_or(root)
+        self.smithay.popups.find_popup(&root).and_then(|popup| find_popup_root_surface(&popup).ok()).unwrap_or(root)
     }
 
     pub fn window_of_surface(&self, surface: &WlSurface) -> Option<Window> {
@@ -58,17 +52,11 @@ impl HazelCompositor {
 
     pub fn layer_of_surface(&self, surface: &WlSurface) -> Option<LayerSurface> {
         let root = self.shell_root_of(surface);
-        self.space.outputs().find_map(|output| {
-            layer_map_for_output(output)
-                .layer_for_surface(&root, WindowSurfaceType::TOPLEVEL)
-                .cloned()
-        })
+        self.space.outputs().find_map(|output| layer_map_for_output(output).layer_for_surface(&root, WindowSurfaceType::TOPLEVEL).cloned())
     }
 
     pub fn focus_target_of_surface(&self, surface: &WlSurface) -> Option<FocusTarget> {
-        self.window_of_surface(surface)
-            .map(FocusTarget::Window)
-            .or_else(|| self.layer_of_surface(surface).map(FocusTarget::Layer))
+        self.window_of_surface(surface).map(FocusTarget::Window).or_else(|| self.layer_of_surface(surface).map(FocusTarget::Layer))
     }
 
     pub fn target_under(&self, pos: Point<f64, Logical>) -> Option<FocusTarget> {
@@ -82,12 +70,8 @@ impl HazelCompositor {
     }
 
     pub fn seats_focusing_window(&self, window: &Window) -> Vec<Seat<Hazel>> {
-        let mut seats: Vec<_> = self
-            .seats
-            .values()
-            .filter(|seat| self.keyboard_focus_target_of(seat) == Some(FocusTarget::Window(window.clone())))
-            .cloned()
-            .collect();
+        let mut seats: Vec<_> =
+            self.seats.values().filter(|seat| self.keyboard_focus_target_of(seat) == Some(FocusTarget::Window(window.clone()))).cloned().collect();
         seats.sort_by(|a, b| a.name().cmp(b.name()));
         seats
     }

@@ -72,10 +72,7 @@ impl DragStart {
             (_, true) => start.size.h + moved.y,
             _ => start.size.h,
         };
-        let size = Size::from((
-            clamp_length(wanted_width, self.min_size.w, self.max_size.w),
-            clamp_length(wanted_height, self.min_size.h, self.max_size.h),
-        ));
+        let size = Size::from((clamp_length(wanted_width, self.min_size.w, self.max_size.w), clamp_length(wanted_height, self.min_size.h, self.max_size.h)));
         let x = if left { start.loc.x + start.size.w - size.w } else { start.loc.x };
         let y = if top { start.loc.y + start.size.h - size.h } else { start.loc.y };
         Rectangle::new((x, y).into(), size)

@@ -45,10 +45,7 @@ pub fn surface_created(surface: &WlSurface) {
         Some(slot) => with_states(surface, |states| {
             states.data_map.insert_if_missing_threadsafe(|| slot);
         }),
-        None => surface.post_error(
-            WL_DISPLAY_NO_MEMORY,
-            format!("a client cannot have more than {MAX_SURFACES_PER_CLIENT} surfaces"),
-        ),
+        None => surface.post_error(WL_DISPLAY_NO_MEMORY, format!("a client cannot have more than {MAX_SURFACES_PER_CLIENT} surfaces")),
     }
 }
 
@@ -58,11 +55,13 @@ impl ClientData for ClientState {
 }
 
 pub fn compositor_client_state(client: &Client) -> &CompositorClientState {
-    client
-        .get_data::<ClientState>().map_or_else(|| {
+    client.get_data::<ClientState>().map_or_else(
+        || {
             error!("a client has no Hazel client data, treating it as a new client");
             FALLBACK.with(|state| *state)
-        }, |data| &data.compositor_state)
+        },
+        |data| &data.compositor_state,
+    )
 }
 
 thread_local! {

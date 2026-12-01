@@ -6,11 +6,7 @@ use smithay::{
 
 pub const BYTES_PER_PIXEL: usize = 4;
 
-pub fn check_shm_buffer(
-    buffer: &WlBuffer,
-    size: Size<i32, Physical>,
-    formats: &[wl_shm::Format],
-) -> Result<(), &'static str> {
+pub fn check_shm_buffer(buffer: &WlBuffer, size: Size<i32, Physical>, formats: &[wl_shm::Format]) -> Result<(), &'static str> {
     let result = with_buffer_contents_mut(buffer, |_, len, data| {
         let stride_ok = data.stride == size.w * BYTES_PER_PIXEL as i32;
         let fits = len >= (data.offset + data.stride * size.h) as usize;
@@ -24,12 +20,7 @@ pub fn check_shm_buffer(
     }
 }
 
-pub fn copy_region_to_shm(
-    buffer: &WlBuffer,
-    region: Rectangle<i32, Physical>,
-    size: Size<i32, Physical>,
-    pixels: &[u8],
-) -> Result<(), BufferAccessError> {
+pub fn copy_region_to_shm(buffer: &WlBuffer, region: Rectangle<i32, Physical>, size: Size<i32, Physical>, pixels: &[u8]) -> Result<(), BufferAccessError> {
     with_buffer_contents_mut(buffer, |target, len, data| {
         // SAFETY: with_buffer_contents_mut hands out a pointer to `len` bytes of the pool.
         let pool = unsafe { std::slice::from_raw_parts_mut(target, len) };
@@ -44,13 +35,7 @@ struct BufferLayout {
     stride: usize,
 }
 
-fn write_region_as_argb(
-    pool: &mut [u8],
-    layout: BufferLayout,
-    rgba: &[u8],
-    size: Size<i32, Physical>,
-    region: Rectangle<i32, Physical>,
-) {
+fn write_region_as_argb(pool: &mut [u8], layout: BufferLayout, rgba: &[u8], size: Size<i32, Physical>, region: Rectangle<i32, Physical>) {
     let source_stride = size.w as usize * BYTES_PER_PIXEL;
     let row_bytes = region.size.w as usize * BYTES_PER_PIXEL;
     for row in 0..region.size.h as usize {

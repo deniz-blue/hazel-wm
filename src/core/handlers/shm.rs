@@ -17,4 +17,3 @@ impl ShmHandler for Hazel {
         &self.compositor.smithay.shm_state
     }
 }
-

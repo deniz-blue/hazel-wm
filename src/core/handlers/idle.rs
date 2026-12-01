@@ -30,10 +30,7 @@ impl Hazel {
     pub fn update_idle_inhibition(&mut self) {
         self.compositor.idle_inhibitors.retain(smithay::reexports::wayland_server::Resource::is_alive);
         let inhibited = !self.compositor.idle_inhibitors.is_empty();
-        self.compositor
-            .smithay
-            .idle_notifier_state
-            .set_is_inhibited(inhibited);
+        self.compositor.smithay.idle_notifier_state.set_is_inhibited(inhibited);
     }
 
     pub fn notify_idle_activity(&mut self) {
@@ -43,4 +40,3 @@ impl Hazel {
         }
     }
 }
-

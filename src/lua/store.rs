@@ -26,9 +26,7 @@ impl StoreValue {
             Value::Number(value) => Self::Number(*value),
             Value::String(value) => Self::String(value.as_bytes().to_vec()),
             Value::UserData(data) => Self::geometry_of(data).ok_or_else(|| unsupported(path, &userdata_name(data)))?,
-            Value::Table(table) if depth < MAX_DEPTH => {
-                Self::Table(Self::entries_of(table, path, depth)?)
-            }
+            Value::Table(table) if depth < MAX_DEPTH => Self::Table(Self::entries_of(table, path, depth)?),
             Value::Table(_) => {
                 return Err(unsupported(path, "a table nested more than 32 levels deep"));
             }
@@ -46,11 +44,7 @@ impl StoreValue {
         data.borrow::<LuaRect>().ok().map(|rect| Self::Rect(rect.0))
     }
 
-    fn entries_of(
-        table: &Table,
-        path: &str,
-        depth: usize,
-    ) -> mlua::Result<Vec<(StoreValue, StoreValue)>> {
+    fn entries_of(table: &Table, path: &str, depth: usize) -> mlua::Result<Vec<(StoreValue, StoreValue)>> {
         let mut entries = Vec::new();
         for pair in table.pairs::<Value, Value>() {
             let (key, value) = pair?;
@@ -105,9 +99,7 @@ fn userdata_name(data: &AnyUserData) -> String {
 }
 
 fn unsupported(path: &str, found: &str) -> mlua::Error {
-    mlua::Error::external(format!(
-        "{path} is {found}; wm.store keeps booleans, numbers, strings, Points, Sizes, Rects and tables of those"
-    ))
+    mlua::Error::external(format!("{path} is {found}; wm.store keeps booleans, numbers, strings, Points, Sizes, Rects and tables of those"))
 }
 
 #[cfg(test)]
@@ -123,19 +115,13 @@ mod tests {
     #[test]
     fn nested_tables_survive_into_another_state() {
         let source = Lua::new();
-        let table: Table = source
-            .load(r#"return { current = "2", order = { "1", "2" }, windows = { [7] = true }, ratio = 0.5 }"#)
-            .eval()
-            .unwrap();
+        let table: Table = source.load(r#"return { current = "2", order = { "1", "2" }, windows = { [7] = true }, ratio = 0.5 }"#).eval().unwrap();
         let entries = snapshot(&table).unwrap();
 
         let target = Lua::new();
         let copy = StoreValue::table_from(entries, &target).unwrap();
         target.globals().set("copy", copy).unwrap();
-        let ok: bool = target
-            .load(r#"return copy.current == "2" and copy.order[2] == "2" and copy.windows[7] == true and copy.ratio == 0.5"#)
-            .eval()
-            .unwrap();
+        let ok: bool = target.load(r#"return copy.current == "2" and copy.order[2] == "2" and copy.windows[7] == true and copy.ratio == 0.5"#).eval().unwrap();
         assert!(ok);
     }
 
@@ -159,31 +145,18 @@ mod tests {
     #[test]
     fn points_sizes_and_rects_survive_into_another_state() {
         let source = crate::lua::tests::lua_with_points_and_rects();
-        source
-            .globals()
-            .set("whole", LuaPoint::of(Point::<i32, Logical>::new(3, 4)))
-            .unwrap();
-        source
-            .globals()
-            .set("committed", LuaSize::of(Size::<i32, Logical>::new(640, 480)))
-            .unwrap();
-        let table: Table = source
-            .load("return { at = Point(1.5, -2), whole = whole, committed = committed, floating = { Rect(10, 20, 300, 200) } }")
-            .eval()
-            .unwrap();
+        source.globals().set("whole", LuaPoint::of(Point::<i32, Logical>::new(3, 4))).unwrap();
+        source.globals().set("committed", LuaSize::of(Size::<i32, Logical>::new(640, 480))).unwrap();
+        let table: Table =
+            source.load("return { at = Point(1.5, -2), whole = whole, committed = committed, floating = { Rect(10, 20, 300, 200) } }").eval().unwrap();
         let entries = snapshot(&table).unwrap();
 
         let target = crate::lua::tests::lua_with_points_and_rects();
         let copy = StoreValue::table_from(entries, &target).unwrap();
         target.globals().set("copy", copy).unwrap();
-        let text: String = target
-            .load("return tostring(copy.at) .. tostring(copy.whole) .. tostring(copy.committed) .. tostring(copy.floating[1])")
-            .eval()
-            .unwrap();
-        assert_eq!(
-            text,
-            "Point { x: 1.5, y: -2 }Point { x: 3, y: 4 }Size { width: 640, height: 480 }Rect { x: 10, y: 20, width: 300, height: 200 }"
-        );
+        let text: String =
+            target.load("return tostring(copy.at) .. tostring(copy.whole) .. tostring(copy.committed) .. tostring(copy.floating[1])").eval().unwrap();
+        assert_eq!(text, "Point { x: 1.5, y: -2 }Point { x: 3, y: 4 }Size { width: 640, height: 480 }Rect { x: 10, y: 20, width: 300, height: 200 }");
         let moved: i32 = target.load("return (copy.floating[1] + Point(5, 0)).x").eval().unwrap();
         assert_eq!(moved, 15);
     }

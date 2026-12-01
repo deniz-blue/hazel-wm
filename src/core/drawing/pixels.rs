@@ -58,11 +58,7 @@ impl RoundedRectangle {
         let x = column as f32 + 0.5 - half.0;
         let y = row as f32 + 0.5 - half.1;
         let outer = coverage(distance_to_rounded_box(x, y, half, radius));
-        let inner = if inner_half.0 > 0.0 && inner_half.1 > 0.0 {
-            coverage(distance_to_rounded_box(x, y, inner_half, inner_radius))
-        } else {
-            0.0
-        };
+        let inner = if inner_half.0 > 0.0 && inner_half.1 > 0.0 { coverage(distance_to_rounded_box(x, y, inner_half, inner_radius)) } else { 0.0 };
         let mut pixel = [0; BYTES_PER_PIXEL];
         if let Some(fill) = self.fill {
             blend_over(&mut pixel, 0, premultiplied_argb(fill, inner));

@@ -1,14 +1,11 @@
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::metamethods::{add_equality_by_value, add_text_metamethods};
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 
 use crate::{
-    lua::api::list::add_list_methods,
     core::{GlobalHazel, Hazel, compositor::HazelCompositor, focus::FocusTarget, input::devices::DEFAULT_SEAT_NAME},
-    lua::api::{
-        wm_clipboard::SeatClipboard, wm_input::LuaFocusTarget, wm_input_keyboard::Keyboard as LuaKeyboard,
-        wm_input_pointer::Pointer as LuaPointer,
-    },
+    lua::api::list::add_list_methods,
+    lua::api::{wm_clipboard::SeatClipboard, wm_input::LuaFocusTarget, wm_input_keyboard::Keyboard as LuaKeyboard, wm_input_pointer::Pointer as LuaPointer},
     lua::typedefs::typed_registration::{TypedFields, TypedMethods},
 };
 
@@ -35,13 +32,7 @@ impl UserData for SeatList {
         });
 
         methods.add_typed_method("name(name: string): Seat?", |_, _, name: String| {
-            GlobalHazel::with(|hazel| {
-                hazel
-                    .compositor
-                    .seats
-                    .get(&name)
-                    .map(|seat| Seat(seat.clone()))
-            })
+            GlobalHazel::with(|hazel| hazel.compositor.seats.get(&name).map(|seat| Seat(seat.clone())))
         });
     }
 }
@@ -51,12 +42,8 @@ pub struct Seat(pub smithay::input::Seat<Hazel>);
 
 impl UserData for Seat {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("pointer: Pointer?", |_, this| {
-            Ok(this.0.get_pointer().map(LuaPointer))
-        });
-        fields.add_typed_field("keyboard: Keyboard?", |_, this| {
-            Ok(this.0.get_keyboard().map(LuaKeyboard))
-        });
+        fields.add_typed_field("pointer: Pointer?", |_, this| Ok(this.0.get_pointer().map(LuaPointer)));
+        fields.add_typed_field("keyboard: Keyboard?", |_, this| Ok(this.0.get_keyboard().map(LuaKeyboard)));
         fields.add_typed_field("name: string", |_, this| Ok(this.0.name().to_string()));
         fields.add_typed_field("clipboard: SeatClipboard", |_, this| Ok(SeatClipboard(this.0.clone())));
     }
@@ -66,13 +53,8 @@ impl UserData for Seat {
         add_text_metamethods(methods, |_, this| Ok(format!("Seat({})", this.0.name())));
         add_equality_by_value(methods);
 
-
         methods.add_typed_method(
-            [
-                "focused(kind: \"window\"): Window?",
-                "focused(kind: \"layer\"): Layer?",
-                "focused(kind: \"window\"|\"layer\"|nil): FocusTarget?",
-            ],
+            ["focused(kind: \"window\"): Window?", "focused(kind: \"layer\"): Layer?", "focused(kind: \"window\"|\"layer\"|nil): FocusTarget?"],
             |_, this, kind: Option<String>| {
                 let wants_window = match kind.as_deref() {
                     None => None,

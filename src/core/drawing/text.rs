@@ -1,8 +1,6 @@
 use std::{collections::HashMap, path::PathBuf};
 
-use cosmic_text::{
-    Align, Attrs, Buffer, Color as TextColor, FamilyOwned, FontSystem, Metrics, Shaping, SwashCache, Weight, Wrap, fontdb,
-};
+use cosmic_text::{Align, Attrs, Buffer, Color as TextColor, FamilyOwned, FontSystem, Metrics, Shaping, SwashCache, Weight, Wrap, fontdb};
 
 use super::{
     drawable::TextAlignX,
@@ -64,10 +62,7 @@ pub struct TextEngine {
 }
 
 fn first_installed(database: &fontdb::Database, candidates: &[&str]) -> Option<String> {
-    candidates
-        .iter()
-        .find(|name| database.faces().any(|face| face.families.iter().any(|(family, _)| family == *name)))
-        .map(|name| (*name).to_owned())
+    candidates.iter().find(|name| database.faces().any(|face| face.families.iter().any(|(family, _)| family == *name))).map(|name| (*name).to_owned())
 }
 
 fn system_fonts() -> FontSystem {
@@ -215,15 +210,7 @@ impl TextEngine {
         Ok((metrics.width, metrics.height))
     }
 
-    pub fn rasterize(
-        &mut self,
-        shown: &str,
-        font: &FontSpec,
-        color: Color,
-        scale: f32,
-        canvas: (u32, u32),
-        align: TextAlignX,
-    ) -> Result<TextBitmap, String> {
+    pub fn rasterize(&mut self, shown: &str, font: &FontSpec, color: Color, scale: f32, canvas: (u32, u32), align: TextAlignX) -> Result<TextBitmap, String> {
         let (buffer, _) = self.shape(shown, font, scale, None, align)?;
         let mut pixels = vec![0; canvas.0 as usize * canvas.1 as usize * BYTES_PER_PIXEL];
         let fonts = self.fonts.as_mut().ok_or("the fonts are not loaded")?;

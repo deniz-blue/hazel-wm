@@ -2,15 +2,13 @@ use std::{io::pipe, os::fd::OwnedFd, sync::Arc};
 
 use smithay::{
     input::Seat,
-    wayland::selection::data_device::{
-        SelectionRequestError, clear_data_device_selection, request_data_device_client_selection,
-        set_data_device_selection,
-    },
+    wayland::selection::data_device::{SelectionRequestError, clear_data_device_selection, request_data_device_client_selection, set_data_device_selection},
 };
 
 use crate::core::{
-    Hazel, fd_transfer,
+    Hazel,
     clipboard::{ClipboardOffer, OfferOrigin, StoredContents},
+    fd_transfer,
 };
 
 impl Hazel {
@@ -36,12 +34,8 @@ impl Hazel {
     }
 
     fn read_stored_clipboard(&mut self, request: u64, offer: &ClipboardOffer, mime_type: &str, limit: usize) -> Result<(), String> {
-        let bytes = self
-            .compositor
-            .clipboard
-            .stored(&offer.seat)
-            .and_then(|stored| stored.bytes_for(mime_type))
-            .ok_or_else(|| format!("{mime_type} is not stored"))?;
+        let bytes =
+            self.compositor.clipboard.stored(&offer.seat).and_then(|stored| stored.bytes_for(mime_type)).ok_or_else(|| format!("{mime_type} is not stored"))?;
         let result = if bytes.len() > limit { Err(format!("more than {limit} bytes")) } else { Ok(bytes.to_vec()) };
         self.compositor.clipboard.finish_read(request, offer.id, result);
         Ok(())

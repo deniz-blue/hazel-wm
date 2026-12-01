@@ -1,9 +1,9 @@
-use crate::lua::api::wm_input_seats::seat_name_or_none;
 use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::name_set::{add_set_fields, add_set_methods};
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
+use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 use crate::lua::api::wm_input_keyboard::press_state_name;
+use crate::lua::api::wm_input_seats::seat_name_or_none;
 
 use mlua::UserData;
 use smithay::{
@@ -21,9 +21,9 @@ use crate::{
         input::{pointer_grab::holds_exclusive_grab, scroll::Scroll},
     },
     lua::api::{
+        geometry::LuaPoint,
         wm_input_cursor::Cursor,
         wm_input_gestures::parse_gesture,
-        geometry::LuaPoint,
         wm_input_seats::Seat as LuaSeat,
         wm_input_sym::{LuaMouseButton, MOUSE_BUTTON_NAMES},
         wm_windows::Window as LuaWindow,
@@ -39,17 +39,11 @@ impl Pointer {
     }
 
     pub fn buttons(&self) -> Result<MouseButtonSet, mlua::Error> {
-        GlobalHazel::try_with(|hazel| {
-            Ok(MouseButtonSet(hazel.compositor.pointers.get(&self.0).map(|s| s.pressed_buttons.clone()).unwrap_or_default()))
-        })
+        GlobalHazel::try_with(|hazel| Ok(MouseButtonSet(hazel.compositor.pointers.get(&self.0).map(|s| s.pressed_buttons.clone()).unwrap_or_default())))
     }
 
     fn send(&self, button: &LuaMouseButton, state: ButtonState) -> mlua::Result<()> {
-        GlobalHazel::try_with(|hazel| {
-            hazel
-                .press_pointer_button(&self.0, None, button.0, state, 0)
-                .map_err(|e| mlua::Error::external(e.to_string()))
-        })
+        GlobalHazel::try_with(|hazel| hazel.press_pointer_button(&self.0, None, button.0, state, 0).map_err(|e| mlua::Error::external(e.to_string())))
     }
 }
 
@@ -85,19 +79,10 @@ impl UserData for Pointer {
         add_unknown_field_errors(methods, "Pointer");
         add_text_metamethods(methods, |_, this| Ok(format!("Pointer({})", seat_name_or_none(|compositor| compositor.seat_of_pointer(&this.0)))));
         methods.add_typed_method("window_under(): Window?", |_, this, (): ()| {
-            GlobalHazel::with(|hazel| {
-                hazel
-                    .compositor
-                    .window_under(this.0.current_location())
-                    .map(LuaWindow)
-            })
+            GlobalHazel::with(|hazel| hazel.compositor.window_under(this.0.current_location()).map(LuaWindow))
         });
         methods.add_typed_method("move(point: Point)", |_, this, position: LuaPoint| {
-            GlobalHazel::try_with(|hazel| {
-                hazel
-                    .move_pointer(&this.0, position.0, 0)
-                    .map_err(|e| mlua::Error::external(e.to_string()))
-            })
+            GlobalHazel::try_with(|hazel| hazel.move_pointer(&this.0, position.0, 0).map_err(|e| mlua::Error::external(e.to_string())))
         });
 
         methods.add_typed_method("press(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, ButtonState::Pressed));
@@ -111,9 +96,7 @@ impl UserData for Pointer {
                     "finger" => Scroll::pixels(AxisSource::Finger, horizontal, vertical),
                     "continuous" => Scroll::pixels(AxisSource::Continuous, horizontal, vertical),
                     other => {
-                        return Err(mlua::Error::external(format!(
-                            "scroll source must be \"wheel\", \"finger\" or \"continuous\", got {other:?}"
-                        )));
+                        return Err(mlua::Error::external(format!("scroll source must be \"wheel\", \"finger\" or \"continuous\", got {other:?}")));
                     }
                 };
                 GlobalHazel::try_with(|hazel| {
@@ -146,8 +129,6 @@ impl UserData for Pointer {
                 Ok(())
             })
         });
-
-
     }
 }
 
@@ -167,12 +148,7 @@ impl PointerButtonEvent {
     pub const EVENT_NAME: &str = "pointer_button";
 
     pub fn button_event(&self) -> ButtonEvent {
-        ButtonEvent {
-            serial: self.serial,
-            time: (self.utime / 1000) as u32,
-            button: self.button,
-            state: self.state,
-        }
+        ButtonEvent { serial: self.serial, time: (self.utime / 1000) as u32, button: self.button, state: self.state }
     }
 }
 
@@ -277,19 +253,11 @@ impl PointerMoveEvent {
     }
 
     pub fn motion(&self) -> MotionEvent {
-        MotionEvent {
-            location: self.position,
-            serial: self.serial,
-            time: self.time_msec(),
-        }
+        MotionEvent { location: self.position, serial: self.serial, time: self.time_msec() }
     }
 
     pub fn relative_motion(&self) -> RelativeMotionEvent {
-        RelativeMotionEvent {
-            delta: self.delta,
-            delta_unaccel: self.delta_unaccel,
-            utime: self.utime,
-        }
+        RelativeMotionEvent { delta: self.delta, delta_unaccel: self.delta_unaccel, utime: self.utime }
     }
 }
 
@@ -340,9 +308,11 @@ mod tests {
         lua.globals().set("Set", NameSet::create_constructor(&lua).unwrap()).unwrap();
         lua.globals().set("held", MouseButtonSet(vec![0x111, 0x110])).unwrap();
         let (by_value, by_code, by_name, middle, listed, same): (bool, bool, bool, bool, String, bool) = lua
-            .load(r#"return held:has(Button.Left), held:has(272), held.Right, held.Middle,
+            .load(
+                r#"return held:has(Button.Left), held:has(272), held.Right, held.Middle,
                 table.concat((function() local t = {} for _, b in ipairs(held:list()) do t[#t + 1] = tostring(b) end return t end)(), ","),
-                held == Set("Left", "Right")"#)
+                held == Set("Left", "Right")"#,
+            )
             .eval()
             .unwrap();
         assert_eq!((by_value, by_code, by_name, middle, listed.as_str(), same), (true, true, true, false, "Right,Left", true));

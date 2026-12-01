@@ -15,10 +15,8 @@ use crate::{
     },
 };
 
-pub const GESTURE_KINDS: [(&str, GestureKind); 3] =
-    [("swipe", GestureKind::Swipe), ("pinch", GestureKind::Pinch), ("hold", GestureKind::Hold)];
-pub const GESTURE_PHASES: [(&str, GesturePhase); 3] =
-    [("begin", GesturePhase::Begin), ("update", GesturePhase::Update), ("end", GesturePhase::End)];
+pub const GESTURE_KINDS: [(&str, GestureKind); 3] = [("swipe", GestureKind::Swipe), ("pinch", GestureKind::Pinch), ("hold", GestureKind::Hold)];
+pub const GESTURE_PHASES: [(&str, GesturePhase); 3] = [("begin", GesturePhase::Begin), ("update", GesturePhase::Update), ("end", GesturePhase::End)];
 
 fn parse<T: Copy>(table: &[(&'static str, T)], what: &str, name: &str) -> mlua::Result<T> {
     value_named(table, name).ok_or_else(|| {

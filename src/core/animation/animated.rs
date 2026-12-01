@@ -67,13 +67,7 @@ impl Animated {
         match &mut *motion {
             Motion::Fixed(_) => {}
             Motion::Spring { target, spring, released } => {
-                released.get_or_insert(SpringMotion {
-                    spring: *spring,
-                    target: *target,
-                    start: from,
-                    start_velocity_per_ms: velocity,
-                    start_ms: now_ms,
-                });
+                released.get_or_insert(SpringMotion { spring: *spring, target: *target, start: from, start_velocity_per_ms: velocity, start_ms: now_ms });
             }
             Motion::Tween { start, .. } => {
                 start.get_or_insert(TweenStart { value: from, time_ms: now_ms });
@@ -96,9 +90,7 @@ impl Animated {
     pub fn value_at(&self, time_ms: f64) -> Value {
         match &*self.0.borrow() {
             Motion::Fixed(value) => *value,
-            Motion::Spring { target, released, .. } => {
-                released.as_ref().map_or(*target, |motion| motion.value_at(time_ms))
-            }
+            Motion::Spring { target, released, .. } => released.as_ref().map_or(*target, |motion| motion.value_at(time_ms)),
             Motion::Tween { target, duration_ms, easing, start } => match start {
                 None => *target,
                 Some(start) => {
@@ -114,9 +106,7 @@ impl Animated {
                 _ => inner.value_at(time_ms),
             },
             Motion::Delay { inner, .. } => inner.value_at(time_ms),
-            Motion::Mix { from, to, amount } => {
-                from.value_at(time_ms).lerp(&to.value_at(time_ms), amount.value_at(time_ms).as_number())
-            }
+            Motion::Mix { from, to, amount } => from.value_at(time_ms).lerp(&to.value_at(time_ms), amount.value_at(time_ms).as_number()),
         }
     }
 
@@ -136,13 +126,9 @@ impl Animated {
         match &*self.0.borrow() {
             Motion::Fixed(_) => true,
             Motion::Spring { released, .. } => released.as_ref().is_none_or(|motion| motion.settled(time_ms)),
-            Motion::Tween { duration_ms, start, .. } => {
-                start.as_ref().is_none_or(|start| time_ms >= start.time_ms + duration_ms)
-            }
+            Motion::Tween { duration_ms, start, .. } => start.as_ref().is_none_or(|start| time_ms >= start.time_ms + duration_ms),
             Motion::Throttle { inner, .. } | Motion::Delay { inner, .. } => inner.settled(time_ms),
-            Motion::Mix { from, to, amount } => {
-                from.settled(time_ms) && to.settled(time_ms) && amount.settled(time_ms)
-            }
+            Motion::Mix { from, to, amount } => from.settled(time_ms) && to.settled(time_ms) && amount.settled(time_ms),
         }
     }
 }

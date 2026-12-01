@@ -24,10 +24,6 @@ impl InputMethodHandler for Hazel {
     fn popup_repositioned(&mut self, _: PopupSurface) {}
 
     fn parent_geometry(&self, parent: &WlSurface) -> Rectangle<i32, Logical> {
-        self.compositor
-            .window_with_root_surface(parent)
-            .map(smithay::desktop::Window::geometry)
-            .unwrap_or_default()
+        self.compositor.window_with_root_surface(parent).map(smithay::desktop::Window::geometry).unwrap_or_default()
     }
 }
-

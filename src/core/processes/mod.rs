@@ -92,12 +92,7 @@ fn signal_group(pid: u32, signal: Signal) {
     }
 }
 
-fn drain<R: Read>(
-    pipe: &mut Option<R>,
-    make_event: impl Fn(Vec<u8>) -> ProcessEvent,
-    emit: bool,
-    events: &mut Vec<ProcessEvent>,
-) {
+fn drain<R: Read>(pipe: &mut Option<R>, make_event: impl Fn(Vec<u8>) -> ProcessEvent, emit: bool, events: &mut Vec<ProcessEvent>) {
     let Some(reader) = pipe else { return };
     let mut chunk = [0u8; 4096];
     loop {
@@ -159,12 +154,7 @@ impl Running {
 impl Processes {
     pub fn spawn(&mut self, mut command: Command, watch: Watch) -> io::Result<u32> {
         let piped = |wanted: bool| if wanted { Stdio::piped() } else { Stdio::null() };
-        let mut child = command
-            .stdin(Stdio::null())
-            .stdout(piped(watch.stdout))
-            .stderr(piped(watch.stderr))
-            .process_group(0)
-            .spawn()?;
+        let mut child = command.stdin(Stdio::null()).stdout(piped(watch.stdout)).stderr(piped(watch.stderr)).process_group(0).spawn()?;
         let pid = child.id();
         let (stdout, stderr) = (pipe_of(child.stdout.take()), pipe_of(child.stderr.take()));
         let (stdout, stderr) = match (stdout, stderr) {
@@ -195,11 +185,7 @@ impl Processes {
     }
 
     pub fn observed_pids(&self) -> Vec<u32> {
-        self.running
-            .iter()
-            .filter(|running| running.watch.is_observed())
-            .map(|running| running.pid)
-            .collect()
+        self.running.iter().filter(|running| running.watch.is_observed()).map(|running| running.pid).collect()
     }
 
     pub fn drop_observers_on_reload(&mut self, pids: &[u32]) {

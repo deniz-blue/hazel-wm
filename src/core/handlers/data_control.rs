@@ -1,8 +1,6 @@
-use smithay::{
-    wayland::selection::{
-        ext_data_control::{DataControlHandler as ExtDataControlHandler, DataControlState as ExtDataControlState},
-        wlr_data_control::{DataControlHandler as WlrDataControlHandler, DataControlState as WlrDataControlState},
-    },
+use smithay::wayland::selection::{
+    ext_data_control::{DataControlHandler as ExtDataControlHandler, DataControlState as ExtDataControlState},
+    wlr_data_control::{DataControlHandler as WlrDataControlHandler, DataControlState as WlrDataControlState},
 };
 
 use crate::core::Hazel;
@@ -18,4 +16,3 @@ impl ExtDataControlHandler for Hazel {
         &mut self.compositor.smithay.ext_data_control_state
     }
 }
-

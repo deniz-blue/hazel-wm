@@ -10,19 +10,13 @@ use smithay::{
         },
     },
     utils::{SERIAL_COUNTER, Serial},
-    wayland::{
-        shell::xdg::{
-            PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
-        },
-    },
+    wayland::shell::xdg::{PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState},
 };
 use tracing::{error, info};
 
 use crate::{
     core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow},
-    lua::api::{
-        wm_outputs::Output as LuaOutput,
-    },
+    lua::api::wm_outputs::Output as LuaOutput,
 };
 
 impl XdgShellHandler for Hazel {
@@ -54,10 +48,7 @@ impl XdgShellHandler for Hazel {
         let Some(window) = self.window_for_toplevel(&surface) else {
             return;
         };
-        let output = output
-            .as_ref()
-            .and_then(Output::from_resource)
-            .map(|output| LuaOutput::new(&output));
+        let output = output.as_ref().and_then(Output::from_resource).map(|output| LuaOutput::new(&output));
         self.emit_window_event(&window, "fullscreen_request", output);
     }
 
@@ -91,23 +82,11 @@ impl XdgShellHandler for Hazel {
         info!("New popup: {:?}", surface.wl_surface().id());
 
         self.compositor.unconstrain_popup(&surface);
-        let _ = self
-            .compositor
-            .smithay
-            .popups
-            .track_popup(PopupKind::Xdg(surface));
+        let _ = self.compositor.smithay.popups.track_popup(PopupKind::Xdg(surface));
     }
 
-    fn reposition_request(
-        &mut self,
-        surface: PopupSurface,
-        positioner: PositionerState,
-        token: u32,
-    ) {
-        info!(
-            "Reposition request for popup: {:?}",
-            surface.wl_surface().id()
-        );
+    fn reposition_request(&mut self, surface: PopupSurface, positioner: PositionerState, token: u32) {
+        info!("Reposition request for popup: {:?}", surface.wl_surface().id());
         surface.with_pending_state(|state| {
             let geometry = positioner.get_geometry();
             state.geometry = geometry;
@@ -121,13 +100,7 @@ impl XdgShellHandler for Hazel {
         self.emit_drag_request(&surface, &seat, serial, None);
     }
 
-    fn resize_request(
-        &mut self,
-        surface: ToplevelSurface,
-        seat: wl_seat::WlSeat,
-        serial: Serial,
-        edges: ResizeEdge,
-    ) {
+    fn resize_request(&mut self, surface: ToplevelSurface, seat: wl_seat::WlSeat, serial: Serial, edges: ResizeEdge) {
         self.emit_drag_request(&surface, &seat, serial, Some(edges));
     }
 
@@ -150,15 +123,8 @@ impl XdgShellHandler for Hazel {
 }
 
 impl Hazel {
-    fn emit_drag_request(
-        &mut self,
-        surface: &ToplevelSurface,
-        seat: &wl_seat::WlSeat,
-        serial: Serial,
-        edges: Option<ResizeEdge>,
-    ) {
-        let Some(pointer) = Seat::<Hazel>::from_resource(seat).and_then(|s| s.get_pointer())
-        else {
+    fn emit_drag_request(&mut self, surface: &ToplevelSurface, seat: &wl_seat::WlSeat, serial: Serial, edges: Option<ResizeEdge>) {
+        let Some(pointer) = Seat::<Hazel>::from_resource(seat).and_then(|s| s.get_pointer()) else {
             return;
         };
         let Some(window) = self.window_for_toplevel(surface) else {
@@ -178,9 +144,7 @@ impl Hazel {
 }
 
 pub fn handle_commit(compositor: &mut HazelCompositor, surface: &WlSurface) {
-    if let Some(window) = compositor
-        .window_with_root_surface(surface)
-        .cloned()
+    if let Some(window) = compositor.window_with_root_surface(surface).cloned()
         && let Some(toplevel) = window.toplevel()
         && !toplevel.is_initial_configure_sent()
     {
@@ -193,12 +157,12 @@ pub fn handle_commit(compositor: &mut HazelCompositor, surface: &WlSurface) {
         match popup {
             PopupKind::Xdg(ref xdg) => {
                 if !xdg.is_initial_configure_sent()
-                    && let Err(e) = xdg.send_configure() {
-                        error!("Initial popup configure failed: {e:?}");
-                    }
+                    && let Err(e) = xdg.send_configure()
+                {
+                    error!("Initial popup configure failed: {e:?}");
+                }
             }
             PopupKind::InputMethod(ref _input_method) => {}
         }
     }
 }
-

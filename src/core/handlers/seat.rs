@@ -1,13 +1,7 @@
 use smithay::{
-    input::{
-        Seat as SmithaySeat, SeatHandler, SeatState,
-        pointer::CursorImageStatus,
-        tablet::TabletSeatHandler,
-    },
+    input::{Seat as SmithaySeat, SeatHandler, SeatState, pointer::CursorImageStatus, tablet::TabletSeatHandler},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    wayland::{
-        selection::{data_device::set_data_device_focus, primary_selection::set_primary_focus},
-    },
+    wayland::selection::{data_device::set_data_device_focus, primary_selection::set_primary_focus},
 };
 
 use crate::core::Hazel;
@@ -43,7 +37,6 @@ impl SeatHandler for Hazel {
 impl TabletSeatHandler for Hazel {
     type ToolFocus = WlSurface;
 }
-
 
 impl Hazel {
     pub fn apply_keyboard_focus(&mut self, seat: &SmithaySeat<Self>, focused: Option<&WlSurface>) {

@@ -8,14 +8,11 @@ use crate::core::{Hazel, compositor::HazelCompositor, drawing::drawable::Drawabl
 
 impl HazelCompositor {
     pub fn windows(&self) -> impl Iterator<Item = &Window> {
-        self.space
-            .elements()
-            .chain(self.hidden_windows.iter().map(|(window, _)| window))
+        self.space.elements().chain(self.hidden_windows.iter().map(|(window, _)| window))
     }
 
     pub fn window_with_root_surface(&self, surface: &WlSurface) -> Option<&Window> {
-        self.windows()
-            .find(|window| window.root_surface().as_ref() == Some(surface))
+        self.windows().find(|window| window.root_surface().as_ref() == Some(surface))
     }
 
     pub fn all_windows(&self) -> Vec<Window> {
@@ -39,11 +36,7 @@ impl HazelCompositor {
     pub fn window_location(&self, window: &Window) -> Point<i32, Logical> {
         self.space
             .element_location(window)
-            .or_else(|| {
-                self.hidden_windows
-                    .iter()
-                    .find_map(|(w, location)| (w == window).then_some(*location))
-            })
+            .or_else(|| self.hidden_windows.iter().find_map(|(w, location)| (w == window).then_some(*location)))
             .unwrap_or_default()
     }
 
@@ -52,13 +45,7 @@ impl HazelCompositor {
             hidden.1 = location;
             return;
         }
-        let above: Vec<Window> = self
-            .space
-            .elements()
-            .skip_while(|w| *w != window)
-            .skip(1)
-            .cloned()
-            .collect();
+        let above: Vec<Window> = self.space.elements().skip_while(|w| *w != window).skip(1).cloned().collect();
         self.space.map_element(window.clone(), location, false);
         for window in &above {
             self.space.raise_element(window, false);

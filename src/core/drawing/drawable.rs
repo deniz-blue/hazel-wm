@@ -120,9 +120,8 @@ pub struct AxisOffsets {
 
 impl AxisAnchors {
     pub fn offsets_at(&self, now_ms: f64) -> AxisOffsets {
-        let offset = |anchor: &Option<PlainOrAnimated<f64>>| {
-            anchor.as_ref().map(|anchor| clamped_within(anchor.value_at(now_ms), -MAXIMUM_OFFSET, MAXIMUM_OFFSET))
-        };
+        let offset =
+            |anchor: &Option<PlainOrAnimated<f64>>| anchor.as_ref().map(|anchor| clamped_within(anchor.value_at(now_ms), -MAXIMUM_OFFSET, MAXIMUM_OFFSET));
         AxisOffsets {
             start: offset(&self.start),
             end: offset(&self.end),
@@ -251,7 +250,13 @@ impl DrawablePlacement {
         Rectangle::new(parent.loc + Point::from((x, y)), Size::from((width, height)))
     }
 
-    pub fn text_location_at(&self, now_ms: f64, parent: Rectangle<f64, Logical>, text_size: Size<f64, Logical>, align: (TextAlignX, TextAlignY)) -> Point<f64, Logical> {
+    pub fn text_location_at(
+        &self,
+        now_ms: f64,
+        parent: Rectangle<f64, Logical>,
+        text_size: Size<f64, Logical>,
+        align: (TextAlignX, TextAlignY),
+    ) -> Point<f64, Logical> {
         let area = self.area_at(now_ms, parent, text_size);
         area.loc + Point::from((align.0.offset(area.size.w, text_size.w), align.1.offset(area.size.h, text_size.h)))
     }
@@ -423,8 +428,8 @@ impl Drawable {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::PlainOrAnimated::Plain;
+    use super::*;
     use crate::core::animation::animated::Motion;
 
     #[test]

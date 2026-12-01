@@ -45,12 +45,7 @@ use tracing::{debug, error, info, warn};
 
 use crate::backend::tty::output_device::{FIRST_RENDER_GENERATION, Surface};
 
-const SUPPORTED_COLOR_FORMATS: [Fourcc; 4] = [
-    Fourcc::Xrgb8888,
-    Fourcc::Xbgr8888,
-    Fourcc::Argb8888,
-    Fourcc::Abgr8888,
-];
+const SUPPORTED_COLOR_FORMATS: [Fourcc; 4] = [Fourcc::Xrgb8888, Fourcc::Xbgr8888, Fourcc::Argb8888, Fourcc::Abgr8888];
 
 use crate::{
     backend::{Backend, tty::output_device::OutputDevice},
@@ -70,40 +65,25 @@ pub struct HazelTtyBackend {
 }
 
 impl HazelTtyBackend {
-    pub fn new(
-        display_handle: &DisplayHandle,
-        event_loop: &mut HazelEventLoop,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new(display_handle: &DisplayHandle, event_loop: &mut HazelEventLoop) -> Result<Self, Box<dyn std::error::Error>> {
         let (session, session_notifier) = LibSeatSession::new()?;
         let seat = &session.seat();
         let udev = UdevBackend::new(seat)?;
-        let mut libinput = Libinput::new_with_udev::<LibinputSessionInterface<LibSeatSession>>(
-            session.clone().into(),
-        );
-        libinput
-            .udev_assign_seat(seat)
-            .map_err(|()| "Failed to assign seat to libinput")?;
+        let mut libinput = Libinput::new_with_udev::<LibinputSessionInterface<LibSeatSession>>(session.clone().into());
+        libinput.udev_assign_seat(seat).map_err(|()| "Failed to assign seat to libinput")?;
         let input_backend = LibinputInputBackend::new(libinput.clone());
         suspend_input_with_session(event_loop, session_notifier, libinput)?;
         forward_input(event_loop, input_backend)?;
 
         let primary_gpu = choose_primary_gpu(seat)?;
         info!("Using GPU: {}", primary_gpu);
-        let device_list: Vec<(u64, PathBuf)> = udev
-            .device_list()
-            .map(|(id, path)| (id, path.to_owned()))
-            .collect();
+        let device_list: Vec<(u64, PathBuf)> = udev.device_list().map(|(id, path)| (id, path.to_owned())).collect();
         let primary_device_id = primary_device_id(&device_list, primary_gpu);
         let gpu_manager = GpuManager::new(GbmGlesBackend::with_context_priority(ContextPriority::High))?;
         log_udev_events(event_loop, udev)?;
         info!("Initialized Udev backend");
 
-        let mut this = Self {
-            session,
-            gpu_manager,
-            primary_gpu,
-            output_devices: HashMap::new(),
-        };
+        let mut this = Self { session, gpu_manager, primary_gpu, output_devices: HashMap::new() };
         this.add_devices(&event_loop.handle(), &device_list, primary_device_id);
         this.bind_renderer_to_display(display_handle);
         Ok(this)
@@ -144,12 +124,7 @@ impl HazelTtyBackend {
         }
     }
 
-    pub fn on_device_added(
-        &mut self,
-        loop_handle: &LoopHandle<Hazel>,
-        device_id: u64,
-        path: &Path,
-    ) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn on_device_added(&mut self, loop_handle: &LoopHandle<Hazel>, device_id: u64, path: &Path) -> Result<(), Box<dyn std::error::Error>> {
         let node = DrmNode::from_dev_id(device_id)?;
 
         if node.ty() != NodeType::Primary {
@@ -168,49 +143,32 @@ impl HazelTtyBackend {
             let display = unsafe { EGLDisplay::new(gbm.clone())? };
             let egl_device = EGLDevice::device_for_display(&display)?;
 
-            let render_node = egl_device
-                .try_get_render_node()
-                .ok()
-                .flatten()
-                .unwrap_or(node);
+            let render_node = egl_device.try_get_render_node().ok().flatten().unwrap_or(node);
 
-            self.gpu_manager
-                .as_mut()
-                .add_node(render_node, gbm.clone())?;
+            self.gpu_manager.as_mut().add_node(render_node, gbm.clone())?;
 
             Ok::<_, Box<dyn std::error::Error>>(render_node)
         };
 
-        let render_node = try_initialize_gpu()
-            .map_err(|err| format!("no render node available for device {node}: {err}"))?;
+        let render_node = try_initialize_gpu().map_err(|err| format!("no render node available for device {node}: {err}"))?;
         debug!("got render node: {render_node}");
         let gbm_flags = GbmBufferFlags::RENDERING | GbmBufferFlags::SCANOUT;
         let allocator = GbmAllocator::new(gbm.clone(), gbm_flags);
 
         let handle = loop_handle.clone();
-        let token = loop_handle.insert_source(drm_notifier, move |event, meta, state| {
-            match event {
-                DrmEvent::VBlank(crtc) => {
-                    let (Some(meta), Backend::Udev(tty)) = (*meta, &mut state.backend) else {
-                        return;
-                    };
-                    if let Some(generation) = tty.on_vblank(node, crtc, meta) {
-                        start_rendering(&handle, node, crtc, generation);
-                    }
+        let token = loop_handle.insert_source(drm_notifier, move |event, meta, state| match event {
+            DrmEvent::VBlank(crtc) => {
+                let (Some(meta), Backend::Udev(tty)) = (*meta, &mut state.backend) else {
+                    return;
+                };
+                if let Some(generation) = tty.on_vblank(node, crtc, meta) {
+                    start_rendering(&handle, node, crtc, generation);
                 }
-                DrmEvent::Error(error) => warn!("DRM error: {error}"),
             }
+            DrmEvent::Error(error) => warn!("DRM error: {error}"),
         })?;
 
-        let device = OutputDevice {
-            token,
-            render_node: Some(render_node),
-            drm,
-            gbm,
-            allocator,
-            drm_scanner: DrmScanner::new(),
-            surfaces: HashMap::new(),
-        };
+        let device = OutputDevice { token, render_node: Some(render_node), drm, gbm, allocator, drm_scanner: DrmScanner::new(), surfaces: HashMap::new() };
 
         self.output_devices.insert(node, device);
 
@@ -240,10 +198,7 @@ impl HazelTtyBackend {
 
         for event in scan_result {
             match event {
-                DrmScanEvent::Connected {
-                    connector,
-                    crtc: Some(crtc),
-                } => {
+                DrmScanEvent::Connected { connector, crtc: Some(crtc) } => {
                     if let Some(output) = create_connector_output(device, &connector, crtc) {
                         changes.push(ConnectorChange::Connected { output, crtc });
                     }
@@ -253,10 +208,7 @@ impl HazelTtyBackend {
                 }
                 DrmScanEvent::Disconnected { connector, crtc } => {
                     let connector_name = format_connector_name(&connector);
-                    info!(
-                        "Connector disconnected: {} (CRTC: {crtc:?})",
-                        connector_name
-                    );
+                    info!("Connector disconnected: {} (CRTC: {crtc:?})", connector_name);
 
                     let Some(mut surface) = crtc.and_then(|crtc| device.surfaces.remove(&crtc)) else {
                         continue;
@@ -330,12 +282,7 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
         return None;
     };
 
-    info!(
-        "Picked mode: {}x{}@{}",
-        drm_mode.size().0,
-        drm_mode.size().1,
-        drm_mode.vrefresh()
-    );
+    info!("Picked mode: {}x{}@{}", drm_mode.size().0, drm_mode.size().1, drm_mode.vrefresh());
 
     let (physical_width, physical_height) = connector.size().unwrap_or((0, 0));
     let output = Output::new(
@@ -356,22 +303,15 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
         output.add_mode(OutputMode::from(*mode));
     }
 
-    let drm_surface =
-        match device
-            .drm
-            .create_surface(crtc, drm_mode, &[connector.handle()])
-        {
-            Ok(s) => s,
-            Err(e) => {
-                error!("Failed to create DRM surface: {e}");
-                return None;
-            }
-        };
+    let drm_surface = match device.drm.create_surface(crtc, drm_mode, &[connector.handle()]) {
+        Ok(s) => s,
+        Err(e) => {
+            error!("Failed to create DRM surface: {e}");
+            return None;
+        }
+    };
 
-    let render_formats = SUPPORTED_COLOR_FORMATS.iter().map(|&code| Format {
-        code,
-        modifier: Modifier::Invalid,
-    });
+    let render_formats = SUPPORTED_COLOR_FORMATS.iter().map(|&code| Format { code, modifier: Modifier::Invalid });
 
     let compositor = match DrmCompositor::new(
         OutputModeSource::Auto(output.downgrade()),
@@ -407,19 +347,11 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
 
 fn pick_mode(connector: &connector::Info) -> Option<DrmMode> {
     let modes = connector.modes();
-    modes
-        .iter()
-        .find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED))
-        .copied()
-        .or_else(|| modes.iter().next().copied())
+    modes.iter().find(|m| m.mode_type().contains(ModeTypeFlags::PREFERRED)).copied().or_else(|| modes.iter().next().copied())
 }
 
 fn format_connector_name(connector: &connector::Info) -> String {
-    format!(
-        "{}-{}",
-        connector.interface().as_str(),
-        connector.interface_id()
-    )
+    format!("{}-{}", connector.interface().as_str(), connector.interface_id())
 }
 
 fn suspend_input_with_session(
@@ -427,79 +359,59 @@ fn suspend_input_with_session(
     session_notifier: LibSeatSessionNotifier,
     mut libinput: Libinput,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop
-        .handle()
-        .insert_source(session_notifier, move |event, (), _| match event {
-            session::Event::ActivateSession => {
-                if libinput.resume().is_err() {
-                    error!("Failed to resume libinput!");
-                }
+    event_loop.handle().insert_source(session_notifier, move |event, (), _| match event {
+        session::Event::ActivateSession => {
+            if libinput.resume().is_err() {
+                error!("Failed to resume libinput!");
+            }
 
-                info!("Session activated");
-            }
-            session::Event::PauseSession => {
-                libinput.suspend();
-                info!("Session paused");
-            }
-        })?;
+            info!("Session activated");
+        }
+        session::Event::PauseSession => {
+            libinput.suspend();
+            info!("Session paused");
+        }
+    })?;
     Ok(())
 }
 
 fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBackend) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop
-        .handle()
-        .insert_source(input_backend, move |event, (), state| {
-            if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
-                error!("Error processing input event: {}", e);
-            }
-        })?;
+    event_loop.handle().insert_source(input_backend, move |event, (), state| {
+        if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
+            error!("Error processing input event: {}", e);
+        }
+    })?;
     Ok(())
 }
 
 fn choose_primary_gpu(seat: &str) -> Result<DrmNode, Box<dyn std::error::Error>> {
-    let preferred_gpu = primary_gpu(seat)?.and_then(|x| {
-        DrmNode::from_path(x)
-            .ok()?
-            .node_with_type(NodeType::Render)?
-            .ok()
-    });
+    let preferred_gpu = primary_gpu(seat)?.and_then(|x| DrmNode::from_path(x).ok()?.node_with_type(NodeType::Render)?.ok());
     Ok(match preferred_gpu {
         Some(node) => node,
-        None => all_gpus(seat)?
-            .into_iter()
-            .find_map(|x| DrmNode::from_path(x).ok())
-            .ok_or("no GPU found")?,
+        None => all_gpus(seat)?.into_iter().find_map(|x| DrmNode::from_path(x).ok()).ok_or("no GPU found")?,
     })
 }
 
 fn primary_device_id(device_list: &[(u64, PathBuf)], primary_gpu: DrmNode) -> Option<u64> {
-    let primary_node = primary_gpu
-        .node_with_type(NodeType::Primary)
-        .and_then(std::result::Result::ok);
+    let primary_node = primary_gpu.node_with_type(NodeType::Primary).and_then(std::result::Result::ok);
     device_list
         .iter()
         .map(|(device_id, _)| *device_id)
-        .find(|device_id| {
-            primary_node
-                .is_some_and(|primary_node| *device_id == primary_node.dev_id())
-                || *device_id == primary_gpu.dev_id()
-        })
+        .find(|device_id| primary_node.is_some_and(|primary_node| *device_id == primary_node.dev_id()) || *device_id == primary_gpu.dev_id())
 }
 
 fn log_udev_events(event_loop: &HazelEventLoop, udev: UdevBackend) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop
-        .handle()
-        .insert_source(udev, move |event, _, state| match event {
-            UdevEvent::Added { device_id, path } => {
-                info!("[UDEV] Device added: {} at path {:?}", device_id, path);
-            }
-            UdevEvent::Changed { device_id } => {
-                info!("[UDEV] Device changed: {}", device_id);
-                GlobalHazel::execute(state, |hazel| hazel.rescan_drm_connectors(device_id));
-            }
-            UdevEvent::Removed { device_id } => {
-                info!("[UDEV] Device removed: {}", device_id);
-            }
-        })?;
+    event_loop.handle().insert_source(udev, move |event, _, state| match event {
+        UdevEvent::Added { device_id, path } => {
+            info!("[UDEV] Device added: {} at path {:?}", device_id, path);
+        }
+        UdevEvent::Changed { device_id } => {
+            info!("[UDEV] Device changed: {}", device_id);
+            GlobalHazel::execute(state, |hazel| hazel.rescan_drm_connectors(device_id));
+        }
+        UdevEvent::Removed { device_id } => {
+            info!("[UDEV] Device removed: {}", device_id);
+        }
+    })?;
     Ok(())
 }

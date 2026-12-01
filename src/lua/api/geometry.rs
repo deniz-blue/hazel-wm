@@ -4,14 +4,14 @@ use std::fmt::Display;
 use mlua::{FromLua, IntoLua, MetaMethod, UserData};
 use smithay::utils::{Coordinate, Logical, Point, Rectangle, Size};
 
-use crate::lua::{api::metamethods::add_display_as_text, typedefs::typed_registration::{TypedFields, TypedMethods}};
+use crate::lua::{
+    api::metamethods::add_display_as_text,
+    typedefs::typed_registration::{TypedFields, TypedMethods},
+};
 
 pub const POINT_CONSTRUCTORS: &[&str] = &["(x: number, y: number): Point", "(point: Point|table): Point"];
-pub const RECT_CONSTRUCTORS: &[&str] = &[
-    "(x: number, y: number, width: number, height: number): Rect",
-    "(position: Point, size: Size): Rect",
-    "(rect: Rect|table): Rect",
-];
+pub const RECT_CONSTRUCTORS: &[&str] =
+    &["(x: number, y: number, width: number, height: number): Rect", "(position: Point, size: Size): Rect", "(rect: Rect|table): Rect"];
 
 pub struct LuaSize(pub Size<f64, Logical>);
 
@@ -26,11 +26,7 @@ impl LuaSize {
 }
 
 pub fn lua_number(number: f64) -> mlua::Value {
-    if number.fract() == 0.0 && number.abs() < 9.0e15 {
-        mlua::Value::Integer(number as i64)
-    } else {
-        mlua::Value::Number(number)
-    }
+    if number.fract() == 0.0 && number.abs() < 9.0e15 { mlua::Value::Integer(number as i64) } else { mlua::Value::Number(number) }
 }
 
 impl UserData for LuaSize {
@@ -161,10 +157,7 @@ impl FromLua for LuaPoint {
             });
         };
 
-        Ok(LuaPoint(Point::new(
-            table.get("x").or(table.get(1))?,
-            table.get("y").or(table.get(2))?,
-        )))
+        Ok(LuaPoint(Point::new(table.get("x").or(table.get(1))?, table.get("y").or(table.get(2))?)))
     }
 }
 
@@ -195,12 +188,7 @@ impl LuaRect {
 
     pub fn inset(&self, top: f64, right: f64, bottom: f64, left: f64) -> mlua::Result<LuaRect> {
         let rect = &self.0;
-        Self::from_extents(
-            rect.loc.x + left,
-            rect.loc.y + top,
-            (rect.size.w - left - right).max(0.0),
-            (rect.size.h - top - bottom).max(0.0),
-        )
+        Self::from_extents(rect.loc.x + left, rect.loc.y + top, (rect.size.w - left - right).max(0.0), (rect.size.h - top - bottom).max(0.0))
     }
 
     pub fn center(&self) -> Point<f64, Logical> {
@@ -309,9 +297,10 @@ impl LuaRect {
 impl FromLua for LuaRect {
     fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
         if let mlua::Value::UserData(ud) = &value
-            && let Ok(rect) = ud.borrow::<LuaRect>() {
-                return Ok(LuaRect(rect.0));
-            }
+            && let Ok(rect) = ud.borrow::<LuaRect>()
+        {
+            return Ok(LuaRect(rect.0));
+        }
         let mlua::Value::Table(table) = value else {
             return Err(mlua::Error::FromLuaConversionError {
                 from: value.type_name(),
@@ -326,11 +315,7 @@ impl FromLua for LuaRect {
 
 impl Display for LuaRect {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(
-            f,
-            "Rect {{ x: {}, y: {}, width: {}, height: {} }}",
-            self.0.loc.x, self.0.loc.y, self.0.size.w, self.0.size.h
-        )
+        write!(f, "Rect {{ x: {}, y: {}, width: {}, height: {} }}", self.0.loc.x, self.0.loc.y, self.0.size.w, self.0.size.h)
     }
 }
 
@@ -370,9 +355,10 @@ impl UserData for LuaRect {
                 LuaPoint(this.constrain_point(LuaPoint::from_lua(other, lua)?.0)).into_lua(lua)
             }
         });
-        methods.add_typed_method("split(axis: SplitAxis, ratio: number, gap: number?): Rect, Rect", |_, this, (axis, ratio, gap): (String, f64, Option<f64>)| {
-            this.split(SplitAxis::from_name(&axis)?, ratio, gap.unwrap_or(0.0))
-        });
+        methods
+            .add_typed_method("split(axis: SplitAxis, ratio: number, gap: number?): Rect, Rect", |_, this, (axis, ratio, gap): (String, f64, Option<f64>)| {
+                this.split(SplitAxis::from_name(&axis)?, ratio, gap.unwrap_or(0.0))
+            });
 
         methods.add_typed_operator(MetaMethod::Add, "add(offset: Point): Rect", |lua, (a, b): (mlua::Value, mlua::Value)| {
             let (rect, point) = if is_rect(&a)? { (a, b) } else { (b, a) };
@@ -400,9 +386,7 @@ impl SplitAxis {
         match name {
             "horizontal" => Ok(Self::Horizontal),
             "vertical" => Ok(Self::Vertical),
-            other => Err(mlua::Error::external(format!(
-                "rect:split takes \"horizontal\" or \"vertical\", got \"{other}\""
-            ))),
+            other => Err(mlua::Error::external(format!("rect:split takes \"horizontal\" or \"vertical\", got \"{other}\""))),
         }
     }
 }

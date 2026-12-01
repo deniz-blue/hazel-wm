@@ -51,23 +51,12 @@ pub struct ForeignToplevelState {
 
 impl ForeignToplevelState {
     pub fn new(display: &DisplayHandle) -> Self {
-        Self {
-            _global: display.create_global::<Hazel, ZwlrForeignToplevelManagerV1, ()>(VERSION, ()),
-            managers: Vec::new(),
-            entries: Vec::new(),
-        }
+        Self { _global: display.create_global::<Hazel, ZwlrForeignToplevelManagerV1, ()>(VERSION, ()), managers: Vec::new(), entries: Vec::new() }
     }
 }
 
 impl GlobalDispatch<ZwlrForeignToplevelManagerV1, ()> for Hazel {
-    fn bind(
-        state: &mut Self,
-        _: &DisplayHandle,
-        _: &Client,
-        resource: New<ZwlrForeignToplevelManagerV1>,
-        (): &(),
-        data_init: &mut DataInit<'_, Self>,
-    ) {
+    fn bind(state: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ZwlrForeignToplevelManagerV1>, (): &(), data_init: &mut DataInit<'_, Self>) {
         let manager = data_init.init(resource, ());
         state.compositor.smithay.foreign_toplevels.managers.push(manager);
     }
@@ -113,10 +102,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
             Request::UnsetMaximized => ("unmaximize_request", None),
             Request::SetMinimized => ("minimize_request", None),
             Request::UnsetMinimized => ("unminimize_request", None),
-            Request::SetFullscreen { output } => (
-                "fullscreen_request",
-                output.as_ref().and_then(Output::from_resource),
-            ),
+            Request::SetFullscreen { output } => ("fullscreen_request", output.as_ref().and_then(Output::from_resource)),
             Request::UnsetFullscreen => ("unfullscreen_request", None),
             Request::Activate { .. } => ("activation_request", None),
             Request::Close => {
@@ -159,12 +145,7 @@ impl Hazel {
         if self.compositor.session_lock.is_active() || (state.managers.is_empty() && state.entries.is_empty()) {
             return;
         }
-        let windows: Vec<Window> = self
-            .compositor
-            .windows()
-            .filter(|window| is_mapped(window) && window.is_shell_alive())
-            .cloned()
-            .collect();
+        let windows: Vec<Window> = self.compositor.windows().filter(|window| is_mapped(window) && window.is_shell_alive()).cloned().collect();
         let snapshots: Vec<Snapshot> = windows.iter().map(|w| self.toplevel_snapshot(w)).collect();
         let dh = self.display_handle.clone();
         let state = &mut self.compositor.smithay.foreign_toplevels;
@@ -214,10 +195,7 @@ impl Hazel {
             (STATE_ACTIVATED, self.compositor.window_has_state(window, State::Activated)),
             (STATE_FULLSCREEN, self.compositor.window_has_state(window, State::Fullscreen)),
         ];
-        let states = flags
-            .into_iter()
-            .filter_map(|(code, set)| set.then_some(code))
-            .collect();
+        let states = flags.into_iter().filter_map(|(code, set)| set.then_some(code)).collect();
         Snapshot {
             title: window.shell_title().unwrap_or_default(),
             app_id: window.shell_app_id().unwrap_or_default(),

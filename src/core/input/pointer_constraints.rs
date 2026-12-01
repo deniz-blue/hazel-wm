@@ -1,4 +1,5 @@
 use smithay::{
+    backend::renderer::utils::with_renderer_surface_state,
     input::pointer::PointerHandle,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, Rectangle},
@@ -6,7 +7,6 @@ use smithay::{
         compositor::{RectangleKind, RegionAttributes},
         pointer_constraints::{PointerConstraint, with_pointer_constraint},
     },
-    backend::renderer::utils::with_renderer_surface_state,
 };
 
 use crate::core::Hazel;
@@ -19,18 +19,11 @@ pub enum ConstraintEffect {
 }
 
 fn region_bounds(region: &RegionAttributes) -> Option<Rectangle<i32, Logical>> {
-    region
-        .rects
-        .iter()
-        .filter(|(kind, _)| matches!(kind, RectangleKind::Add))
-        .map(|(_, rect)| *rect)
-        .reduce(smithay::utils::Rectangle::merge)
+    region.rects.iter().filter(|(kind, _)| matches!(kind, RectangleKind::Add)).map(|(_, rect)| *rect).reduce(smithay::utils::Rectangle::merge)
 }
 
 fn surface_bounds(surface: &WlSurface) -> Option<Rectangle<i32, Logical>> {
-    with_renderer_surface_state(surface, |state| state.surface_size())
-        .flatten()
-        .map(Rectangle::from_size)
+    with_renderer_surface_state(surface, |state| state.surface_size()).flatten().map(Rectangle::from_size)
 }
 
 const SMALLEST_STEP: f64 = 1.0 / 256.0;
@@ -51,19 +44,13 @@ fn active_constraint(surface: &WlSurface, pointer: &PointerHandle<Hazel>) -> Opt
         let constraint = constraint.filter(|constraint| constraint.is_active())?;
         Some(match &*constraint {
             PointerConstraint::Locked(_) => ActiveConstraint::Locked,
-            PointerConstraint::Confined(_) => {
-                ActiveConstraint::ConfinedWithin(constraint.region().and_then(region_bounds))
-            }
+            PointerConstraint::Confined(_) => ActiveConstraint::ConfinedWithin(constraint.region().and_then(region_bounds)),
         })
     })
 }
 
 impl Hazel {
-    pub fn constraint_effect(
-        &self,
-        pointer: &PointerHandle<Hazel>,
-        held: Option<&(WlSurface, Point<f64, Logical>)>,
-    ) -> ConstraintEffect {
+    pub fn constraint_effect(&self, pointer: &PointerHandle<Hazel>, held: Option<&(WlSurface, Point<f64, Logical>)>) -> ConstraintEffect {
         let Some((surface, origin)) = held else {
             return ConstraintEffect::Free;
         };
@@ -71,10 +58,7 @@ impl Hazel {
             None => ConstraintEffect::Free,
             Some(ActiveConstraint::Locked) => ConstraintEffect::Locked,
             Some(ActiveConstraint::ConfinedWithin(region)) => match region.or_else(|| surface_bounds(surface)) {
-                Some(bounds) => ConstraintEffect::ConfinedTo(Rectangle::new(
-                    bounds.loc.to_f64() + *origin,
-                    bounds.size.to_f64(),
-                )),
+                Some(bounds) => ConstraintEffect::ConfinedTo(Rectangle::new(bounds.loc.to_f64() + *origin, bounds.size.to_f64())),
                 None => ConstraintEffect::Free,
             },
         }
@@ -97,11 +81,7 @@ mod tests {
     fn region_bounds_ignore_subtracted_rectangles() {
         let rect = |x, y, w, h| Rectangle::<i32, Logical>::new((x, y).into(), (w, h).into());
         let region = RegionAttributes {
-            rects: vec![
-                (RectangleKind::Add, rect(0, 0, 10, 10)),
-                (RectangleKind::Add, rect(20, 0, 10, 10)),
-                (RectangleKind::Subtract, rect(0, 0, 100, 100)),
-            ],
+            rects: vec![(RectangleKind::Add, rect(0, 0, 10, 10)), (RectangleKind::Add, rect(20, 0, 10, 10)), (RectangleKind::Subtract, rect(0, 0, 100, 100))],
         };
         assert_eq!(region_bounds(&region), Some(rect(0, 0, 30, 10)));
         assert_eq!(region_bounds(&RegionAttributes::default()), None);

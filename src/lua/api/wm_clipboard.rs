@@ -75,9 +75,7 @@ impl WmClipboard {
 }
 
 fn seat_named(name: &str) -> Option<LuaSeat> {
-    GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seats.get(name).cloned().map(LuaSeat)))
-        .ok()
-        .flatten()
+    GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seats.get(name).cloned().map(LuaSeat))).ok().flatten()
 }
 
 fn contents_from_table(table: &mlua::Table) -> mlua::Result<Vec<(String, Vec<u8>)>> {
@@ -97,9 +95,7 @@ pub struct SeatClipboard(pub Seat<Hazel>);
 impl UserData for SeatClipboard {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("current: ClipboardOffer?", |_, this| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.clipboard.current(this.0.name()).cloned().map(ClipboardOffer))
-            })
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.clipboard.current(this.0.name()).cloned().map(ClipboardOffer)))
         });
     }
 
@@ -117,9 +113,7 @@ impl UserData for SeatClipboard {
 
         methods.add_events(SEAT_CLIPBOARD_EVENTS, |lua, this, event_name, handler| {
             if event_name != "changed" {
-                return Err(mlua::Error::external(format!(
-                    "a seat's clipboard has only the \"changed\" event, got {event_name:?}"
-                )));
+                return Err(mlua::Error::external(format!("a seat's clipboard has only the \"changed\" event, got {event_name:?}")));
             }
             let clipboard = GlobalHazel::try_with(|hazel| Ok(hazel.wm().clipboard.clone()))?;
             clipboard.listeners_of(this.0.name()).add_function(lua, event_name, handler)
@@ -142,9 +136,7 @@ impl UserData for ClipboardOffer {
         add_text_metamethods(methods, |_, this| Ok(format!("ClipboardOffer({})", this.0.mime_types.join(", "))));
 
         methods.add_typed_method("is_current(): boolean", |_, this, ()| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.clipboard.current(&this.0.seat).is_some_and(|current| current.id == this.0.id))
-            })
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.clipboard.current(&this.0.seat).is_some_and(|current| current.id == this.0.id)))
         });
 
         methods.add_typed_method(

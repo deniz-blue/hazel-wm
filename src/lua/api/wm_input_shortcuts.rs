@@ -5,7 +5,10 @@ use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitor;
 
 use crate::{
     core::GlobalHazel,
-    lua::{api::wm_windows::Window as LuaWindow, typedefs::typed_registration::{TypedFields, TypedMethods}},
+    lua::{
+        api::wm_windows::Window as LuaWindow,
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
 };
 
 #[derive(Clone)]
@@ -19,9 +22,7 @@ impl UserData for ShortcutsInhibitor {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("is_active: boolean", |_, this| Ok(this.0.is_active()));
         fields.add_typed_field("window: Window?", |_, this| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.window_of_surface(this.0.wl_surface()).map(LuaWindow))
-            })
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_of_surface(this.0.wl_surface()).map(LuaWindow)))
         });
     }
 

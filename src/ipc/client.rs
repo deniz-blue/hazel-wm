@@ -39,7 +39,9 @@ fn print_reply(reply: Result<String, String>) -> bool {
 }
 
 pub fn eval(display: Option<&OsStr>, chunk: Option<String>) -> ExitCode {
-    let chunk = if let Some(chunk) = chunk { chunk } else {
+    let chunk = if let Some(chunk) = chunk {
+        chunk
+    } else {
         let mut chunk = String::new();
         if let Err(error) = io::stdin().read_to_string(&mut chunk) {
             eprintln!("could not read the chunk from stdin: {error}");
@@ -58,7 +60,11 @@ pub fn run_chunk(display: Option<&OsStr>, chunk: &str) -> ExitCode {
     let sent = socket_path_for_display(display).and_then(|path| send_chunk(&path, chunk));
     match sent {
         Ok(reply) => {
-            if print_reply(reply) { ExitCode::SUCCESS } else { ExitCode::from(LUA_ERROR_EXIT) }
+            if print_reply(reply) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(LUA_ERROR_EXIT)
+            }
         }
         Err(error) => {
             eprintln!("{error}");

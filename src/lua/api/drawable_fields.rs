@@ -13,8 +13,8 @@ use crate::{
         compositor::HazelCompositor,
         drawing::{
             drawable::{
-                Animatable, AxisAnchors, Drawable, DrawablePlacement, MAXIMUM_BORDER_WIDTH, MAXIMUM_FONT_SIZE, MAXIMUM_OFFSET, MAXIMUM_SIZE,
-                PlainOrAnimated, TextAlignX, TextAlignY,
+                Animatable, AxisAnchors, Drawable, DrawablePlacement, MAXIMUM_BORDER_WIDTH, MAXIMUM_FONT_SIZE, MAXIMUM_OFFSET, MAXIMUM_SIZE, PlainOrAnimated,
+                TextAlignX, TextAlignY,
             },
             image::{DecodedImage, ImageCache, ImageFit},
             pixels::Color,
@@ -22,7 +22,15 @@ use crate::{
         },
     },
     lua::{
-        api::{field_setter::add_field_setter, anim::LuaAnimated, anim_values::animated_from_lua, color::LuaColor, geometry::{LuaPoint, LuaRect, LuaSize}, insets::LuaInsets, wm_windows::Window as LuaWindow},
+        api::{
+            anim::LuaAnimated,
+            anim_values::animated_from_lua,
+            color::LuaColor,
+            field_setter::add_field_setter,
+            geometry::{LuaPoint, LuaRect, LuaSize},
+            insets::LuaInsets,
+            wm_windows::Window as LuaWindow,
+        },
         runtime::compositor_dir,
         typedefs::{TableShape, signature::signature_name, typed_registration::TypedFields},
     },
@@ -124,13 +132,19 @@ fn integer_within(value: &Value, name: &str, minimum: i32, maximum: i32) -> mlua
 }
 
 fn plain_colour(value: &Value, name: &str) -> mlua::Result<Color> {
-    let color = LuaColor::of_value(value).unwrap_or_else(|| {
-        Err(mlua::Error::external(format!("{name} takes a Color, a \"#rrggbb\" string or an Animated Color, got a {}", value.type_name())))
-    });
+    let color = LuaColor::of_value(value)
+        .unwrap_or_else(|| Err(mlua::Error::external(format!("{name} takes a Color, a \"#rrggbb\" string or an Animated Color, got a {}", value.type_name()))));
     color.map(LuaColor::pixel).map_err(|error| mlua::Error::external(format!("{name}: {error}")))
 }
 
-fn number_or_animated(previous: Option<&PlainOrAnimated<f64>>, value: &Value, name: &str, minimum: i32, maximum: i32, now_ms: f64) -> mlua::Result<PlainOrAnimated<f64>> {
+fn number_or_animated(
+    previous: Option<&PlainOrAnimated<f64>>,
+    value: &Value,
+    name: &str,
+    minimum: i32,
+    maximum: i32,
+    now_ms: f64,
+) -> mlua::Result<PlainOrAnimated<f64>> {
     if is_animated(value) {
         let animation = animated_from_lua(value, Some(ValueKind::Number))?;
         let resting = previous.map_or_else(|| animation.target().as_number(), |previous| previous.value_at(now_ms));
@@ -148,9 +162,14 @@ pub fn colour_or_animated(previous: Option<&PlainOrAnimated<Color>>, value: &Val
     Ok(PlainOrAnimated::Plain(plain_colour(value, name)?))
 }
 
-pub fn add_backdrop_color_field<T: mlua::UserData + 'static, F: mlua::UserDataFields<T>>(fields: &mut F, signature: &'static str, backdrop: fn(&mut HazelCompositor) -> &mut Backdrop) {
+pub fn add_backdrop_color_field<T: mlua::UserData + 'static, F: mlua::UserDataFields<T>>(
+    fields: &mut F,
+    signature: &'static str,
+    backdrop: fn(&mut HazelCompositor) -> &mut Backdrop,
+) {
     let name = signature_name(signature);
-    fields.add_typed_field(signature, move |lua, _| GlobalHazel::try_with(|hazel| LuaAnimated(backdrop(&mut hazel.compositor).color.animation()).into_lua(lua)));
+    fields
+        .add_typed_field(signature, move |lua, _| GlobalHazel::try_with(|hazel| LuaAnimated(backdrop(&mut hazel.compositor).color.animation()).into_lua(lua)));
     add_field_setter(fields, name, move |_, _, value: Value| {
         GlobalHazel::try_with(|hazel| {
             let now_ms = hazel.compositor.frame_clock.now_ms();

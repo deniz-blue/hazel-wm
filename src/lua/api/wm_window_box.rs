@@ -1,13 +1,16 @@
-use crate::lua::api::wm_windows::Window as LuaWindow;
-use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::field_setter::add_field_setter;
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
+use crate::lua::api::wm_windows::Window as LuaWindow;
 use mlua::{IntoLua, Lua, UserData, Value as LuaValue};
 use smithay::desktop::Window;
 
 use crate::{
     core::{
-        animation::{animated::Animated, value::{Value, ValueKind}},
+        animation::{
+            animated::Animated,
+            value::{Value, ValueKind},
+        },
         window_properties::window_properties,
     },
     lua::api::{anim::LuaAnimated, anim_values::animated_from_lua},
@@ -23,10 +26,7 @@ fn corner(value: LuaValue) -> mlua::Result<Animated> {
         LuaValue::Number(radius) => radius,
         LuaValue::UserData(_) => return animated_from_lua(&value, Some(ValueKind::Number)),
         other => {
-            return Err(mlua::Error::external(format!(
-                "a corner radius is a number, an animated number, four of those or nil, got {}",
-                other.type_name()
-            )));
+            return Err(mlua::Error::external(format!("a corner radius is a number, an animated number, four of those or nil, got {}", other.type_name())));
         }
     };
     if !(radius.is_finite() && radius >= 0.0) {
@@ -42,9 +42,7 @@ pub fn corner_radius(value: LuaValue) -> mlua::Result<Option<[Animated; 4]>> {
             let corners: Vec<LuaValue> = corners.sequence_values().collect::<mlua::Result<_>>()?;
             let count = corners.len();
             let corners: [LuaValue; 4] = corners.try_into().map_err(|_| {
-                mlua::Error::external(format!(
-                    "a corner radius table lists four values (top-left, top-right, bottom-right, bottom-left), got {count}"
-                ))
+                mlua::Error::external(format!("a corner radius table lists four values (top-left, top-right, bottom-right, bottom-left), got {count}"))
             })?;
             let [top_left, top_right, bottom_right, bottom_left] = corners;
             Ok(Some([corner(top_left)?, corner(top_right)?, corner(bottom_right)?, corner(bottom_left)?]))
@@ -108,22 +106,14 @@ impl UserData for WindowBox {
             with_hazel!(hazel => hazel.compositor.set_window_corner_radius(&this.0, radius))
         });
 
-        fields.add_typed_field("visible: boolean", |_, this| {
-            with_hazel!(hazel => hazel.compositor.is_window_visible(&this.0))
-        });
-        add_field_setter(fields, "visible", |_, this, visible: bool| {
-            with_hazel!(hazel => hazel.set_window_visible(&this.0, visible))
-        });
+        fields.add_typed_field("visible: boolean", |_, this| with_hazel!(hazel => hazel.compositor.is_window_visible(&this.0)));
+        add_field_setter(fields, "visible", |_, this, visible: bool| with_hazel!(hazel => hazel.set_window_visible(&this.0, visible)));
 
         fields.add_typed_field("z: integer", |_, this| Ok(window_properties(&this.0).borrow().z));
-        add_field_setter(fields, "z", |_, this, z: i32| {
-            with_hazel!(hazel => hazel.compositor.set_window_z(&this.0, z))
-        });
+        add_field_setter(fields, "z", |_, this, z: i32| with_hazel!(hazel => hazel.compositor.set_window_z(&this.0, z)));
 
         fields.add_typed_field("input: boolean", |_, this| Ok(!window_properties(&this.0).borrow().click_through));
-        add_field_setter(fields, "input", |_, this, input: bool| {
-            with_hazel!(hazel => hazel.compositor.set_window_click_through(&this.0, !input))
-        });
+        add_field_setter(fields, "input", |_, this, input: bool| with_hazel!(hazel => hazel.compositor.set_window_click_through(&this.0, !input)));
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {

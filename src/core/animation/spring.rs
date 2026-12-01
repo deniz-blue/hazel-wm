@@ -38,9 +38,7 @@ impl SpringMotion {
         if zeta < 1.0 {
             let damped = omega * (1.0 - zeta * zeta).sqrt();
             let decay = (-zeta * omega * elapsed).exp();
-            return decay
-                * (displacement * (damped * elapsed).cos()
-                    + (velocity + zeta * omega * displacement) / damped * (damped * elapsed).sin());
+            return decay * (displacement * (damped * elapsed).cos() + (velocity + zeta * omega * displacement) / damped * (damped * elapsed).sin());
         }
         let root = (zeta * zeta - 1.0).sqrt();
         let (fast, slow) = (-omega * (zeta + root), -omega * (zeta - root));
@@ -85,13 +83,7 @@ mod tests {
     use super::*;
 
     fn motion(spring: Spring, start: f64, velocity: f64) -> SpringMotion {
-        SpringMotion {
-            spring,
-            target: Value::number(100.0),
-            start: Value::number(start),
-            start_velocity_per_ms: Value::number(velocity),
-            start_ms: 0.0,
-        }
+        SpringMotion { spring, target: Value::number(100.0), start: Value::number(start), start_velocity_per_ms: Value::number(velocity), start_ms: 0.0 }
     }
 
     fn settle_time(motion: &SpringMotion) -> f64 {

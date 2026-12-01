@@ -1,23 +1,15 @@
-use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::field_setter::add_field_setter;
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use mlua::{UserData, Value as LuaValue};
-use smithay::{
-    desktop,
-    reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode,
-};
+use smithay::{desktop, reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode};
 
 use crate::{
+    core::{GlobalHazel, animation::value::ValueKind, drawing::drawable::DrawableParent, shell_window::ShellWindow, window_mapping::is_mapped},
     lua::api::list::add_list_methods,
-    core::{
-        GlobalHazel,
-        animation::value::ValueKind,
-        drawing::drawable::DrawableParent,
-        shell_window::ShellWindow,
-        window_mapping::is_mapped,
-    },
+    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
     lua::{
         api::{
             anim_values::animated_from_lua,
@@ -30,9 +22,11 @@ use crate::{
         },
         event_handler::LuaEventHandler,
     },
-    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
+    lua::{
+        event_list::EventList,
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
     with_hazel,
-    lua::{event_list::EventList, typedefs::typed_registration::{TypedFields, TypedMethods}},
 };
 
 const WINDOW_LIST_EVENTS: EventList = EventList::only(&["new_window(window: Window)"]);
@@ -63,14 +57,10 @@ impl UserData for WindowList {
             this.events.add_function(lua, event_name, handler)
         });
 
-        add_list_methods(methods, "Window", |_| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect()))
-        });
+        add_list_methods(methods, "Window", |_| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect())));
 
         methods.add_typed_method("under(point: Point): Window?", |_, _, point: LuaPoint| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.window_under(point.0).map(Window))
-            })
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_under(point.0).map(Window)))
         });
     }
 }
@@ -100,9 +90,7 @@ fn decoration_mode(name: &str) -> mlua::Result<Option<DecorationMode>> {
         "server" => Ok(Some(DecorationMode::ServerSide)),
         "client" => Ok(Some(DecorationMode::ClientSide)),
         "none" => Ok(None),
-        other => Err(mlua::Error::external(format!(
-            "decoration must be \"server\", \"client\" or \"none\", got {other:?}"
-        ))),
+        other => Err(mlua::Error::external(format!("decoration must be \"server\", \"client\" or \"none\", got {other:?}"))),
     }
 }
 
@@ -128,13 +116,11 @@ impl Window {
 
 impl UserData for Window {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field(
-            "box: WindowBox # the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled",
-            |_, this| Ok(WindowBox(this.0.clone())),
-        );
-        fields.add_typed_field("size: Size?", |_, this| {
-            Ok(is_mapped(&this.0).then(|| LuaSize::of(this.0.geometry().size)))
-        });
+        fields
+            .add_typed_field("box: WindowBox # the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled", |_, this| {
+                Ok(WindowBox(this.0.clone()))
+            });
+        fields.add_typed_field("size: Size?", |_, this| Ok(is_mapped(&this.0).then(|| LuaSize::of(this.0.geometry().size))));
         fields.add_typed_field("min_size: Size", |_, this| Ok(LuaSize::of(this.0.size_limits().0)));
         fields.add_typed_field("max_size: Size", |_, this| Ok(LuaSize::of(this.0.size_limits().1)));
 
@@ -148,9 +134,7 @@ impl UserData for Window {
         fields.add_typed_field("app_id: string?", |_, this| Ok(this.0.shell_app_id()));
         fields.add_typed_field("kind: \"window\"", |_, _| Ok("window"));
         fields.add_typed_field("id: integer", |_, this| Ok(this.id()));
-        fields.add_typed_field("parent: Window?", |_, this| {
-            with_hazel!(hazel => hazel.compositor.parent_of_window(&this.0).map(Window))
-        });
+        fields.add_typed_field("parent: Window?", |_, this| with_hazel!(hazel => hazel.compositor.parent_of_window(&this.0).map(Window)));
         fields.add_typed_field("has_content: boolean", |_, this| Ok(is_mapped(&this.0)));
         fields.add_typed_field("focused_seats: Seat[]", |_, this| {
             with_hazel!(hazel => hazel
@@ -173,9 +157,7 @@ impl UserData for Window {
             Ok(())
         });
         methods.add_typed_method("request_size(size: AnimatedOr<Size>?)", |_, this, value: LuaValue| this.request_size(value));
-        methods.add_events(WINDOW_EVENTS, |lua, this, event_name, handler| {
-            WindowListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler)
-        });
+        methods.add_events(WINDOW_EVENTS, |lua, this, event_name, handler| WindowListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler));
 
         add_equality_by_value(methods);
     }

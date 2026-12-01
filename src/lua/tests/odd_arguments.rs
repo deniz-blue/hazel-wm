@@ -33,7 +33,6 @@ fn insetting_past_the_middle_leaves_an_empty_rect() {
     assert_eq!(size, [0, 0]);
 }
 
-
 #[test]
 fn points_are_read_from_tables_by_name_or_position() {
     let x: f64 = evaluate("return Point({ 3, 4 }).x").unwrap();

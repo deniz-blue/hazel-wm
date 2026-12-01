@@ -1,9 +1,8 @@
 use smithay::{
     input::pointer::{
-        AxisFrame, ButtonEvent, Focus, GestureHoldBeginEvent, GestureHoldEndEvent,
-        GesturePinchBeginEvent, GesturePinchEndEvent, GesturePinchUpdateEvent,
-        GestureSwipeBeginEvent, GestureSwipeEndEvent, GestureSwipeUpdateEvent, GrabStartData,
-        MotionEvent, PointerGrab, PointerHandle, PointerInnerHandle, RelativeMotionEvent,
+        AxisFrame, ButtonEvent, Focus, GestureHoldBeginEvent, GestureHoldEndEvent, GesturePinchBeginEvent, GesturePinchEndEvent, GesturePinchUpdateEvent,
+        GestureSwipeBeginEvent, GestureSwipeEndEvent, GestureSwipeUpdateEvent, GrabStartData, MotionEvent, PointerGrab, PointerHandle, PointerInnerHandle,
+        RelativeMotionEvent,
     },
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, SERIAL_COUNTER},
@@ -17,45 +16,22 @@ pub struct ExclusivePointerGrab {
 
 impl ExclusivePointerGrab {
     pub fn new(pointer: &PointerHandle<Hazel>) -> Self {
-        Self {
-            start_data: GrabStartData {
-                focus: None,
-                button: 0,
-                location: pointer.current_location(),
-            },
-        }
+        Self { start_data: GrabStartData { focus: None, button: 0, location: pointer.current_location() } }
     }
 }
 
 type Focused = Option<(WlSurface, Point<f64, Logical>)>;
 
 impl PointerGrab<Hazel> for ExclusivePointerGrab {
-    fn motion(
-        &mut self,
-        data: &mut Hazel,
-        handle: &mut PointerInnerHandle<'_, Hazel>,
-        _focus: Focused,
-        event: &MotionEvent,
-    ) {
+    fn motion(&mut self, data: &mut Hazel, handle: &mut PointerInnerHandle<'_, Hazel>, _focus: Focused, event: &MotionEvent) {
         handle.motion(data, None, event);
     }
 
-    fn relative_motion(
-        &mut self,
-        data: &mut Hazel,
-        handle: &mut PointerInnerHandle<'_, Hazel>,
-        _focus: Focused,
-        event: &RelativeMotionEvent,
-    ) {
+    fn relative_motion(&mut self, data: &mut Hazel, handle: &mut PointerInnerHandle<'_, Hazel>, _focus: Focused, event: &RelativeMotionEvent) {
         handle.relative_motion(data, None, event);
     }
 
-    fn button(
-        &mut self,
-        data: &mut Hazel,
-        handle: &mut PointerInnerHandle<'_, Hazel>,
-        event: &ButtonEvent,
-    ) {
+    fn button(&mut self, data: &mut Hazel, handle: &mut PointerInnerHandle<'_, Hazel>, event: &ButtonEvent) {
         handle.button(data, event);
     }
 
@@ -107,19 +83,12 @@ impl PointerGrab<Hazel> for ExclusivePointerGrab {
 }
 
 pub fn holds_exclusive_grab(pointer: &PointerHandle<Hazel>) -> bool {
-    pointer
-        .with_grab(|_, grab| grab.downcast_ref::<ExclusivePointerGrab>().is_some())
-        .unwrap_or(false)
+    pointer.with_grab(|_, grab| grab.downcast_ref::<ExclusivePointerGrab>().is_some()).unwrap_or(false)
 }
 
 impl Hazel {
     pub fn grab_pointer_exclusively(&mut self, pointer: &PointerHandle<Hazel>) {
-        pointer.set_grab(
-            self,
-            ExclusivePointerGrab::new(pointer),
-            SERIAL_COUNTER.next_serial(),
-            Focus::Clear,
-        );
+        pointer.set_grab(self, ExclusivePointerGrab::new(pointer), SERIAL_COUNTER.next_serial(), Focus::Clear);
     }
 
     pub fn release_pointer_grab(&mut self, pointer: &PointerHandle<Hazel>) {

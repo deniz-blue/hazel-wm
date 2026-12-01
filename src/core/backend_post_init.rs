@@ -13,11 +13,8 @@ impl Hazel {
                 self.register_output(&output, Some((0, 0).into()));
             }
             Backend::Udev(ref backend) => {
-                let outputs: Vec<Output> = backend
-                    .output_devices
-                    .values()
-                    .flat_map(|device| device.surfaces.values().map(|surface| surface.output.clone()))
-                    .collect();
+                let outputs: Vec<Output> =
+                    backend.output_devices.values().flat_map(|device| device.surfaces.values().map(|surface| surface.output.clone())).collect();
                 for output in &outputs {
                     self.register_output(output, None);
                 }

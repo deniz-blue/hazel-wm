@@ -16,21 +16,12 @@ use tracing::{error, info, warn};
 
 use crate::core::{
     Hazel,
+    capture::{CaptureRequest, shm::copy_region_to_shm, target::CaptureTarget},
     compositor::ScreenshotRequest,
-    capture::{
-        CaptureRequest,
-        shm::copy_region_to_shm,
-        target::CaptureTarget,
-    },
     screenshot::write_png,
 };
 
-fn blit_to_dmabuf(
-    renderer: &mut GlesRenderer,
-    target: &GlesTarget<'_>,
-    dmabuf: &Dmabuf,
-    region: Rectangle<i32, Physical>,
-) -> Result<(), Box<dyn StdError>> {
+fn blit_to_dmabuf(renderer: &mut GlesRenderer, target: &GlesTarget<'_>, dmabuf: &Dmabuf, region: Rectangle<i32, Physical>) -> Result<(), Box<dyn StdError>> {
     let mut dmabuf = dmabuf.clone();
     let mut destination = renderer.bind(&mut dmabuf)?;
     let to = Rectangle::from_size(region.size);
@@ -38,11 +29,7 @@ fn blit_to_dmabuf(
     Ok(())
 }
 
-fn read_pixels(
-    renderer: &mut GlesRenderer,
-    target: &GlesTarget<'_>,
-    size: Size<i32, Physical>,
-) -> Result<Vec<u8>, Box<dyn StdError>> {
+fn read_pixels(renderer: &mut GlesRenderer, target: &GlesTarget<'_>, size: Size<i32, Physical>) -> Result<Vec<u8>, Box<dyn StdError>> {
     let region = Rectangle::<i32, Buffer>::from_size((size.w, size.h).into());
     let mapping = renderer.copy_framebuffer(target, region, Fourcc::Abgr8888)?;
     Ok(renderer.map_texture(&mapping)?.to_vec())
@@ -66,8 +53,13 @@ fn serve(
     let mut texture: GlesTexture = renderer.create_buffer(Fourcc::Abgr8888, buffer_size)?;
     let mut target = renderer.bind(&mut texture)?;
     let elements = state.compositor.output_elements(renderer, output, false);
-    OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform())
-        .render_output(renderer, &mut target, 0, &elements, state.compositor.backdrop_color())?;
+    OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform()).render_output(
+        renderer,
+        &mut target,
+        0,
+        &elements,
+        state.compositor.backdrop_color(),
+    )?;
 
     let needs_pixels = wants_pixels || requests.iter().any(|request| matches!(request.target, CaptureTarget::Shm(_)));
     let pixels = if needs_pixels { Some(read_pixels(renderer, &target, size)?) } else { None };
@@ -75,12 +67,8 @@ fn serve(
     let mut served = Served { failed_requests: Vec::new(), finished_requests: Vec::new(), pixels };
     for request in requests {
         let copied = match (&request.target, &served.pixels) {
-            (CaptureTarget::Shm(buffer), Some(pixels)) => {
-                copy_region_to_shm(buffer, request.region, size, pixels).map_err(Into::into)
-            }
-            (CaptureTarget::Dmabuf(dmabuf), _) => {
-                blit_to_dmabuf(renderer, &target, dmabuf, request.region)
-            }
+            (CaptureTarget::Shm(buffer), Some(pixels)) => copy_region_to_shm(buffer, request.region, size, pixels).map_err(Into::into),
+            (CaptureTarget::Dmabuf(dmabuf), _) => blit_to_dmabuf(renderer, &target, dmabuf, request.region),
             (CaptureTarget::Shm(_), None) => Err("the output was not read back".into()),
         };
         match copied {
@@ -97,13 +85,7 @@ fn serve(
     Ok(served)
 }
 
-pub fn serve_capture_requests(
-    state: &mut Hazel,
-    renderer: &mut GlesRenderer,
-    output: &Output,
-    size: Size<i32, Physical>,
-    is_main: bool,
-) {
+pub fn serve_capture_requests(state: &mut Hazel, renderer: &mut GlesRenderer, output: &Output, size: Size<i32, Physical>, is_main: bool) {
     let requests = state.take_capture_requests(output);
     let screenshots = state.compositor.take_screenshots(output, is_main);
     if requests.is_empty() && screenshots.is_empty() {
@@ -156,7 +138,12 @@ fn render_pixels(
     let mut texture: GlesTexture = renderer.create_buffer(Fourcc::Abgr8888, buffer_size)?;
     let mut target = renderer.bind(&mut texture)?;
     let elements = state.compositor.output_elements(renderer, output, with_cursor);
-    OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform())
-        .render_output(renderer, &mut target, 0, &elements, state.compositor.backdrop_color())?;
+    OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform()).render_output(
+        renderer,
+        &mut target,
+        0,
+        &elements,
+        state.compositor.backdrop_color(),
+    )?;
     read_pixels(renderer, &target, size)
 }

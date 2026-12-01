@@ -29,10 +29,8 @@ pub fn run_remote_chunk(lua: &Lua, chunk: &str) -> Result<String, String> {
 
 // mlua 0.11 reads a call's results without growing the Lua stack, so many string or table results abort Lua's stack check.
 fn call_packing_results(lua: &Lua, function: &Function) -> mlua::Result<Vec<Value>> {
-    let pack_results: Function = lua
-        .load("local chunk = ... return (function(...) return { n = select('#', ...), ... } end)(chunk())")
-        .set_name("=socket results")
-        .into_function()?;
+    let pack_results: Function =
+        lua.load("local chunk = ... return (function(...) return { n = select('#', ...), ... } end)(chunk())").set_name("=socket results").into_function()?;
     let packed: Table = pack_results.call(function)?;
     let count: usize = packed.raw_get("n")?;
     (1..=count).map(|index| packed.raw_get(index)).collect()
@@ -141,7 +139,10 @@ mod tests {
     #[test]
     fn tables_are_shown_with_their_contents() {
         let lua = lua();
-        assert_eq!(run_remote_chunk(&lua, "{ 1, 'two', { z = true }, name = 'n', ['a b'] = 3 }").unwrap(), r#"{ 1, "two", { z = true }, ["a b"] = 3, name = "n" }"#);
+        assert_eq!(
+            run_remote_chunk(&lua, "{ 1, 'two', { z = true }, name = 'n', ['a b'] = 3 }").unwrap(),
+            r#"{ 1, "two", { z = true }, ["a b"] = 3, name = "n" }"#
+        );
         assert_eq!(run_remote_chunk(&lua, "{}").unwrap(), "{}");
         let cyclic = run_remote_chunk(&lua, "local t = {} t.self = t return t").unwrap();
         assert_eq!(cyclic, "{ self = { <cycle> } }");

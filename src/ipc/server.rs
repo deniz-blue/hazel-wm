@@ -1,6 +1,5 @@
 use std::{
-    fs,
-    io,
+    fs, io,
     os::{
         fd::OwnedFd,
         unix::{

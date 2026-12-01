@@ -73,11 +73,7 @@ impl Hazel {
 
     fn announce_existing_outputs(&self) {
         for output in self.compositor.space.outputs() {
-            let _ = self
-                .wm()
-                .outputs
-                .events
-                .emit("added", LuaOutput::new(output));
+            let _ = self.wm().outputs.events.emit("added", LuaOutput::new(output));
         }
     }
 
@@ -91,8 +87,7 @@ impl Hazel {
     }
 
     fn announce_existing_layers(&self) {
-        let layers: Vec<_> =
-            self.compositor.space.outputs().flat_map(|output| layer_map_for_output(output).layers().cloned().collect::<Vec<_>>()).collect();
+        let layers: Vec<_> = self.compositor.space.outputs().flat_map(|output| layer_map_for_output(output).layers().cloned().collect::<Vec<_>>()).collect();
         for layer in layers {
             let _ = self.wm().layers.events.emit("new_layer", LuaLayer(layer.clone()));
             if layer_has_content(&layer) {

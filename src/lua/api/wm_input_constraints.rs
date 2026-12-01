@@ -37,9 +37,7 @@ impl PointerConstraint {
     }
 
     fn is_active(&self) -> bool {
-        with_pointer_constraint(&self.surface, &self.pointer, |constraint| {
-            constraint.is_some_and(|constraint| constraint.is_active())
-        })
+        with_pointer_constraint(&self.surface, &self.pointer, |constraint| constraint.is_some_and(|constraint| constraint.is_active()))
     }
 
     fn activate(&self) {
@@ -72,14 +70,8 @@ impl UserData for PointerConstraint {
         fields.add_typed_field("kind: (\"locked\"|\"confined\")? # nil once the constraint is gone", |_, this| Ok(this.kind()));
         fields.add_typed_field("is_active: boolean", |_, this| Ok(this.is_active()));
         fields.add_typed_field("pointer: Pointer", |_, this| Ok(LuaPointer(this.pointer.clone())));
-        fields.add_typed_field("window: Window?", |_, this| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel
-                    .compositor
-                    .window_of_surface(&this.surface)
-                    .map(LuaWindow))
-            })
-        });
+        fields
+            .add_typed_field("window: Window?", |_, this| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_of_surface(&this.surface).map(LuaWindow))));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {

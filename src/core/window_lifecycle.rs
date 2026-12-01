@@ -7,14 +7,8 @@ use crate::{
 
 impl Hazel {
     pub fn open_window(&mut self, window: Window) {
-        self.compositor
-            .space
-            .map_element(window.clone(), (0, 0), false);
-        let _ = self
-            .wm()
-            .windows
-            .events
-            .emit("new_window", LuaWindow(window));
+        self.compositor.space.map_element(window.clone(), (0, 0), false);
+        let _ = self.wm().windows.events.emit("new_window", LuaWindow(window));
     }
 
     pub fn close_window(&mut self, window: Window) {

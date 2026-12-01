@@ -5,7 +5,11 @@ use smithay::{
         allocator::Fourcc,
         renderer::{
             Color32F,
-            element::{Id, Kind, memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement}, solid::SolidColorRenderElement},
+            element::{
+                Id, Kind,
+                memory::{MemoryRenderBuffer, MemoryRenderBufferRenderElement},
+                solid::SolidColorRenderElement,
+            },
             utils::CommitCounter,
         },
     },
@@ -16,9 +20,9 @@ use tracing::warn;
 use crate::core::render::{HazelElement, HazelRenderer};
 
 use super::{
-    pixels::{MAXIMUM_PIXELS, RoundedRectangle, logical_length_holding},
     drawable::{RectangleStyle, TextStyle},
     image::DecodedImage,
+    pixels::{MAXIMUM_PIXELS, RoundedRectangle, logical_length_holding},
     text::TextEngine,
 };
 
@@ -316,7 +320,14 @@ impl PreparedImage {
         Self { image: image.clone(), buffer }
     }
 
-    pub fn element<R>(&self, renderer: &mut R, location: Point<i32, Physical>, source: Rectangle<f64, Logical>, size: Size<i32, Logical>, alpha: f32) -> Option<HazelElement<R>>
+    pub fn element<R>(
+        &self,
+        renderer: &mut R,
+        location: Point<i32, Physical>,
+        source: Rectangle<f64, Logical>,
+        size: Size<i32, Logical>,
+        alpha: f32,
+    ) -> Option<HazelElement<R>>
     where
         R: HazelRenderer,
         R::TextureId: Send + Clone + 'static,

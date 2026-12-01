@@ -24,10 +24,7 @@ use crate::{
 pub const SPRING_OPTIONS: TableShape = TableShape {
     name: "SpringOptions",
     description: None,
-    fields: &[
-        "stiffness: number? # above 0; the default is 400",
-        "damping_ratio: number? # above 0; 1 does not overshoot, below 1 bounces; the default is 1",
-    ],
+    fields: &["stiffness: number? # above 0; the default is 400", "damping_ratio: number? # above 0; 1 does not overshoot, below 1 bounces; the default is 1"],
 };
 
 #[derive(Clone, Debug)]
@@ -78,9 +75,7 @@ fn spring_from_options(options: Option<Table>) -> mlua::Result<Spring> {
             "stiffness" => spring.stiffness = number,
             "damping_ratio" => spring.damping_ratio = number,
             other => {
-                return Err(mlua::Error::external(format!(
-                    "a spring has stiffness and damping_ratio, not {other:?}"
-                )));
+                return Err(mlua::Error::external(format!("a spring has stiffness and damping_ratio, not {other:?}")));
             }
         }
     }
@@ -98,9 +93,7 @@ fn tween(_: &Lua, (target, duration_ms, easing): (LuaValue, f64, Option<String>)
     let duration_ms = positive_milliseconds(duration_ms, "a tween's duration")?;
     let easing = match easing {
         None => Easing::EaseOut,
-        Some(name) => Easing::from_name(&name).ok_or_else(|| {
-            mlua::Error::external(format!("easing must be {}, got {name:?}", Easing::NAMES))
-        })?,
+        Some(name) => Easing::from_name(&name).ok_or_else(|| mlua::Error::external(format!("easing must be {}, got {name:?}", Easing::NAMES)))?,
     };
     Ok(LuaAnimated(Animated::new(Motion::Tween { target, duration_ms, easing, start: None })))
 }
@@ -136,4 +129,3 @@ pub fn register(lua: &Lua) -> mlua::Result<()> {
     animated.add_function("mix(a: AnimatedOr<AnimatableValue>, b: AnimatedOr<AnimatableValue>, t: AnimatedOr<number>): Animated", mix)?;
     animated.install()
 }
-

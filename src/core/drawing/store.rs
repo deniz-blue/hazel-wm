@@ -1,4 +1,7 @@
-use std::{cell::{Cell, RefCell}, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 use smithay::{
     desktop::Window,
@@ -51,7 +54,9 @@ impl Drawing {
     }
 
     fn listed_mut(&mut self, parent: &DrawableParent) -> &mut Vec<ListedDrawable> {
-        let index = if let Some(index) = self.parents.iter().position(|entry| entry.parent == *parent) { index } else {
+        let index = if let Some(index) = self.parents.iter().position(|entry| entry.parent == *parent) {
+            index
+        } else {
             self.parents.push(ParentDrawables { parent: parent.clone(), listed: Vec::new() });
             self.parents.len() - 1
         };

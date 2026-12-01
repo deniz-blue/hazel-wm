@@ -8,8 +8,12 @@ use crate::{
     },
     lua::{
         api::{
-            field_setter::add_field_setter, list::add_list_methods, name_set::{add_set_fields, add_set_methods}, metamethods::add_equality_by_value,
-            unknown_fields::add_unknown_field_errors, wm_input_seats::Seat as LuaSeat,
+            field_setter::add_field_setter,
+            list::add_list_methods,
+            metamethods::add_equality_by_value,
+            name_set::{add_set_fields, add_set_methods},
+            unknown_fields::add_unknown_field_errors,
+            wm_input_seats::Seat as LuaSeat,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
@@ -21,11 +25,7 @@ pub struct LuaInputDevice(pub String);
 impl LuaInputDevice {
     fn read<R>(&self, read: impl FnOnce(&InputDevice) -> R) -> mlua::Result<R> {
         GlobalHazel::try_with(|hazel| {
-            hazel
-                .compositor
-                .input_device(&self.0)
-                .map(read)
-                .ok_or_else(|| mlua::Error::external(format!("the input device {} was unplugged", self.0)))
+            hazel.compositor.input_device(&self.0).map(read).ok_or_else(|| mlua::Error::external(format!("the input device {} was unplugged", self.0)))
         })
     }
 

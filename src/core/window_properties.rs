@@ -96,11 +96,7 @@ pub fn window_properties(window: &Window) -> &RefCell<WindowProperties> {
     window.user_data().get_or_insert(RefCell::<WindowProperties>::default)
 }
 
-pub fn point_in_window(
-    input_box: Rectangle<f64, Logical>,
-    geometry: Rectangle<i32, Logical>,
-    point: Point<f64, Logical>,
-) -> Option<Point<f64, Logical>> {
+pub fn point_in_window(input_box: Rectangle<f64, Logical>, geometry: Rectangle<i32, Logical>, point: Point<f64, Logical>) -> Option<Point<f64, Logical>> {
     if input_box.size.w <= 0.0 || input_box.size.h <= 0.0 {
         return None;
     }
@@ -137,11 +133,7 @@ mod tests {
 
     #[test]
     fn a_throttled_size_is_sent_at_most_once_per_interval_plus_the_final_one() {
-        let spring = Animated::new(Motion::Spring {
-            target: Value::size(Size::new(1000.0, 800.0)),
-            spring: Spring::default(),
-            released: None,
-        });
+        let spring = Animated::new(Motion::Spring { target: Value::size(Size::new(1000.0, 800.0)), spring: Spring::default(), released: None });
         let throttled = Animated::new(Motion::Throttle { inner: spring.clone(), interval_ms: 100.0, start_ms: None });
         let mut client_size = AnimatedClientSize::default();
         client_size.assign(throttled, Size::new(200, 200), 0.0);
@@ -156,12 +148,7 @@ mod tests {
 
     #[test]
     fn an_unthrottled_size_is_sent_every_frame_it_changes() {
-        let tween = Animated::new(Motion::Tween {
-            target: Value::size(Size::new(500.0, 500.0)),
-            duration_ms: 100.0,
-            easing: Easing::Linear,
-            start: None,
-        });
+        let tween = Animated::new(Motion::Tween { target: Value::size(Size::new(500.0, 500.0)), duration_ms: 100.0, easing: Easing::Linear, start: None });
         let mut client_size = AnimatedClientSize::default();
         client_size.assign(tween, Size::new(200, 200), 0.0);
         let sent = sends_over(&mut client_size, 30);

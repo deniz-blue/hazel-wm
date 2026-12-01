@@ -1,6 +1,9 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::core::{input::{cursor::CursorSettings, gestures::ActiveGesture}, window_drag::WindowDrag};
+use crate::core::{
+    input::{cursor::CursorSettings, gestures::ActiveGesture},
+    window_drag::WindowDrag,
+};
 use smithay::{
     input::pointer::CursorImageStatus,
     output::Output,

@@ -1,21 +1,17 @@
 use smithay::{
     backend::{
-        renderer::{
-            damage::OutputDamageTracker,
-            Bind, ImportDma, Renderer,
-            gles::GlesRenderer,
-        },
         allocator::dmabuf::Dmabuf,
         egl::EGLDevice,
+        renderer::{Bind, ImportDma, Renderer, damage::OutputDamageTracker, gles::GlesRenderer},
         winit::{self, WinitEvent},
     },
     output::{Mode, Output, PhysicalProperties, Subpixel},
     reexports::{
-        winit::{dpi::PhysicalSize, window::WindowAttributes},
         wayland_server::DisplayHandle,
+        winit::{dpi::PhysicalSize, window::WindowAttributes},
     },
-    wayland::dmabuf::{DmabufFeedbackBuilder, DmabufState},
     utils::{Physical, Size, Transform},
+    wayland::dmabuf::{DmabufFeedbackBuilder, DmabufState},
 };
 use std::{cell::Cell, error::Error as StdError, rc::Rc};
 use tracing::{error, info};
@@ -80,23 +76,12 @@ fn adopt_window_size(state: &mut Hazel, output: &Output, size: Size<i32, Physica
     GlobalHazel::execute(state, |hazel| hazel.output_geometry_changed(output));
 }
 
-fn advertise_dmabuf(
-    display_handle: &DisplayHandle,
-    dmabuf_state: &mut DmabufState,
-    renderer: &mut GlesRenderer,
-) -> Option<DmabufCaptureSupport> {
+fn advertise_dmabuf(display_handle: &DisplayHandle, dmabuf_state: &mut DmabufState, renderer: &mut GlesRenderer) -> Option<DmabufCaptureSupport> {
     let formats = renderer.dmabuf_formats();
-    let render_node = EGLDevice::device_for_display(renderer.egl_context().display())
-        .ok()
-        .and_then(|device| device.try_get_render_node().ok().flatten());
-    let support = render_node.as_ref().zip(Bind::<Dmabuf>::supported_formats(renderer)).map(|(node, formats)| {
-        DmabufCaptureSupport { device: node.dev_id(), formats }
-    });
-    let feedback = render_node.and_then(|node| {
-        DmabufFeedbackBuilder::new(node.dev_id(), formats.iter().copied())
-            .build()
-            .ok()
-    });
+    let render_node = EGLDevice::device_for_display(renderer.egl_context().display()).ok().and_then(|device| device.try_get_render_node().ok().flatten());
+    let support =
+        render_node.as_ref().zip(Bind::<Dmabuf>::supported_formats(renderer)).map(|(node, formats)| DmabufCaptureSupport { device: node.dev_id(), formats });
+    let feedback = render_node.and_then(|node| DmabufFeedbackBuilder::new(node.dev_id(), formats.iter().copied()).build().ok());
     match feedback {
         Some(feedback) => {
             dmabuf_state.create_global_with_default_feedback::<Hazel>(display_handle, &feedback);
@@ -109,20 +94,11 @@ fn advertise_dmabuf(
 }
 
 fn create_window_output(size: Size<i32, Physical>) -> Output {
-    let mode = Mode {
-        size,
-        refresh: 60_000,
-    };
+    let mode = Mode { size, refresh: 60_000 };
 
     let output = Output::new(
         "winit".to_string(),
-        PhysicalProperties {
-            size: (0, 0).into(),
-            subpixel: Subpixel::Unknown,
-            make: "Smithay".into(),
-            model: "Winit".into(),
-            serial_number: "Unknown".into(),
-        },
+        PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: "Smithay".into(), model: "Winit".into(), serial_number: "Unknown".into() },
     );
 
     output.change_current_state(Some(mode), Some(Transform::Normal), None, Some((0, 0).into()));
@@ -144,8 +120,7 @@ impl HazelWinitBackend {
         dmabuf_state: &mut DmabufState,
         event_loop: &mut HazelEventLoop,
     ) -> std::result::Result<Self, Box<dyn StdError>> {
-        let (mut backend, winit) =
-            winit::init_from_attributes(WindowAttributes::default().with_title("Hazel"))?;
+        let (mut backend, winit) = winit::init_from_attributes(WindowAttributes::default().with_title("Hazel"))?;
 
         let dmabuf_capture = advertise_dmabuf(display_handle, dmabuf_state, backend.renderer());
 
@@ -158,45 +133,35 @@ impl HazelWinitBackend {
         let cloned_output = output.clone();
         event_loop
             .handle()
-            .insert_source(winit, move |event, (), state| {
-                match event {
-                    WinitEvent::Resized { size, .. } => {
-                        adopt_window_size(state, &cloned_output, size);
+            .insert_source(winit, move |event, (), state| match event {
+                WinitEvent::Resized { size, .. } => {
+                    adopt_window_size(state, &cloned_output, size);
+                }
+                WinitEvent::Input(event) => {
+                    if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
+                        error!("Error processing input event");
+                        error!("{e:?}");
                     }
-                    WinitEvent::Input(event) => {
-                        if let Err(e) =
-                            GlobalHazel::execute(state, |hazel| hazel.process_input(event))
-                        {
-                            error!("Error processing input event");
-                            error!("{e:?}");
-                        }
+                }
+                WinitEvent::Redraw => {
+                    state.answer_dmabuf_imports(backend.renderer());
+                    if let Some(size) = pending_size.take() {
+                        let answer = backend.window().request_surface_size(PhysicalSize::new(size.w as u32, size.h as u32).into());
+                        info!("Asked the window for {}x{}: {answer:?}", size.w, size.h);
                     }
-                    WinitEvent::Redraw => {
-                        state.answer_dmabuf_imports(backend.renderer());
-                        if let Some(size) = pending_size.take() {
-                            let answer = backend.window().request_surface_size(PhysicalSize::new(size.w as u32, size.h as u32).into());
-                            info!("Asked the window for {}x{}: {answer:?}", size.w, size.h);
-                        }
-                        let size = backend.window_size();
-                        adopt_window_size(state, &cloned_output, size);
-                        state.prepare_frame();
-                        let age = next_buffer_age;
+                    let size = backend.window_size();
+                    adopt_window_size(state, &cloned_output, size);
+                    state.prepare_frame();
+                    let age = next_buffer_age;
 
-                        let feedback = state.compositor.take_presentation_feedback(&cloned_output);
-                        let drawn = is_output_drawn(&cloned_output);
-                        let damage = if drawn { match backend.bind() {
+                    let feedback = state.compositor.take_presentation_feedback(&cloned_output);
+                    let drawn = is_output_drawn(&cloned_output);
+                    let damage = if drawn {
+                        match backend.bind() {
                             Ok((renderer, mut framebuffer)) => {
-                                let elements = state
-                                    .compositor
-                                    .output_elements(renderer, &cloned_output, false);
+                                let elements = state.compositor.output_elements(renderer, &cloned_output, false);
                                 let clear_color = state.compositor.backdrop_color();
-                                match window_tracker.for_output(&cloned_output, size).render_output(
-                                    renderer,
-                                    &mut framebuffer,
-                                    age,
-                                    &elements,
-                                    clear_color,
-                                ) {
+                                match window_tracker.for_output(&cloned_output, size).render_output(renderer, &mut framebuffer, age, &elements, clear_color) {
                                     Ok(result) => result.damage.cloned(),
                                     Err(e) => {
                                         error!("Rendering failed: {e}");
@@ -208,37 +173,37 @@ impl HazelWinitBackend {
                                 error!("Could not bind the window framebuffer: {e}");
                                 None
                             }
-                        } } else { None };
-                        if let Some(damage) = damage {
-                            match backend.submit(Some(&damage)) {
-                                Ok(()) => state
-                                    .compositor
-                                    .send_presentation_feedback(feedback, FRAME_INTERVAL),
-                                Err(e) => error!("Could not submit the frame: {e}"),
-                            }
-                            next_buffer_age = backend.buffer_age().unwrap_or(0);
                         }
-                        serve_capture_requests(state, backend.renderer(), &cloned_output, size, true);
-                        for output in state.compositor.virtual_outputs() {
-                            let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-                            serve_capture_requests(state, backend.renderer(), &output, size, false);
-                            state.compositor.send_layer_frame_callbacks(&output);
+                    } else {
+                        None
+                    };
+                    if let Some(damage) = damage {
+                        match backend.submit(Some(&damage)) {
+                            Ok(()) => state.compositor.send_presentation_feedback(feedback, FRAME_INTERVAL),
+                            Err(e) => error!("Could not submit the frame: {e}"),
                         }
-                        if let Err(e) = backend.renderer().cleanup_texture_cache() {
-                            error!("Could not clean up the texture cache: {e}");
-                        }
-
-                        if drawn {
-                            state.compositor.send_frame_callbacks(&cloned_output);
-                        }
-
-                        backend.window().request_redraw();
+                        next_buffer_age = backend.buffer_age().unwrap_or(0);
                     }
-                    WinitEvent::CloseRequested => {
-                        state.loop_signal.stop();
+                    serve_capture_requests(state, backend.renderer(), &cloned_output, size, true);
+                    for output in state.compositor.virtual_outputs() {
+                        let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
+                        serve_capture_requests(state, backend.renderer(), &output, size, false);
+                        state.compositor.send_layer_frame_callbacks(&output);
                     }
-                    WinitEvent::Focus(_) => (),
+                    if let Err(e) = backend.renderer().cleanup_texture_cache() {
+                        error!("Could not clean up the texture cache: {e}");
+                    }
+
+                    if drawn {
+                        state.compositor.send_frame_callbacks(&cloned_output);
+                    }
+
+                    backend.window().request_redraw();
                 }
+                WinitEvent::CloseRequested => {
+                    state.loop_signal.stop();
+                }
+                WinitEvent::Focus(_) => (),
             })
             .map_err(|e| Box::new(e) as Box<dyn StdError>)?;
 

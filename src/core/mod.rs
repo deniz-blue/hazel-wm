@@ -5,54 +5,57 @@ use smithay::reexports::{
     wayland_server::{Display, DisplayHandle},
 };
 use std::error::Error as StdError;
-use tracing::{error, debug};
+use tracing::{debug, error};
 
 use crate::{
     backend::{Backend, BackendKind},
     core::compositor::HazelCompositor,
-    lua::{api::wm::Wm, runtime::{CompositorDirWatch, HazelLua, compositor_dir}},
+    lua::{
+        api::wm::Wm,
+        runtime::{CompositorDirWatch, HazelLua, compositor_dir},
+    },
 };
 
 pub mod animation;
 pub mod backdrop;
-pub mod blur;
-pub mod gles_backed;
 pub mod backend_post_init;
+pub mod blur;
 pub mod capture;
-pub mod closing_windows;
 pub mod client_state;
+pub mod clipboard;
+pub mod clipboard_access;
+pub mod closing_windows;
 pub mod compositor;
 pub mod corner_cutout;
 pub mod drawing;
 pub mod fd_transfer;
 pub mod focus;
+pub mod gles_backed;
 pub mod handlers;
 pub mod input;
+pub mod layer_properties;
 pub mod locking;
 pub mod lua_errors;
 pub mod lua_loading;
-pub mod outputs;
 pub mod output_position;
+pub mod outputs;
 pub mod popups;
-pub mod processes;
 pub mod presentation;
+pub mod processes;
 pub mod render;
 pub mod screenshot;
 pub mod session_lock;
 pub mod shell_window;
-pub mod window_drawn;
 pub mod window_drag;
-pub mod window_stacking;
+pub mod window_drawn;
 pub mod window_lifecycle;
-pub mod layer_properties;
 pub mod window_mapping;
 pub mod window_properties;
 pub mod window_rendering;
 pub mod window_setters;
+pub mod window_stacking;
 pub mod window_state;
 pub mod window_visibility;
-pub mod clipboard;
-pub mod clipboard_access;
 
 pub struct Hazel {
     pub start_time: Instant,
@@ -88,21 +91,18 @@ impl Hazel {
 
         event_loop
             .handle()
-            .insert_source(
-                Generic::new(display, Interest::READ, Mode::Level),
-                |_, display, state| {
-                    GlobalHazel::execute(state, |hazel| {
-                        // Safety: we don't drop the display
-                        unsafe { display.get_mut().dispatch_clients(hazel) }
-                    })?;
+            .insert_source(Generic::new(display, Interest::READ, Mode::Level), |_, display, state| {
+                GlobalHazel::execute(state, |hazel| {
+                    // Safety: we don't drop the display
+                    unsafe { display.get_mut().dispatch_clients(hazel) }
+                })?;
 
-                    Ok(PostAction::Continue)
-                },
-            )
+                Ok(PostAction::Continue)
+            })
             .map_err(|e| Box::new(e) as Box<dyn StdError>)?;
 
         debug!("Display source inserted into event loop");
-        
+
         compositor_dir()?;
 
         let mut this = Self {
@@ -186,9 +186,7 @@ impl GlobalHazel {
                 f(hazel)
             } else {
                 error!("GlobalHazel accessed outside of execute");
-                Err(mlua::Error::external(
-                    "GlobalHazel accessed outside of execute",
-                ))
+                Err(mlua::Error::external("GlobalHazel accessed outside of execute"))
             }
         })
     }

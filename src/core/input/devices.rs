@@ -126,14 +126,7 @@ pub struct InputDevice {
 impl InputDevice {
     pub fn new(device: &(impl Device + LibinputHandle)) -> Self {
         let libinput = device.libinput_device();
-        Self {
-            id: device.id(),
-            name: device.name(),
-            capabilities: InputCapabilities::of(device, libinput.as_ref()),
-            libinput,
-            applied: None,
-            staged: None,
-        }
+        Self { id: device.id(), name: device.name(), capabilities: InputCapabilities::of(device, libinput.as_ref()), libinput, applied: None, staged: None }
     }
 
     pub fn default_settings(&self) -> DeviceSettings {

@@ -312,9 +312,7 @@ impl SavedGlState {
     }
 
     unsafe fn restore(&self, gl: &ffi::Gles2) {
-        let enable = |capability, enabled: bool| unsafe {
-            if enabled { gl.Enable(capability) } else { gl.Disable(capability) }
-        };
+        let enable = |capability, enabled: bool| unsafe { if enabled { gl.Enable(capability) } else { gl.Disable(capability) } };
         unsafe {
             gl.BindFramebuffer(ffi::FRAMEBUFFER, self.framebuffer as u32);
             gl.Viewport(self.viewport[0], self.viewport[1], self.viewport[2], self.viewport[3]);
@@ -344,7 +342,10 @@ pub fn framebuffer_area(projection: &Matrix3, viewport: Rectangle<i32, Physical>
     let corners = [area.loc, area.loc + Point::from((area.size.w, 0.0)), area.loc + Point::from((0.0, area.size.h)), area.loc + area.size.to_point()];
     let pixels = corners.map(|corner| {
         let (x, y) = project(projection, corner);
-        (f64::from(viewport.loc.x) + f64::midpoint(x, 1.0) * f64::from(viewport.size.w), f64::from(viewport.loc.y) + f64::midpoint(y, 1.0) * f64::from(viewport.size.h))
+        (
+            f64::from(viewport.loc.x) + f64::midpoint(x, 1.0) * f64::from(viewport.size.w),
+            f64::from(viewport.loc.y) + f64::midpoint(y, 1.0) * f64::from(viewport.size.h),
+        )
     });
     let least = |pick: fn(&(f64, f64)) -> f64| pixels.iter().map(pick).fold(f64::INFINITY, f64::min);
     let most = |pick: fn(&(f64, f64)) -> f64| pixels.iter().map(pick).fold(f64::NEG_INFINITY, f64::max);
@@ -414,7 +415,8 @@ impl Blur {
         let padding = (2.0 * radius).ceil() as i32;
         let regions: Vec<_> = regions.into_iter().filter_map(|region| region.intersection(output_area)).collect();
         let bounds = regions.iter().copied().reduce(Rectangle::merge)?;
-        let geometry = Rectangle::new(bounds.loc - Point::from((padding, padding)), bounds.size + Size::from((2 * padding, 2 * padding))).intersection(output_area)?;
+        let geometry =
+            Rectangle::new(bounds.loc - Point::from((padding, padding)), bounds.size + Size::from((2 * padding, 2 * padding))).intersection(output_area)?;
         let shape = BlurShape { geometry, regions, clip: request.clip, radius };
 
         let key = (request.surface.id(), output.name());
@@ -545,7 +547,15 @@ impl BlurElement {
         }
     }
 
-    unsafe fn composite(&self, gl: &ffi::Gles2, result: &GlTarget, source_area: Rectangle<i32, Physical>, projection: &Matrix3, clip_matrix: &Matrix3, quads: &[Rectangle<i32, Physical>]) {
+    unsafe fn composite(
+        &self,
+        gl: &ffi::Gles2,
+        result: &GlTarget,
+        source_area: Rectangle<i32, Physical>,
+        projection: &Matrix3,
+        clip_matrix: &Matrix3,
+        quads: &[Rectangle<i32, Physical>],
+    ) {
         let program = &self.programs.composite;
         let vertices: Vec<f32> = quads
             .iter()
@@ -676,7 +686,11 @@ mod tests {
     fn a_blur_region_adds_and_subtracts_in_order_and_stays_inside_the_surface() {
         let rect = |x, y, w, h| Rectangle::<i32, Logical>::new((x, y).into(), (w, h).into());
         let region = RegionAttributes {
-            rects: vec![(RectangleKind::Add, rect(-50, -50, 1000, 1000)), (RectangleKind::Subtract, rect(0, 0, 100, 20)), (RectangleKind::Add, rect(10, 0, 20, 10))],
+            rects: vec![
+                (RectangleKind::Add, rect(-50, -50, 1000, 1000)),
+                (RectangleKind::Subtract, rect(0, 0, 100, 20)),
+                (RectangleKind::Add, rect(10, 0, 20, 10)),
+            ],
         };
         let rects = blur_region_rects(&region, rect(0, 0, 200, 100));
         let area: i32 = rects.iter().map(|rect| rect.size.w * rect.size.h).sum();

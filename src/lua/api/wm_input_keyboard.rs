@@ -1,9 +1,9 @@
-use crate::lua::api::wm_input_seats::seat_name_or_none;
 use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::name_set::{add_set_fields, add_set_methods};
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::unknown_fields::unknown_field_error;
+use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
+use crate::lua::api::wm_input_seats::seat_name_or_none;
 
 use mlua::{MetaMethod, UserData, Value};
 use smithay::{
@@ -27,8 +27,7 @@ pub struct Keyboard(pub KeyboardHandle<Hazel>);
 
 impl Keyboard {
     fn pressed(&self) -> KeysymSet {
-        let mut held: Vec<(Keycode, Vec<Keysym>)> =
-            self.0.with_pressed_keysyms(|keys| keys.iter().map(|key| (key.raw_code(), key.raw_syms())).collect());
+        let mut held: Vec<(Keycode, Vec<Keysym>)> = self.0.with_pressed_keysyms(|keys| keys.iter().map(|key| (key.raw_code(), key.raw_syms())).collect());
         held.sort_by_key(|(keycode, _)| keycode.raw());
         let mut keysyms: Vec<Keysym> = Vec::new();
         for keysym in held.into_iter().flat_map(|(_, keysyms)| keysyms) {
@@ -167,9 +166,7 @@ impl Modifiers {
             let mut held = Vec::new();
             for name in names.iter() {
                 let Some(known) = MODIFIER_NAMES.into_iter().find(|known| known == name) else {
-                    return Err(mlua::Error::external(format!(
-                        "Modifiers takes shift, ctrl, alt, super and altgr, got {name:?}"
-                    )));
+                    return Err(mlua::Error::external(format!("Modifiers takes shift, ctrl, alt, super and altgr, got {name:?}")));
                 };
                 held.push(known);
             }
@@ -232,8 +229,10 @@ mod tests {
         lua.globals().set("Key", LuaKeys).unwrap();
         lua.globals().set("held", KeysymSet(vec![Keysym::new(keysyms::KEY_w), Keysym::new(keysyms::KEY_Shift_L)])).unwrap();
         let (by_value, by_name, field, missing, listed): (bool, bool, bool, bool, String) = lua
-            .load(r#"return held:has(Key.w), held:has("Shift_L"), held.w, held.Escape,
-                tostring(held:list()[1]) .. "," .. tostring(held:list()[2])"#)
+            .load(
+                r#"return held:has(Key.w), held:has("Shift_L"), held.w, held.Escape,
+                tostring(held:list()[1]) .. "," .. tostring(held:list()[2])"#,
+            )
             .eval()
             .unwrap();
         assert_eq!((by_value, by_name, field, missing, listed.as_str()), (true, true, true, false, "w,Shift_L"));

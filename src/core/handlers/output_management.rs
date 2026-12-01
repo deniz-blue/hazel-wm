@@ -554,7 +554,16 @@ mod tests {
 
     #[test]
     fn a_head_lists_its_current_mode_even_when_the_output_does_not() {
-        let output = Output::new("winit".to_owned(), PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: "Smithay".to_owned(), model: "Winit".to_owned(), serial_number: String::new() });
+        let output = Output::new(
+            "winit".to_owned(),
+            PhysicalProperties {
+                size: (0, 0).into(),
+                subpixel: Subpixel::Unknown,
+                make: "Smithay".to_owned(),
+                model: "Winit".to_owned(),
+                serial_number: String::new(),
+            },
+        );
         let listed = Mode { size: (800, 600).into(), refresh: 60_000 };
         let resized = Mode { size: (1024, 700).into(), refresh: 60_000 };
         output.add_mode(listed);

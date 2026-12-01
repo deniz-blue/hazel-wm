@@ -44,9 +44,7 @@ where
     V: FromLua + IntoLua + PartialEq + 'static,
 {
     describe_parent(|| format!("Set<{element_type}>"));
-    methods.add_method(signature_name(SET_HAS), move |lua, this, value: Value| {
-        Ok(V::from_lua(value, lua).is_ok_and(|value| held(this).contains(&value)))
-    });
+    methods.add_method(signature_name(SET_HAS), move |lua, this, value: Value| Ok(V::from_lua(value, lua).is_ok_and(|value| held(this).contains(&value))));
     methods.add_method(signature_name(SET_LIST), move |_, this, ()| Ok(held(this)));
     methods.add_meta_function(MetaMethod::Eq, |_, (left, right): (AnyUserData, AnyUserData)| {
         Ok(match (sorted_names_of(&left), sorted_names_of(&right)) {

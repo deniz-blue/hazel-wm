@@ -7,4 +7,3 @@ impl DataDeviceHandler for Hazel {
         &mut self.compositor.smithay.data_device_state
     }
 }
-

@@ -1,6 +1,4 @@
-use smithay::{
-    wayland::shell::kde::decoration::{KdeDecorationHandler, KdeDecorationState},
-};
+use smithay::wayland::shell::kde::decoration::{KdeDecorationHandler, KdeDecorationState};
 
 use crate::core::Hazel;
 
@@ -9,4 +7,3 @@ impl KdeDecorationHandler for Hazel {
         &self.compositor.smithay.kde_decoration_state
     }
 }
-

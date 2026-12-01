@@ -3,14 +3,13 @@ use std::error::Error as StdError;
 
 use smithay::{
     backend::input::{
-        AbsolutePositionEvent, Axis, ButtonState, Device, Event,
-        InputBackend, PointerAxisEvent, PointerButtonEvent as SmithayPointerButtonEvent,
+        AbsolutePositionEvent, Axis, ButtonState, Device, Event, InputBackend, PointerAxisEvent, PointerButtonEvent as SmithayPointerButtonEvent,
         PointerMotionEvent,
     },
     input::pointer::PointerHandle,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    wayland::shell::wlr_layer::KeyboardInteractivity,
     utils::{Logical, Point, SERIAL_COUNTER},
+    wayland::shell::wlr_layer::KeyboardInteractivity,
 };
 
 use crate::{
@@ -30,10 +29,7 @@ use crate::{
 };
 
 impl Hazel {
-    pub fn on_pointer_button<B: InputBackend>(
-        &mut self,
-        event: &B::PointerButtonEvent,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn on_pointer_button<B: InputBackend>(&mut self, event: &B::PointerButtonEvent) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
         let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
             return Ok(());
@@ -53,12 +49,7 @@ impl Hazel {
         self.notify_idle_activity();
         let serial = SERIAL_COUNTER.next_serial();
 
-        let pressed = &mut self
-            .compositor
-            .pointers
-            .entry(pointer.clone())
-            .or_default()
-            .pressed_buttons;
+        let pressed = &mut self.compositor.pointers.entry(pointer.clone()).or_default().pressed_buttons;
 
         if state == ButtonState::Pressed {
             pressed.push(button);
@@ -77,11 +68,7 @@ impl Hazel {
             default_action: PreventableDefault::default(),
         };
 
-        self.wm()
-            .input
-            .events
-            .emit(PointerButtonEvent::EVENT_NAME, event.clone())
-            .into_box()?;
+        self.wm().input.events.emit(PointerButtonEvent::EVENT_NAME, event.clone()).into_box()?;
 
         if !event.default_action.is_prevented() {
             pointer.button(self, &event.button_event());
@@ -115,10 +102,7 @@ impl Hazel {
         }
     }
 
-    pub fn on_pointer_motion<B: InputBackend>(
-        &mut self,
-        event: &B::PointerMotionEvent,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn on_pointer_motion<B: InputBackend>(&mut self, event: &B::PointerMotionEvent) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
         let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
             return Ok(());
@@ -139,18 +123,9 @@ impl Hazel {
         self.send_pointer_motion(event)
     }
 
-    pub fn move_pointer(
-        &mut self,
-        pointer: &PointerHandle<Hazel>,
-        position: Point<f64, Logical>,
-        utime: u64,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn move_pointer(&mut self, pointer: &PointerHandle<Hazel>, position: Point<f64, Logical>, utime: u64) -> std::result::Result<(), Box<dyn StdError>> {
         let delta = position - pointer.current_location();
-        self.compositor
-            .pointers
-            .entry(pointer.clone())
-            .or_default()
-            .previous_absolute_position = position;
+        self.compositor.pointers.entry(pointer.clone()).or_default().previous_absolute_position = position;
         self.send_pointer_motion(PointerMoveEvent {
             device: None,
             default_action: PreventableDefault::default(),
@@ -165,10 +140,7 @@ impl Hazel {
         })
     }
 
-    fn send_pointer_motion(
-        &mut self,
-        mut event: PointerMoveEvent,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
+    fn send_pointer_motion(&mut self, mut event: PointerMoveEvent) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
         let pointer = event.pointer.clone();
         let held = self.compositor.input_under(pointer.current_location());
@@ -179,11 +151,7 @@ impl Hazel {
             ConstraintEffect::ConfinedTo(bounds) => event.position = clamp_to(*bounds, event.position),
             ConstraintEffect::Free => {}
         }
-        self.wm()
-            .input
-            .events
-            .emit(PointerMoveEvent::EVENT_NAME, event.clone())
-            .into_box()?;
+        self.wm().input.events.emit(PointerMoveEvent::EVENT_NAME, event.clone()).into_box()?;
 
         if !event.default_action.is_prevented() {
             self.forward_pointer_motion(&event, held, locked);
@@ -192,12 +160,7 @@ impl Hazel {
         Ok(())
     }
 
-    fn forward_pointer_motion(
-        &mut self,
-        event: &PointerMoveEvent,
-        held: Option<(WlSurface, Point<f64, Logical>)>,
-        locked: bool,
-    ) {
+    fn forward_pointer_motion(&mut self, event: &PointerMoveEvent, held: Option<(WlSurface, Point<f64, Logical>)>, locked: bool) {
         let pointer = &event.pointer;
         if locked {
             pointer.relative_motion(self, held, &event.relative_motion());
@@ -210,25 +173,16 @@ impl Hazel {
         pointer.frame(self);
     }
 
-    pub fn on_pointer_absolute<B: InputBackend>(
-        &mut self,
-        event: &B::PointerMotionAbsoluteEvent,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn on_pointer_absolute<B: InputBackend>(&mut self, event: &B::PointerMotionAbsoluteEvent) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
         let Some((_, pointer_handle)) = self.compositor.get_pointer_handle(&device_id) else {
             return Ok(());
         };
 
-        let previous_output_position = self
-            .compositor
-            .pointers
-            .get(&pointer_handle).map_or_else(|| pointer_handle.current_location(), |s| s.previous_absolute_position);
+        let previous_output_position =
+            self.compositor.pointers.get(&pointer_handle).map_or_else(|| pointer_handle.current_location(), |s| s.previous_absolute_position);
 
-        let mapping = self
-            .compositor
-            .pointers
-            .get(&pointer_handle)
-            .map_or(&PointerAbsoluteMapping::FirstContainingOutput, |s| &s.absolute_mapping);
+        let mapping = self.compositor.pointers.get(&pointer_handle).map_or(&PointerAbsoluteMapping::FirstContainingOutput, |s| &s.absolute_mapping);
 
         let coordinate_space = match mapping {
             PointerAbsoluteMapping::FirstContainingOutput => self
@@ -252,11 +206,7 @@ impl Hazel {
 
         let delta = location_output - previous_output_position;
 
-        self.compositor
-            .pointers
-            .entry(pointer_handle.clone())
-            .or_default()
-            .previous_absolute_position = location_output;
+        self.compositor.pointers.entry(pointer_handle.clone()).or_default().previous_absolute_position = location_output;
 
         self.send_pointer_motion(PointerMoveEvent {
             device: Some(device_id),
@@ -272,10 +222,7 @@ impl Hazel {
         })
     }
 
-    pub fn on_pointer_axis<B: InputBackend>(
-        &mut self,
-        event: &B::PointerAxisEvent,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn on_pointer_axis<B: InputBackend>(&mut self, event: &B::PointerAxisEvent) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
 
         let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {

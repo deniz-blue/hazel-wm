@@ -16,12 +16,7 @@ impl Hazel {
         if self.compositor.session_lock.is_active() {
             return;
         }
-        let windows: Vec<Window> = self
-            .compositor
-            .windows()
-            .filter(|window| is_mapped(window) && window.is_shell_alive())
-            .cloned()
-            .collect();
+        let windows: Vec<Window> = self.compositor.windows().filter(|window| is_mapped(window) && window.is_shell_alive()).cloned().collect();
         let list = &mut self.compositor.smithay.foreign_toplevel_list_state;
         let listed = &mut self.compositor.listed_toplevels;
 
@@ -48,4 +43,3 @@ impl Hazel {
         }
     }
 }
-

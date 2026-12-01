@@ -10,12 +10,15 @@ use std::{io::IsTerminal, path::PathBuf, process::ExitCode, time::Duration};
 use clap::Parser;
 
 use smithay::reexports::calloop::EventLoop;
-use tracing::{error, info, debug, warn};
+use tracing::{debug, error, info, warn};
 
 use crate::backend::{Backend, BackendKind};
 use crate::cli::{Cli, Command, RunOptions};
+use crate::core::{
+    GlobalHazel, Hazel, HazelEventLoop,
+    processes::{PublishedSessionEnvironment, set_child_environment_defaults},
+};
 use crate::lua::runtime::search_compositor_dir;
-use crate::core::{GlobalHazel, Hazel, HazelEventLoop, processes::{PublishedSessionEnvironment, set_child_environment_defaults}};
 use crate::lua::typedefs::lua_typedefs;
 
 const LOOP_INTERVAL: Duration = Duration::from_millis(20);
@@ -142,8 +145,7 @@ fn print_compositor_dir_search() -> ExitCode {
 fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     info!("Initializing event loop...");
 
-    let mut event_loop: HazelEventLoop =
-        EventLoop::try_new().map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
+    let mut event_loop: HazelEventLoop = EventLoop::try_new().map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 
     info!("Before Hazel::new()...");
     let mut state = Hazel::new(&mut event_loop, backend_kind)?;
@@ -162,8 +164,7 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
         }
     };
 
-    let session_environment = matches!(state.backend, Backend::Udev(_))
-        .then(|| PublishedSessionEnvironment::publish(&state.compositor.socket_name));
+    let session_environment = matches!(state.backend, Backend::Udev(_)).then(|| PublishedSessionEnvironment::publish(&state.compositor.socket_name));
 
     GlobalHazel::execute(&mut state, core::Hazel::load_lua);
 

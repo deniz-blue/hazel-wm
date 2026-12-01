@@ -34,10 +34,7 @@ pub struct Overrun {
 
 impl Overrun {
     fn message(&self) -> String {
-        format!(
-            "{} ran over its instruction budget of {} (wm.instruction_budget) and was stopped\n{}",
-            self.source, self.limit, self.traceback
-        )
+        format!("{} ran over its instruction budget of {} (wm.instruction_budget) and was stopped\n{}", self.source, self.limit, self.traceback)
     }
 
     fn to_lua_table(&self, lua: &Lua) -> mlua::Result<mlua::Value> {
@@ -115,19 +112,16 @@ impl InstructionBudget {
         }
         let overrun = Overrun { source: source.to_owned(), traceback: traceback.unwrap_or_default(), instructions: self.used.get(), limit: self.limit.get() };
         if source != OVERRUN_EVENT
-            && let Ok(info) = overrun.to_lua_table(lua) {
-                let _ = self.overrun_listeners.emit_with(lua, OVERRUN_EVENT, info);
-            }
+            && let Ok(info) = overrun.to_lua_table(lua)
+        {
+            let _ = self.overrun_listeners.emit_with(lua, OVERRUN_EVENT, info);
+        }
         Err(mlua::Error::external(overrun.message()))
     }
 }
 
 fn panic_message(payload: &(dyn std::any::Any + Send)) -> &str {
-    payload
-        .downcast_ref::<&str>()
-        .copied()
-        .or_else(|| payload.downcast_ref::<String>().map(String::as_str))
-        .unwrap_or("panic without a message")
+    payload.downcast_ref::<&str>().copied().or_else(|| payload.downcast_ref::<String>().map(String::as_str)).unwrap_or("panic without a message")
 }
 
 pub fn run_lua_entry<T>(lua: &Lua, source: &str, call: impl FnOnce() -> mlua::Result<T>) -> mlua::Result<T> {
@@ -204,9 +198,7 @@ mod tests {
     #[test]
     fn a_nested_entry_shares_the_outer_budget() {
         let (lua, _, _) = budgeted_lua();
-        let inner = lua
-            .create_function(|lua, ()| run_lua_entry(lua, "inner", || lua.load("for i = 1, 400000 do end").exec()))
-            .unwrap();
+        let inner = lua.create_function(|lua, ()| run_lua_entry(lua, "inner", || lua.load("for i = 1, 400000 do end").exec())).unwrap();
         lua.globals().set("inner", inner).unwrap();
         assert!(run(&lua, "outer", "inner() inner() inner()").is_err());
         assert_eq!(overruns(&lua).len(), 1);

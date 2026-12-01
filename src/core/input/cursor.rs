@@ -104,10 +104,7 @@ pub fn default_cursor_size() -> f64 {
 }
 
 pub fn default_cursor_theme() -> String {
-    std::env::var("XCURSOR_THEME")
-        .ok()
-        .filter(|theme| !theme.trim().is_empty())
-        .unwrap_or_else(|| FALLBACK_CURSOR_THEME.to_owned())
+    std::env::var("XCURSOR_THEME").ok().filter(|theme| !theme.trim().is_empty()).unwrap_or_else(|| FALLBACK_CURSOR_THEME.to_owned())
 }
 
 pub struct CursorImage {

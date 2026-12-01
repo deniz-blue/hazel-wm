@@ -5,42 +5,40 @@ use crate::core::{backdrop::Backdrop, blur::Blur, drawing::pixels::Color};
 pub const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];
 
 use smithay::{
-    output::Output,
     desktop::{PopupManager, Space, Window, WindowSurfaceType, layer_map_for_output},
     input::{
         Seat, SeatState,
         keyboard::{KeyboardHandle, ModifiersState},
         pointer::PointerHandle,
     },
+    output::Output,
     reexports::wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface},
     utils::{Clock, ClockSource, Logical, Monotonic, Point},
     wayland::{
+        background_effect::BackgroundEffectState,
         compositor::CompositorState,
-        output::OutputManagerState,
         cursor_shape::CursorShapeManagerState,
-        selection::{
-            data_device::DataDeviceState,
-            ext_data_control::DataControlState as ExtDataControlState,
-            primary_selection::PrimarySelectionState,
-            wlr_data_control::DataControlState as WlrDataControlState,
-        },
         fractional_scale::FractionalScaleManagerState,
         idle_inhibit::IdleInhibitManagerState,
         idle_notify::IdleNotifierState,
         keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState,
+        output::OutputManagerState,
         presentation::PresentationState,
-        xdg_system_bell::XdgSystemBellState,
-        background_effect::BackgroundEffectState,
-        single_pixel_buffer::SinglePixelBufferState,
-        viewporter::ViewporterState,
-        xdg_activation::XdgActivationState,
+        selection::{
+            data_device::DataDeviceState, ext_data_control::DataControlState as ExtDataControlState, primary_selection::PrimarySelectionState,
+            wlr_data_control::DataControlState as WlrDataControlState,
+        },
         shell::{
             kde::decoration::KdeDecorationState,
             wlr_layer::{Layer, WlrLayerShellState},
             xdg::{XdgShellState, decoration::XdgDecorationState},
         },
         shm::ShmState,
+        single_pixel_buffer::SinglePixelBufferState,
         socket::ListeningSocketSource,
+        viewporter::ViewporterState,
+        xdg_activation::XdgActivationState,
+        xdg_system_bell::XdgSystemBellState,
     },
 };
 
@@ -48,6 +46,23 @@ use smithay::reexports::wayland_protocols_misc::server_decoration::server::org_k
 
 use tracing::{error, info};
 
+use crate::core::animation::FrameClock;
+use crate::core::closing_windows::ClosingWindows;
+use crate::core::drawing::Drawing;
+use crate::core::handlers::{foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, screencopy::ScreencopyState};
+use crate::core::handlers::{output_management::OutputManagementState, output_power::OutputPowerState};
+use crate::core::input::devices::{InputDevice, KeyboardSettings};
+use crate::core::lua_errors::{LuaErrorBoxes, SharedLuaErrors};
+use crate::core::session_lock::SessionLock;
+use crate::core::{
+    Hazel, HazelEventLoop,
+    client_state::ClientState,
+    clipboard::ClipboardState,
+    input::{cursor::CursorImages, pointer::PointerState},
+};
+use smithay::output::WeakOutput;
+use smithay::reexports::calloop::LoopHandle;
+use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
 use smithay::{
     backend::allocator::dmabuf::Dmabuf,
     wayland::{
@@ -57,24 +72,9 @@ use smithay::{
         pointer_constraints::PointerConstraintsState,
         pointer_gestures::PointerGesturesState,
         relative_pointer::RelativePointerManagerState,
-        text_input::TextInputManagerState,
         session_lock::SessionLockManagerState,
+        text_input::TextInputManagerState,
     },
-};
-use smithay::reexports::calloop::LoopHandle;
-use smithay::output::WeakOutput;
-use crate::core::handlers::{output_management::OutputManagementState, output_power::OutputPowerState};
-use crate::core::handlers::{foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, screencopy::ScreencopyState};
-use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
-use crate::core::drawing::Drawing;
-use crate::core::input::devices::{InputDevice, KeyboardSettings};
-use crate::core::animation::FrameClock;
-use crate::core::closing_windows::ClosingWindows;
-use crate::core::lua_errors::{LuaErrorBoxes, SharedLuaErrors};
-use crate::core::session_lock::SessionLock;
-use crate::core::{
-    Hazel, HazelEventLoop, client_state::ClientState, input::{cursor::CursorImages, pointer::PointerState},
-    clipboard::ClipboardState,
 };
 
 pub struct ScreenshotRequest {
@@ -184,10 +184,8 @@ impl HazelCompositor {
         let cursor_shape_state = CursorShapeManagerState::new::<Hazel>(dh);
         let viewporter_state = ViewporterState::new::<Hazel>(dh);
         let single_pixel_buffer_state = SinglePixelBufferState::new::<Hazel>(dh);
-        let wlr_data_control_state =
-            WlrDataControlState::new::<Hazel, _>(dh, Some(&primary_selection_state), |_| true);
-        let ext_data_control_state =
-            ExtDataControlState::new::<Hazel, _>(dh, Some(&primary_selection_state), |_| true);
+        let wlr_data_control_state = WlrDataControlState::new::<Hazel, _>(dh, Some(&primary_selection_state), |_| true);
+        let ext_data_control_state = ExtDataControlState::new::<Hazel, _>(dh, Some(&primary_selection_state), |_| true);
         let idle_notifier_state = IdleNotifierState::new(dh, event_loop.handle());
         let idle_inhibit_state = IdleInhibitManagerState::new::<Hazel>(dh);
         let keyboard_shortcuts_inhibit_state = KeyboardShortcutsInhibitState::new::<Hazel>(dh);
@@ -283,9 +281,7 @@ impl HazelCompositor {
         loop_handle
             .insert_source(listening_socket, move |client_stream, (), state| {
                 info!("New client connection");
-                let client = state
-                    .display_handle
-                    .insert_client(client_stream, Arc::new(ClientState::default()));
+                let client = state.display_handle.insert_client(client_stream, Arc::new(ClientState::default()));
                 if let Err(error) = client {
                     error!("Could not accept a client connection: {error}");
                 }
@@ -314,16 +310,11 @@ impl HazelCompositor {
     }
 
     pub fn get_seat_of(&self, device_id: &str) -> Option<Seat<Hazel>> {
-        self.input_device(device_id)
-            .and_then(InputDevice::applied_seat)
-            .and_then(|seat| self.seats.get(seat).cloned())
+        self.input_device(device_id).and_then(InputDevice::applied_seat).and_then(|seat| self.seats.get(seat).cloned())
     }
 
     pub fn seat_of_pointer(&self, pointer: &PointerHandle<Hazel>) -> Option<Seat<Hazel>> {
-        self.seats
-            .values()
-            .find(|seat| seat.get_pointer().as_ref() == Some(pointer))
-            .cloned()
+        self.seats.values().find(|seat| seat.get_pointer().as_ref() == Some(pointer)).cloned()
     }
 
     pub fn seat_of_keyboard(&self, keyboard: &KeyboardHandle<Hazel>) -> Option<Seat<Hazel>> {
@@ -331,50 +322,29 @@ impl HazelCompositor {
     }
 
     pub fn modifiers_of_pointer(&self, pointer: &PointerHandle<Hazel>) -> ModifiersState {
-        self.seat_of_pointer(pointer)
-            .and_then(|seat| seat.get_keyboard())
-            .map(|keyboard| keyboard.modifier_state())
-            .unwrap_or_default()
+        self.seat_of_pointer(pointer).and_then(|seat| seat.get_keyboard()).map(|keyboard| keyboard.modifier_state()).unwrap_or_default()
     }
 
-    pub fn get_pointer_handle(
-        &self,
-        device_id: &str,
-    ) -> Option<(Seat<Hazel>, PointerHandle<Hazel>)> {
-        self.get_seat_of(device_id)
-            .and_then(|seat| seat.get_pointer().map(|pointer| (seat, pointer)))
+    pub fn get_pointer_handle(&self, device_id: &str) -> Option<(Seat<Hazel>, PointerHandle<Hazel>)> {
+        self.get_seat_of(device_id).and_then(|seat| seat.get_pointer().map(|pointer| (seat, pointer)))
     }
 
-    pub fn get_keyboard_handle(
-        &self,
-        device_id: &str,
-    ) -> Option<(Seat<Hazel>, KeyboardHandle<Hazel>)> {
-        self.get_seat_of(device_id)
-            .and_then(|seat| seat.get_keyboard().map(|keyboard| (seat, keyboard)))
+    pub fn get_keyboard_handle(&self, device_id: &str) -> Option<(Seat<Hazel>, KeyboardHandle<Hazel>)> {
+        self.get_seat_of(device_id).and_then(|seat| seat.get_keyboard().map(|keyboard| (seat, keyboard)))
     }
 
-    pub fn layer_under(
-        &self,
-        pos: Point<f64, Logical>,
-        layers: &[Layer],
-    ) -> Option<(WlSurface, Point<f64, Logical>)> {
+    pub fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {
         for output in self.space.outputs() {
             let geo = self.drawn_output_area(output)?;
             let local = pos - geo.loc.to_f64();
-            if local.x < 0.0
-                || local.y < 0.0
-                || local.x > f64::from(geo.size.w)
-                || local.y > f64::from(geo.size.h)
-            {
+            if local.x < 0.0 || local.y < 0.0 || local.x > f64::from(geo.size.w) || local.y > f64::from(geo.size.h) {
                 continue;
             }
             let map = layer_map_for_output(output);
             for layer in layers {
                 if let Some(layer_surface) = map.layer_under(*layer, local) {
                     let layer_geo = map.layer_geometry(layer_surface).unwrap_or_default();
-                    if let Some((s, p)) = layer_surface
-                        .surface_under(local - layer_geo.loc.to_f64(), WindowSurfaceType::ALL)
-                    {
+                    if let Some((s, p)) = layer_surface.surface_under(local - layer_geo.loc.to_f64(), WindowSurfaceType::ALL) {
                         return Some((s, (p + layer_geo.loc + geo.loc).to_f64()));
                     }
                 }
@@ -383,14 +353,9 @@ impl HazelCompositor {
         None
     }
 
-    pub fn input_under(
-        &self,
-        pos: Point<f64, Logical>,
-    ) -> Option<(WlSurface, Point<f64, Logical>)> {
+    pub fn input_under(&self, pos: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
         if self.session_lock.is_active() {
-            return self
-                .session_lock
-                .surface_at(pos, |output| self.drawn_output_area(output));
+            return self.session_lock.surface_at(pos, |output| self.drawn_output_area(output));
         }
         let window_surface = |over_top_layer| self.surface_under_windows(pos, over_top_layer).map(|(_, surface, location)| (surface, location));
         self.layer_under(pos, &[Layer::Overlay])

@@ -30,14 +30,16 @@ impl UserData for SessionLock {
                 Ok(surfaces)
             })
         });
-        add_backdrop_color_field(fields, "backdrop_color: AnimatedOr<Color|string> # what shows behind the lock surfaces; the default is black", |compositor| &mut compositor.session_lock.backdrop);
+        add_backdrop_color_field(
+            fields,
+            "backdrop_color: AnimatedOr<Color|string> # what shows behind the lock surfaces; the default is black",
+            |compositor| &mut compositor.session_lock.backdrop,
+        );
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "SessionLock");
         add_text_metamethods(methods, |_, _| GlobalHazel::try_with(|hazel| Ok(format!("SessionLock({})", hazel.compositor.session_lock.phase_name()))));
-
-
     }
 }
 
@@ -51,10 +53,7 @@ impl UserData for LockSurface {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("output: Output", |_, this| Ok(LuaOutput::new(&this.output)));
         fields.add_typed_field("has_content: boolean", |_, this| {
-            Ok(smithay::backend::renderer::utils::with_renderer_surface_state(this.surface.wl_surface(), |state| {
-                state.buffer().is_some()
-            })
-            .unwrap_or(false))
+            Ok(smithay::backend::renderer::utils::with_renderer_surface_state(this.surface.wl_surface(), |state| state.buffer().is_some()).unwrap_or(false))
         });
     }
 

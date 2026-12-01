@@ -1,12 +1,5 @@
 use crate::lua::api::metamethods::add_text_metamethods;
-use std::{
-    ffi::OsStr,
-    os::unix::ffi::OsStrExt,
-    path::PathBuf,
-    process::Command,
-    rc::Rc,
-    time::Duration,
-};
+use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::PathBuf, process::Command, rc::Rc, time::Duration};
 
 use mlua::{FromLua, Function, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
 use rustix::process::Signal;
@@ -94,16 +87,11 @@ impl FromLua for ProcessOptions {
                 env.push((name.as_bytes().to_vec(), value));
             }
         }
-        let cwd = table
-            .get::<Option<mlua::String>>("cwd")?
-            .map(|cwd| PathBuf::from(OsStr::from_bytes(&cwd.as_bytes())));
+        let cwd = table.get::<Option<mlua::String>>("cwd")?.map(|cwd| PathBuf::from(OsStr::from_bytes(&cwd.as_bytes())));
         let timeout = table
             .get::<Option<f64>>("timeout")?
             .filter(|ms| *ms >= 0.0)
-            .map(|ms| {
-                Duration::try_from_secs_f64(ms / 1000.0)
-                    .map_err(|_| mlua::Error::external("timeout is too large"))
-            })
+            .map(|ms| Duration::try_from_secs_f64(ms / 1000.0).map_err(|_| mlua::Error::external("timeout is too large")))
             .transpose()?;
         Ok(Self {
             env,
@@ -130,11 +118,7 @@ impl ProcessOptions {
 
     fn callbacks(&self, lua: &Lua) -> mlua::Result<Callbacks> {
         let key = |callback: &Option<Function>| callback.clone().map(|f| lua.create_registry_value(f)).transpose();
-        Ok(Callbacks {
-            on_stdout: key(&self.on_stdout)?,
-            on_stderr: key(&self.on_stderr)?,
-            on_exit: key(&self.on_exit)?,
-        })
+        Ok(Callbacks { on_stdout: key(&self.on_stdout)?, on_stderr: key(&self.on_stderr)?, on_exit: key(&self.on_exit)? })
     }
 }
 

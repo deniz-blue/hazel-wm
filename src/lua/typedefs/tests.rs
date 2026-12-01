@@ -5,9 +5,8 @@ use crate::lua::{
     runtime::HazelLua,
     typedefs::{
         catalogue::{Typedef, UserdataClass, base_classes, catalogue, userdata_class_typedef},
-        global_descriptions,
+        global_descriptions, lua_typedefs,
         luals::ClassTypedef,
-        lua_typedefs,
         signature::{FieldSignature, FunctionSignature, signature_name},
     },
 };

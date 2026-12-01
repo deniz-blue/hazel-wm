@@ -1,5 +1,5 @@
-use crate::lua::api::wm_input_seats::seat_name_or_none;
 use crate::lua::api::metamethods::add_text_metamethods;
+use crate::lua::api::wm_input_seats::seat_name_or_none;
 use mlua::{AppDataRef, Lua, UserData, Value as LuaValue};
 use smithay::input::pointer::PointerHandle;
 
@@ -37,8 +37,7 @@ impl CursorListeners {
     }
 
     pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
-        lua.app_data_ref::<Self>()
-            .ok_or_else(|| mlua::Error::external("cursor listeners are not registered in this Lua state"))
+        lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("cursor listeners are not registered in this Lua state"))
     }
 }
 
@@ -83,7 +82,9 @@ impl Cursor {
 
 impl UserData for Cursor {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("shape: CursorShapeName? # nil shows the shape the app asked for", |_, this| this.with_settings(|settings, _| Ok(settings.shape.map(CursorShape::name))));
+        fields.add_typed_field("shape: CursorShapeName? # nil shows the shape the app asked for", |_, this| {
+            this.with_settings(|settings, _| Ok(settings.shape.map(CursorShape::name)))
+        });
         add_field_setter(fields, "shape", |_, this, name: Option<String>| {
             let shape = name.map(|name| CursorShape::from_name(&name)).transpose().map_err(mlua::Error::external)?;
             this.with_settings(|settings, _| {
@@ -130,11 +131,7 @@ impl Hazel {
     }
 
     pub fn take_cursor_settings(&mut self) -> Vec<(PointerHandle<Hazel>, CursorSettings)> {
-        self.compositor
-            .pointers
-            .iter_mut()
-            .map(|(pointer, state)| (pointer.clone(), std::mem::take(&mut state.cursor)))
-            .collect()
+        self.compositor.pointers.iter_mut().map(|(pointer, state)| (pointer.clone(), std::mem::take(&mut state.cursor))).collect()
     }
 
     pub fn restore_cursor_settings(&mut self, saved: Vec<(PointerHandle<Hazel>, CursorSettings)>) {

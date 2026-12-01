@@ -30,9 +30,7 @@ pub fn measure(lua: &Lua, (text, font, width, options): (mlua::String, Value, Op
         (Some(width), true) => TextWidthLimit::WrapLines(width),
         (Some(width), false) => TextWidthLimit::CutWithEllipsis(width),
     };
-    let metrics = GlobalHazel::try_with(|hazel| {
-        hazel.compositor.drawing.text.borrow_mut().measure(&text, &font, limit).map_err(mlua::Error::external)
-    })?;
+    let metrics = GlobalHazel::try_with(|hazel| hazel.compositor.drawing.text.borrow_mut().measure(&text, &font, limit).map_err(mlua::Error::external))?;
     let table = lua.create_table()?;
     table.set("width", metrics.width)?;
     table.set("height", metrics.height)?;

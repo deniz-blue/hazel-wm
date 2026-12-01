@@ -2,8 +2,8 @@ use smithay::{
     desktop::layer_map_for_output,
     output::{Mode, Output, PhysicalProperties, Scale, Subpixel},
     reexports::wayland_server::backend::GlobalId,
-    utils::{Logical, Point, Size, Transform},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
+    utils::{Logical, Point, Size, Transform},
     wayland::{
         compositor::{TraversalAction, with_surface_tree_downward},
         fractional_scale::with_fractional_scale,
@@ -180,14 +180,23 @@ impl Hazel {
             return Err(mlua::Error::external("virtual outputs exist only on the nested backend"));
         }
         if !(1..=MAXIMUM_VIRTUAL_OUTPUT_SIZE).contains(&size.w) || !(1..=MAXIMUM_VIRTUAL_OUTPUT_SIZE).contains(&size.h) {
-            return Err(mlua::Error::external(format!("a virtual output is between 1x1 and {0}x{0}, got {1}x{2}", MAXIMUM_VIRTUAL_OUTPUT_SIZE, size.w, size.h)));
+            return Err(mlua::Error::external(format!(
+                "a virtual output is between 1x1 and {0}x{0}, got {1}x{2}",
+                MAXIMUM_VIRTUAL_OUTPUT_SIZE, size.w, size.h
+            )));
         }
         if self.compositor.space.outputs().any(|output| output.name() == name) {
             return Err(mlua::Error::external(format!("there is already an output named {name:?}")));
         }
         let output = Output::new(
             name.to_owned(),
-            PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: "Hazel".into(), model: "Virtual".into(), serial_number: String::new() },
+            PhysicalProperties {
+                size: (0, 0).into(),
+                subpixel: Subpixel::Unknown,
+                make: "Hazel".into(),
+                model: "Virtual".into(),
+                serial_number: String::new(),
+            },
         );
         let mode = Mode { size: (size.w, size.h).into(), refresh: 60_000 };
         output.change_current_state(Some(mode), Some(Transform::Normal), None, None);
@@ -234,11 +243,7 @@ impl Hazel {
         }
         layer_map_for_output(output).arrange();
         self.compositor.refresh_fractional_scales();
-        let _ = self
-            .wm()
-            .outputs
-            .events
-            .emit("changed", LuaOutput::new(output));
+        let _ = self.wm().outputs.events.emit("changed", LuaOutput::new(output));
         self.emit_layers_changed(output);
     }
 }
@@ -256,24 +261,13 @@ impl HazelCompositor {
     fn layer_output_of_surface(&self, surface: &WlSurface) -> Option<Output> {
         self.space
             .outputs()
-            .find(|output| {
-                layer_map_for_output(output)
-                    .layer_for_surface(surface, smithay::desktop::WindowSurfaceType::TOPLEVEL)
-                    .is_some()
-            })
+            .find(|output| layer_map_for_output(output).layer_for_surface(surface, smithay::desktop::WindowSurfaceType::TOPLEVEL).is_some())
             .cloned()
     }
 
     pub fn refresh_fractional_scales(&self) {
-        let toplevels = self
-            .windows()
-            .filter_map(super::shell_window::ShellWindow::root_surface);
-        let layers = self.space.outputs().flat_map(|output| {
-            layer_map_for_output(output)
-                .layers()
-                .map(|layer| layer.wl_surface().clone())
-                .collect::<Vec<_>>()
-        });
+        let toplevels = self.windows().filter_map(super::shell_window::ShellWindow::root_surface);
+        let layers = self.space.outputs().flat_map(|output| layer_map_for_output(output).layers().map(|layer| layer.wl_surface().clone()).collect::<Vec<_>>());
         for root in toplevels.chain(layers) {
             let scale = self.preferred_scale_for(&root);
             with_surface_tree_downward(
@@ -294,7 +288,10 @@ mod tests {
     use super::*;
 
     fn output(name: &str) -> Output {
-        Output::new(name.to_owned(), PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: String::new(), model: String::new(), serial_number: String::new() })
+        Output::new(
+            name.to_owned(),
+            PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: String::new(), model: String::new(), serial_number: String::new() },
+        )
     }
 
     #[test]

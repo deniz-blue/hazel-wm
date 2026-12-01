@@ -2,17 +2,15 @@ use mlua::{IntoLua, Lua, Table, Value as LuaValue};
 use smithay::utils::{Point, Rectangle, Size};
 
 use crate::{
-    core::{
-        animation::{
-            animated::Animated,
-            value::{Value, ValueKind},
-        },
+    core::animation::{
+        animated::Animated,
+        value::{Value, ValueKind},
     },
     lua::api::{
         anim::LuaAnimated,
         color::LuaColor,
-        insets::{LuaInsets, SIDE_NAMES},
         geometry::{LuaPoint, LuaRect, LuaSize},
+        insets::{LuaInsets, SIDE_NAMES},
     },
 };
 
@@ -23,9 +21,7 @@ fn kind_mismatch(expected: ValueKind, got: ValueKind) -> mlua::Error {
 fn number_field(table: &Table, name: &str, index: i64) -> mlua::Result<f64> {
     match table.get::<Option<f64>>(name)? {
         Some(number) => Ok(number),
-        None => table
-            .get::<Option<f64>>(index)?
-            .ok_or_else(|| mlua::Error::external(format!("the table has no `{name}`"))),
+        None => table.get::<Option<f64>>(index)?.ok_or_else(|| mlua::Error::external(format!("the table has no `{name}`"))),
     }
 }
 
@@ -46,9 +42,7 @@ fn kind_of_table(table: &Table, expected: Option<ValueKind>) -> mlua::Result<Val
         (true, true) => Ok(ValueKind::Rect),
         (true, false) => Ok(ValueKind::Point),
         (false, true) => Ok(ValueKind::Size),
-        (false, false) => Err(mlua::Error::external(
-            "a table to animate needs x and y, width and height, or all four",
-        )),
+        (false, false) => Err(mlua::Error::external("a table to animate needs x and y, width and height, or all four")),
     }
 }
 
@@ -63,10 +57,7 @@ fn value_of_table(table: &Table, kind: ValueKind) -> mlua::Result<Value> {
             }
             Ok(Value::size(size))
         }
-        ValueKind::Rect => Ok(Value::rect(Rectangle::new(
-            Point::new(field("x", 1)?, field("y", 2)?),
-            Size::new(field("width", 3)?, field("height", 4)?),
-        ))),
+        ValueKind::Rect => Ok(Value::rect(Rectangle::new(Point::new(field("x", 1)?, field("y", 2)?), Size::new(field("width", 3)?, field("height", 4)?)))),
         other => Err(mlua::Error::external(format!("a table cannot be a {}", other.name()))),
     }
 }
@@ -76,10 +67,10 @@ fn plain_value(value: &LuaValue, expected: Option<ValueKind>) -> mlua::Result<Va
         LuaValue::Integer(number) => Ok(Value::number(*number as f64)),
         LuaValue::Number(number) => Ok(Value::number(*number)),
         LuaValue::String(text) => Ok(Value::color(LuaColor::from_hex(&text.to_str()?)?.0)),
-        LuaValue::Table(table) if expected == Some(ValueKind::Insets) || names_a_side(table) => Ok(Value::insets(LuaInsets::from_args(std::slice::from_ref(value), "an Insets table")?.sides())),
-        LuaValue::Table(table) => {
-            value_of_table(table, kind_of_table(table, expected)?)
+        LuaValue::Table(table) if expected == Some(ValueKind::Insets) || names_a_side(table) => {
+            Ok(Value::insets(LuaInsets::from_args(std::slice::from_ref(value), "an Insets table")?.sides()))
         }
+        LuaValue::Table(table) => value_of_table(table, kind_of_table(table, expected)?),
         LuaValue::UserData(data) => {
             if let Ok(point) = data.borrow::<LuaPoint>() {
                 return Ok(Value::point(point.0));

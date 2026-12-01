@@ -1,7 +1,4 @@
-use smithay::{
-    backend::input::Device,
-    input::keyboard::XkbConfig,
-};
+use smithay::{backend::input::Device, input::keyboard::XkbConfig};
 use std::error::Error as StdError;
 use tracing::{error, info, warn};
 
@@ -70,11 +67,7 @@ impl Hazel {
         }
     }
 
-    pub fn change_device_settings(
-        &mut self,
-        id: &str,
-        change: impl FnOnce(&mut DeviceSettings) -> Result<(), String>,
-    ) -> Result<(), String> {
+    pub fn change_device_settings(&mut self, id: &str, change: impl FnOnce(&mut DeviceSettings) -> Result<(), String>) -> Result<(), String> {
         let device = self.compositor.input_device_mut(id).ok_or_else(|| format!("the input device {id} was unplugged"))?;
         if let Some(staged) = &mut device.staged {
             return change(staged);
@@ -164,10 +157,7 @@ impl Hazel {
 
     fn leave_seat(&mut self, capabilities: &InputCapabilities, seat_name: &str) {
         let on_seat = |capability: &str| {
-            self.compositor
-                .input_devices
-                .iter()
-                .any(|device| device.applied_seat() == Some(seat_name) && device.capabilities.has(capability))
+            self.compositor.input_devices.iter().any(|device| device.applied_seat() == Some(seat_name) && device.capabilities.has(capability))
         };
         let keyboard_stays = on_seat("keyboard");
         let pointer_stays = on_seat("pointer");

@@ -1,11 +1,10 @@
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::metamethods::add_text_metamethods;
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{MetaMethod, UserData, Value};
 use smithay::input::keyboard::{
     Keysym,
     xkb::{KEYSYM_CASE_INSENSITIVE, keysym_from_name, keysym_get_name},
 };
-
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct LuaKeysym(pub Keysym);
@@ -39,9 +38,7 @@ impl UserData for LuaKeysym {
         add_unknown_field_errors(methods, "Keysym");
         add_text_metamethods(methods, |_, this| Ok(keysym_get_name(this.0)));
 
-        methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| {
-            Ok(other.borrow::<Self>().is_ok_and(|other| this.0 == other.0))
-        });
+        methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| Ok(other.borrow::<Self>().is_ok_and(|other| this.0 == other.0)));
     }
 }
 
@@ -116,9 +113,7 @@ impl UserData for LuaMouseButton {
         add_unknown_field_errors(methods, "MouseButton");
         add_text_metamethods(methods, |_, this| Ok(this.text()));
 
-        methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| {
-            Ok(other.borrow::<Self>().is_ok_and(|other| this.same_button(&other)))
-        });
+        methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| Ok(other.borrow::<Self>().is_ok_and(|other| this.same_button(&other))));
     }
 }
 
@@ -139,7 +134,8 @@ impl UserData for LuaMouseButtons {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_text_metamethods(methods, |_, _| Ok("Button".to_owned()));
         methods.add_meta_method(MetaMethod::Index, |_, _, key: String| {
-            LuaMouseButton::named(&key).ok_or_else(|| mlua::Error::external(format!("Button has no field {key:?}; it has Left, Right, Middle, Back and Forward")))
+            LuaMouseButton::named(&key)
+                .ok_or_else(|| mlua::Error::external(format!("Button has no field {key:?}; it has Left, Right, Middle, Back and Forward")))
         });
     }
 }

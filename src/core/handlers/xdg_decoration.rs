@@ -26,4 +26,3 @@ impl XdgDecorationHandler for Hazel {
         self.emit_decoration_request(&toplevel);
     }
 }
-

@@ -18,8 +18,8 @@ use smithay::{
 use super::{
     drawable::DrawablePlacement,
     elements::DrawableParentArea,
-    store::ListedDrawable,
     image::{ImageFit, fit_image},
+    store::ListedDrawable,
 };
 use crate::core::{
     closing_windows::WindowSnapshot,

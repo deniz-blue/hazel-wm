@@ -38,13 +38,13 @@ use crate::{
         blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
         compositor::HazelCompositor,
         corner_cutout::CornerCutoutElement,
-        outputs::is_output_drawn,
-        gles_backed::GlesBackedRenderer,
         drawing::window_picture::PictureElement,
+        gles_backed::GlesBackedRenderer,
         input::{
             cursor::{CursorShape, default_cursor_size, default_cursor_theme},
             pointer::PointerState,
         },
+        outputs::is_output_drawn,
     },
 };
 
@@ -114,11 +114,7 @@ impl HazelCompositor {
             .collect()
     }
 
-    pub fn cursor_elements<R>(
-        &self,
-        renderer: &mut R,
-        output: &smithay::output::Output,
-    ) -> Vec<HazelElement<R>>
+    pub fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
@@ -148,12 +144,7 @@ impl HazelCompositor {
         elements
     }
 
-    pub fn layer_elements<R>(
-        &self,
-        renderer: &mut R,
-        output: &smithay::output::Output,
-        layer: Layer,
-    ) -> Vec<HazelElement<R>>
+    pub fn layer_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output, layer: Layer) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Clone + 'static,
@@ -171,12 +162,7 @@ impl HazelCompositor {
                 continue;
             };
             let pos = geo.loc.to_f64().to_physical(output_scale).to_i32_round();
-            elements.extend(surface.render_elements::<HazelElement<_>>(
-                renderer,
-                pos,
-                output_scale,
-                1.0,
-            ));
+            elements.extend(surface.render_elements::<HazelElement<_>>(renderer, pos, output_scale, 1.0));
             let request = BlurRequest {
                 surface: surface.wl_surface(),
                 placement: SurfaceTreePlacement { location: pos, stretch: None, scale: output_scale },
@@ -212,11 +198,7 @@ impl HazelCompositor {
         }
     }
 
-    fn locked_elements<R>(
-        &self,
-        renderer: &mut R,
-        output: &smithay::output::Output,
-    ) -> Vec<HazelElement<R>>
+    fn locked_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
@@ -225,9 +207,10 @@ impl HazelCompositor {
             return Vec::new();
         };
         let scale = Scale::from(output.current_scale().fractional_scale());
-        let surface = self.session_lock.surface_on(output).map(|lock_surface| {
-            render_elements_from_surface_tree(renderer, lock_surface.wl_surface(), (0, 0), scale, 1.0, Kind::Unspecified)
-        });
+        let surface = self
+            .session_lock
+            .surface_on(output)
+            .map(|lock_surface| render_elements_from_surface_tree(renderer, lock_surface.wl_surface(), (0, 0), scale, 1.0, Kind::Unspecified));
         surface
             .into_iter()
             .flatten()
@@ -236,12 +219,7 @@ impl HazelCompositor {
             .collect()
     }
 
-    pub fn output_elements<R>(
-        &self,
-        renderer: &mut R,
-        output: &smithay::output::Output,
-        with_cursor: bool,
-    ) -> Vec<HazelElement<R>>
+    pub fn output_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output, with_cursor: bool) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
@@ -297,13 +275,7 @@ impl Hazel {
         self.slide_pointers_with_their_outputs();
     }
 
-    pub fn render_tty_output(
-        &mut self,
-        node: DrmNode,
-        crtc: CrtcHandle,
-        generation: u64,
-        handle: &LoopHandle<Hazel>,
-    ) {
+    pub fn render_tty_output(&mut self, node: DrmNode, crtc: CrtcHandle, generation: u64, handle: &LoopHandle<Hazel>) {
         if !matches!(self.backend, Backend::Udev(_)) {
             return;
         }
@@ -330,12 +302,7 @@ impl Hazel {
         let elements = self.compositor.output_elements(&mut renderer, &output, true);
 
         let clear_color = self.compositor.backdrop_color();
-        let queued = match surface.compositor.render_frame::<_, _>(
-            &mut renderer,
-            &elements,
-            clear_color,
-            FrameFlags::DEFAULT,
-        ) {
+        let queued = match surface.compositor.render_frame::<_, _>(&mut renderer, &elements, clear_color, FrameFlags::DEFAULT) {
             Ok(result) if !result.is_empty => surface.compositor.queue_frame(()).is_ok(),
             _ => false,
         };

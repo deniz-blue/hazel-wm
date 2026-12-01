@@ -1,13 +1,11 @@
 use std::{cell::RefCell, collections::HashMap};
 
 use smithay::{
-    backend::{
-        renderer::{
-            Frame,
-            element::{Element, Id, Kind, RenderElement, UnderlyingStorage},
-            gles::{GlesFrame, GlesRenderer, GlesTexProgram, Uniform, UniformName, UniformType, UniformValue},
-            utils::{CommitCounter, DamageSet, OpaqueRegions},
-        },
+    backend::renderer::{
+        Frame,
+        element::{Element, Id, Kind, RenderElement, UnderlyingStorage},
+        gles::{GlesFrame, GlesRenderer, GlesTexProgram, Uniform, UniformName, UniformType, UniformValue},
+        utils::{CommitCounter, DamageSet, OpaqueRegions},
     },
     desktop::Window,
     output::Output,
@@ -169,10 +167,7 @@ impl<E: Element> Element for CornerCutoutElement<E> {
     fn opaque_regions(&self, scale: Scale<f64>) -> OpaqueRegions<i32, Physical> {
         let geometry = self.inner.geometry(scale);
         let regions: Vec<_> = self.inner.opaque_regions(scale).iter().map(|region| Rectangle::new(region.loc + geometry.loc, region.size)).collect();
-        opaque_inside(&regions, self.area, self.radii)
-            .into_iter()
-            .map(|region| Rectangle::new(region.loc - geometry.loc, region.size))
-            .collect()
+        opaque_inside(&regions, self.area, self.radii).into_iter().map(|region| Rectangle::new(region.loc - geometry.loc, region.size)).collect()
     }
 
     fn alpha(&self) -> f32 {
@@ -249,7 +244,7 @@ impl CornerCutout {
         let (previous, other_outputs): (HashMap<_, _>, HashMap<_, _>) =
             std::mem::take(&mut ids.by_inner).into_iter().partition(|((_, name), _)| *name == output_name);
         ids.by_inner = other_outputs;
-        
+
         elements
             .into_iter()
             .map(|inner| {

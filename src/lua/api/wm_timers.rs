@@ -22,14 +22,7 @@ pub struct WmTimers {
 }
 
 impl WmTimers {
-    pub fn add(
-        &self,
-        lua: &Lua,
-        now_ms: u64,
-        delay_ms: u64,
-        repeats: bool,
-        callback: Function,
-    ) -> mlua::Result<u64> {
+    pub fn add(&self, lua: &Lua, now_ms: u64, delay_ms: u64, repeats: bool, callback: Function) -> mlua::Result<u64> {
         let key = lua.create_registry_value(callback)?;
         let id = self.schedule.borrow_mut().add(now_ms, delay_ms, repeats);
         self.callbacks.borrow_mut().insert(id, key);
@@ -77,9 +70,7 @@ impl UserData for Timer {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Timer");
         add_text_metamethods(methods, |_, this| Ok(format!("Timer({})", this.id)));
-        methods.add_typed_method("cancel(): boolean", |lua, this, (): ()| {
-            Ok(this.timers.cancel(lua, this.id))
-        });
+        methods.add_typed_method("cancel(): boolean", |lua, this, (): ()| Ok(this.timers.cancel(lua, this.id)));
     }
 }
 

@@ -13,30 +13,17 @@ impl HazelCompositor {
         let mut feedback = OutputPresentationFeedback::new(output);
         for window in self.windows() {
             if self.output_of_window(window).as_ref() == Some(output) {
-                window.take_presentation_feedback(
-                    &mut feedback,
-                    |_, _| Some(output.clone()),
-                    |_, _| Kind::Vsync,
-                );
+                window.take_presentation_feedback(&mut feedback, |_, _| Some(output.clone()), |_, _| Kind::Vsync);
             }
         }
         for layer in layer_map_for_output(output).layers() {
-            layer.take_presentation_feedback(
-                &mut feedback,
-                |_, _| Some(output.clone()),
-                |_, _| Kind::Vsync,
-            );
+            layer.take_presentation_feedback(&mut feedback, |_, _| Some(output.clone()), |_, _| Kind::Vsync);
         }
         feedback
     }
 
     pub fn send_presentation_feedback(&mut self, mut feedback: OutputPresentationFeedback, refresh: Duration) {
         self.presentation_sequence += 1;
-        feedback.presented(
-            self.presentation_clock.now(),
-            smithay::wayland::presentation::Refresh::fixed(refresh),
-            self.presentation_sequence,
-            Kind::Vsync,
-        );
+        feedback.presented(self.presentation_clock.now(), smithay::wayland::presentation::Refresh::fixed(refresh), self.presentation_sequence, Kind::Vsync);
     }
 }

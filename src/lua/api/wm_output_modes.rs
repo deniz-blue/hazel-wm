@@ -1,17 +1,11 @@
 use crate::lua::api::named_values::{name_of, names, value_named};
 use mlua::{FromLua, IntoLua, Lua, Table, Value};
-use smithay::{
-    output::Mode,
-    utils::Transform,
-};
+use smithay::{output::Mode, utils::Transform};
 
 use crate::lua::{api::geometry::LuaSize, typedefs::TableShape};
 
-pub const OUTPUT_MODE: TableShape = TableShape {
-    name: "OutputMode",
-    description: None,
-    fields: &["size: Size", "refresh: integer # millihertz", "current: boolean", "preferred: boolean"],
-};
+pub const OUTPUT_MODE: TableShape =
+    TableShape { name: "OutputMode", description: None, fields: &["size: Size", "refresh: integer # millihertz", "current: boolean", "preferred: boolean"] };
 
 pub const TRANSFORMS: [(&str, Transform); 8] = [
     ("normal", Transform::Normal),
@@ -29,11 +23,10 @@ pub fn transform_name(transform: Transform) -> &'static str {
 }
 
 pub fn parse_transform(name: &str) -> mlua::Result<Transform> {
-    value_named(&TRANSFORMS, name)
-        .ok_or_else(|| {
-            let names: Vec<_> = names(&TRANSFORMS).collect();
-            mlua::Error::external(format!("unknown transform {name:?}, expected one of {}", names.join(", ")))
-        })
+    value_named(&TRANSFORMS, name).ok_or_else(|| {
+        let names: Vec<_> = names(&TRANSFORMS).collect();
+        mlua::Error::external(format!("unknown transform {name:?}, expected one of {}", names.join(", ")))
+    })
 }
 
 pub struct LuaOutputMode {

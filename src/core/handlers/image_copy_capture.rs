@@ -96,9 +96,9 @@ impl ImageCaptureState {
     }
 
     pub fn take_for_output(&mut self, output: &Output) -> Vec<PendingFrame> {
-        let (mine, others) = std::mem::take(&mut self.pending).into_iter().partition(|pending| {
-            pending.session.data::<SessionData>().is_some_and(|data| data.output.as_ref() == Some(output))
-        });
+        let (mine, others) = std::mem::take(&mut self.pending)
+            .into_iter()
+            .partition(|pending| pending.session.data::<SessionData>().is_some_and(|data| data.output.as_ref() == Some(output)));
         self.pending = others;
         mine
     }
@@ -140,7 +140,16 @@ impl Dispatch<ExtOutputImageCaptureSourceManagerV1, ()> for Hazel {
 }
 
 impl Dispatch<ExtImageCaptureSourceV1, Option<OutputSource>> for Hazel {
-    fn request(_: &mut Self, _: &Client, _: &ExtImageCaptureSourceV1, _: ext_image_capture_source_v1::Request, _: &Option<OutputSource>, _: &DisplayHandle, _: &mut DataInit<'_, Self>) {}
+    fn request(
+        _: &mut Self,
+        _: &Client,
+        _: &ExtImageCaptureSourceV1,
+        _: ext_image_capture_source_v1::Request,
+        _: &Option<OutputSource>,
+        _: &DisplayHandle,
+        _: &mut DataInit<'_, Self>,
+    ) {
+    }
 }
 
 impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
@@ -160,10 +169,8 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
                 let size = output.as_ref().and_then(smithay::output::Output::current_mode).map(|mode| mode.size);
                 match (output, size) {
                     (Some(output), Some(size)) if state.backend.supports_screencopy() => {
-                        let session = data_init.init(
-                            session,
-                            SessionData { output: Some(output), size: Mutex::new(size), has_unfinished_frame: Mutex::new(false) },
-                        );
+                        let session =
+                            data_init.init(session, SessionData { output: Some(output), size: Mutex::new(size), has_unfinished_frame: Mutex::new(false) });
                         announce_constraints(&session, size, state.backend.dmabuf_capture_support());
                     }
                     _ => {
@@ -186,7 +193,16 @@ impl SessionData {
 }
 
 impl Dispatch<ExtImageCopyCaptureCursorSessionV1, ()> for Hazel {
-    fn request(_: &mut Self, _: &Client, _: &ExtImageCopyCaptureCursorSessionV1, _: ext_image_copy_capture_cursor_session_v1::Request, (): &(), _: &DisplayHandle, _: &mut DataInit<'_, Self>) {}
+    fn request(
+        _: &mut Self,
+        _: &Client,
+        _: &ExtImageCopyCaptureCursorSessionV1,
+        _: ext_image_copy_capture_cursor_session_v1::Request,
+        (): &(),
+        _: &DisplayHandle,
+        _: &mut DataInit<'_, Self>,
+    ) {
+    }
 }
 
 impl Dispatch<ExtImageCopyCaptureSessionV1, SessionData> for Hazel {
@@ -201,15 +217,9 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, SessionData> for Hazel {
     ) {
         if let ext_image_copy_capture_session_v1::Request::CreateFrame { frame } = request {
             let mut busy = data.has_unfinished_frame.lock_recovering();
-            data_init.init(
-                frame,
-                FrameData { session: session.clone(), buffer: Mutex::new(None), captured: Mutex::new(false) },
-            );
+            data_init.init(frame, FrameData { session: session.clone(), buffer: Mutex::new(None), captured: Mutex::new(false) });
             if *busy {
-                session.post_error(
-                    ext_image_copy_capture_session_v1::Error::DuplicateFrame,
-                    "the previous frame is not finished",
-                );
+                session.post_error(ext_image_copy_capture_session_v1::Error::DuplicateFrame, "the previous frame is not finished");
                 return;
             }
             *busy = true;
@@ -300,11 +310,7 @@ fn announce_constraints(session: &ExtImageCopyCaptureSessionV1, size: Size<i32, 
     if let Some(support) = dmabuf {
         session.dmabuf_device(support.device.to_ne_bytes().to_vec());
         for code in support.codes() {
-            let modifiers = support
-                .modifiers_for(code)
-                .into_iter()
-                .flat_map(|modifier| u64::from(modifier).to_ne_bytes())
-                .collect();
+            let modifiers = support.modifiers_for(code).into_iter().flat_map(|modifier| u64::from(modifier).to_ne_bytes()).collect();
             session.dmabuf_format(code as u32, modifiers);
         }
     }

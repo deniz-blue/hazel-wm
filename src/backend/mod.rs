@@ -47,14 +47,8 @@ impl Backend {
         Ok(Self::Winit(HazelWinitBackend::new(display_handle, dmabuf_state, event_loop)?))
     }
 
-    pub fn create_tty(
-        display_handle: &DisplayHandle,
-        event_loop: &mut HazelEventLoop,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
-        Ok(Self::Udev(Box::new(HazelTtyBackend::new(
-            display_handle,
-            event_loop,
-        )?)))
+    pub fn create_tty(display_handle: &DisplayHandle, event_loop: &mut HazelEventLoop) -> Result<Self, Box<dyn std::error::Error>> {
+        Ok(Self::Udev(Box::new(HazelTtyBackend::new(display_handle, event_loop)?)))
     }
 
     pub fn switch_vt(&mut self, vt: u32) -> Result<(), Box<dyn std::error::Error>> {

@@ -20,11 +20,7 @@ struct Entry {
 impl Timers {
     pub fn add(&mut self, now_ms: u64, delay_ms: u64, repeats: bool) -> u64 {
         self.next_id += 1;
-        self.entries.push(Entry {
-            id: self.next_id,
-            due_ms: now_ms.saturating_add(delay_ms),
-            interval_ms: repeats.then_some(delay_ms.max(1)),
-        });
+        self.entries.push(Entry { id: self.next_id, due_ms: now_ms.saturating_add(delay_ms), interval_ms: repeats.then_some(delay_ms.max(1)) });
         self.next_id
     }
 
@@ -35,11 +31,7 @@ impl Timers {
     }
 
     pub fn take_due(&mut self, now_ms: u64) -> Vec<DueTimer> {
-        let mut due: Vec<&mut Entry> = self
-            .entries
-            .iter_mut()
-            .filter(|entry| entry.due_ms <= now_ms)
-            .collect();
+        let mut due: Vec<&mut Entry> = self.entries.iter_mut().filter(|entry| entry.due_ms <= now_ms).collect();
         due.sort_by_key(|entry| (entry.due_ms, entry.id));
         let fired: Vec<DueTimer> = due
             .into_iter()
@@ -47,14 +39,10 @@ impl Timers {
                 if let Some(interval) = entry.interval_ms {
                     entry.due_ms = now_ms.saturating_add(interval);
                 }
-                DueTimer {
-                    id: entry.id,
-                    repeats: entry.interval_ms.is_some(),
-                }
+                DueTimer { id: entry.id, repeats: entry.interval_ms.is_some() }
             })
             .collect();
-        self.entries
-            .retain(|entry| entry.interval_ms.is_some() || !fired.iter().any(|f| f.id == entry.id));
+        self.entries.retain(|entry| entry.interval_ms.is_some() || !fired.iter().any(|f| f.id == entry.id));
         fired
     }
 }

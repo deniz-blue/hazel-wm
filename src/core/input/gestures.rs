@@ -1,11 +1,8 @@
 use smithay::{
-    backend::input::{
-        Device, Event, GestureBeginEvent, GestureEndEvent, GesturePinchUpdateEvent, GestureSwipeUpdateEvent,
-    },
+    backend::input::{Device, Event, GestureBeginEvent, GestureEndEvent, GesturePinchUpdateEvent, GestureSwipeUpdateEvent},
     input::pointer::{
-        GestureHoldBeginEvent, GestureHoldEndEvent, GesturePinchBeginEvent, GesturePinchEndEvent,
-        GesturePinchUpdateEvent as PinchUpdate, GestureSwipeBeginEvent, GestureSwipeEndEvent,
-        GestureSwipeUpdateEvent as SwipeUpdate, PointerHandle,
+        GestureHoldBeginEvent, GestureHoldEndEvent, GesturePinchBeginEvent, GesturePinchEndEvent, GesturePinchUpdateEvent as PinchUpdate,
+        GestureSwipeBeginEvent, GestureSwipeEndEvent, GestureSwipeUpdateEvent as SwipeUpdate, PointerHandle,
     },
     utils::{Logical, Point, SERIAL_COUNTER},
 };
@@ -46,15 +43,7 @@ pub struct ActiveGesture {
 
 impl Gesture {
     pub fn new(kind: GestureKind, phase: GesturePhase) -> Self {
-        Self {
-            kind,
-            phase,
-            fingers: 0,
-            delta: (0.0, 0.0).into(),
-            scale: 1.0,
-            rotation: 0.0,
-            cancelled: false,
-        }
+        Self { kind, phase, fingers: 0, delta: (0.0, 0.0).into(), scale: 1.0, rotation: 0.0, cancelled: false }
     }
 
     pub fn check_order(&self, active: Option<&ActiveGesture>) -> Result<(), String> {
@@ -65,29 +54,23 @@ impl Gesture {
             (_, Some(active)) if active.kind != self.kind => {
                 Err(format!("a {:?} gesture is in progress, not a {:?} one", active.kind, self.kind).to_lowercase())
             }
-            (GesturePhase::Update, Some(_)) if self.kind == GestureKind::Hold => {
-                Err("a hold gesture has no update".to_owned())
-            }
+            (GesturePhase::Update, Some(_)) if self.kind == GestureKind::Hold => Err("a hold gesture has no update".to_owned()),
             _ => Ok(()),
         }
     }
 }
 
 impl Hazel {
-    pub fn send_gesture(
-        &mut self,
-        pointer: &PointerHandle<Hazel>,
-        device: Option<String>,
-        mut gesture: Gesture,
-        time: u32,
-    ) -> Result<(), String> {
+    pub fn send_gesture(&mut self, pointer: &PointerHandle<Hazel>, device: Option<String>, mut gesture: Gesture, time: u32) -> Result<(), String> {
         let active = self.compositor.pointers.get(pointer).and_then(|state| state.gesture);
         gesture.check_order(active.as_ref())?;
         if let Some(active) = &active {
             gesture.fingers = active.fingers;
         }
         self.notify_idle_activity();
-        let forwarded = if gesture.phase == GesturePhase::Begin { !self.emit_gesture_event(pointer, device, gesture) } else {
+        let forwarded = if gesture.phase == GesturePhase::Begin {
+            !self.emit_gesture_event(pointer, device, gesture)
+        } else {
             self.emit_gesture_event(pointer, device, gesture);
             active.is_some_and(|active| active.forwarded)
         };
@@ -132,10 +115,9 @@ impl Hazel {
             (GestureKind::Pinch, GesturePhase::Begin) => {
                 pointer.gesture_pinch_begin(self, &GesturePinchBeginEvent { serial, time, fingers });
             }
-            (GestureKind::Pinch, GesturePhase::Update) => pointer.gesture_pinch_update(
-                self,
-                &PinchUpdate { time, delta, scale: gesture.scale, rotation: gesture.rotation },
-            ),
+            (GestureKind::Pinch, GesturePhase::Update) => {
+                pointer.gesture_pinch_update(self, &PinchUpdate { time, delta, scale: gesture.scale, rotation: gesture.rotation });
+            }
             (GestureKind::Pinch, GesturePhase::End) => {
                 pointer.gesture_pinch_end(self, &GesturePinchEndEvent { serial, time, cancelled });
             }
@@ -150,11 +132,7 @@ impl Hazel {
         pointer.frame(self);
     }
 
-    pub fn on_gesture_begin<E: GestureBeginEvent<B>, B: smithay::backend::input::InputBackend>(
-        &mut self,
-        kind: GestureKind,
-        event: &E,
-    ) {
+    pub fn on_gesture_begin<E: GestureBeginEvent<B>, B: smithay::backend::input::InputBackend>(&mut self, kind: GestureKind, event: &E) {
         let device_id = event.device().id();
         let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
             return;
@@ -164,11 +142,7 @@ impl Hazel {
         let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
     }
 
-    pub fn on_gesture_end<E: GestureEndEvent<B>, B: smithay::backend::input::InputBackend>(
-        &mut self,
-        kind: GestureKind,
-        event: &E,
-    ) {
+    pub fn on_gesture_end<E: GestureEndEvent<B>, B: smithay::backend::input::InputBackend>(&mut self, kind: GestureKind, event: &E) {
         let device_id = event.device().id();
         let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
             return;

@@ -8,15 +8,19 @@ use tracing::info;
 use crate::{
     core::{Hazel, lua_errors::SharedLuaErrors},
     lua::api::{
-        anim, color, insets, process, wm_drawables, wm_timers,
-        wm_layers::LayerListeners,
-        wm_input_cursor::CursorListeners,
-        wm_window_events::WindowListeners,
+        anim, color,
         geometry::{LuaPoint, LuaRect, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS},
+        insets,
         name_set::{NameSet, SET_CONSTRUCTORS},
-        wm_input_keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
+        process,
         wm::{STORE_REGISTRY_KEY, Wm},
+        wm_drawables,
+        wm_input_cursor::CursorListeners,
+        wm_input_keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
         wm_input_sym::{LuaKeys, LuaMouseButtons},
+        wm_layers::LayerListeners,
+        wm_timers,
+        wm_window_events::WindowListeners,
     },
     lua::{
         callback_errors::LuaErrorReporter,
@@ -49,11 +53,8 @@ fn config_dir_from(variable: impl Fn(&str) -> Option<OsString>) -> Result<PathBu
 }
 
 fn shipped_compositor_dirs_from(variable: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
-    let data_home = absolute_dir(variable("XDG_DATA_HOME"))
-        .or_else(|| variable("HOME").map(|home| PathBuf::from(home).join(".local/share")));
-    let data_dirs = variable("XDG_DATA_DIRS")
-        .filter(|dirs| !dirs.is_empty())
-        .unwrap_or_else(|| OsString::from("/usr/local/share:/usr/share"));
+    let data_home = absolute_dir(variable("XDG_DATA_HOME")).or_else(|| variable("HOME").map(|home| PathBuf::from(home).join(".local/share")));
+    let data_dirs = variable("XDG_DATA_DIRS").filter(|dirs| !dirs.is_empty()).unwrap_or_else(|| OsString::from("/usr/local/share:/usr/share"));
     let data_dirs = std::env::split_paths(&data_dirs).filter(|path| path.is_absolute()).collect::<Vec<_>>();
     data_home.into_iter().chain(data_dirs).map(|dir| dir.join("hazel")).collect()
 }
@@ -99,11 +100,7 @@ pub struct HazelLua {
 
 impl HazelLua {
     pub fn new_uninit() -> Self {
-        Self {
-            lua: Lua::new(),
-            wm: Rc::default(),
-            loaded: false,
-        }
+        Self { lua: Lua::new(), wm: Rc::default(), loaded: false }
     }
 
     pub fn load(store: Option<Vec<(StoreValue, StoreValue)>>, is_reload: bool, errors: SharedLuaErrors) -> LuaResult<Self> {
@@ -162,16 +159,11 @@ impl HazelLua {
         let tostring: mlua::Function = globals.get("tostring")?;
         globals.set(
             "print",
-            self.lua
-                .create_function(move |_, args: mlua::Variadic<mlua::Value>| {
-                    let output = args
-                        .into_iter()
-                        .map(|v| tostring.call::<String>(v))
-                        .collect::<Result<Vec<_>, _>>()?
-                        .join("\t");
-                    info!("print(): {output}");
-                    Ok(())
-                })?,
+            self.lua.create_function(move |_, args: mlua::Variadic<mlua::Value>| {
+                let output = args.into_iter().map(|v| tostring.call::<String>(v)).collect::<Result<Vec<_>, _>>()?.join("\t");
+                info!("print(): {output}");
+                Ok(())
+            })?,
         )?;
 
         Ok(())
@@ -270,7 +262,10 @@ mod compositor_dir_tests {
         let data_dirs = Some(format!("relative/share:{}:{}", local.display(), system.display()));
         let variables = Variables { data_dirs, ..Variables::home(&home) };
         let missing = variables.compositor_dir().unwrap_err();
-        assert!(missing.contains(&format!("{}, {}, {}", home.join(".local/share/hazel").display(), local.join("hazel").display(), system.join("hazel").display())), "{missing}");
+        assert!(
+            missing.contains(&format!("{}, {}, {}", home.join(".local/share/hazel").display(), local.join("hazel").display(), system.join("hazel").display())),
+            "{missing}"
+        );
         write_main(&system.join("hazel"));
         assert_eq!(variables.compositor_dir(), Ok(system.join("hazel")));
         write_main(&local.join("hazel"));

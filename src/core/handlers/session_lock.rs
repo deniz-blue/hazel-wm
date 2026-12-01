@@ -63,10 +63,9 @@ impl Hazel {
 
     fn every_output_shows_a_lock_surface(&self) -> bool {
         self.compositor.space.outputs().all(|output| {
-            self.compositor
-                .session_lock
-                .surface_on(output)
-                .is_some_and(|surface| smithay::backend::renderer::utils::with_renderer_surface_state(surface.wl_surface(), |state| state.buffer().is_some()).unwrap_or(false))
+            self.compositor.session_lock.surface_on(output).is_some_and(|surface| {
+                smithay::backend::renderer::utils::with_renderer_surface_state(surface.wl_surface(), |state| state.buffer().is_some()).unwrap_or(false)
+            })
         })
     }
 
@@ -82,4 +81,3 @@ impl Hazel {
         }
     }
 }
-

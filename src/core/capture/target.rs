@@ -1,11 +1,5 @@
 use smithay::{
-    backend::{
-        allocator::{
-            Buffer, Format, Fourcc, Modifier,
-            dmabuf::Dmabuf,
-            format::FormatSet,
-        },
-    },
+    backend::allocator::{Buffer, Format, Fourcc, Modifier, dmabuf::Dmabuf, format::FormatSet},
     reexports::wayland_server::protocol::{wl_buffer::WlBuffer, wl_shm},
     utils::{Physical, Size},
     wayland::dmabuf::get_dmabuf,
@@ -23,18 +17,11 @@ pub struct DmabufCaptureSupport {
 
 impl DmabufCaptureSupport {
     pub fn codes(&self) -> Vec<Fourcc> {
-        PREFERRED_DMABUF_CODES
-            .into_iter()
-            .filter(|code| self.formats.iter().any(|format| format.code == *code))
-            .collect()
+        PREFERRED_DMABUF_CODES.into_iter().filter(|code| self.formats.iter().any(|format| format.code == *code)).collect()
     }
 
     pub fn modifiers_for(&self, code: Fourcc) -> Vec<Modifier> {
-        self.formats
-            .iter()
-            .filter(|format| format.code == code)
-            .map(|format| format.modifier)
-            .collect()
+        self.formats.iter().filter(|format| format.code == code).map(|format| format.modifier).collect()
     }
 
     fn accepts(&self, dmabuf: &Dmabuf) -> bool {

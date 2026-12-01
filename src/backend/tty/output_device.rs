@@ -3,10 +3,7 @@ use std::collections::HashMap;
 use smithay::{
     backend::{
         allocator::gbm::{GbmAllocator, GbmDevice},
-        drm::{
-            DrmDevice, DrmDeviceFd, DrmNode, compositor::DrmCompositor,
-            exporter::gbm::GbmFramebufferExporter,
-        },
+        drm::{DrmDevice, DrmDeviceFd, DrmNode, compositor::DrmCompositor, exporter::gbm::GbmFramebufferExporter},
     },
     output::Output,
     reexports::{
@@ -16,8 +13,7 @@ use smithay::{
 };
 use smithay_drm_extras::drm_scanner::DrmScanner;
 
-pub type HazelDrmCompositor =
-    DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, (), DrmDeviceFd>;
+pub type HazelDrmCompositor = DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, (), DrmDeviceFd>;
 
 #[derive(Debug)]
 pub struct Surface {

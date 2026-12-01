@@ -30,9 +30,7 @@ pub struct WmProcesses {
 
 impl WmProcesses {
     pub fn register(&self, pid: u32, callbacks: Callbacks) {
-        self.observed
-            .borrow_mut()
-            .insert(pid, Observed { callbacks, ..Default::default() });
+        self.observed.borrow_mut().insert(pid, Observed { callbacks, ..Default::default() });
     }
 
     pub fn dispatch(&self, lua: &Lua, event: ProcessEvent) {
@@ -60,9 +58,7 @@ impl WmProcesses {
     }
 
     fn call_with_lines(&self, lua: &Lua, pid: u32, is_stdout: bool, lines: Vec<Vec<u8>>) {
-        let callback = self.callback(lua, pid, |callbacks| {
-            if is_stdout { callbacks.on_stdout.as_ref() } else { callbacks.on_stderr.as_ref() }
-        });
+        let callback = self.callback(lua, pid, |callbacks| if is_stdout { callbacks.on_stdout.as_ref() } else { callbacks.on_stderr.as_ref() });
         let Some(callback) = callback else { return };
         for line in lines {
             let Ok(line) = lua.create_string(&line) else { continue };

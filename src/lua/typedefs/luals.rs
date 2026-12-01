@@ -83,14 +83,22 @@ impl ClassTypedef {
     pub fn write(&self, out: &mut String) {
         write_description(out, self.description);
         match &self.parent {
-            Some(parent) => { let _ = writeln!(out, "---@class {} : {parent}", self.name); }
-            None => { let _ = writeln!(out, "---@class {}", self.name); }
+            Some(parent) => {
+                let _ = writeln!(out, "---@class {} : {parent}", self.name);
+            }
+            None => {
+                let _ = writeln!(out, "---@class {}", self.name);
+            }
         }
         for field in &self.fields {
             let field = parsed(FieldSignature::parse(field));
             match field.description {
-                Some(description) => { let _ = writeln!(out, "---@field {} {} {description}", field.name, field.lua_type); }
-                None => { let _ = writeln!(out, "---@field {} {}", field.name, field.lua_type); }
+                Some(description) => {
+                    let _ = writeln!(out, "---@field {} {} {description}", field.name, field.lua_type);
+                }
+                None => {
+                    let _ = writeln!(out, "---@field {} {}", field.name, field.lua_type);
+                }
             }
         }
         for operator in &self.operators {

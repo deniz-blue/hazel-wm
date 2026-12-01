@@ -27,19 +27,11 @@ impl Scroll {
     }
 
     pub fn pixels(source: AxisSource, horizontal: f64, vertical: f64) -> Self {
-        Self {
-            source,
-            horizontal: Some(horizontal),
-            vertical: Some(vertical),
-            horizontal_v120: None,
-            vertical_v120: None,
-        }
+        Self { source, horizontal: Some(horizontal), vertical: Some(vertical), horizontal_v120: None, vertical_v120: None }
     }
 
     fn amount(pixels: Option<f64>, v120: Option<f64>) -> f64 {
-        pixels
-            .or_else(|| v120.map(|v| v * PIXELS_PER_WHEEL_NOTCH / V120_PER_WHEEL_NOTCH))
-            .unwrap_or_default()
+        pixels.or_else(|| v120.map(|v| v * PIXELS_PER_WHEEL_NOTCH / V120_PER_WHEEL_NOTCH)).unwrap_or_default()
     }
 
     pub fn pixel_amounts(&self) -> (f64, f64) {
@@ -58,22 +50,15 @@ impl Scroll {
         let (horizontal, vertical) = self.pixel_amounts();
         let is_wheel = self.source == AxisSource::Wheel;
         let has_v120 = self.horizontal_v120.is_some() || self.vertical_v120.is_some();
-        let v120 = (is_wheel && has_v120).then(|| {
-            (
-                self.horizontal_v120.unwrap_or_default().round() as i32,
-                self.vertical_v120.unwrap_or_default().round() as i32,
-            )
-        });
+        let v120 =
+            (is_wheel && has_v120).then(|| (self.horizontal_v120.unwrap_or_default().round() as i32, self.vertical_v120.unwrap_or_default().round() as i32));
         let finger = self.source == AxisSource::Finger;
         AxisFrame {
             axis: (horizontal, vertical),
             source: Some(self.source),
             time,
             stop: (finger && horizontal == 0.0, finger && vertical == 0.0),
-            relative_direction: (
-                AxisRelativeDirection::Identical,
-                AxisRelativeDirection::Identical,
-            ),
+            relative_direction: (AxisRelativeDirection::Identical, AxisRelativeDirection::Identical),
             v120,
         }
     }
@@ -93,13 +78,7 @@ mod tests {
 
     #[test]
     fn missing_pixels_are_derived_from_v120() {
-        let scroll = Scroll {
-            source: AxisSource::Wheel,
-            horizontal: None,
-            vertical: None,
-            horizontal_v120: Some(60.0),
-            vertical_v120: None,
-        };
+        let scroll = Scroll { source: AxisSource::Wheel, horizontal: None, vertical: None, horizontal_v120: Some(60.0), vertical_v120: None };
         let frame = scroll.axis_frame(0);
         assert_eq!(frame.axis, (7.5, 0.0));
         assert_eq!(frame.v120, Some((60, 0)));

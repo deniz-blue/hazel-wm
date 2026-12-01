@@ -9,11 +9,7 @@ use smithay::{
     wayland::shell::wlr_layer::Layer,
 };
 
-use super::{
-    drawable::Drawable,
-    image::fit_image,
-    store::ListedDrawable,
-};
+use super::{drawable::Drawable, image::fit_image, store::ListedDrawable};
 use crate::core::{
     Hazel,
     compositor::HazelCompositor,
@@ -111,11 +107,9 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let (in_front, behind): (Vec<&ListedDrawable>, Vec<&ListedDrawable>) = drawables.into_iter().partition(|listed| listed.drawable.borrow().placement().z >= 0);
-        DrawableElements {
-            in_front: self.elements_of_drawables(renderer, &in_front, parent),
-            behind: self.elements_of_drawables(renderer, &behind, parent),
-        }
+        let (in_front, behind): (Vec<&ListedDrawable>, Vec<&ListedDrawable>) =
+            drawables.into_iter().partition(|listed| listed.drawable.borrow().placement().z >= 0);
+        DrawableElements { in_front: self.elements_of_drawables(renderer, &in_front, parent), behind: self.elements_of_drawables(renderer, &behind, parent) }
     }
 
     fn output_parent(&self, output: &Output, area: Rectangle<f64, Logical>, alpha: f32) -> Option<DrawableParentArea> {
@@ -166,7 +160,14 @@ impl HazelCompositor {
         }
     }
 
-    pub fn window_drawable_elements<R>(&self, renderer: &mut R, window: &Window, output: &Output, drawn: Rectangle<f64, Logical>, alpha: f32) -> DrawableElements<R>
+    pub fn window_drawable_elements<R>(
+        &self,
+        renderer: &mut R,
+        window: &Window,
+        output: &Output,
+        drawn: Rectangle<f64, Logical>,
+        alpha: f32,
+    ) -> DrawableElements<R>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,

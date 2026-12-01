@@ -7,12 +7,7 @@ pub struct StoredContents {
 
 impl StoredContents {
     pub fn new(entries: Vec<(String, Vec<u8>)>) -> Self {
-        Self {
-            entries: entries
-                .into_iter()
-                .map(|(mime_type, bytes)| (mime_type, Arc::from(bytes)))
-                .collect(),
-        }
+        Self { entries: entries.into_iter().map(|(mime_type, bytes)| (mime_type, Arc::from(bytes))).collect() }
     }
 
     pub fn mime_types(&self) -> Vec<String> {
@@ -20,10 +15,7 @@ impl StoredContents {
     }
 
     pub fn bytes_for(&self, mime_type: &str) -> Option<Arc<[u8]>> {
-        self.entries
-            .iter()
-            .find(|(candidate, _)| candidate == mime_type)
-            .map(|(_, bytes)| bytes.clone())
+        self.entries.iter().find(|(candidate, _)| candidate == mime_type).map(|(_, bytes)| bytes.clone())
     }
 }
 
@@ -93,10 +85,7 @@ impl ClipboardState {
     }
 
     pub fn current_with_id(&self, offer: u64) -> Option<&ClipboardOffer> {
-        self.seats
-            .values()
-            .filter_map(|clipboard| clipboard.current.as_ref())
-            .find(|current| current.id == offer)
+        self.seats.values().filter_map(|clipboard| clipboard.current.as_ref()).find(|current| current.id == offer)
     }
 
     pub fn offer(&mut self, seat: &str, origin: OfferOrigin, mime_types: Vec<String>) {
@@ -138,10 +127,9 @@ impl ClipboardState {
         std::mem::take(&mut self.finished_reads)
             .into_iter()
             .map(|read| match read.result {
-                Ok(_) if self.current_with_id(read.offer).is_none() => FinishedRead {
-                    result: Err(String::from("the clipboard changed while it was being read")),
-                    ..read
-                },
+                Ok(_) if self.current_with_id(read.offer).is_none() => {
+                    FinishedRead { result: Err(String::from("the clipboard changed while it was being read")), ..read }
+                }
                 _ => read,
             })
             .collect()

@@ -2,9 +2,7 @@ use smithay::{
     backend::renderer::utils::on_commit_buffer_handler,
     desktop::{WindowSurfaceType, layer_map_for_output},
     reexports::wayland_server::{Client, protocol::wl_surface::WlSurface},
-    wayland::compositor::{
-        CompositorClientState, CompositorHandler, CompositorState, get_parent, is_sync_subsurface,
-    },
+    wayland::compositor::{CompositorClientState, CompositorHandler, CompositorState, get_parent, is_sync_subsurface},
 };
 
 use crate::core::{
@@ -49,11 +47,7 @@ impl CompositorHandler for Hazel {
             .compositor
             .space
             .outputs()
-            .find(|output| {
-                layer_map_for_output(output)
-                    .layer_for_surface(surface, WindowSurfaceType::TOPLEVEL)
-                    .is_some()
-            })
+            .find(|output| layer_map_for_output(output).layer_for_surface(surface, WindowSurfaceType::TOPLEVEL).is_some())
             .cloned();
         if let Some(output) = layer_output {
             layer_shell::handle_commit(&output, surface);
@@ -62,4 +56,3 @@ impl CompositorHandler for Hazel {
         }
     }
 }
-

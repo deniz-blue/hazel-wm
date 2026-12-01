@@ -30,18 +30,9 @@ fn constraining_a_point_moves_it_to_the_nearest_pixel_inside() {
 
 #[test]
 fn constraining_a_rect_moves_it_inside_and_shrinks_it_when_bigger() {
-    assert_eq!(
-        text_of("return Rect(0, 0, 800, 600):constrain(Rect(700, -50, 200, 100))"),
-        "Rect { x: 600, y: 0, width: 200, height: 100 }"
-    );
-    assert_eq!(
-        text_of("return Rect(0, 0, 800, 600):constrain(Rect(100, 100, 2000, 50))"),
-        "Rect { x: 0, y: 100, width: 800, height: 50 }"
-    );
-    assert_eq!(
-        text_of("return Rect(0, 0, 800, 600):constrain({ x = 5, y = 5, width = 10, height = 10 })"),
-        "Rect { x: 5, y: 5, width: 10, height: 10 }"
-    );
+    assert_eq!(text_of("return Rect(0, 0, 800, 600):constrain(Rect(700, -50, 200, 100))"), "Rect { x: 600, y: 0, width: 200, height: 100 }");
+    assert_eq!(text_of("return Rect(0, 0, 800, 600):constrain(Rect(100, 100, 2000, 50))"), "Rect { x: 0, y: 100, width: 800, height: 50 }");
+    assert_eq!(text_of("return Rect(0, 0, 800, 600):constrain({ x = 5, y = 5, width = 10, height = 10 })"), "Rect { x: 5, y: 5, width: 10, height: 10 }");
 }
 
 #[test]
@@ -58,10 +49,7 @@ fn adding_a_point_moves_a_rect_by_fractions_too() {
 #[test]
 fn scaling_a_rect_scales_position_and_size_and_neighbours_stay_touching() {
     assert_eq!(text_of("return Rect(10, 20, 30, 40) * 2"), "Rect { x: 20, y: 40, width: 60, height: 80 }");
-    assert_eq!(
-        text_of("local a, b = Rect(0, 0, 3, 3) * 0.5, Rect(3, 0, 3, 3) * 0.5 return a.x + a.width == b.x"),
-        "true"
-    );
+    assert_eq!(text_of("local a, b = Rect(0, 0, 3, 3) * 0.5, Rect(3, 0, 3, 3) * 0.5 return a.x + a.width == b.x"), "true");
     assert_eq!(text_of("return 0.5 * Rect(0, 0, 3, 3)"), "Rect { x: 0, y: 0, width: 1.5, height: 1.5 }");
     assert_eq!(text_of("return Rect(10, 0, 4, 4) * -1"), "Rect { x: -14, y: -4, width: 4, height: 4 }");
     assert!(error_text("return Rect(0, 0, 3, 3) * Rect(0, 0, 1, 1)").contains("multiplied by a number"));

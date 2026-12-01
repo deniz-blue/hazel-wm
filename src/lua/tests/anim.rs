@@ -18,7 +18,8 @@ fn error_of(code: &str) -> String {
 #[test]
 fn targets_come_back_as_the_type_they_went_in_as() {
     let result: Vec<String> = lua_with_anim()
-        .load(r##"
+        .load(
+            r##"
             local point = Animated.spring(Point(1, 2)).target
             local size = Animated.tween({ width = 3, height = 4 }, 100).target
             local rect = Animated.spring({ x = 1, y = 2, width = 3, height = 4 }).target
@@ -31,7 +32,8 @@ fn targets_come_back_as_the_type_they_went_in_as() {
                 tostring(Animated.delay(5, 10).target),
                 tostring(Animated.mix(0, 10, Animated.tween(0.5, 100)).target),
             }
-        "##)
+        "##,
+        )
         .eval()
         .unwrap();
     assert_eq!(result, ["1,2", "3x4", "3", "#ff0000ff", "0", "5.0", "5.0"]);
@@ -80,10 +82,8 @@ fn a_table_is_read_as_the_kind_the_property_expects() {
 #[test]
 fn a_value_read_before_any_window_has_it_gives_its_target() {
     let lua = lua_with_anim();
-    let values: Vec<mlua::Value> = lua
-        .load("return { Animated.spring(Point(3, 4)), Animated.tween(10, 500), Animated.delay(Animated.spring(7), 1000) }")
-        .eval()
-        .unwrap();
+    let values: Vec<mlua::Value> =
+        lua.load("return { Animated.spring(Point(3, 4)), Animated.tween(10, 500), Animated.delay(Animated.spring(7), 1000) }").eval().unwrap();
     let animated: Vec<_> = values.iter().map(|value| animated_from_lua(value, None).unwrap()).collect();
     for time_ms in [0.0, 250.0, 10_000.0] {
         assert_eq!(animated[0].value_at(time_ms).as_point(), Point::new(3.0, 4.0));

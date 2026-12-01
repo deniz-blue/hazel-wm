@@ -26,10 +26,7 @@ fn read_available(mut source: impl Read, collected: &mut Vec<u8>, limit: usize) 
         match source.read(&mut chunk) {
             Ok(0) => return ReadProgress::Finished(Ok(())),
             Ok(count) if collected.len() + count > limit => {
-                return ReadProgress::Finished(Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    format!("more than {limit} bytes"),
-                )));
+                return ReadProgress::Finished(Err(io::Error::new(io::ErrorKind::InvalidData, format!("more than {limit} bytes"))));
             }
             Ok(count) => collected.extend_from_slice(&chunk[..count]),
             Err(e) if e.kind() == io::ErrorKind::WouldBlock => return ReadProgress::Waiting,
@@ -49,18 +46,15 @@ pub fn read_limited<D: 'static>(
     let mut collected = Vec::new();
     let mut finished = Some(finished);
     handle
-        .insert_source(
-            Generic::new(File::from(fd), Interest::READ, Mode::Level),
-            move |_, file, data| {
-                let ReadProgress::Finished(result) = read_available(&**file, &mut collected, limit) else {
-                    return Ok(PostAction::Continue);
-                };
-                if let Some(finished) = finished.take() {
-                    finished(data, result.map(|()| mem::take(&mut collected)));
-                }
-                Ok(PostAction::Remove)
-            },
-        )
+        .insert_source(Generic::new(File::from(fd), Interest::READ, Mode::Level), move |_, file, data| {
+            let ReadProgress::Finished(result) = read_available(&**file, &mut collected, limit) else {
+                return Ok(PostAction::Continue);
+            };
+            if let Some(finished) = finished.take() {
+                finished(data, result.map(|()| mem::take(&mut collected)));
+            }
+            Ok(PostAction::Remove)
+        })
         .map_err(|e| io::Error::other(e.error))?;
     Ok(())
 }
@@ -78,11 +72,7 @@ fn write_available(mut target: impl Write, bytes: &[u8], written: &mut usize) ->
     Ok(true)
 }
 
-pub fn write_all<D: 'static>(
-    handle: &LoopHandle<'static, D>,
-    fd: OwnedFd,
-    bytes: Arc<[u8]>,
-) -> io::Result<()> {
+pub fn write_all<D: 'static>(handle: &LoopHandle<'static, D>, fd: OwnedFd, bytes: Arc<[u8]>) -> io::Result<()> {
     set_nonblocking(&fd)?;
     let file = File::from(fd);
     let mut written = 0;
@@ -90,13 +80,10 @@ pub fn write_all<D: 'static>(
         return Ok(());
     }
     handle
-        .insert_source(
-            Generic::new(file, Interest::WRITE, Mode::Level),
-            move |_, file, _| match write_available(&**file, &bytes, &mut written) {
-                Ok(false) => Ok(PostAction::Continue),
-                Ok(true) | Err(_) => Ok(PostAction::Remove),
-            },
-        )
+        .insert_source(Generic::new(file, Interest::WRITE, Mode::Level), move |_, file, _| match write_available(&**file, &bytes, &mut written) {
+            Ok(false) => Ok(PostAction::Continue),
+            Ok(true) | Err(_) => Ok(PostAction::Remove),
+        })
         .map_err(|e| io::Error::other(e.error))?;
     Ok(())
 }

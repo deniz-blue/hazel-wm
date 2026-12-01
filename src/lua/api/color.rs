@@ -9,20 +9,14 @@ use crate::{
     },
 };
 
-pub const COLOR_CONSTRUCTORS: &[&str] = &[
-    "(hex: string): Color # \"#rrggbb\" or \"#rrggbbaa\"",
-    "(r: number, g: number, b: number, a: number?): Color # channels from 0 to 1; a defaults to 1",
-];
+pub const COLOR_CONSTRUCTORS: &[&str] =
+    &["(hex: string): Color # \"#rrggbb\" or \"#rrggbbaa\"", "(r: number, g: number, b: number, a: number?): Color # channels from 0 to 1; a defaults to 1"];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LuaColor(pub [f64; 4]);
 
 fn channel(value: f64, name: &str) -> mlua::Result<f64> {
-    if (0.0..=1.0).contains(&value) {
-        Ok(value)
-    } else {
-        Err(mlua::Error::external(format!("{name} must be between 0 and 1, got {value}")))
-    }
+    if (0.0..=1.0).contains(&value) { Ok(value) } else { Err(mlua::Error::external(format!("{name} must be between 0 and 1, got {value}"))) }
 }
 
 impl LuaColor {
@@ -73,7 +67,8 @@ impl LuaColor {
 
     pub fn hsv(self) -> (f64, f64, f64) {
         let [red, green, blue, _] = self.0;
-        let (brightest, value) = [red, green, blue].into_iter().enumerate().fold((0, f64::MIN), |best, (index, channel)| if channel > best.1 { (index, channel) } else { best });
+        let (brightest, value) =
+            [red, green, blue].into_iter().enumerate().fold((0, f64::MIN), |best, (index, channel)| if channel > best.1 { (index, channel) } else { best });
         let chroma = value - red.min(green).min(blue);
         let hue = if chroma == 0.0 {
             0.0
@@ -104,9 +99,7 @@ impl LuaColor {
 
 impl FromLua for LuaColor {
     fn from_lua(value: Value, _: &Lua) -> mlua::Result<Self> {
-        Self::of_value(&value).unwrap_or_else(|| {
-            Err(mlua::Error::external(format!("expected a Color or a \"#rrggbb\" string, got a {}", value.type_name())))
-        })
+        Self::of_value(&value).unwrap_or_else(|| Err(mlua::Error::external(format!("expected a Color or a \"#rrggbb\" string, got a {}", value.type_name()))))
     }
 }
 
@@ -120,7 +113,9 @@ impl UserData for LuaColor {
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Color");
-        methods.add_typed_method("hsv(): number, number, number # hue in degrees from 0 to 360, then saturation and value from 0 to 1", |_, this, ()| Ok(this.hsv()));
+        methods.add_typed_method("hsv(): number, number, number # hue in degrees from 0 to 360, then saturation and value from 0 to 1", |_, this, ()| {
+            Ok(this.hsv())
+        });
         methods.add_meta_function(MetaMethod::Eq, |_, (a, b): (LuaColor, LuaColor)| Ok(a == b));
         add_text_metamethods(methods, |_, this| Ok(this.hex()));
     }
@@ -137,9 +132,8 @@ fn construct(_: &Lua, args: MultiValue) -> mlua::Result<LuaColor> {
         }
     };
     match args.first() {
-        Some(first @ (Value::String(_) | Value::UserData(_))) if args.len() == 1 => LuaColor::of_value(first).unwrap_or_else(|| {
-            Err(mlua::Error::external(format!("Color takes a \"#rrggbb\" string or another Color, got a {}", first.type_name())))
-        }),
+        Some(first @ (Value::String(_) | Value::UserData(_))) if args.len() == 1 => LuaColor::of_value(first)
+            .unwrap_or_else(|| Err(mlua::Error::external(format!("Color takes a \"#rrggbb\" string or another Color, got a {}", first.type_name())))),
         Some(Value::Integer(_) | Value::Number(_)) => {
             let missing = |name: &str| mlua::Error::external(format!("Color(r, g, b, a?) needs {name}"));
             LuaColor::from_channels(
@@ -192,10 +186,8 @@ mod tests {
     fn a_colour_is_built_from_hex_or_channels_and_prints_as_hex() {
         let lua = Lua::new();
         register(&lua).unwrap();
-        let (text, equal, alpha): (String, bool, f64) = lua
-            .load(r##"local c = Color("#ff8000") return tostring(c), c == Color(1, 128 / 255, 0), Color(0, 0, 0, 0.5).a"##)
-            .eval()
-            .unwrap();
+        let (text, equal, alpha): (String, bool, f64) =
+            lua.load(r##"local c = Color("#ff8000") return tostring(c), c == Color(1, 128 / 255, 0), Color(0, 0, 0, 0.5).a"##).eval().unwrap();
         assert_eq!((text.as_str(), equal, alpha), ("#ff8000ff", true, 0.5));
         assert!(lua.load("return Color(2, 0, 0)").exec().unwrap_err().to_string().contains("r must be between 0 and 1"));
         assert!(lua.load("return Color('red')").exec().unwrap_err().to_string().contains("#rrggbb"));

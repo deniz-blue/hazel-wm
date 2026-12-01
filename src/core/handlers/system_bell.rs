@@ -1,7 +1,4 @@
-use smithay::{
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
-    wayland::xdg_system_bell::XdgSystemBellHandler,
-};
+use smithay::{reexports::wayland_server::protocol::wl_surface::WlSurface, wayland::xdg_system_bell::XdgSystemBellHandler};
 
 use crate::core::Hazel;
 
@@ -13,4 +10,3 @@ impl XdgSystemBellHandler for Hazel {
         self.emit_window_event(&window, "bell", ());
     }
 }
-

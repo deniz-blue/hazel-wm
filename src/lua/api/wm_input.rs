@@ -5,10 +5,7 @@ use mlua::{FromLua, IntoLua, UserData, Value};
 use crate::{
     core::{GlobalHazel, focus::FocusTarget},
     lua::{
-        api::{
-            geometry::LuaPoint, wm_input_devices::InputDeviceList, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer,
-            wm_windows::Window as LuaWindow,
-        },
+        api::{geometry::LuaPoint, wm_input_devices::InputDeviceList, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer, wm_windows::Window as LuaWindow},
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
@@ -73,9 +70,7 @@ impl UserData for Input {
         add_checked_events(methods, "wm.input", INPUT_EVENTS, |input: &Input| &input.events);
 
         methods.add_typed_method("target_under(point: Point): FocusTarget?", |_, _, point: LuaPoint| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.target_under(point.0).map(LuaFocusTarget))
-            })
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.target_under(point.0).map(LuaFocusTarget)))
         });
     }
 }

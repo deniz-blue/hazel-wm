@@ -8,11 +8,7 @@ fn key_text(key: &Value) -> String {
 }
 
 fn list_hint(type_name: &str, key: &Value) -> &'static str {
-    if type_name.ends_with("List") && matches!(key, Value::Integer(_) | Value::Number(_)) {
-        "; read a list with :get(i) or :all()"
-    } else {
-        ""
-    }
+    if type_name.ends_with("List") && matches!(key, Value::Integer(_) | Value::Number(_)) { "; read a list with :get(i) or :all()" } else { "" }
 }
 
 pub fn unknown_field_error(type_name: &str, key: &Value) -> mlua::Error {
@@ -24,9 +20,7 @@ where
     T: UserData,
     M: UserDataMethods<T>,
 {
-    methods.add_meta_function(MetaMethod::Index, move |_, (_, key): (AnyUserData, Value)| -> mlua::Result<()> {
-        Err(unknown_field_error(type_name, &key))
-    });
+    methods.add_meta_function(MetaMethod::Index, move |_, (_, key): (AnyUserData, Value)| -> mlua::Result<()> { Err(unknown_field_error(type_name, &key)) });
     methods.add_meta_function(MetaMethod::NewIndex, move |_, (data, key, _): (AnyUserData, Value, Value)| -> mlua::Result<()> {
         if data.get::<Value>(key.clone()).is_ok() {
             return Err(mlua::Error::external(format!("{type_name}.{} is read-only", key.to_string().unwrap_or_default())));

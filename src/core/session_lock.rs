@@ -23,11 +23,7 @@ pub struct SessionLock {
 
 impl Default for SessionLock {
     fn default() -> Self {
-        Self {
-            phase: LockPhase::default(),
-            surfaces: Vec::new(),
-            backdrop: Backdrop::new([0.0, 0.0, 0.0, 1.0]),
-        }
+        Self { phase: LockPhase::default(), surfaces: Vec::new(), backdrop: Backdrop::new([0.0, 0.0, 0.0, 1.0]) }
     }
 }
 
@@ -90,10 +86,7 @@ impl SessionLock {
     }
 
     pub fn surface_on(&self, output: &Output) -> Option<&LockSurface> {
-        self.surfaces
-            .iter()
-            .find(|(surface, on)| on == output && surface.alive())
-            .map(|(surface, _)| surface)
+        self.surfaces.iter().find(|(surface, on)| on == output && surface.alive()).map(|(surface, _)| surface)
     }
 
     pub fn owns_surface(&self, surface: &WlSurface) -> bool {
@@ -101,10 +94,7 @@ impl SessionLock {
     }
 
     pub fn focus_surface(&self) -> Option<WlSurface> {
-        self.surfaces
-            .iter()
-            .find(|(surface, _)| surface.alive())
-            .map(|(surface, _)| surface.wl_surface().clone())
+        self.surfaces.iter().find(|(surface, _)| surface.alive()).map(|(surface, _)| surface.wl_surface().clone())
     }
 
     pub fn surface_at(
@@ -114,8 +104,7 @@ impl SessionLock {
     ) -> Option<(WlSurface, Point<f64, Logical>)> {
         self.surfaces.iter().find_map(|(surface, output)| {
             let geometry = geometry_of(output)?;
-            (surface.alive() && geometry.to_f64().contains(point))
-                .then(|| (surface.wl_surface().clone(), geometry.loc.to_f64()))
+            (surface.alive() && geometry.to_f64().contains(point)).then(|| (surface.wl_surface().clone(), geometry.loc.to_f64()))
         })
     }
 }

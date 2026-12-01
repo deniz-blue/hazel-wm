@@ -4,10 +4,17 @@ use std::{cell::Cell, rc::Rc};
 use mlua::{UserData, UserDataFields, UserDataMethods};
 use smithay::input::keyboard::ModifiersState;
 
-use crate::{core::GlobalHazel, lua::{
-    api::{unknown_fields::add_unknown_field_errors, wm_input_devices::LuaInputDevice, wm_input_keyboard::{LockKeys, Modifiers}},
-    typedefs::typed_registration::{TypedFields, TypedMethods},
-}};
+use crate::{
+    core::GlobalHazel,
+    lua::{
+        api::{
+            unknown_fields::add_unknown_field_errors,
+            wm_input_devices::LuaInputDevice,
+            wm_input_keyboard::{LockKeys, Modifiers},
+        },
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
+};
 
 #[derive(Clone, Debug, Default)]
 pub struct PreventableDefault(Rc<Cell<bool>>);

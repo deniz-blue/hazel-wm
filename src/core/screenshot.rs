@@ -1,11 +1,6 @@
 use std::{fs::File, io::BufWriter, path::Path};
 
-pub fn write_png(
-    path: &Path,
-    width: u32,
-    height: u32,
-    rgba_top_down: &[u8],
-) -> Result<(), Box<dyn std::error::Error>> {
+pub fn write_png(path: &Path, width: u32, height: u32, rgba_top_down: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
     let mut encoder = png::Encoder::new(BufWriter::new(File::create(path)?), width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);

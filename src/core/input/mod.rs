@@ -5,6 +5,7 @@ use std::error::Error as StdError;
 
 use crate::core::{Hazel, input::gestures::GestureKind};
 
+pub mod cursor;
 pub mod device_events;
 pub mod devices;
 pub mod gestures;
@@ -13,14 +14,10 @@ pub mod pointer;
 pub mod pointer_constraints;
 pub mod pointer_events;
 pub mod pointer_grab;
-pub mod cursor;
 pub mod scroll;
 
 impl Hazel {
-    pub fn process_input<B: InputBackend>(
-        &mut self,
-        event: InputEvent<B>,
-    ) -> std::result::Result<(), Box<dyn StdError>>
+    pub fn process_input<B: InputBackend>(&mut self, event: InputEvent<B>) -> std::result::Result<(), Box<dyn StdError>>
     where
         B::Device: LibinputHandle,
     {

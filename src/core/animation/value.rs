@@ -57,10 +57,7 @@ impl Value {
     }
 
     pub fn rect(rect: Rectangle<f64, Logical>) -> Self {
-        Self {
-            kind: ValueKind::Rect,
-            components: [rect.loc.x, rect.loc.y, rect.size.w, rect.size.h],
-        }
+        Self { kind: ValueKind::Rect, components: [rect.loc.x, rect.loc.y, rect.size.w, rect.size.h] }
     }
 
     pub fn insets(sides: [f64; 4]) -> Self {
@@ -116,9 +113,7 @@ impl Value {
     }
 
     pub fn largest_component(&self) -> f64 {
-        self.components[..self.kind.component_count()]
-            .iter()
-            .fold(0.0, |largest, component| largest.max(component.abs()))
+        self.components[..self.kind.component_count()].iter().fold(0.0, |largest, component| largest.max(component.abs()))
     }
 }
 

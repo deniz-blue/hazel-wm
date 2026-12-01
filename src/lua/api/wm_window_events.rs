@@ -35,8 +35,7 @@ impl WindowListeners {
     }
 
     pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
-        lua.app_data_ref::<Self>()
-            .ok_or_else(|| mlua::Error::external("window listeners are not registered in this Lua state"))
+        lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("window listeners are not registered in this Lua state"))
     }
 }
 

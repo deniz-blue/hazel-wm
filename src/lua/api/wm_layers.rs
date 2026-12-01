@@ -1,5 +1,5 @@
-use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::insets::LuaInsets;
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -11,12 +11,12 @@ use smithay::{
 };
 
 use crate::{
-    lua::api::list::add_list_methods,
     core::{
         GlobalHazel, Hazel,
         handlers::layer_shell::{LayerOutput, layer_has_content},
         layer_properties::{LayerProperties, edge_name},
     },
+    lua::api::list::add_list_methods,
     lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
     lua::{
         api::{
@@ -25,7 +25,6 @@ use crate::{
         },
         event_handler::{ListenersById, LuaEventHandler},
     },
-    with_hazel,
     lua::{
         event_list::EventList,
         typedefs::{
@@ -33,6 +32,7 @@ use crate::{
             typed_registration::{TypedFields, TypedMethods},
         },
     },
+    with_hazel,
 };
 
 const LAYER_LIST_EVENTS: EventList = EventList::only(&["new_layer(layer: Layer)"]);
@@ -59,21 +59,21 @@ impl UserData for LayerList {
 
         add_list_methods(methods, "Layer", |_| {
             GlobalHazel::try_with(|hazel| {
-                Ok(hazel
-                    .compositor
-                    .space
-                    .outputs()
-                    .flat_map(|o| layer_map_for_output(o).layers().cloned().map(Layer).collect::<Vec<_>>())
-                    .collect())
+                Ok(hazel.compositor.space.outputs().flat_map(|o| layer_map_for_output(o).layers().cloned().map(Layer).collect::<Vec<_>>()).collect())
             })
         });
 
         methods.add_typed_method("namespace(name: string): Layer[]", |_, _, ns: String| {
             GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.space.outputs().flat_map(|o| {
-                    let map = layer_map_for_output(o);
-                    map.layers().filter(|l| l.namespace() == ns).cloned().map(Layer).collect::<Vec<_>>()
-                }).collect::<Vec<_>>())
+                Ok(hazel
+                    .compositor
+                    .space
+                    .outputs()
+                    .flat_map(|o| {
+                        let map = layer_map_for_output(o);
+                        map.layers().filter(|l| l.namespace() == ns).cloned().map(Layer).collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>())
             })
         });
 
@@ -85,22 +85,27 @@ impl UserData for LayerList {
                     "top" => Some(LayerDepth::Top),
                     "overlay" => Some(LayerDepth::Overlay),
                     other => {
-                        return Err(mlua::Error::external(format!(
-                            "a layer depth is \"background\", \"bottom\", \"top\" or \"overlay\", got {other:?}"
-                        )));
+                        return Err(mlua::Error::external(format!("a layer depth is \"background\", \"bottom\", \"top\" or \"overlay\", got {other:?}")));
                     }
                 };
-                Ok(hazel.compositor.space.outputs().flat_map(|o| {
-                    let map = layer_map_for_output(o);
-                    map.layers().filter(move |ls| Some(ls.layer()) == target).cloned().map(Layer).collect::<Vec<_>>()
-                }).collect::<Vec<_>>())
+                Ok(hazel
+                    .compositor
+                    .space
+                    .outputs()
+                    .flat_map(|o| {
+                        let map = layer_map_for_output(o);
+                        map.layers().filter(move |ls| Some(ls.layer()) == target).cloned().map(Layer).collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>())
             })
         });
 
         methods.add_typed_method("on_output(name: string): Layer[]", |_, _, name: String| {
             GlobalHazel::try_with(|hazel| {
                 let out = hazel.compositor.space.outputs().find(|o| o.name() == name).cloned();
-                let Some(out) = out else { return Ok(Vec::new()); };
+                let Some(out) = out else {
+                    return Ok(Vec::new());
+                };
                 let map = layer_map_for_output(&out);
                 Ok(map.layers().cloned().map(Layer).collect::<Vec<_>>())
             })
@@ -110,12 +115,11 @@ impl UserData for LayerList {
             GlobalHazel::try_with(|hazel| {
                 for output in hazel.compositor.space.outputs() {
                     let geo = hazel.compositor.space.output_geometry(output);
-                    let Some(geo) = geo else { continue; };
+                    let Some(geo) = geo else {
+                        continue;
+                    };
                     let local = point.0 - geo.loc.to_f64();
-                    if local.x < 0.0 || local.y < 0.0
-                        || local.x > f64::from(geo.size.w)
-                        || local.y > f64::from(geo.size.h)
-                    {
+                    if local.x < 0.0 || local.y < 0.0 || local.x > f64::from(geo.size.w) || local.y > f64::from(geo.size.h) {
                         continue;
                     }
                     let map = layer_map_for_output(output);
@@ -141,8 +145,7 @@ impl LayerListeners {
     }
 
     pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
-        lua.app_data_ref::<Self>()
-            .ok_or_else(|| mlua::Error::external("layer listeners are not registered in this Lua state"))
+        lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("layer listeners are not registered in this Lua state"))
     }
 }
 
@@ -281,9 +284,7 @@ impl UserData for Layer {
             this.close();
             Ok(())
         });
-        methods.add_events(LAYER_EVENTS, |lua, this, event_name, handler| {
-            LayerListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler)
-        });
+        methods.add_events(LAYER_EVENTS, |lua, this, event_name, handler| LayerListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler));
 
         add_equality_by_value(methods);
     }

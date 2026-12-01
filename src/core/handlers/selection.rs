@@ -11,8 +11,9 @@ use smithay::{
 use tracing::warn;
 
 use crate::core::{
-    Hazel, fd_transfer,
+    Hazel,
     clipboard::{OfferOrigin, StoredContents},
+    fd_transfer,
 };
 
 impl SelectionHandler for Hazel {
@@ -43,4 +44,3 @@ impl PrimarySelectionHandler for Hazel {
         &mut self.compositor.smithay.primary_selection_state
     }
 }
-

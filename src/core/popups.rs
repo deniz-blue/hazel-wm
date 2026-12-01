@@ -1,8 +1,8 @@
 use crate::core::shell_window::ShellWindow;
 use smithay::{
     desktop::{
-        PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, WindowSurfaceType,
-        find_popup_root_surface, get_popup_toplevel_coords, layer_map_for_output,
+        PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, WindowSurfaceType, find_popup_root_surface, get_popup_toplevel_coords,
+        layer_map_for_output,
     },
     input::{Seat, pointer::Focus},
     reexports::wayland_server::protocol::{wl_seat::WlSeat, wl_surface::WlSurface},
@@ -19,11 +19,7 @@ struct PopupRoot {
 
 impl HazelCompositor {
     fn popup_root(&self, root: &WlSurface) -> Option<PopupRoot> {
-        if let Some(window) = self
-            .space
-            .elements()
-            .find(|w| w.root_surface().as_ref() == Some(root))
-        {
+        if let Some(window) = self.space.elements().find(|w| w.root_surface().as_ref() == Some(root)) {
             let bounds = self
                 .space
                 .outputs_for_element(window)
@@ -70,19 +66,12 @@ impl Hazel {
         let Ok(root) = find_popup_root_surface(&kind) else {
             return;
         };
-        let Ok(mut grab) = self
-            .compositor
-            .smithay
-            .popups
-            .grab_popup(root, kind, &seat, serial)
-        else {
+        let Ok(mut grab) = self.compositor.smithay.popups.grab_popup(root, kind, &seat, serial) else {
             return;
         };
 
         if let Some(keyboard) = seat.get_keyboard() {
-            let owned_by_other_grab = keyboard.is_grabbed()
-                && !(keyboard.has_grab(serial)
-                    || keyboard.has_grab(grab.previous_serial().unwrap_or(serial)));
+            let owned_by_other_grab = keyboard.is_grabbed() && !(keyboard.has_grab(serial) || keyboard.has_grab(grab.previous_serial().unwrap_or(serial)));
             if owned_by_other_grab {
                 grab.ungrab(PopupUngrabStrategy::All);
                 return;
@@ -92,9 +81,8 @@ impl Hazel {
         }
 
         if let Some(pointer) = seat.get_pointer() {
-            let owned_by_other_grab = pointer.is_grabbed()
-                && !(pointer.has_grab(serial)
-                    || pointer.has_grab(grab.previous_serial().unwrap_or_else(|| grab.serial())));
+            let owned_by_other_grab =
+                pointer.is_grabbed() && !(pointer.has_grab(serial) || pointer.has_grab(grab.previous_serial().unwrap_or_else(|| grab.serial())));
             if owned_by_other_grab {
                 grab.ungrab(PopupUngrabStrategy::All);
                 return;

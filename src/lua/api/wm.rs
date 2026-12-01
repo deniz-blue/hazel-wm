@@ -1,10 +1,10 @@
-use crate::lua::api::metamethods::add_text_metamethods;
 use crate::core::blur::LARGEST_BLUR_RADIUS;
+use crate::lua::api::drawable_fields::add_backdrop_color_field;
 use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::geometry::lua_number;
-use crate::lua::api::drawable_fields::add_backdrop_color_field;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::option_tables::single_boolean_option;
+use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{path::PathBuf, rc::Rc};
 
 use mlua::{Table, UserData};
@@ -19,12 +19,12 @@ use crate::{
     lua::{
         api::{
             wm_clipboard::WmClipboard,
+            wm_drawables::{DrawableList, replace_drawables},
             wm_input::Input,
             wm_layers::LayerList,
             wm_outputs::{Output as LuaOutput, OutputList},
             wm_processes::WmProcesses,
             wm_session_lock::SessionLock,
-            wm_drawables::{DrawableList, replace_drawables},
             wm_timers::WmTimers,
             wm_windows::WindowList,
         },
@@ -32,7 +32,10 @@ use crate::{
         instruction_budget::InstructionBudget,
         runtime::config_dir,
     },
-    lua::{event_list::EventList, typedefs::typed_registration::{TypedFields, TypedMethods}},
+    lua::{
+        event_list::EventList,
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
 };
 
 pub const STORE_REGISTRY_KEY: &str = "hazel.store";
@@ -63,19 +66,12 @@ pub struct Wm {
 
 impl Wm {
     pub fn new(is_reload: bool, compositor_dir: PathBuf) -> Self {
-        Self {
-            is_reload,
-            compositor_dir,
-            ..Default::default()
-        }
+        Self { is_reload, compositor_dir, ..Default::default() }
     }
-
 }
 
 fn instruction_budget(lua: &mlua::Lua) -> mlua::Result<Rc<InstructionBudget>> {
-    lua.app_data_ref::<Rc<InstructionBudget>>()
-        .map(|budget| budget.clone())
-        .ok_or_else(|| mlua::Error::external("this Lua state has no instruction budget"))
+    lua.app_data_ref::<Rc<InstructionBudget>>().map(|budget| budget.clone()).ok_or_else(|| mlua::Error::external("this Lua state has no instruction budget"))
 }
 
 fn environment_assignments(variables: &Table) -> mlua::Result<Vec<(String, String)>> {
@@ -83,11 +79,7 @@ fn environment_assignments(variables: &Table) -> mlua::Result<Vec<(String, Strin
         .pairs::<String, String>()
         .map(|pair| {
             let (name, value) = pair?;
-            if is_valid_name(&name) {
-                Ok((name, value))
-            } else {
-                Err(mlua::Error::external(format!("{name:?} is not an environment variable name")))
-            }
+            if is_valid_name(&name) { Ok((name, value)) } else { Err(mlua::Error::external(format!("{name:?} is not an environment variable name"))) }
         })
         .collect()
 }
@@ -102,7 +94,11 @@ impl UserData for Wm {
         fields.add_typed_field("outputs: OutputList", |_, this| Ok(this.outputs.clone()));
         fields.add_typed_field("drawables: DrawableList", |_, _| Ok(DrawableList(DrawableParent::Desktop)));
         add_field_setter(fields, "drawables", |_, _, value: mlua::Value| replace_drawables(&DrawableParent::Desktop, value));
-        add_backdrop_color_field(fields, "backdrop_color: AnimatedOr<Color|string> # what shows where nothing is drawn, on every output; the default is #1a1a1a", |compositor| &mut compositor.backdrop);
+        add_backdrop_color_field(
+            fields,
+            "backdrop_color: AnimatedOr<Color|string> # what shows where nothing is drawn, on every output; the default is #1a1a1a",
+            |compositor| &mut compositor.backdrop,
+        );
         fields.add_typed_field(
             "blur_radius: number # how far the blur behind surfaces that ask for one reaches, in logical pixels; 0 turns blur off, the default is 24",
             |_, _| GlobalHazel::try_with(|hazel| Ok(lua_number(hazel.compositor.blur.radius))),
@@ -119,15 +115,10 @@ impl UserData for Wm {
         fields.add_typed_field("is_reload: boolean", |_, this| Ok(this.is_reload));
         fields.add_typed_field("compositor_dir: string", |_, this| Ok(this.compositor_dir.to_string_lossy().into_owned()));
         fields.add_typed_field("config_dir: string", |_, _| config_dir().map(|dir| dir.to_string_lossy().into_owned()).map_err(mlua::Error::external));
-        fields.add_typed_field("wayland_display: string", |_, _| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.socket_name.to_string_lossy().into_owned()))
-        });
-        fields.add_typed_field("is_session_locked: boolean", |_, _| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.session_lock.is_active()))
-        });
-        fields.add_typed_field("store: table", |lua, _| {
-            lua.named_registry_value::<Table>(STORE_REGISTRY_KEY)
-        });
+        fields
+            .add_typed_field("wayland_display: string", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.socket_name.to_string_lossy().into_owned())));
+        fields.add_typed_field("is_session_locked: boolean", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.session_lock.is_active())));
+        fields.add_typed_field("store: table", |lua, _| lua.named_registry_value::<Table>(STORE_REGISTRY_KEY));
         fields.add_typed_field("instruction_budget: integer", |lua, _| Ok(instruction_budget(lua)?.limit()));
         add_field_setter(fields, "instruction_budget", |lua, _, limit: u64| instruction_budget(lua)?.set_limit(limit).map_err(mlua::Error::external));
     }
@@ -140,14 +131,17 @@ impl UserData for Wm {
             this.events.emit_with(lua, &event_name, args)
         });
 
-        methods.add_typed_method("screenshot(path: string, output: Output?, options: { cursor: boolean? }?)", |_, _this, (path, output, options): (String, Option<LuaOutput>, Option<mlua::Table>)| {
-            let with_cursor = single_boolean_option(options, "wm:screenshot", "cursor")?;
-            GlobalHazel::try_with(|hazel| {
-                let output = output.map(|handle| handle.0);
-                hazel.compositor.screenshot_requests.push(ScreenshotRequest { path: path.into(), output, with_cursor });
-                Ok(())
-            })
-        });
+        methods.add_typed_method(
+            "screenshot(path: string, output: Output?, options: { cursor: boolean? }?)",
+            |_, _this, (path, output, options): (String, Option<LuaOutput>, Option<mlua::Table>)| {
+                let with_cursor = single_boolean_option(options, "wm:screenshot", "cursor")?;
+                GlobalHazel::try_with(|hazel| {
+                    let output = output.map(|handle| handle.0);
+                    hazel.compositor.screenshot_requests.push(ScreenshotRequest { path: path.into(), output, with_cursor });
+                    Ok(())
+                })
+            },
+        );
 
         methods.add_typed_method("reload()", |_, _this, ()| {
             GlobalHazel::try_with(|hazel| {

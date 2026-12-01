@@ -49,7 +49,14 @@ fn rescaled<E: Element>(elements: Vec<E>, placement: &Placement) -> Vec<RescaleR
     elements.into_iter().map(|element| RescaleRenderElement::from_element(element, placement.origin, placement.stretch)).collect()
 }
 
-pub fn popup_elements<R>(renderer: &mut R, window: &Window, surface: &WlSurface, location: Point<i32, Physical>, scale: Scale<f64>, alpha: f32) -> Vec<WaylandSurfaceRenderElement<R>>
+pub fn popup_elements<R>(
+    renderer: &mut R,
+    window: &Window,
+    surface: &WlSurface,
+    location: Point<i32, Physical>,
+    scale: Scale<f64>,
+    alpha: f32,
+) -> Vec<WaylandSurfaceRenderElement<R>>
 where
     R: HazelRenderer,
     <R as RendererSuper>::TextureId: Send + Clone + 'static,
@@ -63,13 +70,27 @@ where
 }
 
 impl HazelCompositor {
-    fn window_corner_cutout<R: HazelRenderer>(&self, renderer: &mut R, window: &Window, drawn: Rectangle<f64, Logical>, origin: Point<i32, Logical>, scale: Scale<f64>) -> Option<CornerCutout> {
+    fn window_corner_cutout<R: HazelRenderer>(
+        &self,
+        renderer: &mut R,
+        window: &Window,
+        drawn: Rectangle<f64, Logical>,
+        origin: Point<i32, Logical>,
+        scale: Scale<f64>,
+    ) -> Option<CornerCutout> {
         let radius = self.drawn_corner_radius(window);
         let area = physical_area(Rectangle::new(drawn.loc - origin.to_f64(), drawn.size), scale);
         CornerCutout::new(renderer, radius, area, scale.x)
     }
 
-    fn live_window_elements<R>(&self, renderer: &mut R, window: &Window, output: &Output, origin: Point<i32, Logical>, scale: Scale<f64>) -> Vec<HazelElement<R>>
+    fn live_window_elements<R>(
+        &self,
+        renderer: &mut R,
+        window: &Window,
+        output: &Output,
+        origin: Point<i32, Logical>,
+        scale: Scale<f64>,
+    ) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
@@ -108,7 +129,14 @@ impl HazelCompositor {
         popups.into_iter().chain(drawables.in_front).chain(content).chain(blur).chain(drawables.behind).collect()
     }
 
-    fn closing_window_elements<R>(&self, renderer: &mut R, closing: &ClosingWindow, output: &Output, origin: Point<i32, Logical>, scale: Scale<f64>) -> Vec<HazelElement<R>>
+    fn closing_window_elements<R>(
+        &self,
+        renderer: &mut R,
+        closing: &ClosingWindow,
+        output: &Output,
+        origin: Point<i32, Logical>,
+        scale: Scale<f64>,
+    ) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
@@ -138,17 +166,9 @@ impl HazelCompositor {
         };
         self.closing_windows.learn_renderer(Renderer::context_id(renderer));
         let scale = Scale::from(output.current_scale().fractional_scale());
-        let live: Vec<&Window> = self
-            .space
-            .elements()
-            .rev()
-            .filter(|window| self.is_drawn_over_top_layer(window) == fullscreen)
-            .collect();
-        let closing: Vec<(&Window, Option<&Window>)> = if fullscreen {
-            Vec::new()
-        } else {
-            self.closing_windows.windows.iter().map(|closing| (&closing.window, closing.window_above.as_ref())).collect()
-        };
+        let live: Vec<&Window> = self.space.elements().rev().filter(|window| self.is_drawn_over_top_layer(window) == fullscreen).collect();
+        let closing: Vec<(&Window, Option<&Window>)> =
+            if fullscreen { Vec::new() } else { self.closing_windows.windows.iter().map(|closing| (&closing.window, closing.window_above.as_ref())).collect() };
         let global = if fullscreen { None } else { Some(self.desktop_drawable_elements(renderer, output)) };
         let (mut elements, behind_windows) = match global {
             Some(global) => (global.in_front, global.behind),

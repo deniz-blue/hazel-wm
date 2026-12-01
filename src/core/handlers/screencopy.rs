@@ -7,11 +7,7 @@ use smithay::{
             zwlr_screencopy_frame_v1::{self, Flags, ZwlrScreencopyFrameV1},
             zwlr_screencopy_manager_v1::{self, ZwlrScreencopyManagerV1},
         },
-        wayland_server::{
-            Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
-            backend::GlobalId,
-            protocol::wl_shm,
-        },
+        wayland_server::{Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource, backend::GlobalId, protocol::wl_shm},
     },
     utils::{Physical, Rectangle, Size},
 };
@@ -52,10 +48,7 @@ pub struct ScreencopyState {
 
 impl ScreencopyState {
     pub fn new(display: &DisplayHandle) -> Self {
-        Self {
-            _global: display.create_global::<Hazel, ZwlrScreencopyManagerV1, ()>(VERSION, ()),
-            pending: Vec::new(),
-        }
+        Self { _global: display.create_global::<Hazel, ZwlrScreencopyManagerV1, ()>(VERSION, ()), pending: Vec::new() }
     }
 
     pub fn has_pending(&self) -> bool {
@@ -67,9 +60,7 @@ impl ScreencopyState {
     }
 
     pub fn take_for_output(&mut self, output: &Output) -> Vec<ScreencopyRequest> {
-        let (mine, others) = std::mem::take(&mut self.pending)
-            .into_iter()
-            .partition(|request| &request.pending.output == output);
+        let (mine, others) = std::mem::take(&mut self.pending).into_iter().partition(|request| &request.pending.output == output);
         self.pending = others;
         mine
     }
@@ -95,14 +86,7 @@ impl PendingCopy {
 }
 
 impl GlobalDispatch<ZwlrScreencopyManagerV1, ()> for Hazel {
-    fn bind(
-        _: &mut Self,
-        _: &DisplayHandle,
-        _: &Client,
-        resource: New<ZwlrScreencopyManagerV1>,
-        (): &(),
-        data_init: &mut DataInit<'_, Self>,
-    ) {
+    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ZwlrScreencopyManagerV1>, (): &(), data_init: &mut DataInit<'_, Self>) {
         data_init.init(resource, ());
     }
 }
@@ -120,9 +104,7 @@ impl Dispatch<ZwlrScreencopyManagerV1, ()> for Hazel {
         use zwlr_screencopy_manager_v1::Request;
         let (frame, output, logical_region) = match request {
             Request::CaptureOutput { frame, output, .. } => (frame, output, None),
-            Request::CaptureOutputRegion { frame, output, x, y, width, height, .. } => {
-                (frame, output, Some((x, y, width, height)))
-            }
+            Request::CaptureOutputRegion { frame, output, x, y, width, height, .. } => (frame, output, Some((x, y, width, height))),
             _ => return,
         };
         let Some(output) = Output::from_resource(&output) else {
@@ -137,10 +119,7 @@ impl Dispatch<ZwlrScreencopyManagerV1, ()> for Hazel {
         };
         match region {
             Some(region) if state.backend.supports_screencopy() => {
-                let frame = data_init.init(
-                    frame,
-                    FrameRequest { output: Some(output), region, used: AtomicBool::new(false) },
-                );
+                let frame = data_init.init(frame, FrameRequest { output: Some(output), region, used: AtomicBool::new(false) });
                 announce_buffer(&frame, region.size, state.backend.dmabuf_capture_support());
             }
             _ => data_init.init(frame, unavailable()).failed(),
@@ -165,10 +144,7 @@ impl Dispatch<ZwlrScreencopyFrameV1, FrameRequest> for Hazel {
             _ => return,
         };
         if data.used.swap(true, Ordering::SeqCst) {
-            frame.post_error(
-                zwlr_screencopy_frame_v1::Error::AlreadyUsed,
-                "the frame was already copied",
-            );
+            frame.post_error(zwlr_screencopy_frame_v1::Error::AlreadyUsed, "the frame was already copied");
             return;
         }
         let support = state.backend.dmabuf_capture_support();
@@ -187,28 +163,13 @@ impl Dispatch<ZwlrScreencopyFrameV1, FrameRequest> for Hazel {
         state.compositor.smithay.screencopy.pending.push(ScreencopyRequest { pending, target });
     }
 
-    fn destroyed(
-        state: &mut Self,
-        _: smithay::reexports::wayland_server::backend::ClientId,
-        frame: &ZwlrScreencopyFrameV1,
-        _: &FrameRequest,
-    ) {
-        state
-            .compositor
-            .smithay
-            .screencopy
-            .pending
-            .retain(|request| &request.pending.frame != frame);
+    fn destroyed(state: &mut Self, _: smithay::reexports::wayland_server::backend::ClientId, frame: &ZwlrScreencopyFrameV1, _: &FrameRequest) {
+        state.compositor.smithay.screencopy.pending.retain(|request| &request.pending.frame != frame);
     }
 }
 
 fn announce_buffer(frame: &ZwlrScreencopyFrameV1, size: Size<i32, Physical>, dmabuf: Option<&DmabufCaptureSupport>) {
-    frame.buffer(
-        FORMAT,
-        size.w as u32,
-        size.h as u32,
-        size.w as u32 * BYTES_PER_PIXEL as u32,
-    );
+    frame.buffer(FORMAT, size.w as u32, size.h as u32, size.w as u32 * BYTES_PER_PIXEL as u32);
     if frame.version() >= 3 {
         for code in dmabuf.map(DmabufCaptureSupport::codes).unwrap_or_default() {
             frame.linux_dmabuf(code as u32, size.w as u32, size.h as u32);
@@ -218,24 +179,13 @@ fn announce_buffer(frame: &ZwlrScreencopyFrameV1, size: Size<i32, Physical>, dma
 }
 
 fn unavailable() -> FrameRequest {
-    FrameRequest {
-        output: None,
-        region: Rectangle::default(),
-        used: AtomicBool::new(true),
-    }
+    FrameRequest { output: None, region: Rectangle::default(), used: AtomicBool::new(true) }
 }
 
-fn physical_region(
-    output: &Output,
-    (x, y, width, height): (i32, i32, i32, i32),
-    size: Size<i32, Physical>,
-) -> Option<Rectangle<i32, Physical>> {
+fn physical_region(output: &Output, (x, y, width, height): (i32, i32, i32, i32), size: Size<i32, Physical>) -> Option<Rectangle<i32, Physical>> {
     let scale = output.current_scale().fractional_scale();
     let to_physical = |value: i32| (f64::from(value) * scale).round() as i32;
-    let wanted = Rectangle::<i32, Physical>::new(
-        (to_physical(x), to_physical(y)).into(),
-        (to_physical(width), to_physical(height)).into(),
-    );
+    let wanted = Rectangle::<i32, Physical>::new((to_physical(x), to_physical(y)).into(), (to_physical(width), to_physical(height)).into());
     let transform = output.current_transform();
     let wanted = transform.invert().transform_rect_in(wanted, &transform.transform_size(size));
     let clipped = wanted.intersection(Rectangle::from_size(size))?;
@@ -252,13 +202,10 @@ mod tests {
     use super::*;
 
     fn output(scale: f64, transform: Transform) -> Output {
-        let output = Output::new("test".into(), PhysicalProperties {
-                size: (0, 0).into(),
-                subpixel: Subpixel::Unknown,
-                make: String::new(),
-                model: String::new(),
-                serial_number: String::new(),
-            });
+        let output = Output::new(
+            "test".into(),
+            PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: String::new(), model: String::new(), serial_number: String::new() },
+        );
         output.change_current_state(None, Some(transform), Some(Scale::Fractional(scale)), None);
         output
     }

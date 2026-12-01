@@ -21,10 +21,7 @@ impl AnimatedProperty {
 
     pub fn assign(&mut self, animation: Animated, resting: Value, now_ms: f64) {
         let from = self.drawn(now_ms, resting);
-        let velocity = self
-            .animation
-            .as_ref()
-            .map_or(Value::zero(from.kind), |previous| previous.velocity_at(now_ms));
+        let velocity = self.animation.as_ref().map_or(Value::zero(from.kind), |previous| previous.velocity_at(now_ms));
         animation.start_once(from, velocity, now_ms);
         self.animation = Some(animation);
         self.assignments += 1;

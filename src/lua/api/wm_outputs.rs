@@ -1,5 +1,5 @@
-use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::field_setter::add_field_setter;
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::collections::HashMap;
 
@@ -7,14 +7,18 @@ use mlua::{IntoLua, MetaMethod, UserData, Value};
 use smithay::output::{Mode, WeakOutput};
 
 use crate::{
-    lua::api::list::add_list_methods,
     core::{
         GlobalHazel,
+        animation::{
+            animated::Animated,
+            value::{Value as AnimatableValue, ValueKind},
+        },
         drawing::drawable::DrawableParent,
-        animation::{animated::Animated, value::{Value as AnimatableValue, ValueKind}},
         output_position::output_position_animation_of,
         outputs::{check_output_scale, is_output_ignored, is_output_powered},
     },
+    lua::api::list::add_list_methods,
+    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
     lua::{
         api::{
             anim::LuaAnimated,
@@ -27,7 +31,6 @@ use crate::{
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
-    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
 };
 
 const OUTPUT_LIST_EVENTS: EventList = EventList::only(&["added(output: Output)", "changed(output: Output)", "removed(output: Output)"]);
@@ -48,12 +51,7 @@ impl UserData for OutputList {
 
         methods.add_typed_method("under(point: Point): Output[]", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| {
-                let outputs: Vec<_> = hazel
-                    .compositor
-                    .space
-                    .output_under(point.0)
-                    .map(|o| Output(o.downgrade()))
-                    .collect();
+                let outputs: Vec<_> = hazel.compositor.space.output_under(point.0).map(|o| Output(o.downgrade())).collect();
                 Ok(outputs)
             })
         });
@@ -64,40 +62,20 @@ impl UserData for OutputList {
 
         methods.add_typed_method("name(name: string): Output?", |_, _, name: String| {
             GlobalHazel::try_with(|hazel| {
-                let output = hazel
-                    .compositor
-                    .all_outputs
-                    .iter()
-                    .find(|output| output.name() == name)
-                    .map(|output| Output(output.downgrade()));
+                let output = hazel.compositor.all_outputs.iter().find(|output| output.name() == name).map(|output| Output(output.downgrade()));
 
                 Ok(output)
             })
         });
 
-
         methods.add_meta_method(MetaMethod::Pairs, |lua, _, (): ()| {
-            let vec: Vec<_> = GlobalHazel::try_with(|hazel| {
-                Ok(hazel
-                    .compositor
-                    .outputs_with_ignored_last()
-                    .iter()
-                    .map(smithay::output::Output::downgrade)
-                    .collect())
-            })?;
+            let vec: Vec<_> =
+                GlobalHazel::try_with(|hazel| Ok(hazel.compositor.outputs_with_ignored_last().iter().map(smithay::output::Output::downgrade).collect()))?;
             let mut iter = vec.into_iter();
             let iterator_fn = lua.create_function_mut(move |lua, (): ()| match iter.next() {
                 Some(weak_output) => {
                     let handle = Output(weak_output.clone());
-                    Ok((
-                        Some(
-                            lua.create_string(
-                                weak_output
-                                    .upgrade().map_or_else(|| "Unknown".into(), |o| o.name()),
-                            )?,
-                        ),
-                        Some(handle),
-                    ))
+                    Ok((Some(lua.create_string(weak_output.upgrade().map_or_else(|| "Unknown".into(), |o| o.name()))?), Some(handle)))
                 }
                 None => Ok((None, None)),
             })?;
@@ -123,11 +101,7 @@ impl Output {
     }
 
     fn describe(output: &smithay::output::Output, mode: smithay::output::Mode) -> LuaOutputMode {
-        LuaOutputMode {
-            mode,
-            is_current: output.current_mode() == Some(mode),
-            is_preferred: output.preferred_mode() == Some(mode),
-        }
+        LuaOutputMode { mode, is_current: output.current_mode() == Some(mode), is_preferred: output.preferred_mode() == Some(mode) }
     }
 
     pub fn current_mode(&self) -> Option<LuaOutputMode> {
@@ -222,9 +196,7 @@ impl UserData for Output {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("area: Rect # nil once the output is gone", |_, this| this.area());
         fields.add_typed_field("modes: OutputMode[]", |lua, this| mode_list(lua, this.modes()));
-        fields.add_typed_field("size: Size # nil once the output is gone", |_, this| {
-            Ok(this.current_mode().map(|mode| LuaSize::of(mode.mode.size)))
-        });
+        fields.add_typed_field("size: Size # nil once the output is gone", |_, this| Ok(this.current_mode().map(|mode| LuaSize::of(mode.mode.size))));
         fields.add_typed_field("name: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
         fields.add_typed_field("position: AnimatedOr<Point> # nil once the output is gone", |_, this| Ok(this.position()));
         add_field_setter(fields, "position", |_, this, value: mlua::Value| this.set_position(animated_from_lua(&value, Some(ValueKind::Point))?));
@@ -246,9 +218,7 @@ impl UserData for Output {
         add_field_setter(fields, "powered", |_, this, powered: bool| this.switch(|hazel, output| hazel.set_output_powered(output, powered)));
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Output(this.0.clone()))));
         add_field_setter(fields, "drawables", |_, this, value: mlua::Value| replace_drawables(&DrawableParent::Output(this.0.clone()), value));
-        fields.add_typed_field("description: string # nil once the output is gone", |_, this| {
-            Ok(this.0.upgrade().map(|o| o.description()))
-        });
+        fields.add_typed_field("description: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.description())));
         fields.add_typed_field("properties: { make: string, model: string, size: Size, subpixel: string } # nil once the output is gone", |lua, this| {
             this.0
                 .upgrade()
@@ -258,10 +228,7 @@ impl UserData for Output {
                         ("make".to_string(), phys.make.into_lua(lua)?),
                         ("model".to_string(), phys.model.into_lua(lua)?),
                         ("size".to_string(), LuaSize::of(phys.size).into_lua(lua)?),
-                        (
-                            "subpixel".to_string(),
-                            format!("{:?}", phys.subpixel).into_lua(lua)?,
-                        ),
+                        ("subpixel".to_string(), format!("{:?}", phys.subpixel).into_lua(lua)?),
                     ])
                     .into_lua(lua)
                 })

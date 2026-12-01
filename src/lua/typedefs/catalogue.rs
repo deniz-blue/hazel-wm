@@ -1,18 +1,22 @@
 use mlua::UserData;
 
 use crate::{
-    core::input::{cursor::CursorShape, devices::{CAPABILITY_NAMES, InputCapabilities}},
+    core::input::{
+        cursor::CursorShape,
+        devices::{CAPABILITY_NAMES, InputCapabilities},
+    },
     lua::{
         api::{
             anim::{LuaAnimated, SPRING_OPTIONS},
-            list::{list_base_class, list_methods_of},
-            process::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
-            text::TEXT_METRICS,
-            drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},
-            named_values::names,
             color::LuaColor,
+            drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},
             geometry::{LuaPoint, LuaRect, LuaSize},
             insets::LuaInsets,
+            list::{list_base_class, list_methods_of},
+            name_set::{set_base_class, set_methods_of},
+            named_values::names,
+            process::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
+            text::TEXT_METRICS,
             wm::Wm,
             wm_clipboard::{ClipboardOffer, SeatClipboard},
             wm_drawables::{DrawableList, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class, drawable_spec_classes},
@@ -22,7 +26,6 @@ use crate::{
             wm_input_devices::{InputDeviceList, LuaInputDevice},
             wm_input_gestures::{GESTURE_KINDS, GESTURE_PHASES, PointerGestureEvent},
             wm_input_keyboard::{KeyEvent, Keyboard, KeysymSet, LOCK_KEY_NAMES, LockKeys, MODIFIER_NAMES, Modifiers},
-            name_set::{set_base_class, set_methods_of},
             wm_input_pointer::{MouseButtonSet, Pointer, PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
             wm_input_seats::{Seat, SeatList},
             wm_input_shortcuts::ShortcutsInhibitor,
@@ -93,11 +96,7 @@ pub fn catalogue() -> Vec<Typedef> {
             "AnimatedOr<number>|AnimatedOr<number>[]",
             "One value, or four in CSS order: top-left, top-right, bottom-right, bottom-left.",
         ),
-        described_alias(
-            "SplitAxis",
-            quoted_union(["horizontal", "vertical"]),
-            "horizontal puts the two parts side by side, vertical one above the other.",
-        ),
+        described_alias("SplitAxis", quoted_union(["horizontal", "vertical"]), "horizontal puts the two parts side by side, vertical one above the other."),
         alias("PointerScrollSource", quoted_union(["wheel", "finger", "continuous"])),
         alias("OutputTransform", quoted_union(names(&TRANSFORMS))),
         alias("LayerDepth", quoted_union(["background", "bottom", "top", "overlay"])),
@@ -172,12 +171,7 @@ pub fn catalogue() -> Vec<Typedef> {
         userdata::<LuaDrawableWindow>("DrawableWindow"),
     ];
     typedefs.extend(drawable_spec_classes().into_iter().map(Typedef::Class));
-    typedefs.extend([
-        userdata::<DrawableList>("DrawableList"),
-        userdata::<LuaProcess>("Process"),
-        shape(&EXIT_REPORT),
-        shape(&PROCESS_OPTIONS),
-    ]);
+    typedefs.extend([userdata::<DrawableList>("DrawableList"), userdata::<LuaProcess>("Process"), shape(&EXIT_REPORT), shape(&PROCESS_OPTIONS)]);
     typedefs
 }
 

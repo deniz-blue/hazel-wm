@@ -15,24 +15,18 @@ use smithay::reexports::wayland_server::Resource;
 
 use std::cell::Cell;
 
-use crate::{core::{Hazel, layer_properties::LayerProperties}, lua::api::wm_layers::Layer as LuaLayer};
+use crate::{
+    core::{Hazel, layer_properties::LayerProperties},
+    lua::api::wm_layers::Layer as LuaLayer,
+};
 
 impl WlrLayerShellHandler for Hazel {
     fn shell_state(&mut self) -> &mut WlrLayerShellState {
         &mut self.compositor.smithay.layer_shell_state
     }
 
-    fn new_layer_surface(
-        &mut self,
-        surface: smithay::wayland::shell::wlr_layer::LayerSurface,
-        wl_output: Option<WlOutput>,
-        _layer: Layer,
-        namespace: String,
-    ) {
-        let output = wl_output
-            .as_ref()
-            .and_then(Output::from_resource)
-            .or_else(|| self.compositor.space.outputs().next().cloned());
+    fn new_layer_surface(&mut self, surface: smithay::wayland::shell::wlr_layer::LayerSurface, wl_output: Option<WlOutput>, _layer: Layer, namespace: String) {
+        let output = wl_output.as_ref().and_then(Output::from_resource).or_else(|| self.compositor.space.outputs().next().cloned());
 
         let Some(output) = output else {
             info!("No output available for layer surface, closing");
@@ -40,11 +34,7 @@ impl WlrLayerShellHandler for Hazel {
             return;
         };
 
-        info!(
-            "New layer surface: namespace={:?}, output={}",
-            namespace,
-            output.name()
-        );
+        info!("New layer surface: namespace={:?}, output={}", namespace, output.name());
 
         let layer = LayerSurface::new(surface, namespace);
         layer.user_data().insert_if_missing(|| LayerOutput(output.downgrade()));
@@ -61,9 +51,7 @@ impl WlrLayerShellHandler for Hazel {
         for output in &outputs {
             let layer = {
                 let map = layer_map_for_output(output);
-                map.layers()
-                    .find(|l| l.layer_surface().wl_surface() == &wl_surface)
-                    .cloned()
+                map.layers().find(|l| l.layer_surface().wl_surface() == &wl_surface).cloned()
             };
             if let Some(layer) = layer {
                 layer_map_for_output(output).unmap_layer(&layer);
@@ -74,21 +62,12 @@ impl WlrLayerShellHandler for Hazel {
         }
     }
 
-    fn new_popup(
-        &mut self,
-        _parent: smithay::wayland::shell::wlr_layer::LayerSurface,
-        popup: smithay::wayland::shell::xdg::PopupSurface,
-    ) {
+    fn new_popup(&mut self, _parent: smithay::wayland::shell::wlr_layer::LayerSurface, popup: smithay::wayland::shell::xdg::PopupSurface) {
         info!("New layer-shell popup: {:?}", popup.wl_surface().id());
         self.compositor.unconstrain_popup(&popup);
-        let _ = self
-            .compositor
-            .smithay
-            .popups
-            .track_popup(PopupKind::Xdg(popup));
+        let _ = self.compositor.smithay.popups.track_popup(PopupKind::Xdg(popup));
     }
 }
-
 
 pub struct LayerOutput(pub WeakOutput);
 
@@ -115,15 +94,8 @@ impl Hazel {
         let Some(layer) = layer_map_for_output(output).layer_for_surface(surface, WindowSurfaceType::TOPLEVEL).cloned() else {
             return;
         };
-        let has_buffer = with_renderer_surface_state(layer.wl_surface(), |state| {
-            state.buffer().is_some()
-        })
-        .unwrap_or(false);
-        if has_buffer
-            && layer.user_data().insert_if_missing(|| {
-                LayerSnapshotLuaSaw(Cell::new(LayerSnapshot::of(&layer_map_for_output(output), &layer)))
-            })
-        {
+        let has_buffer = with_renderer_surface_state(layer.wl_surface(), |state| state.buffer().is_some()).unwrap_or(false);
+        if has_buffer && layer.user_data().insert_if_missing(|| LayerSnapshotLuaSaw(Cell::new(LayerSnapshot::of(&layer_map_for_output(output), &layer)))) {
             self.emit_layer_event(&layer, "first_content", ());
         }
     }
@@ -150,20 +122,14 @@ impl Hazel {
 pub fn handle_commit(output: &smithay::output::Output, surface: &WlSurface) -> bool {
     let mut map = layer_map_for_output(output);
 
-    let Some(layer) = map
-        .layer_for_surface(surface, smithay::desktop::WindowSurfaceType::TOPLEVEL)
-        .cloned()
-    else {
+    let Some(layer) = map.layer_for_surface(surface, smithay::desktop::WindowSurfaceType::TOPLEVEL).cloned() else {
         return false;
     };
 
     map.arrange();
 
     let initial_configure_sent = with_states(surface, |states| {
-        states
-            .data_map
-            .get::<LayerSurfaceData>()
-            .is_some_and(|data| crate::core::locking::LockRecovering::lock_recovering(data).initial_configure_sent)
+        states.data_map.get::<LayerSurfaceData>().is_some_and(|data| crate::core::locking::LockRecovering::lock_recovering(data).initial_configure_sent)
     });
 
     if !initial_configure_sent {

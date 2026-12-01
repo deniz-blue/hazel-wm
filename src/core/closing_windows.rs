@@ -12,9 +12,7 @@ use smithay::{
     wayland::compositor::{BufferAssignment, SurfaceAttributes, TraversalAction, get_parent, with_states, with_surface_tree_downward},
 };
 
-use crate::core::{
-    compositor::HazelCompositor, shell_window::ShellWindow, window_properties::window_properties,
-};
+use crate::core::{compositor::HazelCompositor, shell_window::ShellWindow, window_properties::window_properties};
 
 struct SurfaceSnapshot<T> {
     id: Id,
@@ -203,12 +201,8 @@ impl ClosingWindows {
 
 impl HazelCompositor {
     pub fn remember_frame_if_unmapping(&self, surface: &WlSurface) {
-        let unmapping = with_states(surface, |states| {
-            matches!(
-                states.cached_state.get::<SurfaceAttributes>().current().buffer,
-                Some(BufferAssignment::Removed)
-            )
-        });
+        let unmapping =
+            with_states(surface, |states| matches!(states.cached_state.get::<SurfaceAttributes>().current().buffer, Some(BufferAssignment::Removed)));
         if let Some(window) = self.window_with_root_surface(surface).filter(|_| unmapping) {
             self.closing_windows.remember_last_frame(window);
         }
@@ -230,9 +224,8 @@ impl HazelCompositor {
 
     pub fn drop_settled_closing_windows(&mut self) {
         let now_ms = self.frame_clock.now_ms();
-        let (settled, running): (Vec<ClosingWindow>, Vec<ClosingWindow>) = std::mem::take(&mut self.closing_windows.windows)
-            .into_iter()
-            .partition(|closing| window_properties(&closing.window).borrow().settled(now_ms));
+        let (settled, running): (Vec<ClosingWindow>, Vec<ClosingWindow>) =
+            std::mem::take(&mut self.closing_windows.windows).into_iter().partition(|closing| window_properties(&closing.window).borrow().settled(now_ms));
         self.closing_windows.windows = running;
         for closing in settled {
             self.drawing.forget_window(&closing.window);
