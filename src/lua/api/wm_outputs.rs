@@ -10,7 +10,11 @@ use smithay::{
 
 use crate::{
     lua::api::list::add_list_methods,
-    core::{GlobalHazel, drawing::drawable::DrawableParent},
+    core::{
+        GlobalHazel,
+        drawing::drawable::DrawableParent,
+        outputs::{check_output_scale, is_output_ignored, is_output_powered},
+    },
     lua::{
         api::{
             geometry::{LuaPoint, LuaRect, LuaSize},
@@ -37,7 +41,7 @@ impl UserData for OutputList {
         add_checked_events(methods, "wm.outputs", OUTPUT_LIST_EVENTS, |outputs: &OutputList| &outputs.events);
 
         add_list_methods(methods, "Output", |_| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.space.outputs().map(|o| Output(o.downgrade())).collect()))
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.outputs_with_ignored_last().iter().map(|o| Output(o.downgrade())).collect()))
         });
 
         methods.add_typed_method("under(point: Point): Output[]", |_, _, point: LuaPoint| {
@@ -60,8 +64,8 @@ impl UserData for OutputList {
             GlobalHazel::try_with(|hazel| {
                 let output = hazel
                     .compositor
-                    .space
-                    .outputs()
+                    .all_outputs
+                    .iter()
                     .find(|output| output.name() == name)
                     .map(|output| Output(output.downgrade()));
 
@@ -74,8 +78,8 @@ impl UserData for OutputList {
             let vec: Vec<_> = GlobalHazel::try_with(|hazel| {
                 Ok(hazel
                     .compositor
-                    .space
-                    .outputs()
+                    .outputs_with_ignored_last()
+                    .iter()
                     .map(smithay::output::Output::downgrade)
                     .collect())
             })?;
@@ -177,11 +181,7 @@ impl Output {
     }
 
     pub fn set_scale(&self, scale: f64) -> Result<(), mlua::Error> {
-        if !(scale.is_finite() && (0.25..=8.0).contains(&scale)) {
-            return Err(mlua::Error::external(format!(
-                "scale must be between 0.25 and 8, got {scale}"
-            )));
-        }
+        check_output_scale(scale).map_err(mlua::Error::external)?;
         if let Some(output) = self.0.upgrade() {
             GlobalHazel::try_with(|hazel| {
                 hazel.set_output_scale(&output, scale);
@@ -189,6 +189,13 @@ impl Output {
             })?;
         }
         Ok(())
+    }
+
+    fn switch(&self, set: impl FnOnce(&mut crate::core::Hazel, &smithay::output::Output)) -> mlua::Result<()> {
+        let Some(output) = self.0.upgrade() else {
+            return Ok(());
+        };
+        GlobalHazel::with(|hazel| set(hazel, &output))
     }
 
     pub fn set_position(&self, point: Point<f64, Logical>) -> mlua::Result<()> {
@@ -226,6 +233,14 @@ impl UserData for Output {
             Ok(this.0.upgrade().map(|output| transform_name(output.current_transform())))
         });
         add_field_setter(fields, "transform", |_, this, name: String| this.set_transform(&name));
+        fields.add_typed_field("ignored: boolean # out of the layout, as if unplugged, but still listed; nil once the output is gone", |_, this| {
+            Ok(this.0.upgrade().map(|output| is_output_ignored(&output)))
+        });
+        add_field_setter(fields, "ignored", |_, this, ignored: bool| this.switch(|hazel, output| hazel.set_output_ignored(output, ignored)));
+        fields.add_typed_field("powered: boolean # false switches the monitor off, keeping its place in the layout; nil once the output is gone", |_, this| {
+            Ok(this.0.upgrade().map(|output| is_output_powered(&output)))
+        });
+        add_field_setter(fields, "powered", |_, this, powered: bool| this.switch(|hazel, output| hazel.set_output_powered(output, powered)));
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Output(this.0.clone()))));
         add_field_setter(fields, "drawables", |_, this, value: mlua::Value| replace_drawables(&DrawableParent::Output(this.0.clone()), value));
         fields.add_typed_field("description: string # nil once the output is gone", |_, this| {

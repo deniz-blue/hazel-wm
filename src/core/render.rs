@@ -38,6 +38,7 @@ use crate::{
         blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
         compositor::HazelCompositor,
         corner_cutout::CornerCutoutElement,
+        outputs::is_output_drawn,
         gles_backed::GlesBackedRenderer,
         drawing::window_picture::PictureElement,
         input::{
@@ -196,7 +197,7 @@ impl HazelCompositor {
             }
             return;
         }
-        for window in self.space.elements().chain(self.windows_only_in_pictures().iter()) {
+        for window in self.space.elements().filter(|window| !self.is_window_only_on_undrawn_outputs(window)).chain(self.windows_only_in_pictures().iter()) {
             window.send_frame(output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
         }
         self.send_layer_frame_callbacks(output);
@@ -299,6 +300,7 @@ impl Hazel {
         &mut self,
         node: DrmNode,
         crtc: CrtcHandle,
+        generation: u64,
         handle: &LoopHandle<Hazel>,
     ) {
         let Backend::Udev(tty) = &mut self.backend else { return };
@@ -311,6 +313,9 @@ impl Hazel {
         };
 
         let output = surface.output.clone();
+        if surface.render_generation != generation || !is_output_drawn(&output) {
+            return;
+        }
 
         let render_node = device.render_node.unwrap_or(tty.primary_gpu);
         let Ok(mut renderer) = tty.gpu_manager.single_renderer(&render_node) else {
@@ -331,6 +336,9 @@ impl Hazel {
             Ok(result) if !result.is_empty => surface.compositor.queue_frame(()).is_ok(),
             _ => false,
         };
+        if queued {
+            surface.frame_queued_by_generation = Some(generation);
+        }
 
         self.compositor.send_frame_callbacks(&output);
 
@@ -344,7 +352,7 @@ impl Hazel {
             let timer = Timer::from_duration(interval);
             let h = handle.clone();
             let _ = handle.insert_source(timer, move |_, (), state: &mut Hazel| {
-                state.render_tty_output(node, crtc, &h);
+                state.render_tty_output(node, crtc, generation, &h);
                 TimeoutAction::Drop
             });
         }

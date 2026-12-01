@@ -6,13 +6,9 @@ use smithay::{
 use super::HazelTtyBackend;
 
 impl HazelTtyBackend {
-    pub fn on_vblank(&mut self, node: DrmNode, crtc: CrtcHandle, _meta: DrmEventMetadata) {
-        let Some(device) = self.output_devices.get_mut(&node) else {
-            return;
-        };
-        let Some(surface) = device.surfaces.get_mut(&crtc) else {
-            return;
-        };
+    pub fn on_vblank(&mut self, node: DrmNode, crtc: CrtcHandle, _meta: DrmEventMetadata) -> Option<u64> {
+        let surface = self.output_devices.get_mut(&node)?.surfaces.get_mut(&crtc)?;
         let _ = surface.compositor.frame_submitted();
+        surface.frame_queued_by_generation.take().filter(|generation| *generation == surface.render_generation)
     }
 }

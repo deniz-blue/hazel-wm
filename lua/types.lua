@@ -773,6 +773,8 @@ function MouseButtonSet:list() end
 ---@field scale number nil once the output is gone
 ---@field mode OutputMode?
 ---@field transform OutputTransform nil once the output is gone
+---@field ignored boolean out of the layout, as if unplugged, but still listed; nil once the output is gone
+---@field powered boolean false switches the monitor off, keeping its place in the layout; nil once the output is gone
 ---@field drawables DrawableList
 ---@field description string nil once the output is gone
 ---@field properties { make: string, model: string, size: Size, subpixel: string } nil once the output is gone

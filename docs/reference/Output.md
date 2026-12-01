@@ -8,7 +8,7 @@ Once the output is gone:
 
 - every property reads nil, and `area()`, `usable_area()` and `size()` return nil
 - `modes()` returns an empty table
-- setting `mode`, `transform`, `position` or `scale` does nothing
+- setting `mode`, `transform`, `position`, `scale`, `ignored` or `powered` does nothing
 - assigning or adding to `drawables` raises an error
 
 ## Properties
@@ -87,6 +87,35 @@ How many physical pixels make one logical pixel. Fractions such as 1.25 or 1.5 w
 - Assigning it changes the size of [`area()`](#area) and fires `changed`. Apps on the output are told the new scale.
 
 **Errors** outside 0.25 to 8.
+
+### `output.ignored: boolean` {#ignored}
+
+True takes the output out of the layout, as if it were unplugged, while it stays in [`wm.outputs`](./OutputList).
+
+- Default: false. A reload keeps it.
+- Setting it to true fires [`removed`](./OutputList#removed) first, so the same handler that moves windows off an unplugged monitor moves them off this one. Then its layers are closed, its drawables dropped, apps lose its `wl_output`, and the monitor is switched off.
+- While ignored, [`area`](#area) and [`usable_area()`](#usable_area) are nil, [`wm.outputs:under`](./OutputList#under) skips it, and it comes last in `wm.outputs:all()`. Its name, modes and properties still read.
+- Setting `mode`, `scale`, `position` or `transform` while ignored keeps the value for when it comes back, without firing `changed`.
+- Setting it back to false puts the output where it was and fires [`added`](./OutputList#added).
+- A tool such as `wlr-randr --output DP-1 --off` sets it too.
+
+```lua
+wm.outputs:name("HDMI-A-1").ignored = true
+```
+
+### `output.powered: boolean` {#powered}
+
+False switches the monitor off. Unlike [`ignored`](#ignored), the output keeps its place: windows, panels and drawables stay where they are.
+
+- Default: true. A reload keeps it.
+- On a tty the monitor gets no signal and goes to standby. Nested, the window just stops being redrawn.
+- Nothing is drawn for it, and windows that are only on it get no frame callbacks, so they stop drawing too.
+- Setting it fires [`changed`](./OutputList#changed).
+- Idle and power tools set it through the wlr output power protocol, `wlopm` for example.
+
+```lua
+for _, output in ipairs(wm.outputs:all()) do output.powered = false end
+```
 
 ### `output.drawables: DrawableList` {#drawables}
 

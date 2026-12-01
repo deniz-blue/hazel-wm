@@ -39,7 +39,8 @@ end
 
 local function tiled_output(window)
 	local name = tiling.outputs[tostring(window.id)]
-	return name and wm.outputs:name(name) or output_of(window)
+	local saved = name and wm.outputs:name(name)
+	return saved and saved.area and saved or output_of(window)
 end
 
 local function tiled_windows(output)
@@ -331,7 +332,8 @@ end
 
 local function tiled_output(window)
 	local name = tiling.outputs[tostring(window.id)]
-	return name and wm.outputs:name(name) or output_of(window)
+	local saved = name and wm.outputs:name(name)
+	return saved and saved.area and saved or output_of(window)
 end
 
 local function tiled_windows(output)

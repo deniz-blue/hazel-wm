@@ -63,6 +63,7 @@ use smithay::{
 };
 use smithay::reexports::calloop::LoopHandle;
 use smithay::output::WeakOutput;
+use crate::core::handlers::{output_management::OutputManagementState, output_power::OutputPowerState};
 use crate::core::handlers::{foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, screencopy::ScreencopyState};
 use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
 use crate::core::drawing::Drawing;
@@ -122,6 +123,7 @@ pub struct HazelCompositor {
     pub frame_clock: FrameClock,
     pub closing_windows: ClosingWindows,
     pub lua_errors: SharedLuaErrors,
+    pub all_outputs: Vec<Output>,
     pub lua_error_boxes: LuaErrorBoxes,
 }
 
@@ -151,6 +153,8 @@ pub struct HazelSmithay {
     pub fractional_scale_state: FractionalScaleManagerState,
     pub presentation_state: PresentationState,
     pub foreign_toplevels: ForeignToplevelState,
+    pub output_management: OutputManagementState,
+    pub output_power: OutputPowerState,
     pub foreign_toplevel_list_state: ForeignToplevelListState,
     pub screencopy: ScreencopyState,
     pub image_capture: ImageCaptureState,
@@ -229,6 +233,8 @@ impl HazelCompositor {
                 fractional_scale_state,
                 presentation_state,
                 foreign_toplevels,
+                output_management: OutputManagementState::new(dh),
+                output_power: OutputPowerState::new(dh),
                 foreign_toplevel_list_state: ForeignToplevelListState::new::<Hazel>(dh),
                 screencopy,
                 image_capture: ImageCaptureState::new(dh),
@@ -264,6 +270,7 @@ impl HazelCompositor {
             frame_clock: FrameClock::default(),
             closing_windows: ClosingWindows::default(),
             lua_errors: SharedLuaErrors::default(),
+            all_outputs: Vec::new(),
             lua_error_boxes: LuaErrorBoxes::default(),
         })
     }

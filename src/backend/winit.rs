@@ -22,7 +22,7 @@ use tracing::{error, info};
 
 use crate::{
     backend::{ModeChange, winit_capture::serve_capture_requests},
-    core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport},
+    core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, outputs::is_output_drawn},
 };
 
 const FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_micros(16_667);
@@ -183,7 +183,8 @@ impl HazelWinitBackend {
                         let age = next_buffer_age;
 
                         let feedback = state.compositor.take_presentation_feedback(&cloned_output);
-                        let damage = match backend.bind() {
+                        let drawn = is_output_drawn(&cloned_output);
+                        let damage = if drawn { match backend.bind() {
                             Ok((renderer, mut framebuffer)) => {
                                 let elements = state
                                     .compositor
@@ -207,7 +208,7 @@ impl HazelWinitBackend {
                                 error!("Could not bind the window framebuffer: {e}");
                                 None
                             }
-                        };
+                        } } else { None };
                         if let Some(damage) = damage {
                             match backend.submit(Some(&damage)) {
                                 Ok(()) => state
@@ -227,7 +228,9 @@ impl HazelWinitBackend {
                             error!("Could not clean up the texture cache: {e}");
                         }
 
-                        state.compositor.send_frame_callbacks(&cloned_output);
+                        if drawn {
+                            state.compositor.send_frame_callbacks(&cloned_output);
+                        }
 
                         backend.window().request_redraw();
                     }
@@ -245,13 +248,17 @@ impl HazelWinitBackend {
     }
 
     pub fn request_mode(&mut self, mode: Mode) -> Result<ModeChange, String> {
-        let size = mode.size;
-        if !(1..=16384).contains(&size.w) || !(1..=16384).contains(&size.h) {
-            return Err(format!("{}x{} is not a window size", size.w, size.h));
-        }
-        self.requested_size.set(Some(size));
+        check_window_size(mode.size)?;
+        self.requested_size.set(Some(mode.size));
         Ok(ModeChange::Requested)
     }
+}
+
+pub fn check_window_size(size: Size<i32, Physical>) -> Result<(), String> {
+    if !(1..=16384).contains(&size.w) || !(1..=16384).contains(&size.h) {
+        return Err(format!("{}x{} is not a window size", size.w, size.h));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -1,6 +1,6 @@
 # Class `OutputList`
 
-The outputs Hazel draws to, as [`wm.outputs`](./Wm#outputs).
+The outputs Hazel draws to, as [`wm.outputs`](./Wm#outputs). [Ignored](./Output#ignored) outputs are listed too, last.
 
 Implements: [`List<Output>`](./List)
 
@@ -68,7 +68,7 @@ Listen with `wm.outputs:on(name, fn)`, which returns a function that stops liste
 An output is ready to use.
 
 - After each load of the config, it fires once for every output that already exists. Setting outputs up here covers the ones there at startup.
-- Also fires for a new virtual output.
+- Also fires for a new virtual output, and for one that stops being [ignored](./Output#ignored).
 
 ```lua
 wm.outputs:on("added", function(added)
@@ -79,7 +79,7 @@ end)
 
 ### `"changed" (output: Output)` {#changed}
 
-The output's scale, position, transform or mode changed. Its `area()` and `usable_area()` may have too.
+The output's scale, position, transform, mode or [`powered`](./Output#powered) changed. Its `area()` and `usable_area()` may have too.
 
 - Setting `scale`, `position` or `transform` fires it straight away.
 - Setting `mode` fires it once the new mode is in use: at once on a tty, and once the window has resized when nested.
@@ -102,13 +102,13 @@ end)
 The output is about to go. Its name, `area()` and the windows on it can still be read, so move windows to another output here.
 
 - After the handler, its layers are closed and its drawables dropped.
-- Fires when a monitor is unplugged, and when a virtual output is removed.
+- Fires when a monitor is unplugged, when a virtual output is removed, and when an output becomes [ignored](./Output#ignored). An ignored output stays in the list with no area.
 
 ```lua
 wm.outputs:on("removed", function(removed)
 	local fallback
 	for _, candidate in ipairs(wm.outputs:all()) do
-		if candidate ~= removed then fallback = candidate break end
+		if candidate ~= removed and candidate.area then fallback = candidate break end
 	end
 	if not fallback then return end
 	local from, to = removed.area, fallback.area

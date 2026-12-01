@@ -25,7 +25,11 @@ pub struct Surface {
     pub connector: connector::Handle,
     pub output: Output,
     pub drm_modes: Vec<DrmMode>,
+    pub render_generation: u64,
+    pub frame_queued_by_generation: Option<u64>,
 }
+
+pub const FIRST_RENDER_GENERATION: u64 = 0;
 
 #[derive(Debug)]
 pub struct OutputDevice {

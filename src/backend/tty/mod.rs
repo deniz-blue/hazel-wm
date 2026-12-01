@@ -43,7 +43,7 @@ use smithay::{
 use smithay_drm_extras::drm_scanner::{DrmScanEvent, DrmScanner};
 use tracing::{debug, error, info, warn};
 
-use crate::backend::tty::output_device::Surface;
+use crate::backend::tty::output_device::{FIRST_RENDER_GENERATION, Surface};
 
 const SUPPORTED_COLOR_FORMATS: [Fourcc; 4] = [
     Fourcc::Xrgb8888,
@@ -194,15 +194,9 @@ impl HazelTtyBackend {
                     let (Some(meta), Backend::Udev(tty)) = (*meta, &mut state.backend) else {
                         return;
                     };
-                    tty.on_vblank(node, crtc, meta);
-
-                    let h = handle.clone();
-                    let h_clone = h.clone();
-                    let timer = Timer::immediate();
-                    let _ = h.insert_source(timer, move |_, (), state: &mut Hazel| {
-                        state.render_tty_output(node, crtc, &h_clone);
-                        TimeoutAction::Drop
-                    });
+                    if let Some(generation) = tty.on_vblank(node, crtc, meta) {
+                        start_rendering(&handle, node, crtc, generation);
+                    }
                 }
                 DrmEvent::Error(error) => warn!("DRM error: {error}"),
             }
@@ -222,7 +216,7 @@ impl HazelTtyBackend {
 
         for change in self.scan_device_connectors(node) {
             if let ConnectorChange::Connected { crtc, .. } = change {
-                start_rendering(loop_handle, node, crtc);
+                start_rendering(loop_handle, node, crtc, FIRST_RENDER_GENERATION);
             }
         }
 
@@ -283,12 +277,28 @@ pub enum ConnectorChange {
     Disconnected(Output),
 }
 
-pub fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::Handle) {
+pub fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::Handle, generation: u64) {
     let handle = loop_handle.clone();
     let _ = loop_handle.insert_source(Timer::immediate(), move |_, (), state: &mut Hazel| {
-        state.render_tty_output(node, crtc, &handle);
+        state.render_tty_output(node, crtc, generation, &handle);
         TimeoutAction::Drop
     });
+}
+
+impl HazelTtyBackend {
+    pub fn show_output(&mut self, output: &Output, drawn: bool, loop_handle: &LoopHandle<'static, Hazel>) {
+        let found = self.output_devices.iter_mut().find_map(|(node, device)| {
+            device.surfaces.iter_mut().find(|(_, surface)| surface.output == *output).map(|(crtc, surface)| (*node, *crtc, surface))
+        });
+        let Some((node, crtc, surface)) = found else { return };
+        surface.render_generation += 1;
+        surface.frame_queued_by_generation = None;
+        if drawn {
+            start_rendering(loop_handle, node, crtc, surface.render_generation);
+        } else if let Err(e) = surface.compositor.clear() {
+            error!("Could not switch off {}: {e}", output.name());
+        }
+    }
 }
 
 impl Hazel {
@@ -302,7 +312,7 @@ impl Hazel {
         for change in tty.scan_device_connectors(node) {
             match change {
                 ConnectorChange::Connected { output, crtc } => {
-                    start_rendering(&self.compositor.loop_handle, node, crtc);
+                    start_rendering(&self.compositor.loop_handle, node, crtc, FIRST_RENDER_GENERATION);
                     self.add_output(&output);
                 }
                 ConnectorChange::Disconnected(output) => self.unregister_output(&output),
@@ -386,6 +396,8 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
         connector: connector.handle(),
         output: output.clone(),
         drm_modes: connector.modes().to_vec(),
+        render_generation: FIRST_RENDER_GENERATION,
+        frame_queued_by_generation: None,
     };
 
     device.surfaces.insert(crtc, surface);

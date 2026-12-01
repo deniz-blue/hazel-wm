@@ -9,6 +9,8 @@ use smithay::{
         fractional_scale::with_fractional_scale,
     },
 };
+use std::cell::{Cell, RefCell};
+
 use tracing::info;
 
 use crate::{
@@ -19,8 +21,46 @@ use crate::{
 
 const MAXIMUM_VIRTUAL_OUTPUT_SIZE: i32 = 16384;
 
-struct OutputGlobal(GlobalId);
+#[derive(Default)]
+struct OutputGlobal(RefCell<Option<GlobalId>>);
 struct VirtualOutput;
+
+struct OutputSwitches {
+    ignored: Cell<bool>,
+    powered: Cell<bool>,
+}
+
+impl Default for OutputSwitches {
+    fn default() -> Self {
+        Self { ignored: Cell::new(false), powered: Cell::new(true) }
+    }
+}
+
+fn output_switches(output: &Output) -> &OutputSwitches {
+    output.user_data().insert_if_missing(OutputSwitches::default);
+    output.user_data().get::<OutputSwitches>().expect("inserted above")
+}
+
+fn output_global(output: &Output) -> &OutputGlobal {
+    output.user_data().insert_if_missing(OutputGlobal::default);
+    output.user_data().get::<OutputGlobal>().expect("inserted above")
+}
+
+pub fn is_output_ignored(output: &Output) -> bool {
+    output_switches(output).ignored.get()
+}
+
+pub fn is_output_powered(output: &Output) -> bool {
+    output_switches(output).powered.get()
+}
+
+pub fn is_output_drawn(output: &Output) -> bool {
+    !is_output_ignored(output) && is_output_powered(output)
+}
+
+pub fn check_output_scale(scale: f64) -> Result<(), String> {
+    if scale.is_finite() && (0.25..=8.0).contains(&scale) { Ok(()) } else { Err(format!("scale must be between 0.25 and 8, got {scale}")) }
+}
 
 pub fn is_virtual_output(output: &Output) -> bool {
     output.user_data().get::<VirtualOutput>().is_some()
@@ -42,6 +82,17 @@ impl HazelCompositor {
         Point::from((right_edge, 0))
     }
 
+    pub fn outputs_with_ignored_last(&self) -> Vec<Output> {
+        let mut outputs = self.all_outputs.clone();
+        outputs.sort_by_key(is_output_ignored);
+        outputs
+    }
+
+    pub fn is_window_only_on_undrawn_outputs(&self, window: &smithay::desktop::Window) -> bool {
+        let outputs = self.space.outputs_for_element(window);
+        !outputs.is_empty() && outputs.iter().all(|output| !is_output_drawn(output))
+    }
+
     pub fn virtual_outputs(&self) -> Vec<Output> {
         self.space.outputs().filter(|output| is_virtual_output(output)).cloned().collect()
     }
@@ -50,8 +101,15 @@ impl HazelCompositor {
 impl Hazel {
     pub fn register_output(&mut self, output: &Output, position: Option<Point<i32, Logical>>) {
         info!("Output added: {}", output.name());
+        if !self.compositor.all_outputs.contains(output) {
+            self.compositor.all_outputs.push(output.clone());
+        }
+        self.put_output_in_layout(output, position);
+    }
+
+    fn put_output_in_layout(&mut self, output: &Output, position: Option<Point<i32, Logical>>) {
         let global = output.create_global::<Hazel>(&self.display_handle);
-        output.user_data().insert_if_missing(|| OutputGlobal(global));
+        *output_global(output).0.borrow_mut() = Some(global);
         let position = position.unwrap_or_else(|| self.compositor.position_after_last_output());
         output.change_current_state(None, None, None, Some(position));
         self.compositor.space.map_output(output, position);
@@ -61,7 +119,14 @@ impl Hazel {
 
     pub fn unregister_output(&mut self, output: &Output) {
         info!("Output removed: {}", output.name());
-        let _ = self.wm().outputs.events.emit("removed", LuaOutput::new(output));
+        if !is_output_ignored(output) {
+            let _ = self.wm().outputs.events.emit("removed", LuaOutput::new(output));
+            self.take_output_out_of_layout(output);
+        }
+        self.compositor.all_outputs.retain(|known| known != output);
+    }
+
+    fn take_output_out_of_layout(&mut self, output: &Output) {
         for request in self.take_capture_requests(output) {
             self.fail_capture(request);
         }
@@ -73,10 +138,41 @@ impl Hazel {
         }
         self.compositor.drawing.forget_output(output);
         self.compositor.space.unmap_output(output);
-        if let Some(OutputGlobal(global)) = output.user_data().get::<OutputGlobal>() {
-            self.display_handle.remove_global::<Hazel>(global.clone());
+        if let Some(global) = output_global(output).0.borrow_mut().take() {
+            self.display_handle.remove_global::<Hazel>(global);
         }
         self.compositor.refresh_fractional_scales();
+    }
+
+    pub fn set_output_ignored(&mut self, output: &Output, ignored: bool) {
+        if is_output_ignored(output) == ignored || !self.compositor.all_outputs.contains(output) {
+            return;
+        }
+        if ignored {
+            info!("Output ignored: {}", output.name());
+            let _ = self.wm().outputs.events.emit("removed", LuaOutput::new(output));
+            self.take_output_out_of_layout(output);
+            output_switches(output).ignored.set(true);
+        } else {
+            info!("Output no longer ignored: {}", output.name());
+            output_switches(output).ignored.set(false);
+            self.put_output_in_layout(output, Some(output.current_location()));
+            let _ = self.wm().outputs.events.emit("added", LuaOutput::new(output));
+        }
+        self.backend.show_output(output, is_output_drawn(output), &self.compositor.loop_handle);
+    }
+
+    pub fn set_output_powered(&mut self, output: &Output, powered: bool) {
+        if is_output_powered(output) == powered {
+            return;
+        }
+        info!("Output {} powered {}", output.name(), if powered { "on" } else { "off" });
+        output_switches(output).powered.set(powered);
+        if is_output_ignored(output) {
+            return;
+        }
+        self.backend.show_output(output, powered, &self.compositor.loop_handle);
+        let _ = self.wm().outputs.events.emit("changed", LuaOutput::new(output));
     }
 
     pub fn add_virtual_output(&mut self, name: &str, size: Size<i32, Logical>) -> mlua::Result<Output> {
@@ -121,7 +217,9 @@ impl Hazel {
 
     pub fn set_output_position(&mut self, output: &Output, position: Point<i32, Logical>) {
         output.change_current_state(None, None, None, Some(position));
-        self.compositor.space.map_output(output, position);
+        if !is_output_ignored(output) {
+            self.compositor.space.map_output(output, position);
+        }
         self.output_geometry_changed(output);
     }
 
@@ -139,6 +237,9 @@ impl Hazel {
     }
 
     pub fn output_geometry_changed(&mut self, output: &Output) {
+        if is_output_ignored(output) {
+            return;
+        }
         layer_map_for_output(output).arrange();
         self.compositor.refresh_fractional_scales();
         let _ = self
@@ -193,5 +294,40 @@ impl HazelCompositor {
                 |_, _, ()| true,
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn output(name: &str) -> Output {
+        Output::new(name.to_owned(), PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: String::new(), model: String::new(), serial_number: String::new() })
+    }
+
+    #[test]
+    fn a_new_output_is_in_the_layout_powered_and_drawn() {
+        let output = output("DP-1");
+        assert!(!is_output_ignored(&output));
+        assert!(is_output_powered(&output));
+        assert!(is_output_drawn(&output));
+    }
+
+    #[test]
+    fn an_output_is_drawn_only_while_powered_and_not_ignored() {
+        let output = output("DP-1");
+        output_switches(&output).powered.set(false);
+        assert!(!is_output_drawn(&output));
+        output_switches(&output).powered.set(true);
+        output_switches(&output).ignored.set(true);
+        assert!(!is_output_drawn(&output));
+    }
+
+    #[test]
+    fn scales_from_a_quarter_to_eight_are_allowed() {
+        assert!(check_output_scale(0.25).is_ok());
+        assert!(check_output_scale(8.0).is_ok());
+        assert!(check_output_scale(0.2).is_err());
+        assert!(check_output_scale(f64::NAN).is_err());
     }
 }

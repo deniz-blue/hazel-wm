@@ -176,6 +176,8 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
 
             hazel.compositor.restack();
             hazel.sync_foreign_toplevels();
+            hazel.sync_output_management();
+            hazel.sync_output_power();
             hazel.sync_foreign_toplevel_list();
             hazel.compositor.space.refresh();
             hazel.compositor.smithay.popups.cleanup();

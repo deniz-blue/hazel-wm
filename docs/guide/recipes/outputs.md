@@ -40,6 +40,20 @@ wm.outputs:on("added", set_up_output)
 - `transform` turns a monitor: `"90"`, `"180"`, `"270"`, and `"flipped"` versions of each.
 - `added` fires for monitors that are already there each time the config loads, and for each one plugged in later.
 
+## From the command line
+
+Tools that speak the wlr output management protocol change outputs from a terminal: `wlr-randr`, `kanshi`, and the display settings of shells such as DankMaterialShell.
+
+```sh
+wlr-randr --output eDP-1 --scale 1.5 --pos 2560,0
+wlr-randr --output HDMI-A-1 --off
+```
+
+- Every change in one call is checked before any of it is used. A mode the monitor doesn't have fails the whole call.
+- The changes go through the same fields the config sets, so `changed`, `added` and `removed` fire as usual.
+- `--off` sets [`ignored`](/reference/Output#ignored) and `--on` clears it.
+- `wlopm --off '*'` switches monitors off with [`powered`](/reference/Output#powered).
+
 ## Moving between outputs
 
 `mod` + comma and period focus the window under the centre of the previous or next output. Add Shift to send the focused window there.
@@ -90,7 +104,7 @@ Windows on an unplugged monitor would stay where it was, out of reach. This move
 wm.outputs:on("removed", function(removed)
 	local fallback
 	for _, output in ipairs(wm.outputs:all()) do
-		if output ~= removed then fallback = output break end
+		if output ~= removed and output.area then fallback = output break end
 	end
 	if not fallback then return end
 	local from, to = removed.area, fallback.area
@@ -160,7 +174,7 @@ end
 wm.outputs:on("removed", function(removed)
 	local fallback
 	for _, output in ipairs(wm.outputs:all()) do
-		if output ~= removed then fallback = output break end
+		if output ~= removed and output.area then fallback = output break end
 	end
 	if not fallback then return end
 	local from, to = removed.area, fallback.area

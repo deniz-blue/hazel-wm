@@ -1,13 +1,13 @@
 use smithay::{
     backend::session::Session,
     output::{Mode, Output},
-    reexports::wayland_server::DisplayHandle,
+    reexports::{calloop::LoopHandle, wayland_server::DisplayHandle},
     wayland::dmabuf::DmabufState,
 };
 
 use crate::{
     backend::{tty::HazelTtyBackend, winit::HazelWinitBackend},
-    core::{HazelEventLoop, capture::target::DmabufCaptureSupport},
+    core::{Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -69,6 +69,19 @@ impl Backend {
         match self {
             Self::Winit(backend) => backend.request_mode(mode),
             Self::Udev(backend) => backend.use_mode(output, mode),
+        }
+    }
+
+    pub fn show_output(&mut self, output: &Output, drawn: bool, loop_handle: &LoopHandle<'static, Hazel>) {
+        if let Self::Udev(backend) = self {
+            backend.show_output(output, drawn, loop_handle);
+        }
+    }
+
+    pub fn check_output_mode(&self, output: &Output, mode: Mode) -> Result<(), String> {
+        match self {
+            Self::Winit(_) => winit::check_window_size(mode.size),
+            Self::Udev(backend) => backend.drm_mode_for(output, mode).map(|_| ()),
         }
     }
 
