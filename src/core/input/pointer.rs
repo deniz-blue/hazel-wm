@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::core::input::{cursor::CursorSettings, gestures::ActiveGesture};
+use crate::core::{input::{cursor::CursorSettings, gestures::ActiveGesture}, window_drag::WindowDrag};
 use smithay::{
     input::pointer::CursorImageStatus,
     output::Output,
@@ -14,6 +14,7 @@ pub struct PointerState {
     pub app_cursor_image: CursorImageStatus,
     pub cursor: CursorSettings,
     pub gesture: Option<ActiveGesture>,
+    pub window_drag: Option<WindowDrag>,
     pub id: u64,
 }
 
@@ -32,6 +33,7 @@ impl PointerState {
             app_cursor_image: CursorImageStatus::default_named(),
             cursor: CursorSettings::default(),
             gesture: None,
+            window_drag: None,
             id: {
                 static NEXT: AtomicU64 = AtomicU64::new(1);
                 NEXT.fetch_add(1, Ordering::Relaxed)

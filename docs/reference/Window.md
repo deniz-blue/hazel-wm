@@ -277,29 +277,23 @@ The app rang the bell for this window or one of its popups. Hazel makes no sound
 
 ## Requests
 
-The app, or a taskbar, asks for something. Nothing happens unless the handler does it. Listen with `window:on(name, fn)`, as for events.
+The app, or a taskbar, asks for something. Nothing happens unless the handler does it, apart from the drags in `move_request` and `resize_request`. Listen with `window:on(name, fn)`, as for events.
 
 ### `"move_request" (request: WindowDragRequest, window: Window)` {#move_request}
 
-The app asks to be dragged, usually because its title bar was pressed. See [WindowDragRequest](./WindowDragRequest).
+The app asks to be dragged, usually because its title bar was pressed. Hazel moves it with the pointer after the handlers run, unless one calls [`request:prevent_default()`](./WindowDragRequest#prevent_default).
 
 - Only comes while a pointer button is held.
 
 ```lua
 window:on("move_request", function(request, window)
-	local start = request.pointer:position()
-	local origin = window.box.position:target()
-	local stop
-	stop = wm.input:on("pointer_move", function(event)
-		if #event.pointer:buttons() == 0 then return stop() end
-		window.box.position = origin + (event.position - start)
-	end)
+	if window.app_id == "mpv" then request:prevent_default() end
 end)
 ```
 
 ### `"resize_request" (request: WindowDragRequest, window: Window)` {#resize_request}
 
-The app asks to be resized by dragging an edge. [`request.edges`](./WindowDragRequest#edges) says which.
+The app asks to be resized by dragging an edge. [`request.edges`](./WindowDragRequest#edges) says which. Hazel resizes it with the pointer after the handlers run, unless one calls [`request:prevent_default()`](./WindowDragRequest#prevent_default).
 
 - Only comes while a pointer button is held.
 

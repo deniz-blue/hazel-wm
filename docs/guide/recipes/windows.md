@@ -152,14 +152,14 @@ A window on another workspace stays there. Focus only reaches visible windows.
 
 ## Dragging windows
 
-`mod` + left drag moves a window, `mod` + right drag resizes it. Apps that draw their own title bar can be dragged by it, and resized by their edges.
+`mod` + left drag moves a window, `mod` + right drag resizes it.
 
 ```lua
 local drag
 
-local function start_drag(window, pointer, edges, from_app)
+local function start_drag(window, pointer, edges)
 	drag = {
-		window = window, pointer = pointer, edges = edges, from_app = from_app,
+		window = window, pointer = pointer, edges = edges,
 		start = pointer:position(), position = window.box.position:target(),
 		size = window.size or { width = 0, height = 0 },
 	}
@@ -185,7 +185,7 @@ end
 
 wm.input:on("pointer_button", function(event)
 	if drag and event.state == "Released" then
-		if not drag.from_app then event:prevent_default() end
+		event:prevent_default()
 		drag.pointer:ungrab()
 		drag = nil
 		return
@@ -196,26 +196,17 @@ wm.input:on("pointer_button", function(event)
 	if not window then return end
 	event:prevent_default()
 	focus(window)
-	start_drag(window, event.pointer, event.button == Button.Right and "bottom_right" or nil, false)
+	start_drag(window, event.pointer, event.button == Button.Right and "bottom_right" or nil)
 end)
 
 wm.input:on("pointer_move", function(event)
 	if drag then drag_to(event.position) end
 end)
-
-wm.windows:on("new_window", function(window)
-	window:on("move_request", function(request, window)
-		if not drag then start_drag(window, request.pointer, nil, true) end
-	end)
-	window:on("resize_request", function(request, window)
-		local edges = request.edges == "none" and "bottom_right" or request.edges
-		if not drag then start_drag(window, request.pointer, edges, true) end
-	end)
-end)
 ```
 
 - `pointer:grab()` keeps the pointer from apps while you drag, so the window under it doesn't react.
-- A press with `mod` is kept from the app, and so is its release. A drag the app started keeps its release, since the app saw the press.
+- A press with `mod` is kept from the app, and so is its release.
+- Apps that draw their own title bar can be dragged by it and resized by their edges without any of this. Hazel does that itself unless a [`move_request`](../../reference/Window#move_request) handler prevents it.
 - With [Tiling](./layouts#tiling), a tiled window goes back to its tile at the next re-tile. Float it first with `mod` + Shift + Space.
 
 ## All of them
@@ -328,9 +319,9 @@ end)
 
 local drag
 
-local function start_drag(window, pointer, edges, from_app)
+local function start_drag(window, pointer, edges)
 	drag = {
-		window = window, pointer = pointer, edges = edges, from_app = from_app,
+		window = window, pointer = pointer, edges = edges,
 		start = pointer:position(), position = window.box.position:target(),
 		size = window.size or { width = 0, height = 0 },
 	}
@@ -356,7 +347,7 @@ end
 
 wm.input:on("pointer_button", function(event)
 	if drag and event.state == "Released" then
-		if not drag.from_app then event:prevent_default() end
+		event:prevent_default()
 		drag.pointer:ungrab()
 		drag = nil
 		return
@@ -367,20 +358,10 @@ wm.input:on("pointer_button", function(event)
 	if not window then return end
 	event:prevent_default()
 	focus(window)
-	start_drag(window, event.pointer, event.button == Button.Right and "bottom_right" or nil, false)
+	start_drag(window, event.pointer, event.button == Button.Right and "bottom_right" or nil)
 end)
 
 wm.input:on("pointer_move", function(event)
 	if drag then drag_to(event.position) end
-end)
-
-wm.windows:on("new_window", function(window)
-	window:on("move_request", function(request, window)
-		if not drag then start_drag(window, request.pointer, nil, true) end
-	end)
-	window:on("resize_request", function(request, window)
-		local edges = request.edges == "none" and "bottom_right" or request.edges
-		if not drag then start_drag(window, request.pointer, edges, true) end
-	end)
 end)
 ```

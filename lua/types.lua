@@ -995,6 +995,10 @@ function WindowStates:set(name, enabled) end
 ---@field window Window
 ---@field pointer Pointer
 ---@field edges ResizeEdges? nil for a move
+local WindowDragRequest = {}
+
+--- Hazel does not move or resize the window itself
+function WindowDragRequest:prevent_default() end
 
 ---@class LayerList : List<Layer>
 local LayerList = {}

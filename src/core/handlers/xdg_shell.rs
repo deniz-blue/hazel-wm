@@ -128,7 +128,7 @@ impl XdgShellHandler for Hazel {
         serial: Serial,
         edges: ResizeEdge,
     ) {
-        self.emit_drag_request(&surface, &seat, serial, Some(resize_edges_name(edges)));
+        self.emit_drag_request(&surface, &seat, serial, Some(edges));
     }
 
     fn grab(&mut self, surface: PopupSurface, seat: wl_seat::WlSeat, serial: Serial) {
@@ -149,27 +149,13 @@ impl XdgShellHandler for Hazel {
     }
 }
 
-fn resize_edges_name(edges: ResizeEdge) -> &'static str {
-    match edges {
-        ResizeEdge::Top => "top",
-        ResizeEdge::Bottom => "bottom",
-        ResizeEdge::Left => "left",
-        ResizeEdge::Right => "right",
-        ResizeEdge::TopLeft => "top_left",
-        ResizeEdge::TopRight => "top_right",
-        ResizeEdge::BottomLeft => "bottom_left",
-        ResizeEdge::BottomRight => "bottom_right",
-        _ => "none",
-    }
-}
-
 impl Hazel {
     fn emit_drag_request(
-        &self,
+        &mut self,
         surface: &ToplevelSurface,
         seat: &wl_seat::WlSeat,
         serial: Serial,
-        edges: Option<&'static str>,
+        edges: Option<ResizeEdge>,
     ) {
         let Some(pointer) = Seat::<Hazel>::from_resource(seat).and_then(|s| s.get_pointer())
         else {
@@ -181,7 +167,7 @@ impl Hazel {
         if !pointer.has_grab(serial) {
             return;
         }
-        self.emit_window_drag_request(&window, pointer, edges);
+        self.emit_window_drag_request(&window, &pointer, edges);
     }
 
     fn emit_toplevel_event(&self, name: &str, surface: &ToplevelSurface) {

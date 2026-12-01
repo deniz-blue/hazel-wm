@@ -5,21 +5,15 @@ What a [`move_request`](./Window#move_request) or [`resize_request`](./Window#re
 The app sends it when a button is pressed on its title bar or edge.
 
 - Only comes through while that button is held.
-- Hazel moves nothing itself.
+- Unless a handler calls [`request:prevent_default()`](#prevent_default), Hazel then moves or resizes the window with the pointer until every button is up. The pointer is [grabbed](./Pointer#grab) for that long, and `pointer_move` handlers still run before each step.
+- A resize keeps the opposite edge where it was and stays within the app's [`min_size`](./Window#min_size) and [`max_size`](./Window#max_size).
+- Nothing happens for a maximized or fullscreen window, or for a resize whose `edges` is `"none"`.
 
 ```lua
-window:on("resize_request", function(request, window)
-	if request.edges == "none" then return end
-	local start = request.pointer:position()
-	local start_size = window.size
-	local stop
-	stop = wm.input:on("pointer_move", function(event)
-		if #event.pointer:buttons() == 0 then return stop() end
-		local moved = event.position - start
-		local width = start_size.width + (request.edges:find("right") and moved.x or 0)
-		local height = start_size.height + (request.edges:find("bottom") and moved.y or 0)
-		window:request_size({ width = math.max(width, 50), height = math.max(height, 50) })
-	end)
+local pinned = {}
+
+window:on("move_request", function(request, window)
+	if pinned[window.id] then request:prevent_default() end
 end)
 ```
 
@@ -39,3 +33,9 @@ Which edge or corner the app wants to drag: `"top"`, `"bottom"`, `"left"`, `"rig
 
 - `"none"` when the app didn't say.
 - nil for a move. A `resize_request` always has a value.
+
+## Methods
+
+### `request:prevent_default() -> nil` {#prevent_default}
+
+Keeps Hazel from dragging the window. The handler can drag it some other way, or leave it where it is.

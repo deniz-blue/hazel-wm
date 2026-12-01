@@ -90,6 +90,9 @@ impl Hazel {
                 self.focus_clicked_target(pointer);
             }
         }
+        if state == ButtonState::Released {
+            self.end_window_drag_on_release(pointer);
+        }
 
         Ok(())
     }
@@ -184,6 +187,7 @@ impl Hazel {
 
         if !event.default_action.is_prevented() {
             self.forward_pointer_motion(&event, held, locked);
+            self.continue_window_drag(&pointer, event.position);
         }
         Ok(())
     }

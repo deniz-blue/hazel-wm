@@ -111,6 +111,11 @@ wm.windows:on("new_window", function(window)
 	window:on("resized", function(window)
 		if is_tiled(window) then window.box.size = Anim.spring(window.size, spring) end
 	end)
+	local function stay_in_tile(request, window)
+		if is_tiled(window) then request:prevent_default() end
+	end
+	window:on("move_request", stay_in_tile)
+	window:on("resize_request", stay_in_tile)
 end)
 
 bind(Modifiers(mod, "shift"), "space", function()
@@ -129,6 +134,7 @@ end)
 - `wm.store` keeps the order and the floating windows through a reload, so saving the config doesn't reshuffle anything.
 - The layout gets the usable area, which leaves out the space bars like waybar reserve. Layer events re-tile when a bar appears or changes size.
 - `box.size` scales the window while the spring runs. Once the app has drawn at its new size, `resized` makes the box follow it, so text stays sharp.
+- Dragging a tiled window by its own title bar or edge does nothing, so it keeps its tile. Floating windows drag as usual.
 - Other recipes re-tile with `wm:emit("arrange")`.
 - When a monitor is unplugged, its tiled windows join the first output once it is gone. `Timer.after(0, ...)` waits for that.
 
@@ -397,6 +403,11 @@ wm.windows:on("new_window", function(window)
 	window:on("resized", function(window)
 		if is_tiled(window) then window.box.size = Anim.spring(window.size, spring) end
 	end)
+	local function stay_in_tile(request, window)
+		if is_tiled(window) then request:prevent_default() end
+	end
+	window:on("move_request", stay_in_tile)
+	window:on("resize_request", stay_in_tile)
 end)
 
 bind(Modifiers(mod, "shift"), "space", function()

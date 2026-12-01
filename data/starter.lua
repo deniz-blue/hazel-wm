@@ -209,6 +209,11 @@ wm.windows:on("new_window", function(window)
 	window:on("resized", function(window)
 		if is_tiled(window) then window.box.size = Anim.spring(window.size, spring) end
 	end)
+	local function stay_in_tile(request, window)
+		if is_tiled(window) then request:prevent_default() end
+	end
+	window:on("move_request", stay_in_tile)
+	window:on("resize_request", stay_in_tile)
 end)
 
 bind(Modifiers(mod, "shift"), "space", function()
@@ -347,9 +352,9 @@ end)
 
 local drag
 
-local function start_drag(window, pointer, edges, from_app)
+local function start_drag(window, pointer, edges)
 	drag = {
-		window = window, pointer = pointer, edges = edges, from_app = from_app,
+		window = window, pointer = pointer, edges = edges,
 		start = pointer:position(), position = window.box.position:target(),
 		size = window.size or { width = 0, height = 0 },
 	}
@@ -375,7 +380,7 @@ end
 
 wm.input:on("pointer_button", function(event)
 	if drag and event.state == "Released" then
-		if not drag.from_app then event:prevent_default() end
+		event:prevent_default()
 		drag.pointer:ungrab()
 		drag = nil
 		return
@@ -386,19 +391,9 @@ wm.input:on("pointer_button", function(event)
 	if not window then return end
 	event:prevent_default()
 	focus(window)
-	start_drag(window, event.pointer, event.button == Button.Right and "bottom_right" or nil, false)
+	start_drag(window, event.pointer, event.button == Button.Right and "bottom_right" or nil)
 end)
 
 wm.input:on("pointer_move", function(event)
 	if drag then drag_to(event.position) end
-end)
-
-wm.windows:on("new_window", function(window)
-	window:on("move_request", function(request, window)
-		if not drag then start_drag(window, request.pointer, nil, true) end
-	end)
-	window:on("resize_request", function(request, window)
-		local edges = request.edges == "none" and "bottom_right" or request.edges
-		if not drag then start_drag(window, request.pointer, edges, true) end
-	end)
 end)
