@@ -1,3 +1,5 @@
+use crate::lua::api::wm_input_seats::seat_name_or_none;
+use crate::lua::api::metamethods::add_text_metamethods;
 use mlua::{AppDataRef, Lua, UserData, Value as LuaValue};
 use smithay::input::pointer::PointerHandle;
 
@@ -108,6 +110,7 @@ impl UserData for Cursor {
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Cursor");
+        add_text_metamethods(methods, |_, this| Ok(format!("Cursor({})", seat_name_or_none(|compositor| compositor.seat_of_pointer(&this.0)))));
         methods.add_events(CURSOR_EVENTS, |lua, this, event_name, handler| {
             let id = this.with_state(|state, _| Ok(state.id))?;
             CursorListeners::of(lua)?.0.listen(lua, id, event_name, handler)

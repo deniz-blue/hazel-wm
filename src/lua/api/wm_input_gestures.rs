@@ -72,6 +72,10 @@ impl InputEvent for PointerGestureEvent {
     fn device_id(&self) -> Option<&str> {
         self.device.as_deref()
     }
+
+    fn summary(&self) -> String {
+        format!("{} {}", name_of(&GESTURE_KINDS, self.gesture.kind).unwrap_or_default(), name_of(&GESTURE_PHASES, self.gesture.phase).unwrap_or_default())
+    }
 }
 
 impl UserData for PointerGestureEvent {

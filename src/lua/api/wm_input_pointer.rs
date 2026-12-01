@@ -1,3 +1,5 @@
+use crate::lua::api::wm_input_seats::seat_name_or_none;
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::name_set::{add_set_fields, add_set_methods};
@@ -75,21 +77,13 @@ impl UserData for Pointer {
         fields.add_typed_field("position: Point", |_, this| this.position());
         fields.add_typed_field("buttons: MouseButtonSet # the buttons held now", |_, this| this.buttons());
         fields.add_typed_field("grabbed: boolean", |_, this| Ok(holds_exclusive_grab(&this.0)));
-        fields.add_typed_field("seat: Seat?", |_, this| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel
-                    .compositor
-                    .seats
-                    .values()
-                    .find(|seat| seat.get_pointer().is_some_and(|p| p == this.0))
-                    .map(|s| LuaSeat(s.clone())))
-            })
-        });
+        fields.add_typed_field("seat: Seat?", |_, this| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seat_of_pointer(&this.0).map(LuaSeat))));
         fields.add_typed_field("cursor: Cursor", |_, this| Ok(Cursor(this.0.clone())));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Pointer");
+        add_text_metamethods(methods, |_, this| Ok(format!("Pointer({})", seat_name_or_none(|compositor| compositor.seat_of_pointer(&this.0)))));
         methods.add_typed_method("window_under(): Window?", |_, this, (): ()| {
             GlobalHazel::with(|hazel| {
                 hazel
@@ -196,6 +190,10 @@ impl InputEvent for PointerButtonEvent {
     fn device_id(&self) -> Option<&str> {
         self.device.as_deref()
     }
+
+    fn summary(&self) -> String {
+        format!("{} {}", press_state_name(self.state == ButtonState::Pressed), LuaMouseButton(self.button).text())
+    }
 }
 
 impl UserData for PointerButtonEvent {
@@ -237,6 +235,10 @@ impl InputEvent for PointerScrollEvent {
 
     fn device_id(&self) -> Option<&str> {
         self.device.as_deref()
+    }
+
+    fn summary(&self) -> String {
+        self.scroll.source_name().to_owned()
     }
 }
 
@@ -304,6 +306,10 @@ impl InputEvent for PointerMoveEvent {
 
     fn device_id(&self) -> Option<&str> {
         self.device.as_deref()
+    }
+
+    fn summary(&self) -> String {
+        format!("{}, {}", self.position.x, self.position.y)
     }
 }
 

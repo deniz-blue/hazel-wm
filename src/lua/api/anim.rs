@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{Lua, Table, UserData, Value as LuaValue};
 
@@ -45,9 +46,7 @@ impl UserData for LuaAnimated {
         add_unknown_field_errors(methods, "Animated");
         methods.add_typed_method("now(): AnimatableValue", |lua, this, (): ()| value_into_lua(lua, this.0.value_at(frame_time_ms()?)));
         methods.add_typed_method("settled(): boolean", |_, this, (): ()| Ok(this.0.settled(frame_time_ms()?)));
-        methods.add_meta_method(mlua::MetaMethod::ToString, |_, this, (): ()| {
-            Ok(format!("Animated {}", this.0.kind().name()))
-        });
+        add_text_metamethods(methods, |_, this| Ok(format!("Animated {}", this.0.kind().name())));
     }
 }
 

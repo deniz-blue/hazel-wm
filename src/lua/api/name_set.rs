@@ -1,7 +1,10 @@
 use mlua::{AnyUserData, FromLua, IntoLua, Lua, MetaMethod, ObjectLike, UserData, UserDataFields, UserDataMethods, Value};
 
 use crate::lua::{
-    api::unknown_fields::unknown_field_error,
+    api::{
+        metamethods::{add_text_metamethods, joined_texts},
+        unknown_fields::unknown_field_error,
+    },
     typedefs::{
         descriptions::{Description, describe},
         luals::ClassTypedef,
@@ -50,6 +53,10 @@ where
             (Some(left), Some(right)) => left == right,
             _ => false,
         })
+    });
+    add_text_metamethods(methods, move |lua, this| {
+        let held = held(this).into_iter().map(|value| value.into_lua(lua)).collect::<mlua::Result<Vec<_>>>()?;
+        Ok(format!("{{{}}}", joined_texts(lua, held)?))
     });
 }
 
@@ -145,5 +152,13 @@ mod tests {
         let lua = lua_with_constructors();
         let listed: String = eval(&lua, r#"return table.concat(Modifiers("altgr", "shift", "super"):list(), ",")"#);
         assert_eq!(listed, "shift,super,altgr");
+    }
+
+    #[test]
+    fn a_set_reads_as_its_names_in_braces_and_joins_with_strings_and_numbers() {
+        let lua = lua_with_constructors();
+        let texts: (String, String, String, String) =
+            eval(&lua, r#"return "Pressed: " .. Modifiers("shift", "ctrl"), tostring(Set()), Set("a") .. 1, 2 .. Set("b") .. Set("c")"#);
+        assert_eq!(texts, ("Pressed: {shift, ctrl}".to_owned(), "{}".to_owned(), "{a}1".to_owned(), "2{b}{c}".to_owned()));
     }
 }

@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use mlua::UserData;
 
 use crate::{
@@ -90,6 +91,7 @@ impl UserData for LuaInputDevice {
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "InputDevice");
+        add_text_metamethods(methods, |_, this| Ok(format!("InputDevice({})", this.read(|device| device.name.clone()).unwrap_or_else(|_| "gone".to_owned()))));
         add_equality_by_value(methods);
         methods.add_typed_method("set_seat(name: string)", |_, this, name: String| {
             if name.is_empty() {

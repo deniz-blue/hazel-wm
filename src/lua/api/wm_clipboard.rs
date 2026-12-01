@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, collections::HashMap};
 
@@ -104,6 +105,7 @@ impl UserData for SeatClipboard {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "SeatClipboard");
+        add_text_metamethods(methods, |_, this| Ok(format!("SeatClipboard({})", this.0.name())));
 
         methods.add_typed_method("set(contents: table<string, string>) # mime type to data", |_, this, contents: mlua::Table| {
             let entries = contents_from_table(&contents)?;
@@ -137,6 +139,7 @@ impl UserData for ClipboardOffer {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "ClipboardOffer");
+        add_text_metamethods(methods, |_, this| Ok(format!("ClipboardOffer({})", this.0.mime_types.join(", "))));
 
         methods.add_typed_method("is_current(): boolean", |_, this, ()| {
             GlobalHazel::try_with(|hazel| {

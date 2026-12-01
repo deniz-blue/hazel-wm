@@ -1,5 +1,5 @@
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use crate::lua::api::metamethods::add_concat_as_text;
+use crate::lua::api::metamethods::add_text_metamethods;
 use mlua::{MetaMethod, UserData, Value};
 use smithay::input::keyboard::{
     Keysym,
@@ -37,11 +37,7 @@ impl mlua::FromLua for LuaKeysym {
 impl UserData for LuaKeysym {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Keysym");
-        add_concat_as_text(methods);
-
-        methods.add_meta_method(MetaMethod::ToString, |_, this, (): ()| {
-            Ok(keysym_get_name(this.0))
-        });
+        add_text_metamethods(methods, |_, this| Ok(keysym_get_name(this.0)));
 
         methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| {
             Ok(other.borrow::<Self>().is_ok_and(|other| this.0 == other.0))
@@ -84,6 +80,10 @@ impl LuaMouseButton {
         }))
     }
 
+    pub fn text(&self) -> String {
+        self.name().unwrap_or_else(|| format!("Unknown({})", self.0))
+    }
+
     pub fn same_button(&self, other: &LuaMouseButton) -> bool {
         self.0 == other.0 || self.name().is_some_and(|name| other.name().as_ref() == Some(&name))
     }
@@ -114,16 +114,10 @@ impl mlua::FromLua for LuaMouseButton {
 impl UserData for LuaMouseButton {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "MouseButton");
-        add_concat_as_text(methods);
+        add_text_metamethods(methods, |_, this| Ok(this.text()));
 
         methods.add_meta_method(MetaMethod::Eq, |_, this, other: mlua::AnyUserData| {
             Ok(other.borrow::<Self>().is_ok_and(|other| this.same_button(&other)))
-        });
-
-        methods.add_meta_method(MetaMethod::ToString, |_, this, (): ()| {
-            Ok(this
-                .name()
-                .unwrap_or_else(|| format!("Unknown({})", this.0)))
         });
     }
 }
@@ -132,6 +126,7 @@ pub struct LuaKeys;
 
 impl UserData for LuaKeys {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_text_metamethods(methods, |_, _| Ok("Key".to_owned()));
         methods.add_meta_method(MetaMethod::Index, |_, _, key: String| {
             LuaKeysym::named(&key).map_err(|_| mlua::Error::external(format!("Key has no field {key:?}; names are xkb keysym names such as Return, a or F1")))
         });
@@ -142,6 +137,7 @@ pub struct LuaMouseButtons;
 
 impl UserData for LuaMouseButtons {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
+        add_text_metamethods(methods, |_, _| Ok("Button".to_owned()));
         methods.add_meta_method(MetaMethod::Index, |_, _, key: String| {
             LuaMouseButton::named(&key).ok_or_else(|| mlua::Error::external(format!("Button has no field {key:?}; it has Left, Right, Middle, Back and Forward")))
         });

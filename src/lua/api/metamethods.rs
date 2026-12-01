@@ -1,6 +1,6 @@
 use std::fmt::Display;
 
-use mlua::{AnyUserData, MetaMethod, UserData, UserDataMethods, Value};
+use mlua::{AnyUserData, Lua, MetaMethod, UserData, UserDataMethods, Value};
 
 use crate::lua::typedefs::typed_registration::TypedMethods;
 
@@ -17,7 +17,12 @@ where
     });
 }
 
-pub fn add_concat_as_text<T, M: UserDataMethods<T>>(methods: &mut M) {
+pub fn add_text_metamethods<T, M>(methods: &mut M, text: impl Fn(&Lua, &T) -> mlua::Result<String> + 'static)
+where
+    T: 'static,
+    M: UserDataMethods<T>,
+{
+    methods.add_meta_method(MetaMethod::ToString, move |lua, this, ()| text(lua, this));
     methods.add_typed_operator(MetaMethod::Concat, "concat(other: any): string", |lua, (left, right): (Value, Value)| {
         let tostring: mlua::Function = lua.globals().get("tostring")?;
         let left: String = tostring.call(left)?;
@@ -26,7 +31,12 @@ pub fn add_concat_as_text<T, M: UserDataMethods<T>>(methods: &mut M) {
     });
 }
 
-pub fn add_display_as_text<T: Display, M: UserDataMethods<T>>(methods: &mut M) {
-    methods.add_meta_method(MetaMethod::ToString, |_, this, ()| Ok(this.to_string()));
-    add_concat_as_text(methods);
+pub fn add_display_as_text<T: Display + 'static, M: UserDataMethods<T>>(methods: &mut M) {
+    add_text_metamethods(methods, |_, this: &T| Ok(this.to_string()));
+}
+
+pub fn joined_texts(lua: &Lua, values: impl IntoIterator<Item = Value>) -> mlua::Result<String> {
+    let tostring: mlua::Function = lua.globals().get("tostring")?;
+    let texts = values.into_iter().map(|value| tostring.call::<String>(value)).collect::<mlua::Result<Vec<_>>>()?;
+    Ok(texts.join(", "))
 }

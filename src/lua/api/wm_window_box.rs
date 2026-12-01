@@ -1,3 +1,5 @@
+use crate::lua::api::wm_windows::Window as LuaWindow;
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{IntoLua, Lua, UserData, Value as LuaValue};
@@ -130,6 +132,7 @@ impl UserData for WindowBox {
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "WindowBox");
+        add_text_metamethods(methods, |_, this| Ok(LuaWindow(this.0.clone()).text_with_kind("WindowBox")));
         methods.add_typed_method("raise()", |_, this, ()| with_hazel!(hazel => hazel.compositor.raise_window(&this.0)));
     }
 }

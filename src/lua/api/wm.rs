@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::core::blur::LARGEST_BLUR_RADIUS;
 use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::geometry::lua_number;
@@ -133,6 +134,7 @@ impl UserData for Wm {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Wm");
+        add_text_metamethods(methods, |_, _| Ok("Wm".to_owned()));
         methods.add_events(WM_EVENTS, |lua, this, event_name, handler| this.events.add_function(lua, event_name, handler));
         methods.add_typed_method("emit(event: string, ...: any)", |lua, this, (event_name, args): (String, mlua::MultiValue)| {
             this.events.emit_with(lua, &event_name, args)

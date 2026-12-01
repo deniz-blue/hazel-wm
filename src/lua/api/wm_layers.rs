@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::insets::LuaInsets;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -275,6 +276,7 @@ impl UserData for Layer {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Layer");
+        add_text_metamethods(methods, |_, this| Ok(format!("Layer({})", this.0.namespace())));
         methods.add_typed_method("close()", |_, this, (): ()| {
             this.close();
             Ok(())

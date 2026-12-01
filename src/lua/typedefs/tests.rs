@@ -87,6 +87,16 @@ fn every_arithmetic_metamethod_is_described_as_an_operator() {
 }
 
 #[test]
+fn every_class_turns_into_text_through_tostring_and_concat() {
+    for class in userdata_classes() {
+        let (registered, _) = (class.members)();
+        for meta in ["__tostring", "__concat"] {
+            assert!(registered.meta.iter().any(|registered| registered == meta), "{} has no {meta}", class.name);
+        }
+    }
+}
+
+#[test]
 fn every_global_set_up_for_lua_is_described() {
     let hazel_lua = HazelLua::new_uninit();
     let before: BTreeSet<String> = hazel_lua.lua.globals().pairs::<String, mlua::Value>().map(|pair| pair.unwrap().0).collect();

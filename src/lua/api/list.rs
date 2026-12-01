@@ -1,6 +1,9 @@
 use mlua::{IntoLua, MetaMethod, UserData, UserDataMethods};
 
-use crate::lua::typedefs::{luals::ClassTypedef, signature::signature_name, typed_registration::describe_parent};
+use crate::lua::{
+    api::metamethods::add_text_metamethods,
+    typedefs::{luals::ClassTypedef, signature::signature_name, typed_registration::describe_parent},
+};
 
 const LIST_GET: &str = "get(index: integer): T # The item at `index`, counting from 1; nil out of range.";
 const LIST_ALL: &str = "all(): T[] # A new plain array of the items; changing it changes nothing else.";
@@ -35,6 +38,7 @@ where
     methods.add_method(signature_name(LIST_ALL), move |_, this, ()| items(this));
     methods.add_method(signature_name(LIST_COUNT), move |_, this, ()| Ok(items(this)?.len()));
     methods.add_meta_method(MetaMethod::Len, move |_, this, ()| Ok(items(this)?.len()));
+    add_text_metamethods(methods, move |_, this| Ok(format!("{item_type}List({})", items(this)?.len())));
 }
 
 #[cfg(test)]
@@ -64,5 +68,13 @@ mod tests {
             .eval()
             .unwrap();
         assert_eq!((first, last, before, after, count, copy_length, list_count), (10, 30, None, None, 3, 4, 3));
+    }
+
+    #[test]
+    fn a_list_reads_as_its_kind_and_count() {
+        let lua = Lua::new();
+        lua.globals().set("numbers", Numbers(vec![10, 20, 30])).unwrap();
+        let (text, joined): (String, String) = lua.load(r#"return tostring(numbers), "have " .. numbers"#).eval().unwrap();
+        assert_eq!((text.as_str(), joined.as_str()), ("integerList(3)", "have integerList(3)"));
     }
 }

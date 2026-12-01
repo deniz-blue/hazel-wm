@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use std::{cell::Cell, rc::Rc};
 
 use mlua::{UserData, UserDataFields, UserDataMethods};
@@ -27,6 +28,7 @@ pub trait InputEvent: UserData + 'static {
     fn modifiers(&self) -> ModifiersState;
     fn default_action(&self) -> &PreventableDefault;
     fn device_id(&self) -> Option<&str>;
+    fn summary(&self) -> String;
 }
 
 pub fn add_input_event_fields<T: InputEvent, F: UserDataFields<T>>(fields: &mut F) {
@@ -42,6 +44,7 @@ pub fn add_input_event_fields<T: InputEvent, F: UserDataFields<T>>(fields: &mut 
 
 pub fn add_input_event_methods<T: InputEvent, M: UserDataMethods<T>>(methods: &mut M) {
     add_unknown_field_errors(methods, T::TYPE_NAME);
+    add_text_metamethods(methods, |_, this| Ok(format!("{}({})", T::TYPE_NAME, this.summary())));
     methods.add_typed_method("prevent_default()", |_, this, ()| {
         this.default_action().prevent();
         Ok(())

@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::collections::HashMap;
@@ -268,6 +269,7 @@ impl UserData for Output {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Output");
+        add_text_metamethods(methods, |_, this| Ok(format!("Output({})", this.name().unwrap_or_else(|| "gone".to_owned()))));
         methods.add_typed_method("usable_area(): Rect # nil once the output is gone", |_, this, (): ()| this.usable_area());
         methods.add_typed_method("remove()", |_, this, (): ()| {
             let Some(output) = this.0.upgrade() else {

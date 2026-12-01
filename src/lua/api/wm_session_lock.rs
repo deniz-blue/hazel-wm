@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{output::Output, wayland::session_lock};
@@ -34,6 +35,7 @@ impl UserData for SessionLock {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "SessionLock");
+        add_text_metamethods(methods, |_, _| GlobalHazel::try_with(|hazel| Ok(format!("SessionLock({})", hazel.compositor.session_lock.phase_name()))));
 
 
     }
@@ -58,5 +60,6 @@ impl UserData for LockSurface {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "LockSurface");
+        add_text_metamethods(methods, |_, this| Ok(format!("LockSurface({})", this.output.name())));
     }
 }

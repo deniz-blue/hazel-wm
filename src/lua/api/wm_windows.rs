@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -76,6 +77,15 @@ impl UserData for WindowList {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Window(pub desktop::Window);
+
+impl Window {
+    pub fn text_with_kind(&self, kind: &str) -> String {
+        let app_id = self.0.shell_app_id();
+        let title = self.0.shell_title().map(|title| format!("{title:?}"));
+        let names: Vec<String> = app_id.into_iter().chain(title).collect();
+        format!("{kind}({})", names.join(" "))
+    }
+}
 
 fn decoration_name(mode: Option<DecorationMode>) -> &'static str {
     match mode {
@@ -157,6 +167,7 @@ impl UserData for Window {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Window");
+        add_text_metamethods(methods, |_, this| Ok(this.text_with_kind("Window")));
         methods.add_typed_method("close()", |_, this, (): ()| {
             this.close();
             Ok(())

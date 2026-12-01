@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{input::pointer::PointerHandle, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge};
@@ -33,6 +34,7 @@ impl UserData for WindowDragRequest {
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "WindowDragRequest");
+        add_text_metamethods(methods, |_, this| Ok(this.window.text_with_kind("WindowDragRequest")));
         methods.add_typed_method("prevent_default() # Hazel does not move or resize the window itself", |_, this, ()| {
             this.default_action.prevent();
             Ok(())

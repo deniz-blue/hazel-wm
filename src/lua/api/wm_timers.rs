@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
@@ -75,6 +76,7 @@ pub struct Timer {
 impl UserData for Timer {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Timer");
+        add_text_metamethods(methods, |_, this| Ok(format!("Timer({})", this.id)));
         methods.add_typed_method("cancel(): boolean", |lua, this, (): ()| {
             Ok(this.timers.cancel(lua, this.id))
         });

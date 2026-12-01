@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use std::{
     ffi::OsStr,
     os::unix::ffi::OsStrExt,
@@ -167,7 +168,7 @@ impl UserData for LuaProcess {
             "kill(signal: (\"term\"|\"kill\"|\"int\"|\"hup\")?): boolean running # Signals the process; false once it has exited.",
             |_, this, signal: Option<String>| kill(this.pid, signal.as_deref()),
         );
-        methods.add_meta_method(mlua::MetaMethod::ToString, |_, this, ()| Ok(format!("Process {}", this.pid)));
+        add_text_metamethods(methods, |_, this| Ok(format!("Process {}", this.pid)));
     }
 }
 

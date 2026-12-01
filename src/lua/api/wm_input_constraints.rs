@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{
@@ -83,6 +84,7 @@ impl UserData for PointerConstraint {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "PointerConstraint");
+        add_text_metamethods(methods, |_, this| Ok(format!("PointerConstraint({})", this.kind().unwrap_or("gone"))));
         methods.add_typed_method("activate()", |_, this, (): ()| {
             this.activate();
             Ok(())

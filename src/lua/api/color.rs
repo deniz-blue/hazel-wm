@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use mlua::{FromLua, Lua, MetaMethod, MultiValue, UserData, Value};
 
 use crate::{
@@ -121,7 +122,7 @@ impl UserData for LuaColor {
         add_unknown_field_errors(methods, "Color");
         methods.add_typed_method("hsv(): number, number, number # hue in degrees from 0 to 360, then saturation and value from 0 to 1", |_, this, ()| Ok(this.hsv()));
         methods.add_meta_function(MetaMethod::Eq, |_, (a, b): (LuaColor, LuaColor)| Ok(a == b));
-        methods.add_meta_method(MetaMethod::ToString, |_, this, ()| Ok(this.hex()));
+        add_text_metamethods(methods, |_, this| Ok(this.hex()));
     }
 }
 

@@ -123,6 +123,7 @@ Insets = {}
 ---@field g number green, 0 to 1
 ---@field b number blue, 0 to 1
 ---@field a number alpha, 0 to 1
+---@operator concat(any): string
 ---@overload fun(hex: string): Color
 ---@overload fun(r: number, g: number, b: number, a: number?): Color
 Color = {}
@@ -156,6 +157,7 @@ function Color:hsv() end
 ---@field is_session_locked boolean
 ---@field store table
 ---@field instruction_budget integer
+---@operator concat(any): string
 local Wm = {}
 
 ---@param event string
@@ -217,6 +219,7 @@ function Wm:on(event, callback) end
 ---@field instructions integer counted in steps of 1000
 
 ---@class Timer
+---@operator concat(any): string
 Timer = {}
 
 --- Runs `callback` once, `delay_ms` from now.
@@ -281,6 +284,7 @@ function Set:list() end
 
 ---@class Animated
 ---@field target AnimatableValue
+---@operator concat(any): string
 Animated = {}
 
 ---@param to AnimatableValue
@@ -324,6 +328,7 @@ function Animated:settled() end
 ---@class Input
 ---@field seats SeatList
 ---@field devices InputDeviceList
+---@operator concat(any): string
 local Input = {}
 
 ---@param point Point
@@ -376,6 +381,7 @@ function Input:on(event, callback) end
 function Input:on(event, callback) end
 
 ---@class SeatList : List<Seat>
+---@operator concat(any): string
 local SeatList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
@@ -398,6 +404,7 @@ function SeatList:default() end
 function SeatList:name(name) end
 
 ---@class InputDeviceList : List<InputDevice>
+---@operator concat(any): string
 local InputDeviceList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
@@ -421,6 +428,7 @@ function InputDeviceList:count() end
 ---@field key_repeat_delay integer?
 ---@field tap_to_click boolean?
 ---@field natural_scroll boolean?
+---@operator concat(any): string
 local InputDevice = {}
 
 ---@param name string
@@ -435,6 +443,7 @@ function InputDevice:set_seat(name) end
 ---@field tablet_pad boolean
 ---@field gesture boolean
 ---@field switch boolean
+---@operator concat(any): string
 local InputCapabilities = {}
 
 --- false for a name this kind of set never holds.
@@ -449,6 +458,7 @@ function InputCapabilities:list() end
 ---@class ShortcutsInhibitor
 ---@field is_active boolean
 ---@field window Window?
+---@operator concat(any): string
 local ShortcutsInhibitor = {}
 
 function ShortcutsInhibitor:activate() end
@@ -456,6 +466,7 @@ function ShortcutsInhibitor:activate() end
 function ShortcutsInhibitor:deactivate() end
 
 ---@class OutputList : List<Output>
+---@operator concat(any): string
 local OutputList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
@@ -500,6 +511,7 @@ function OutputList:on(event, callback) end
 
 ---@class SeatClipboard
 ---@field current ClipboardOffer?
+---@operator concat(any): string
 local SeatClipboard = {}
 
 --- mime type to data
@@ -515,15 +527,18 @@ function SeatClipboard:on(event, callback) end
 ---@field state "unlocked"|"locking"|"locked"
 ---@field surfaces LockSurface[]
 ---@field backdrop_color AnimatedOr<Color|string> what shows behind the lock surfaces; the default is black
+---@operator concat(any): string
 
 ---@class LockSurface
 ---@field output Output
 ---@field has_content boolean
+---@operator concat(any): string
 
 ---@class ClipboardOffer
 ---@field mime_types string[]
 ---@field origin "wayland"|"lua"
 ---@field seat Seat?
+---@operator concat(any): string
 local ClipboardOffer = {}
 
 ---@return boolean
@@ -539,6 +554,7 @@ function ClipboardOffer:read(mime_type, max_bytes, callback) end
 ---@field keyboard Keyboard?
 ---@field name string
 ---@field clipboard SeatClipboard
+---@operator concat(any): string
 local Seat = {}
 
 ---@param kind "window"
@@ -556,6 +572,7 @@ function Seat:focus(target) end
 ---@field grabbed boolean
 ---@field seat Seat?
 ---@field cursor Cursor
+---@operator concat(any): string
 local Pointer = {}
 
 ---@return Window?
@@ -594,6 +611,7 @@ function Pointer:ungrab() end
 ---@field modifiers Modifiers
 ---@field locks LockKeys
 ---@field device InputDevice?
+---@operator concat(any): string
 local PointerButtonEvent = {}
 
 function PointerButtonEvent:prevent_default() end
@@ -607,6 +625,7 @@ function PointerButtonEvent:prevent_default() end
 ---@field modifiers Modifiers
 ---@field locks LockKeys
 ---@field device InputDevice?
+---@operator concat(any): string
 local PointerMoveEvent = {}
 
 function PointerMoveEvent:prevent_default() end
@@ -618,6 +637,7 @@ function PointerMoveEvent:prevent_default() end
 ---@field modifiers Modifiers
 ---@field locks LockKeys
 ---@field device InputDevice?
+---@operator concat(any): string
 local PointerScrollEvent = {}
 
 function PointerScrollEvent:prevent_default() end
@@ -628,6 +648,7 @@ function PointerScrollEvent:prevent_default() end
 ---@field size AnimatedOr<number>?
 ---@field theme string?
 ---@field drawables DrawableList
+---@operator concat(any): string
 local Cursor = {}
 
 ---@param event "app_shape_changed"
@@ -647,6 +668,7 @@ function Cursor:on(event, callback) end
 ---@field modifiers Modifiers
 ---@field locks LockKeys
 ---@field device InputDevice?
+---@operator concat(any): string
 local PointerGestureEvent = {}
 
 function PointerGestureEvent:prevent_default() end
@@ -657,6 +679,7 @@ function PointerGestureEvent:prevent_default() end
 ---@field is_active boolean
 ---@field pointer Pointer
 ---@field window Window?
+---@operator concat(any): string
 local PointerConstraint = {}
 
 function PointerConstraint:activate() end
@@ -671,6 +694,7 @@ function PointerConstraint:deactivate() end
 ---@field modifiers Modifiers held now
 ---@field locks LockKeys on now
 ---@field pressed KeysymSet the keys held now, as their keysyms without modifiers
+---@operator concat(any): string
 local Keyboard = {}
 
 --- through the key that gives it without modifiers in the current layout
@@ -693,6 +717,7 @@ function Keyboard:release(key) end
 ---@field modifiers Modifiers
 ---@field locks LockKeys
 ---@field device InputDevice?
+---@operator concat(any): string
 local KeyEvent = {}
 
 function KeyEvent:prevent_default() end
@@ -703,6 +728,7 @@ function KeyEvent:prevent_default() end
 ---@field alt boolean
 ---@field super boolean
 ---@field altgr boolean
+---@operator concat(any): string
 ---@overload fun(...: ModifierName): Modifiers
 Modifiers = {}
 
@@ -718,6 +744,7 @@ function Modifiers:list() end
 ---@class LockKeys : Set<LockKeyName>
 ---@field caps_lock boolean
 ---@field num_lock boolean
+---@operator concat(any): string
 local LockKeys = {}
 
 --- false for a name this kind of set never holds.
@@ -730,6 +757,7 @@ function LockKeys:has(name) end
 function LockKeys:list() end
 
 ---@class KeysymSet : Set<Keysym>
+---@operator concat(any): string
 local KeysymSet = {}
 
 --- false for a name this kind of set never holds.
@@ -747,6 +775,7 @@ function KeysymSet:list() end
 ---@field Middle boolean
 ---@field Back boolean
 ---@field Forward boolean
+---@operator concat(any): string
 local MouseButtonSet = {}
 
 --- false for a name this kind of set never holds.
@@ -778,6 +807,7 @@ function MouseButtonSet:list() end
 ---@field drawables DrawableList
 ---@field description string nil once the output is gone
 ---@field properties { make: string, model: string, size: Size, subpixel: string } nil once the output is gone
+---@operator concat(any): string
 local Output = {}
 
 --- nil once the output is gone
@@ -787,6 +817,7 @@ function Output:usable_area() end
 function Output:remove() end
 
 ---@class WindowList : List<Window>
+---@operator concat(any): string
 local WindowList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
@@ -825,6 +856,7 @@ function WindowList:on(event, callback) end
 ---@field focused_seats Seat[]
 ---@field states WindowStates
 ---@field drawables DrawableList
+---@operator concat(any): string
 local Window = {}
 
 function Window:close() end
@@ -930,6 +962,7 @@ function Window:on(event, callback) end
 ---@field visible boolean
 ---@field z integer
 ---@field input boolean
+---@operator concat(any): string
 local WindowBox = {}
 
 function WindowBox:raise() end
@@ -944,6 +977,7 @@ function WindowBox:raise() end
 ---@field tiled_top boolean
 ---@field tiled_bottom boolean
 ---@field suspended boolean
+---@operator concat(any): string
 local WindowStates = {}
 
 --- false for a name this kind of set never holds.
@@ -963,12 +997,14 @@ function WindowStates:set(name, enabled) end
 ---@field window Window
 ---@field pointer Pointer
 ---@field edges ResizeEdges? nil for a move
+---@operator concat(any): string
 local WindowDragRequest = {}
 
 --- Hazel does not move or resize the window itself
 function WindowDragRequest:prevent_default() end
 
 ---@class LayerList : List<Layer>
+---@operator concat(any): string
 local LayerList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
@@ -1018,6 +1054,7 @@ function LayerList:on(event, callback) end
 ---@field exclusive_edge ("top"|"bottom"|"left"|"right")?
 ---@field keyboard_interactivity "none"|"exclusive"|"on_demand"
 ---@field has_content boolean
+---@operator concat(any): string
 local Layer = {}
 
 function Layer:close() end
@@ -1072,6 +1109,7 @@ function Drawable:contains(point) end
 ---@field radius AnimatedOr<number>
 ---@field border_width AnimatedOr<number>
 ---@field border_color AnimatedOr<Color|string>
+---@operator concat(any): string
 ---@overload fun(spec: DrawableRectSpec?): DrawableRect
 DrawableRect = {}
 
@@ -1083,6 +1121,7 @@ DrawableRect = {}
 ---@field wrap boolean
 ---@field align_x TextAlignX
 ---@field align_y TextAlignY
+---@operator concat(any): string
 ---@overload fun(spec: DrawableTextSpec?): DrawableText
 DrawableText = {}
 
@@ -1098,6 +1137,7 @@ function DrawableText.measure(text, font, width, options) end
 ---@field kind "image"
 ---@field path string
 ---@field fit ImageFit
+---@operator concat(any): string
 ---@overload fun(spec: DrawableImageSpec): DrawableImage
 DrawableImage = {}
 
@@ -1106,6 +1146,7 @@ DrawableImage = {}
 ---@field window Window?
 ---@field popups boolean
 ---@field fit ImageFit
+---@operator concat(any): string
 ---@overload fun(spec: DrawableWindowSpec): DrawableWindow
 DrawableWindow = {}
 
@@ -1185,6 +1226,7 @@ DrawableWindow = {}
 ---@field fit ImageFit?
 
 ---@class DrawableList : List<Drawable>
+---@operator concat(any): string
 local DrawableList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
@@ -1210,6 +1252,7 @@ function DrawableList:clear() end
 
 ---@class Process
 ---@field pid integer
+---@operator concat(any): string
 Process = {}
 
 --- Starts a process without waiting for it. Processes with an on_* callback are stopped on reload unless survives_reload is set.

@@ -1,3 +1,4 @@
+use crate::lua::api::metamethods::add_text_metamethods;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{FromLua, IntoLua, UserData, Value};
 
@@ -68,6 +69,7 @@ impl UserData for Input {
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Input");
+        add_text_metamethods(methods, |_, _| Ok("Input".to_owned()));
         add_checked_events(methods, "wm.input", INPUT_EVENTS, |input: &Input| &input.events);
 
         methods.add_typed_method("target_under(point: Point): FocusTarget?", |_, _, point: LuaPoint| {
