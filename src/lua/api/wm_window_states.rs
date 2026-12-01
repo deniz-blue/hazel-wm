@@ -1,4 +1,5 @@
-use crate::lua::api::named_values::{name_of, value_named};
+use crate::lua::api::named_values::{name_of, names, value_named};
+use crate::lua::api::name_set::{add_set_fields, add_set_methods};
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{
@@ -52,13 +53,16 @@ impl WindowStates {
 }
 
 impl UserData for WindowStates {
+    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        add_set_fields(fields, names(&WINDOW_STATES), Self::has);
+    }
+
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "WindowStates");
+        add_set_methods(methods, "WindowState", Self::list);
         methods.add_typed_method("set(name: WindowState, enabled: boolean)", |_, this, (name, enabled): (String, bool)| {
             this.set(&name, enabled);
             Ok(())
         });
-        methods.add_typed_method("has(name: WindowState): boolean", |_, this, name: String| Ok(this.has(&name)));
-        methods.add_typed_method("list(): WindowState[]", |_, this, (): ()| Ok(this.list()));
     }
 }

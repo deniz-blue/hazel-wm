@@ -7,7 +7,7 @@ A key binding is a `key` handler that checks the key and modifiers and calls `pr
 ```lua
 wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
-	if event.raw_key == Key.Return and event.modifiers.super and not event.modifiers.shift then
+	if event.raw_key == Key.Return and event.modifiers == Modifiers("super") then
 		event:prevent_default()
 		if event.state == "Pressed" then Process.spawn("foot") end
 	end
@@ -67,7 +67,7 @@ A key was pressed or released on any keyboard, before the focused app gets it. `
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "Pressed" and event.raw_key == Key.F12 and event.modifiers.ctrl and event.modifiers.alt then
+	if event.state == "Pressed" and event.raw_key == Key.F12 and event.modifiers == Modifiers("ctrl", "alt") then
 		event:prevent_default()
 		wm:screenshot("/tmp/hazel-screenshot.png")
 	end

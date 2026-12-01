@@ -2,6 +2,8 @@
 
 What kind of device an [InputDevice](./InputDevice) is, from [`device.capabilities`](./InputDevice#capabilities). One device can have several, such as a keyboard with a touchpad built in.
 
+Implements: [`Set<InputCapability>`](./Set), with the names below. `capabilities.touchpad` reads the same as `capabilities:has("touchpad")`.
+
 ```lua
 wm.input:on("new_device", function(device)
 	if device.capabilities:has("touchpad") then device.tap_to_click = true end
@@ -30,6 +32,12 @@ Whether the device has this capability.
 ### `capabilities:list() -> string[]` {#list}
 
 Every capability the device has, in the order above, as a new table of names.
+
+## Operators
+
+### `capabilities == other -> boolean` {#equals}
+
+True when `other` is a [Set](./Set) of the same names: `device.capabilities == Set("keyboard")` for a plain keyboard.
 
 ```lua
 for _, device in ipairs(wm.input.devices:all()) do

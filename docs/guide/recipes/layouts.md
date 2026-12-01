@@ -113,7 +113,7 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-bind(mod .. " shift", "space", function()
+bind(Modifiers(mod, "shift"), "space", function()
 	local window = seat() and seat():focused("window")
 	if not window then return end
 	local id = tostring(window.id)
@@ -156,12 +156,12 @@ local function swap_in_order(a, b)
 end
 
 for key, step in pairs({ j = 1, k = -1 }) do
-	bind(mod, key, function()
+	bind(Modifiers(mod), key, function()
 		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window then focus(next_window) end
 	end)
-	bind(mod .. " shift", key, function()
+	bind(Modifiers(mod, "shift"), key, function()
 		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window and next_window ~= window then
@@ -195,7 +195,7 @@ end
 
 local layout_names = { "dwindle", "master" }
 
-bind(mod, "space", function()
+bind(Modifiers(mod), "space", function()
 	for index, name in ipairs(layout_names) do
 		if name == tiling.layout then
 			tiling.layout = layout_names[index % #layout_names + 1]
@@ -276,8 +276,8 @@ wm.windows:on("new_window", function(window)
 end)
 
 for number = 1, 9 do
-	bind(mod, tostring(number), function() show_workspace(number) end)
-	bind(mod .. " shift", tostring(number), function()
+	bind(Modifiers(mod), tostring(number), function() show_workspace(number) end)
+	bind(Modifiers(mod, "shift"), tostring(number), function()
 		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
 		workspaces.of_window[tostring(window.id)] = number
@@ -399,7 +399,7 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-bind(mod .. " shift", "space", function()
+bind(Modifiers(mod, "shift"), "space", function()
 	local window = seat() and seat():focused("window")
 	if not window then return end
 	local id = tostring(window.id)
@@ -428,12 +428,12 @@ local function swap_in_order(a, b)
 end
 
 for key, step in pairs({ j = 1, k = -1 }) do
-	bind(mod, key, function()
+	bind(Modifiers(mod), key, function()
 		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window then focus(next_window) end
 	end)
-	bind(mod .. " shift", key, function()
+	bind(Modifiers(mod, "shift"), key, function()
 		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window and next_window ~= window then
@@ -459,7 +459,7 @@ end
 
 local layout_names = { "dwindle", "master" }
 
-bind(mod, "space", function()
+bind(Modifiers(mod), "space", function()
 	for index, name in ipairs(layout_names) do
 		if name == tiling.layout then
 			tiling.layout = layout_names[index % #layout_names + 1]
@@ -522,8 +522,8 @@ wm.windows:on("new_window", function(window)
 end)
 
 for number = 1, 9 do
-	bind(mod, tostring(number), function() show_workspace(number) end)
-	bind(mod .. " shift", tostring(number), function()
+	bind(Modifiers(mod), tostring(number), function() show_workspace(number) end)
+	bind(Modifiers(mod, "shift"), tostring(number), function()
 		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
 		workspaces.of_window[tostring(window.id)] = number

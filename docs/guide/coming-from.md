@@ -4,7 +4,7 @@ In Hyprland and niri you set options and the compositor does the rest. In Hazel 
 
 | Hyprland | niri | Hazel |
 | --- | --- | --- |
-| `bind = SUPER, Return, exec, foot` | `Mod+Return { spawn "foot"; }` | `bind(mod, "Return", function() spawn("foot") end)`, from [your first config](./first-config) |
+| `bind = SUPER, Return, exec, foot` | `Mod+Return { spawn "foot"; }` | `bind(Modifiers(mod), "Return", function() spawn("foot") end)`, from [your first config](./first-config) |
 | `bindm = SUPER, mouse:272, movewindow` | drag with Mod held | a `pointer_button` handler: [Dragging windows](./recipes/windows#dragging-windows) |
 | `exec-once = waybar` | `spawn-at-startup "waybar"` | `if not wm.is_reload then spawn("waybar") end` |
 | `exec = ...` | | `spawn(...)` at the top level, which runs on every reload |

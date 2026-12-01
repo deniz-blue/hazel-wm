@@ -36,7 +36,7 @@ waybar's `hyprland/workspaces` and `niri/workspaces` modules don't work with Haz
 `mod` + D opens fuzzel. Launchers, and other panels that ask for the keyboard, get focus while they are open. Hazel itself focuses a panel that takes the keyboard when picked, such as a search field, when you click it.
 
 ```lua
-bind(mod, "d", function() spawn("fuzzel") end)
+bind(Modifiers(mod), "d", function() spawn("fuzzel") end)
 
 wm.layers:on("new_layer", function(layer)
 	layer:on("first_content", function(layer)
@@ -57,7 +57,7 @@ rofi 2.0 and later, wofi and tofi work the same way.
 ```lua
 wm.session_lock:set_backdrop_color("#1d2021")
 
-bind(mod, "Escape", function() spawn("swaylock") end)
+bind(Modifiers(mod), "Escape", function() spawn("swaylock") end)
 
 wm:on("session_unlocked", function() focus_topmost() end)
 ```
@@ -86,7 +86,7 @@ if not wm.is_reload then
 	spawn("mako")
 end
 
-bind(mod, "d", function() spawn("fuzzel") end)
+bind(Modifiers(mod), "d", function() spawn("fuzzel") end)
 
 wm.layers:on("new_layer", function(layer)
 	layer:on("first_content", function(layer)
@@ -99,7 +99,7 @@ end)
 
 wm.session_lock:set_backdrop_color("#1d2021")
 
-bind(mod, "Escape", function() spawn("swaylock") end)
+bind(Modifiers(mod), "Escape", function() spawn("swaylock") end)
 
 wm:on("session_unlocked", function() focus_topmost() end)
 

@@ -40,6 +40,10 @@ The modifiers on the keyboard of the pointer's seat.
 
 - All false when the seat has no keyboard.
 
+### `event.locks: LockKeys` <Badge type="info" text="read only" /> {#locks}
+
+Whether Caps Lock and Num Lock are on. See [LockKeys](./LockKeys).
+
 ## Methods
 
 ### `event:prevent_default() -> nil` {#prevent_default}

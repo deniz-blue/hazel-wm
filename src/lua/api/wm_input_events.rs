@@ -4,7 +4,7 @@ use mlua::{UserData, UserDataFields, UserDataMethods};
 use smithay::input::keyboard::ModifiersState;
 
 use crate::{core::GlobalHazel, lua::{
-    api::{unknown_fields::add_unknown_field_errors, wm_input_devices::LuaInputDevice, wm_input_keyboard::Modifiers},
+    api::{unknown_fields::add_unknown_field_errors, wm_input_devices::LuaInputDevice, wm_input_keyboard::{LockKeys, Modifiers}},
     typedefs::typed_registration::{TypedFields, TypedMethods},
 }};
 
@@ -30,7 +30,8 @@ pub trait InputEvent: UserData + 'static {
 }
 
 pub fn add_input_event_fields<T: InputEvent, F: UserDataFields<T>>(fields: &mut F) {
-    fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers())));
+    fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers::held(this.modifiers())));
+    fields.add_typed_field("locks: LockKeys", |_, this| Ok(LockKeys::on(this.modifiers())));
     fields.add_typed_field("device: InputDevice?", |_, this| {
         let Some(id) = this.device_id() else {
             return Ok(None);

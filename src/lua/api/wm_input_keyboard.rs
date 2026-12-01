@@ -1,5 +1,6 @@
 use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
+use crate::lua::api::name_set::{add_set_fields, add_set_methods};
 
 use mlua::UserData;
 use smithay::{
@@ -109,20 +110,71 @@ impl UserData for KeyEvent {
     }
 }
 
-pub struct Modifiers(pub ModifiersState);
+pub const MODIFIER_NAMES: [&str; 5] = ["shift", "ctrl", "alt", "super", "altgr"];
+pub const MODIFIERS_CONSTRUCTORS: &[&str] = &["(...: ModifierName): Modifiers"];
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Modifiers(Vec<&'static str>);
+
+impl Modifiers {
+    pub fn held(state: ModifiersState) -> Self {
+        let held = [state.shift, state.ctrl, state.alt, state.logo, state.iso_level3_shift];
+        Self(MODIFIER_NAMES.into_iter().zip(held).filter(|(_, held)| *held).map(|(name, _)| name).collect())
+    }
+
+    pub fn create_constructor(lua: &mlua::Lua) -> mlua::Result<mlua::Function> {
+        lua.create_function(|_, names: mlua::Variadic<String>| {
+            let mut held = Vec::new();
+            for name in names.iter() {
+                let Some(known) = MODIFIER_NAMES.into_iter().find(|known| known == name) else {
+                    return Err(mlua::Error::external(format!(
+                        "Modifiers takes shift, ctrl, alt, super and altgr, got {name:?}"
+                    )));
+                };
+                held.push(known);
+            }
+            Ok(Self(MODIFIER_NAMES.into_iter().filter(|name| held.contains(name)).collect()))
+        })
+    }
+
+    fn has(&self, name: &str) -> bool {
+        self.0.contains(&name)
+    }
+}
 
 impl UserData for Modifiers {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("shift: boolean", |_, this| Ok(this.0.shift));
-        fields.add_typed_field("ctrl: boolean", |_, this| Ok(this.0.ctrl));
-        fields.add_typed_field("alt: boolean", |_, this| Ok(this.0.alt));
-        fields.add_typed_field("super: boolean", |_, this| Ok(this.0.logo));
-        fields.add_typed_field("caps_lock: boolean", |_, this| Ok(this.0.caps_lock));
-        fields.add_typed_field("num_lock: boolean", |_, this| Ok(this.0.num_lock));
-        fields.add_typed_field("altgr: boolean", |_, this| Ok(this.0.iso_level3_shift));
+        add_set_fields(fields, MODIFIER_NAMES, Self::has);
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Modifiers");
+        add_set_methods(methods, "ModifierName", |this| this.0.iter().map(|name| (*name).to_owned()).collect());
+    }
+}
+
+pub const LOCK_KEY_NAMES: [&str; 2] = ["caps_lock", "num_lock"];
+
+pub struct LockKeys(Vec<&'static str>);
+
+impl LockKeys {
+    pub fn on(state: ModifiersState) -> Self {
+        let on = [state.caps_lock, state.num_lock];
+        Self(LOCK_KEY_NAMES.into_iter().zip(on).filter(|(_, on)| *on).map(|(name, _)| name).collect())
+    }
+
+    fn has(&self, name: &str) -> bool {
+        self.0.contains(&name)
+    }
+}
+
+impl UserData for LockKeys {
+    fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        add_set_fields(fields, LOCK_KEY_NAMES, Self::has);
+    }
+
+    fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "LockKeys");
+        add_set_methods(methods, "LockKeyName", |this| this.0.iter().map(|name| (*name).to_owned()).collect());
     }
 }

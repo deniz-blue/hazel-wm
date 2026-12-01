@@ -70,23 +70,13 @@ end
 local bindings = {}
 
 local function bind(modifiers, key, action)
-	local wanted = {}
-	for name in modifiers:gmatch("%a+") do wanted[name] = true end
-	bindings[#bindings + 1] = { modifiers = wanted, key = Key[key], action = action }
-end
-
-local function matches(binding, event)
-	if event.raw_key ~= binding.key then return false end
-	for _, name in ipairs({ "super", "shift", "ctrl", "alt" }) do
-		if (binding.modifiers[name] or false) ~= event.modifiers[name] then return false end
-	end
-	return true
+	bindings[#bindings + 1] = { modifiers = modifiers, key = Key[key], action = action }
 end
 
 wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
 	for _, binding in ipairs(bindings) do
-		if matches(binding, event) then
+		if event.raw_key == binding.key and event.modifiers == binding.modifiers then
 			event:prevent_default()
 			if event.state == "Pressed" then binding.action() end
 			return
@@ -128,13 +118,13 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-bind(mod, "Return", function() spawn(terminal) end)
-bind(mod, "q", function()
+bind(Modifiers(mod), "Return", function() spawn(terminal) end)
+bind(Modifiers(mod), "q", function()
 	local target = seat() and seat():focused()
 	if target then target:close() end
 end)
-bind(mod .. " shift", "r", function() wm:reload() end)
-bind(mod .. " shift", "e", function() wm:quit() end)
+bind(Modifiers(mod, "shift"), "r", function() wm:reload() end)
+bind(Modifiers(mod, "shift"), "e", function() wm:quit() end)
 ```
 
 | Keys | Does |
@@ -147,7 +137,7 @@ bind(mod .. " shift", "e", function() wm:quit() end)
 ## What each part does
 
 - `spawn` starts a program with `spawn_env` added to its environment. [Session](./recipes/session) puts `DISPLAY` there for X apps. A program that isn't installed is logged instead of stopping the config.
-- `bind` adds a key binding. `matches` checks the key and that exactly those modifiers are held. The `key` handler runs the first binding that matches, and keeps both the press and the release from the app.
+- `bind` adds a key binding. It runs when the key is pressed with exactly those [modifiers](../reference/Modifiers) held, compared with `==`. The `key` handler runs the first binding that matches, and keeps both the press and the release from the app.
 - Bindings don't run on the lock screen or while an app such as a VM viewer holds the keyboard (`event.shortcuts_inhibited`).
 - A new window has no size until it first draws. `first_content` is the first moment it has one, so it is centred and focused there. After a reload `first_content` fires again for every open window, so floating windows are centred again each time you save.
 - When the focused window closes, focus goes to the topmost window left.

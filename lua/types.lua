@@ -123,6 +123,8 @@ function Drawable.window(spec) end
 ---@alias GestureKind "swipe"|"pinch"|"hold"
 ---@alias GesturePhase "begin"|"update"|"end"
 ---@alias InputCapability "keyboard"|"pointer"|"touchpad"|"touch"|"tablet_tool"|"tablet_pad"|"gesture"|"switch"
+---@alias ModifierName "shift"|"ctrl"|"alt"|"super"|"altgr"
+---@alias LockKeyName "caps_lock"|"num_lock"
 ---@alias PressState "pressed"|"released"
 ---@alias ResizeEdges "top"|"bottom"|"left"|"right"|"top_left"|"top_right"|"bottom_left"|"bottom_right"|"none"
 
@@ -292,6 +294,19 @@ function List:all() end
 ---@return integer
 function List:count() end
 
+---@class Set<T>
+---@overload fun(...: string): Set<string>
+Set = {}
+
+--- false for a name this kind of set never holds.
+---@param name T
+---@return boolean
+function Set:has(name) end
+
+--- A new plain array of the names held.
+---@return T[]
+function Set:list() end
+
 ---@class TextMetrics
 ---@field width number
 ---@field height number
@@ -427,13 +442,23 @@ function InputDevice:seat() end
 ---@param name string
 function InputDevice:set_seat(name) end
 
----@class InputCapabilities
+---@class InputCapabilities : Set<InputCapability>
+---@field keyboard boolean
+---@field pointer boolean
+---@field touchpad boolean
+---@field touch boolean
+---@field tablet_tool boolean
+---@field tablet_pad boolean
+---@field gesture boolean
+---@field switch boolean
 local InputCapabilities = {}
 
+--- false for a name this kind of set never holds.
 ---@param name InputCapability
 ---@return boolean
 function InputCapabilities:has(name) end
 
+--- A new plain array of the names held.
 ---@return InputCapability[]
 function InputCapabilities:list() end
 
@@ -614,6 +639,7 @@ function Pointer:seat() end
 ---@field state "Pressed"|"Released"
 ---@field pointer Pointer
 ---@field modifiers Modifiers
+---@field locks LockKeys
 ---@field device InputDevice?
 local PointerButtonEvent = {}
 
@@ -626,6 +652,7 @@ function PointerButtonEvent:prevent_default() end
 ---@field output_position Point?
 ---@field pointer Pointer
 ---@field modifiers Modifiers
+---@field locks LockKeys
 ---@field device InputDevice?
 local PointerMoveEvent = {}
 
@@ -636,6 +663,7 @@ function PointerMoveEvent:prevent_default() end
 ---@field source PointerScrollSource
 ---@field pointer Pointer
 ---@field modifiers Modifiers
+---@field locks LockKeys
 ---@field device InputDevice?
 local PointerScrollEvent = {}
 
@@ -664,6 +692,7 @@ function Cursor:on(event, callback) end
 ---@field cancelled boolean
 ---@field pointer Pointer
 ---@field modifiers Modifiers
+---@field locks LockKeys
 ---@field device InputDevice?
 local PointerGestureEvent = {}
 
@@ -717,19 +746,43 @@ function Keyboard:key(evdev_code, state) end
 ---@field raw_key Keysym
 ---@field keys Keysym[]
 ---@field modifiers Modifiers
+---@field locks LockKeys
 ---@field device InputDevice?
 local KeyEvent = {}
 
 function KeyEvent:prevent_default() end
 
----@class Modifiers
+---@class Modifiers : Set<ModifierName>
 ---@field shift boolean
 ---@field ctrl boolean
 ---@field alt boolean
 ---@field super boolean
+---@field altgr boolean
+---@overload fun(...: ModifierName): Modifiers
+Modifiers = {}
+
+--- false for a name this kind of set never holds.
+---@param name ModifierName
+---@return boolean
+function Modifiers:has(name) end
+
+--- A new plain array of the names held.
+---@return ModifierName[]
+function Modifiers:list() end
+
+---@class LockKeys : Set<LockKeyName>
 ---@field caps_lock boolean
 ---@field num_lock boolean
----@field altgr boolean
+local LockKeys = {}
+
+--- false for a name this kind of set never holds.
+---@param name LockKeyName
+---@return boolean
+function LockKeys:has(name) end
+
+--- A new plain array of the names held.
+---@return LockKeyName[]
+function LockKeys:list() end
 
 ---@class OutputMode
 ---@field size Size
@@ -913,19 +966,30 @@ local WindowBox = {}
 
 function WindowBox:raise() end
 
----@class WindowStates
+---@class WindowStates : Set<WindowState>
+---@field maximized boolean
+---@field fullscreen boolean
+---@field resizing boolean
+---@field activated boolean
+---@field tiled_left boolean
+---@field tiled_right boolean
+---@field tiled_top boolean
+---@field tiled_bottom boolean
+---@field suspended boolean
 local WindowStates = {}
 
----@param name WindowState
----@param enabled boolean
-function WindowStates:set(name, enabled) end
-
+--- false for a name this kind of set never holds.
 ---@param name WindowState
 ---@return boolean
 function WindowStates:has(name) end
 
+--- A new plain array of the names held.
 ---@return WindowState[]
 function WindowStates:list() end
+
+---@param name WindowState
+---@param enabled boolean
+function WindowStates:set(name, enabled) end
 
 ---@class WindowDragRequest
 ---@field window Window

@@ -61,7 +61,7 @@ local function current_output()
 end
 
 for key, step in pairs({ comma = -1, period = 1 }) do
-	bind(mod, key, function()
+	bind(Modifiers(mod), key, function()
 		local target = output_after(current_output(), step)
 		local center = target:area():center()
 		local pointer = seat() and seat():pointer()
@@ -69,7 +69,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		local window = wm.windows:under(center)
 		if window then focus(window) end
 	end)
-	bind(mod .. " shift", key, function()
+	bind(Modifiers(mod, "shift"), key, function()
 		local window = seat() and seat():focused("window")
 		if not window then return end
 		local source = output_of(window)
@@ -137,7 +137,7 @@ local function current_output()
 end
 
 for key, step in pairs({ comma = -1, period = 1 }) do
-	bind(mod, key, function()
+	bind(Modifiers(mod), key, function()
 		local target = output_after(current_output(), step)
 		local center = target:area():center()
 		local pointer = seat() and seat():pointer()
@@ -145,7 +145,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		local window = wm.windows:under(center)
 		if window then focus(window) end
 	end)
-	bind(mod .. " shift", key, function()
+	bind(Modifiers(mod, "shift"), key, function()
 		local window = seat() and seat():focused("window")
 		if not window then return end
 		local source = output_of(window)

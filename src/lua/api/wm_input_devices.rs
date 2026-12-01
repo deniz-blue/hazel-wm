@@ -3,11 +3,11 @@ use mlua::UserData;
 use crate::{
     core::{
         GlobalHazel,
-        input::devices::{DeviceSettings, InputCapabilities, InputDevice, KeyboardSettings, check_key_repeat, check_keyboard_layout},
+        input::devices::{CAPABILITY_NAMES, DeviceSettings, InputCapabilities, InputDevice, KeyboardSettings, check_key_repeat, check_keyboard_layout},
     },
     lua::{
         api::{
-            field_setter::add_field_setter, list::add_list_methods, metamethods::add_equality_by_value,
+            field_setter::add_field_setter, list::add_list_methods, name_set::{add_set_fields, add_set_methods}, metamethods::add_equality_by_value,
             unknown_fields::add_unknown_field_errors, wm_input_seats::Seat as LuaSeat,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
@@ -104,10 +104,13 @@ impl UserData for LuaInputDevice {
 }
 
 impl UserData for InputCapabilities {
+    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        add_set_fields(fields, CAPABILITY_NAMES, InputCapabilities::has);
+    }
+
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "InputCapabilities");
-        methods.add_typed_method("has(name: InputCapability): boolean", |_, this, name: String| Ok(this.has(&name)));
-        methods.add_typed_method("list(): InputCapability[]", |_, this, (): ()| Ok(this.list()));
+        add_set_methods(methods, "InputCapability", |this| this.list().into_iter().map(str::to_owned).collect());
     }
 }
 

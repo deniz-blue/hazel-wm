@@ -24,23 +24,13 @@ end
 local bindings = {}
 
 local function bind(modifiers, key, action)
-	local wanted = {}
-	for name in modifiers:gmatch("%a+") do wanted[name] = true end
-	bindings[#bindings + 1] = { modifiers = wanted, key = Key[key], action = action }
-end
-
-local function matches(binding, event)
-	if event.raw_key ~= binding.key then return false end
-	for _, name in ipairs({ "super", "shift", "ctrl", "alt" }) do
-		if (binding.modifiers[name] or false) ~= event.modifiers[name] then return false end
-	end
-	return true
+	bindings[#bindings + 1] = { modifiers = modifiers, key = Key[key], action = action }
 end
 
 wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
 	for _, binding in ipairs(bindings) do
-		if matches(binding, event) then
+		if event.raw_key == binding.key and event.modifiers == binding.modifiers then
 			event:prevent_default()
 			if event.state == "Pressed" then binding.action() end
 			return
@@ -82,13 +72,13 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-bind(mod, "Return", function() spawn(terminal) end)
-bind(mod, "q", function()
+bind(Modifiers(mod), "Return", function() spawn(terminal) end)
+bind(Modifiers(mod), "q", function()
 	local target = seat() and seat():focused()
 	if target then target:close() end
 end)
-bind(mod .. " shift", "r", function() wm:reload() end)
-bind(mod .. " shift", "e", function() wm:quit() end)
+bind(Modifiers(mod, "shift"), "r", function() wm:reload() end)
+bind(Modifiers(mod, "shift"), "e", function() wm:quit() end)
 
 wm.input:on("new_device", function(device)
 	if device.capabilities:has("keyboard") then
@@ -221,7 +211,7 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-bind(mod .. " shift", "space", function()
+bind(Modifiers(mod, "shift"), "space", function()
 	local window = seat() and seat():focused("window")
 	if not window then return end
 	local id = tostring(window.id)
@@ -250,12 +240,12 @@ local function swap_in_order(a, b)
 end
 
 for key, step in pairs({ j = 1, k = -1 }) do
-	bind(mod, key, function()
+	bind(Modifiers(mod), key, function()
 		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window then focus(next_window) end
 	end)
-	bind(mod .. " shift", key, function()
+	bind(Modifiers(mod, "shift"), key, function()
 		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window and next_window ~= window then
@@ -289,8 +279,8 @@ wm.windows:on("new_window", function(window)
 end)
 
 for number = 1, 9 do
-	bind(mod, tostring(number), function() show_workspace(number) end)
-	bind(mod .. " shift", tostring(number), function()
+	bind(Modifiers(mod), tostring(number), function() show_workspace(number) end)
+	bind(Modifiers(mod, "shift"), tostring(number), function()
 		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
 		workspaces.of_window[tostring(window.id)] = number
@@ -340,11 +330,11 @@ wm.windows:on("new_window", function(window)
 	window:on("closed", function() frames_before_filling[tostring(window.id)] = nil end)
 end)
 
-bind(mod, "f", function()
+bind(Modifiers(mod), "f", function()
 	local window = seat() and seat():focused("window")
 	if window then fill(window, "fullscreen", not window.states:has("fullscreen")) end
 end)
-bind(mod, "m", function()
+bind(Modifiers(mod), "m", function()
 	local window = seat() and seat():focused("window")
 	if window then fill(window, "maximized", not window.states:has("maximized")) end
 end)

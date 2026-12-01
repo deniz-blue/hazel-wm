@@ -31,23 +31,13 @@ local keys = {}
 local bindings = {}
 
 function keys.bind(modifiers, key, action)
-	local wanted = {}
-	for name in modifiers:gmatch("%a+") do wanted[name] = true end
-	bindings[#bindings + 1] = { modifiers = wanted, key = Key[key], action = action }
-end
-
-local function matches(binding, event)
-	if event.raw_key ~= binding.key then return false end
-	for _, name in ipairs({ "super", "shift", "ctrl", "alt" }) do
-		if (binding.modifiers[name] or false) ~= event.modifiers[name] then return false end
-	end
-	return true
+	bindings[#bindings + 1] = { modifiers = modifiers, key = Key[key], action = action }
 end
 
 wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
 	for _, binding in ipairs(bindings) do
-		if matches(binding, event) then
+		if event.raw_key == binding.key and event.modifiers == binding.modifiers then
 			event:prevent_default()
 			if event.state == "Pressed" then binding.action() end
 			return
@@ -63,8 +53,8 @@ and `main.lua` uses it:
 ```lua
 local keys = require("keys")
 
-keys.bind("super", "Return", function() Process.spawn("foot") end)
-keys.bind("super shift", "r", function() wm:reload() end)
+keys.bind(Modifiers("super"), "Return", function() Process.spawn("foot") end)
+keys.bind(Modifiers("super", "shift"), "r", function() wm:reload() end)
 ```
 
 - `require` runs a file once per load and hands every caller the same table. Two modules that both `require("keys")` add to the same bindings.

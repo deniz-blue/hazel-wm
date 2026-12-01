@@ -4,6 +4,7 @@ pub mod globals;
 pub mod field_setter;
 pub mod list;
 pub mod named_values;
+pub mod name_set;
 pub mod metamethods;
 pub mod unknown_fields;
 pub mod option_tables;

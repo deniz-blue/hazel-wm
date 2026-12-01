@@ -75,6 +75,31 @@ A copy of a rect, or a rect from a table.
 
 - The table has `x`, `y`, `width` and `height`, or four numbers in a row.
 
+### `Set(...: string) -> Set<string>` {#set}
+
+A set holding the names given. A name given twice is held once.
+
+- Reading a name it doesn't hold, as `set.name`, gives false.
+
+```lua
+local wanted = Set("keyboard", "pointer")
+print(device.capabilities == wanted)
+```
+
+### `Modifiers(...: "shift" | "ctrl" | "alt" | "super" | "altgr") -> Modifiers` {#modifiers}
+
+A set of modifiers to compare with `event.modifiers`. No names gives no modifiers held.
+
+**Errors** for any other name.
+
+```lua
+local function bind(modifiers, key, action)
+	bindings[#bindings + 1] = { modifiers = modifiers, key = Key[key], action = action }
+end
+
+bind(Modifiers("super", "shift"), "q", function() wm:quit() end)
+```
+
 ## Tables
 
 ### `Anim: table` {#anim}

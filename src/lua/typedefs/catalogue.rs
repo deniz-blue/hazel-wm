@@ -20,7 +20,8 @@ use crate::{
             wm_input_cursor::Cursor,
             wm_input_devices::{InputDeviceList, LuaInputDevice},
             wm_input_gestures::{GESTURE_KINDS, GESTURE_PHASES, PointerGestureEvent},
-            wm_input_keyboard::{KeyEvent, Keyboard, Modifiers},
+            wm_input_keyboard::{KeyEvent, Keyboard, LOCK_KEY_NAMES, LockKeys, MODIFIER_NAMES, Modifiers},
+            name_set::{set_base_class, set_methods_of},
             wm_input_pointer::{Pointer, PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
             wm_input_seats::{Seat, SeatList},
             wm_input_shortcuts::ShortcutsInhibitor,
@@ -105,6 +106,8 @@ pub fn catalogue() -> Vec<Typedef> {
         alias("GestureKind", quoted_union(names(&GESTURE_KINDS))),
         alias("GesturePhase", quoted_union(names(&GESTURE_PHASES))),
         alias("InputCapability", quoted_union(CAPABILITY_NAMES)),
+        alias("ModifierName", quoted_union(MODIFIER_NAMES)),
+        alias("LockKeyName", quoted_union(LOCK_KEY_NAMES)),
         alias("PressState", quoted_union(["pressed", "released"])),
         alias("ResizeEdges", quoted_union(["top", "bottom", "left", "right", "top_left", "top_right", "bottom_left", "bottom_right", "none"])),
         userdata::<LuaPoint<f64, Logical>>("Point"),
@@ -114,6 +117,7 @@ pub fn catalogue() -> Vec<Typedef> {
         shape(&OVERRUN_INFO),
         userdata::<Timer>("Timer"),
         Typedef::Class(list_base_class()),
+        Typedef::Class(set_base_class()),
         shape(&TEXT_METRICS),
         shape(&FONT),
         userdata::<LuaAnimated>("Animated"),
@@ -142,6 +146,7 @@ pub fn catalogue() -> Vec<Typedef> {
         userdata::<Keyboard>("Keyboard"),
         userdata::<KeyEvent>("KeyEvent"),
         userdata::<Modifiers>("Modifiers"),
+        userdata::<LockKeys>("LockKeys"),
         shape(&OUTPUT_MODE),
         userdata::<Output>("Output"),
         userdata::<WindowList>("WindowList"),
@@ -172,7 +177,7 @@ pub fn catalogue() -> Vec<Typedef> {
 }
 
 pub fn base_classes() -> Vec<ClassTypedef> {
-    vec![list_base_class(), drawable_base_class()]
+    vec![list_base_class(), set_base_class(), drawable_base_class()]
 }
 
 pub fn userdata_class_typedef(class: &UserdataClass, constructors: Vec<&'static str>) -> ClassTypedef {
@@ -187,6 +192,9 @@ pub fn userdata_class_typedef(class: &UserdataClass, constructors: Vec<&'static 
             Description::Parent(parent) => {
                 if let Some(item_type) = parent.strip_prefix("List<").and_then(|rest| rest.strip_suffix('>')) {
                     typedef.methods.extend(list_methods_of(item_type));
+                }
+                if let Some(name_type) = parent.strip_prefix("Set<").and_then(|rest| rest.strip_suffix('>')) {
+                    typedef.methods.extend(set_methods_of(name_type));
                 }
                 typedef.parent = Some(parent);
             }

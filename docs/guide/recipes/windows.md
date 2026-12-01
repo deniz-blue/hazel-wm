@@ -122,11 +122,11 @@ wm.windows:on("new_window", function(window)
 	window:on("closed", function() frames_before_filling[tostring(window.id)] = nil end)
 end)
 
-bind(mod, "f", function()
+bind(Modifiers(mod), "f", function()
 	local window = seat() and seat():focused("window")
 	if window then fill(window, "fullscreen", not window.states:has("fullscreen")) end
 end)
-bind(mod, "m", function()
+bind(Modifiers(mod), "m", function()
 	local window = seat() and seat():focused("window")
 	if window then fill(window, "maximized", not window.states:has("maximized")) end
 end)
@@ -311,11 +311,11 @@ wm.windows:on("new_window", function(window)
 	window:on("closed", function() frames_before_filling[tostring(window.id)] = nil end)
 end)
 
-bind(mod, "f", function()
+bind(Modifiers(mod), "f", function()
 	local window = seat() and seat():focused("window")
 	if window then fill(window, "fullscreen", not window.states:has("fullscreen")) end
 end)
-bind(mod, "m", function()
+bind(Modifiers(mod), "m", function()
 	local window = seat() and seat():focused("window")
 	if window then fill(window, "maximized", not window.states:has("maximized")) end
 end)

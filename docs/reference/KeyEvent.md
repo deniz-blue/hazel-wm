@@ -5,18 +5,9 @@ One key press or release, passed to [`key`](./Input#key) handlers.
 For bindings, compare [`raw_key`](#raw_key) and [`modifiers`](#modifiers), and prevent both the press and the release:
 
 ```lua
-local function matches(binding, event)
-	if event.raw_key ~= binding.key then return false end
-	for _, modifier in ipairs({ "super", "shift", "ctrl", "alt" }) do
-		if (binding.modifiers[modifier] or false) ~= event.modifiers[modifier] then return false end
-	end
-	return true
-end
-
-local close_binding = { key = Key.q, modifiers = { super = true } }
 wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
-	if matches(close_binding, event) then
+	if event.raw_key == Key.q and event.modifiers == Modifiers("super") then
 		event:prevent_default()
 		if event.state == "Pressed" then
 			local focused = seat:focused()
@@ -70,6 +61,8 @@ end)
 
 The modifiers after this key took effect. Pressing Shift gives `shift = true` on that same event, releasing it gives false.
 
+- `event.modifiers == Modifiers("super")` is true only while Super and nothing else is held. Caps Lock and Num Lock don't count, see [`locks`](#locks).
+
 ### `event.keycode: number` <Badge type="info" text="read only" /> {#keycode}
 
 The xkb keycode, which is the evdev code plus 8. A is 38. [`keyboard:key`](./Keyboard#key) takes the evdev code.
@@ -87,6 +80,10 @@ A number that grows with each input event.
 ### `event.shortcuts_inhibited: boolean` <Badge type="info" text="read only" /> {#shortcuts_inhibited}
 
 Whether a [ShortcutsInhibitor](./ShortcutsInhibitor) is active on this keyboard's seat. Hazel doesn't act on it. Key handlers check it and leave the key to the app.
+
+### `event.locks: LockKeys` <Badge type="info" text="read only" /> {#locks}
+
+Whether Caps Lock and Num Lock are on. See [LockKeys](./LockKeys).
 
 ## Methods
 

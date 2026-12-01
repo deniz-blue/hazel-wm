@@ -38,13 +38,13 @@ local media_keys = {
 }
 
 for key, command in pairs(media_keys) do
-	bind("", key, function()
+	bind(Modifiers(), key, function()
 		spawn(command[1], { table.unpack(command, 2) })
 	end)
 end
 ```
 
-- `bind("", ...)` is a key with no modifiers held.
+- `bind(Modifiers(), ...)` is a key with no modifiers held. Caps Lock and Num Lock don't count as modifiers.
 - `spawn` runs the program directly, with no shell. A program that isn't installed is logged.
 
 ## Screenshots
@@ -52,10 +52,10 @@ end
 Print saves the whole screen to `~/Pictures`, Shift + Print copies an area you pick. It uses `grim`, `slurp` and `wl-copy`.
 
 ```lua
-bind("", "Print", function()
+bind(Modifiers(), "Print", function()
 	spawn("sh", { "-c", 'mkdir -p ~/Pictures && grim ~/Pictures/$(date +%Y-%m-%d_%H-%M-%S).png' })
 end)
-bind("shift", "Print", function()
+bind(Modifiers("shift"), "Print", function()
 	spawn("sh", { "-c", 'grim -g "$(slurp)" - | wl-copy' })
 end)
 ```
@@ -137,15 +137,15 @@ local media_keys = {
 }
 
 for key, command in pairs(media_keys) do
-	bind("", key, function()
+	bind(Modifiers(), key, function()
 		spawn(command[1], { table.unpack(command, 2) })
 	end)
 end
 
-bind("", "Print", function()
+bind(Modifiers(), "Print", function()
 	spawn("sh", { "-c", 'mkdir -p ~/Pictures && grim ~/Pictures/$(date +%Y-%m-%d_%H-%M-%S).png' })
 end)
-bind("shift", "Print", function()
+bind(Modifiers("shift"), "Print", function()
 	spawn("sh", { "-c", 'grim -g "$(slurp)" - | wl-copy' })
 end)
 

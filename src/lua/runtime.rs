@@ -13,6 +13,8 @@ use crate::{
         wm_input_cursor::CursorListeners,
         wm_window_events::WindowListeners,
         geometry::{LuaPoint, LuaRect, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS},
+        name_set::{NameSet, SET_CONSTRUCTORS},
+        wm_input_keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
         wm::{STORE_REGISTRY_KEY, Wm},
         wm_input_sym::{LuaKeys, LuaMouseButtons},
     },
@@ -124,6 +126,8 @@ impl HazelLua {
 
         set_constructor(&self.lua, "Point", POINT_CONSTRUCTORS, LuaPoint::<f64, _>::create_ctor(&self.lua)?)?;
         set_constructor(&self.lua, "Rect", RECT_CONSTRUCTORS, LuaRect::create_ctor(&self.lua)?)?;
+        set_constructor(&self.lua, "Set", SET_CONSTRUCTORS, NameSet::create_constructor(&self.lua)?)?;
+        set_constructor(&self.lua, "Modifiers", MODIFIERS_CONSTRUCTORS, Modifiers::create_constructor(&self.lua)?)?;
 
         process::register(&self.lua, self.wm.processes.clone())?;
         anim::register(&self.lua)?;
