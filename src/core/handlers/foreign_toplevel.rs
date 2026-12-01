@@ -15,7 +15,7 @@ use smithay::{
 
 use crate::{
     core::{Hazel, shell_window::ShellWindow, window_mapping::is_mapped},
-    lua::api::wm_windows::Window as LuaWindow,
+    lua::api::window::Window as LuaWindow,
 };
 
 const VERSION: u32 = 3;
@@ -133,7 +133,7 @@ impl Hazel {
     fn emit_toplevel_request(&self, event: &str, window: &Window, output: Option<&Output>) {
         match (event, output) {
             ("fullscreen_request", output) => {
-                self.emit_window_event(window, event, output.map(crate::lua::api::wm_outputs::Output::new));
+                self.emit_window_event(window, event, output.map(crate::lua::api::output::Output::new));
             }
             ("activation_request", _) => self.emit_window_event(window, event, None::<u64>),
             _ => self.emit_window_event(window, event, ()),

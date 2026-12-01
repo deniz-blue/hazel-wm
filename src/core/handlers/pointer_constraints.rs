@@ -5,7 +5,7 @@ use smithay::{
     wayland::pointer_constraints::PointerConstraintsHandler,
 };
 
-use crate::{core::Hazel, lua::api::wm_input_constraints::PointerConstraint};
+use crate::{core::Hazel, lua::api::input::constraints::PointerConstraint};
 
 impl PointerConstraintsHandler for Hazel {
     fn new_constraint(&mut self, surface: &WlSurface, pointer: &PointerHandle<Self>) {

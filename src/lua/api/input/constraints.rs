@@ -9,8 +9,7 @@ use crate::{
     core::{GlobalHazel, Hazel},
     lua::{
         api::{
-            metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, wm_input_pointer::Pointer as LuaPointer,
-            wm_windows::Window as LuaWindow,
+            input::pointer::Pointer as LuaPointer, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, window::Window as LuaWindow,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },

@@ -26,7 +26,7 @@ use crate::{
         geometry::{LuaPoint, LuaRect, LuaSize},
         insets::LuaInsets,
         named_values::name_of,
-        wm_windows::Window as LuaWindow,
+        window::Window as LuaWindow,
     },
 };
 

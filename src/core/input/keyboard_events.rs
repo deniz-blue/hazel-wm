@@ -9,7 +9,7 @@ use tracing::{error, info, warn};
 
 use crate::{
     core::Hazel,
-    lua::api::{wm_input_events::InputEventCommon, wm_input_keyboard::KeyEvent},
+    lua::api::input::{events::InputEventCommon, keyboard::KeyEvent},
 };
 
 impl Hazel {

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use crate::lua::{
-    api::wm_drawables::register as register_drawables,
+    api::drawables::register as register_drawables,
     runtime::HazelLua,
     typedefs::{
         catalogue::{Typedef, UserdataClass, base_classes, catalogue, userdata_class_typedef},

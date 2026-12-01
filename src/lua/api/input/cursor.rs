@@ -15,11 +15,11 @@ use crate::{
         api::{
             anim::LuaAnimated,
             anim_values::animated_from_lua,
+            drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
+            input::seats::seat_name_or_none,
             metamethods::add_text_metamethods,
             unknown_fields::add_unknown_field_errors,
-            wm_drawables::{DrawableList, replace_drawables},
-            wm_input_seats::seat_name_or_none,
         },
         event_handler::ListenersById,
         event_list::EventList,

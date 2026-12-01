@@ -7,19 +7,19 @@ use crate::{
     core::lua_errors::SharedLuaErrors,
     lua::{
         api::{
-            anim, color,
+            anim, color, drawables,
             geometry::{LuaPoint, LuaRect, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS},
+            input::{
+                cursor::CursorListeners,
+                keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
+                sym::{LuaKeys, LuaMouseButtons},
+            },
             insets,
+            layers::LayerListeners,
             name_set::{NameSet, SET_CONSTRUCTORS},
-            process,
+            process, timers,
+            window::events::WindowListeners,
             wm::{STORE_REGISTRY_KEY, Wm},
-            wm_drawables,
-            wm_input_cursor::CursorListeners,
-            wm_input_keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
-            wm_input_sym::{LuaKeys, LuaMouseButtons},
-            wm_layers::LayerListeners,
-            wm_timers,
-            wm_window_events::WindowListeners,
         },
         callback_errors::LuaErrorReporter,
         compositor_dir::compositor_dir,
@@ -87,8 +87,8 @@ impl HazelLua {
         anim::register(&self.lua)?;
         color::register(&self.lua)?;
         insets::register(&self.lua)?;
-        wm_timers::register(&self.lua, self.wm.timers.clone())?;
-        wm_drawables::register(&self.lua)?;
+        timers::register(&self.lua, self.wm.timers.clone())?;
+        drawables::register(&self.lua)?;
         WindowListeners::register(&self.lua);
         CursorListeners::register(&self.lua);
         LayerListeners::register(&self.lua);

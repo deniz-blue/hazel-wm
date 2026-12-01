@@ -8,7 +8,7 @@ use crate::{
 };
 
 #[derive(Default)]
-pub struct Callbacks {
+pub struct ProcessCallbacks {
     pub on_stdout: Option<RegistryKey>,
     pub on_stderr: Option<RegistryKey>,
     pub on_exit: Option<RegistryKey>,
@@ -16,18 +16,18 @@ pub struct Callbacks {
 
 #[derive(Default)]
 struct Observed {
-    callbacks: Callbacks,
+    callbacks: ProcessCallbacks,
     stdout: LineBuffer,
     stderr: LineBuffer,
 }
 
 #[derive(Default)]
-pub struct WmProcesses {
+pub struct ProcessObservers {
     observed: RefCell<HashMap<u32, Observed>>,
 }
 
-impl WmProcesses {
-    pub fn register(&self, pid: u32, callbacks: Callbacks) {
+impl ProcessObservers {
+    pub fn register(&self, pid: u32, callbacks: ProcessCallbacks) {
         self.observed.borrow_mut().insert(pid, Observed { callbacks, ..Default::default() });
     }
 
@@ -39,7 +39,7 @@ impl WmProcesses {
         }
     }
 
-    fn callback(&self, lua: &Lua, pid: u32, pick: impl Fn(&Callbacks) -> Option<&RegistryKey>) -> Option<Function> {
+    fn callback(&self, lua: &Lua, pid: u32, pick: impl Fn(&ProcessCallbacks) -> Option<&RegistryKey>) -> Option<Function> {
         let observed = self.observed.borrow();
         let key = pick(&observed.get(&pid)?.callbacks)?;
         lua.registry_value(key).ok()

@@ -12,7 +12,7 @@ use crate::{
     lua::{
         api::{
             anim::LuaAnimated, anim_values::animated_from_lua, field_setter::add_field_setter, metamethods::add_text_metamethods,
-            unknown_fields::add_unknown_field_errors, wm_windows::Window as LuaWindow,
+            unknown_fields::add_unknown_field_errors, window::Window as LuaWindow,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },

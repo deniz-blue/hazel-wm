@@ -12,7 +12,7 @@ use crate::{
         input::pointer_grab::holds_exclusive_grab,
         shell_window::ShellWindow,
     },
-    lua::api::{wm_window_requests::WindowDragRequest, wm_windows::Window as LuaWindow},
+    lua::api::window::{Window as LuaWindow, requests::WindowDragRequest},
 };
 
 pub fn resize_edge_name(edges: ResizeEdge) -> &'static str {

@@ -105,7 +105,7 @@ mod tests {
     use mlua::Lua;
 
     use super::*;
-    use crate::lua::api::wm_input_keyboard::Modifiers;
+    use crate::lua::api::input::keyboard::Modifiers;
 
     fn lua_with_constructors() -> Lua {
         let lua = Lua::new();

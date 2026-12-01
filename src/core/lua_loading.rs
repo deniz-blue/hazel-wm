@@ -6,7 +6,7 @@ use tracing::{error, info, warn};
 use crate::{
     core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error, window_mapping::is_mapped},
     lua::{
-        api::{wm_layers::Layer as LuaLayer, wm_outputs::Output as LuaOutput, wm_windows::Window as LuaWindow},
+        api::{layers::Layer as LuaLayer, output::Output as LuaOutput, window::Window as LuaWindow},
         compositor_dir::{CompositorDirWatch, compositor_dir},
         runtime::HazelLua,
     },

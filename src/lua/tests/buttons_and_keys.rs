@@ -1,6 +1,6 @@
 use mlua::Lua;
 
-use crate::lua::api::wm_input_sym::{LuaKeys, LuaMouseButton, LuaMouseButtons};
+use crate::lua::api::input::sym::{LuaKeys, LuaMouseButton, LuaMouseButtons};
 
 const BTN_SIDE: u32 = 0x113;
 const BTN_EXTRA: u32 = 0x114;

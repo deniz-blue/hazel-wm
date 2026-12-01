@@ -18,7 +18,7 @@ use tracing::info;
 
 use crate::{
     core::{Hazel, layer_properties::LayerProperties},
-    lua::api::wm_layers::Layer as LuaLayer,
+    lua::api::layers::Layer as LuaLayer,
 };
 
 impl WlrLayerShellHandler for Hazel {

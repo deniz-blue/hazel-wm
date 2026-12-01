@@ -13,16 +13,18 @@ use crate::{
     lua::{
         api::{
             geometry::LuaPoint,
+            input::{
+                cursor::Cursor,
+                events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
+                gestures::parse_gesture,
+                keyboard::press_state_name,
+                seats::{Seat as LuaSeat, seat_name_or_none},
+                sym::{LuaMouseButton, MOUSE_BUTTON_NAMES},
+            },
             metamethods::add_text_metamethods,
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::add_unknown_field_errors,
-            wm_input_cursor::Cursor,
-            wm_input_events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
-            wm_input_gestures::parse_gesture,
-            wm_input_keyboard::press_state_name,
-            wm_input_seats::{Seat as LuaSeat, seat_name_or_none},
-            wm_input_sym::{LuaMouseButton, MOUSE_BUTTON_NAMES},
-            wm_windows::Window as LuaWindow,
+            window::Window as LuaWindow,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
@@ -262,7 +264,7 @@ impl UserData for PointerMoveEvent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lua::api::{name_set::NameSet, wm_input_sym::LuaMouseButtons};
+    use crate::lua::api::{input::sym::LuaMouseButtons, name_set::NameSet};
 
     #[test]
     fn held_buttons_answer_by_value_by_name_and_as_a_set() {

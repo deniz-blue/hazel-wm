@@ -1,3 +1,5 @@
+pub mod modes;
+
 use std::collections::HashMap;
 
 use mlua::{IntoLua, MetaMethod, UserData, Value};
@@ -18,13 +20,13 @@ use crate::{
         api::{
             anim::LuaAnimated,
             anim_values::animated_from_lua,
+            drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             geometry::{LuaPoint, LuaRect, LuaSize},
             list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
+            output::modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
             unknown_fields::add_unknown_field_errors,
-            wm_drawables::{DrawableList, replace_drawables},
-            wm_output_modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
         },
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,

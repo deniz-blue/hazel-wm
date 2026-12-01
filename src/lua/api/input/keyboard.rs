@@ -9,12 +9,14 @@ use crate::{
     core::{GlobalHazel, Hazel},
     lua::{
         api::{
+            input::{
+                events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
+                seats::{Seat as LuaSeat, seat_name_or_none},
+                sym::LuaKeysym,
+            },
             metamethods::add_text_metamethods,
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::{add_unknown_field_errors, unknown_field_error},
-            wm_input_events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
-            wm_input_seats::{Seat as LuaSeat, seat_name_or_none},
-            wm_input_sym::LuaKeysym,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
@@ -211,7 +213,7 @@ mod tests {
     use smithay::input::keyboard::keysyms;
 
     use super::*;
-    use crate::lua::api::wm_input_sym::LuaKeys;
+    use crate::lua::api::input::sym::LuaKeys;
 
     #[test]
     fn held_keys_answer_by_keysym_and_by_name() {

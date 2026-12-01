@@ -9,9 +9,11 @@ use crate::{
     lua::{
         api::{
             geometry::LuaPoint,
+            input::{
+                events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
+                pointer::Pointer as LuaPointer,
+            },
             named_values::{name_of, names, value_named},
-            wm_input_events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
-            wm_input_pointer::Pointer as LuaPointer,
         },
         typedefs::typed_registration::TypedFields,
     },

@@ -10,7 +10,7 @@ use crate::{
         clipboard::{self, ClipboardChange, FinishedRead},
     },
     lua::{
-        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, wm_input_seats::Seat as LuaSeat},
+        api::{input::seats::Seat as LuaSeat, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         callback_errors::report_callback_error,
         event_handler::LuaEventHandler,
         event_list::EventList,

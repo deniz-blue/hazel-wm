@@ -8,7 +8,7 @@ use smithay::{
 
 use crate::{
     core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow},
-    lua::api::wm_input_seats::Seat as LuaSeat,
+    lua::api::input::seats::Seat as LuaSeat,
 };
 
 #[derive(Clone, PartialEq)]

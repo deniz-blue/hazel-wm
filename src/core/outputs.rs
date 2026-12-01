@@ -11,7 +11,7 @@ use tracing::info;
 use crate::{
     backend::{Backend, ModeChange},
     core::{Hazel, compositor::HazelCompositor},
-    lua::api::wm_outputs::Output as LuaOutput,
+    lua::api::output::Output as LuaOutput,
 };
 
 const MAXIMUM_VIRTUAL_OUTPUT_SIZE: i32 = 16384;

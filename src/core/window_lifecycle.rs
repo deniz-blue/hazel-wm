@@ -2,7 +2,7 @@ use smithay::desktop::Window;
 
 use crate::{
     core::{Hazel, closing_windows::ClosingWindow, drawing::window_picture::ClosedWindowFrame, window_properties::window_properties},
-    lua::api::wm_windows::Window as LuaWindow,
+    lua::api::window::Window as LuaWindow,
 };
 
 impl Hazel {

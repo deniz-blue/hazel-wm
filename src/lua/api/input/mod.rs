@@ -1,11 +1,26 @@
+pub mod constraints;
+pub mod cursor;
+pub mod devices;
+pub mod events;
+pub mod gestures;
+pub mod keyboard;
+pub mod pointer;
+pub mod seats;
+pub mod shortcuts;
+pub mod sym;
+
 use mlua::{FromLua, IntoLua, UserData, Value};
 
 use crate::{
     core::{GlobalHazel, focus::FocusTarget},
     lua::{
         api::{
-            geometry::LuaPoint, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, wm_input_devices::InputDeviceList,
-            wm_input_seats::SeatList, wm_layers::Layer as LuaLayer, wm_windows::Window as LuaWindow,
+            geometry::LuaPoint,
+            input::{devices::InputDeviceList, seats::SeatList},
+            layers::Layer as LuaLayer,
+            metamethods::add_text_metamethods,
+            unknown_fields::add_unknown_field_errors,
+            window::Window as LuaWindow,
         },
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,

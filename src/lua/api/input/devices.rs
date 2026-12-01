@@ -8,11 +8,11 @@ use crate::{
     lua::{
         api::{
             field_setter::add_field_setter,
+            input::seats::Seat as LuaSeat,
             list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::add_unknown_field_errors,
-            wm_input_seats::Seat as LuaSeat,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },

@@ -1,3 +1,8 @@
+pub mod events;
+pub mod requests;
+pub mod states;
+pub mod window_box;
+
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use mlua::{UserData, Value as LuaValue};
@@ -8,16 +13,18 @@ use crate::{
     lua::{
         api::{
             anim_values::animated_from_lua,
+            drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             geometry::{LuaPoint, LuaSize},
+            input::seats::Seat as LuaSeat,
             list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
             unknown_fields::add_unknown_field_errors,
-            wm_drawables::{DrawableList, replace_drawables},
-            wm_input_seats::Seat as LuaSeat,
-            wm_window_box::WindowBox,
-            wm_window_events::{WINDOW_EVENTS, WindowListeners},
-            wm_window_states::WindowStates,
+            window::{
+                events::{WINDOW_EVENTS, WindowListeners},
+                states::WindowStates,
+                window_box::WindowBox,
+            },
         },
         event_handler::LuaEventHandler,
         event_list::EventList,

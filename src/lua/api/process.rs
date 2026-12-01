@@ -11,8 +11,8 @@ use crate::{
     lua::{
         api::{
             metamethods::add_text_metamethods,
+            process_observers::{ProcessCallbacks, ProcessObservers},
             unknown_fields::add_unknown_field_errors,
-            wm_processes::{Callbacks, WmProcesses},
         },
         typedefs::{
             TableShape,
@@ -116,9 +116,9 @@ impl ProcessOptions {
         }
     }
 
-    fn callbacks(&self, lua: &Lua) -> mlua::Result<Callbacks> {
+    fn callbacks(&self, lua: &Lua) -> mlua::Result<ProcessCallbacks> {
         let key = |callback: &Option<Function>| callback.clone().map(|f| lua.create_registry_value(f)).transpose();
-        Ok(Callbacks { on_stdout: key(&self.on_stdout)?, on_stderr: key(&self.on_stderr)?, on_exit: key(&self.on_exit)? })
+        Ok(ProcessCallbacks { on_stdout: key(&self.on_stdout)?, on_stderr: key(&self.on_stderr)?, on_exit: key(&self.on_exit)? })
     }
 }
 
@@ -158,7 +158,7 @@ impl UserData for LuaProcess {
 
 const SHELL: &str = "/bin/sh";
 
-fn start(lua: &Lua, processes: &WmProcesses, program: &mlua::String, args: &[mlua::String], options: &ProcessOptions) -> mlua::Result<LuaProcess> {
+fn start(lua: &Lua, processes: &ProcessObservers, program: &mlua::String, args: &[mlua::String], options: &ProcessOptions) -> mlua::Result<LuaProcess> {
     let command = command(program, args, options);
     let callbacks = options.callbacks(lua)?;
     GlobalHazel::try_with(|hazel| {
@@ -171,7 +171,7 @@ fn start(lua: &Lua, processes: &WmProcesses, program: &mlua::String, args: &[mlu
     })
 }
 
-pub fn register(lua: &Lua, processes: Rc<WmProcesses>) -> mlua::Result<()> {
+pub fn register(lua: &Lua, processes: Rc<ProcessObservers>) -> mlua::Result<()> {
     let process = GlobalClass::new(lua, "Process")?;
     let spawn_processes = processes.clone();
     process.add_function(

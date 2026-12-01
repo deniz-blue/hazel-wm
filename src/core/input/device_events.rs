@@ -11,7 +11,7 @@ use crate::{
             pointer::PointerState,
         },
     },
-    lua::api::{wm_input_devices::LuaInputDevice, wm_input_pointer::Pointer as LuaPointer},
+    lua::api::input::{devices::LuaInputDevice, pointer::Pointer as LuaPointer},
 };
 
 impl Hazel {

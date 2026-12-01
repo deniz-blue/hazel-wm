@@ -22,7 +22,7 @@ use crate::{
         },
     },
     lua::{
-        api::wm_input_pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
+        api::input::pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
         ext::LuaErrorExt,
     },
 };

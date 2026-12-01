@@ -4,13 +4,11 @@ use crate::{
     core::{GlobalHazel, Hazel, compositor::HazelCompositor, focus::FocusTarget, input::devices::DEFAULT_SEAT_NAME},
     lua::{
         api::{
+            clipboard::SeatClipboard,
+            input::{LuaFocusTarget, keyboard::Keyboard as LuaKeyboard, pointer::Pointer as LuaPointer},
             list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
             unknown_fields::add_unknown_field_errors,
-            wm_clipboard::SeatClipboard,
-            wm_input::LuaFocusTarget,
-            wm_input_keyboard::Keyboard as LuaKeyboard,
-            wm_input_pointer::Pointer as LuaPointer,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },

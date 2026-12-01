@@ -1,6 +1,6 @@
 use mlua::Lua;
 
-use crate::lua::api::wm_drawables::register;
+use crate::lua::api::drawables::register;
 
 fn lua_with_drawables() -> Lua {
     let lua = Lua::new();

@@ -7,10 +7,12 @@ use crate::{
     core::GlobalHazel,
     lua::{
         api::{
+            input::{
+                devices::LuaInputDevice,
+                keyboard::{LockKeys, Modifiers},
+            },
             metamethods::add_text_metamethods,
             unknown_fields::add_unknown_field_errors,
-            wm_input_devices::LuaInputDevice,
-            wm_input_keyboard::{LockKeys, Modifiers},
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
