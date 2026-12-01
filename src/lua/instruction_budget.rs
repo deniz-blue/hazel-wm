@@ -26,10 +26,10 @@ pub const OVERRUN_INFO: TableShape = TableShape {
 struct BudgetExceeded;
 
 struct Overrun {
-    pub source: String,
-    pub traceback: String,
-    pub instructions: u64,
-    pub limit: u64,
+    source: String,
+    traceback: String,
+    instructions: u64,
+    limit: u64,
 }
 
 impl Overrun {

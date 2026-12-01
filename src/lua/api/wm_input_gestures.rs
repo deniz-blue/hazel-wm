@@ -43,10 +43,10 @@ pub fn parse_gesture(kind: &str, phase: &str, options: Option<Table>) -> mlua::R
 
 #[derive(Clone)]
 pub struct PointerGestureEvent {
-    pub device: Option<String>,
-    pub gesture: Gesture,
-    pub pointer: PointerHandle<Hazel>,
-    pub modifiers: ModifiersState,
+    device: Option<String>,
+    gesture: Gesture,
+    pointer: PointerHandle<Hazel>,
+    modifiers: ModifiersState,
     pub default_action: PreventableDefault,
 }
 

@@ -8,8 +8,8 @@ use crate::core::animation::{
 
 #[derive(Clone, Copy, Debug)]
 pub struct TweenStart {
-    pub value: Value,
-    pub time_ms: f64,
+    value: Value,
+    time_ms: f64,
 }
 
 #[derive(Debug)]

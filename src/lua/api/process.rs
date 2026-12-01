@@ -47,13 +47,13 @@ pub const PROCESS_OPTIONS: TableShape = TableShape {
 
 #[derive(Default)]
 struct ProcessOptions {
-    pub env: Vec<(Vec<u8>, Option<Vec<u8>>)>,
-    pub cwd: Option<PathBuf>,
-    pub timeout: Option<Duration>,
-    pub on_stdout: Option<Function>,
-    pub on_stderr: Option<Function>,
-    pub on_exit: Option<Function>,
-    pub survives_reload: bool,
+    env: Vec<(Vec<u8>, Option<Vec<u8>>)>,
+    cwd: Option<PathBuf>,
+    timeout: Option<Duration>,
+    on_stdout: Option<Function>,
+    on_stderr: Option<Function>,
+    on_exit: Option<Function>,
+    survives_reload: bool,
 }
 
 impl FromLua for ProcessOptions {

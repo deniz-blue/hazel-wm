@@ -36,9 +36,9 @@ pub struct Gesture {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ActiveGesture {
-    pub kind: GestureKind,
-    pub fingers: u32,
-    pub forwarded: bool,
+    kind: GestureKind,
+    fingers: u32,
+    forwarded: bool,
 }
 
 impl Gesture {

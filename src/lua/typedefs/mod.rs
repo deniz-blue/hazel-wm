@@ -26,9 +26,9 @@ pub struct TableShape {
 }
 
 struct GlobalDescriptions {
-    pub globals: Vec<GlobalTypedef>,
-    pub class_functions: HashMap<&'static str, Vec<&'static str>>,
-    pub constructors: HashMap<&'static str, &'static [&'static str]>,
+    globals: Vec<GlobalTypedef>,
+    class_functions: HashMap<&'static str, Vec<&'static str>>,
+    constructors: HashMap<&'static str, &'static [&'static str]>,
 }
 
 fn global_descriptions() -> GlobalDescriptions {

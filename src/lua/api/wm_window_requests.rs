@@ -14,9 +14,9 @@ use crate::{
 
 #[derive(Clone)]
 pub struct WindowDragRequest {
-    pub window: LuaWindow,
-    pub pointer: PointerHandle<Hazel>,
-    pub edges: Option<ResizeEdge>,
+    window: LuaWindow,
+    pointer: PointerHandle<Hazel>,
+    edges: Option<ResizeEdge>,
     pub default_action: PreventableDefault,
 }
 

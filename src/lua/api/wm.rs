@@ -52,14 +52,14 @@ pub struct Wm {
     pub events: LuaEventHandler,
     pub input: Rc<Input>,
     pub clipboard: Rc<WmClipboard>,
-    pub session_lock: Rc<SessionLock>,
+    session_lock: Rc<SessionLock>,
     pub windows: Rc<WindowList>,
     pub layers: Rc<LayerList>,
     pub outputs: Rc<OutputList>,
     pub timers: Rc<WmTimers>,
     pub processes: Rc<WmProcesses>,
-    pub is_reload: bool,
-    pub compositor_dir: PathBuf,
+    is_reload: bool,
+    compositor_dir: PathBuf,
 }
 
 impl Wm {

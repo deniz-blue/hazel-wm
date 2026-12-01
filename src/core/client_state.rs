@@ -18,7 +18,7 @@ const MAX_SURFACES_PER_CLIENT: usize = 8192;
 
 #[derive(Default)]
 pub struct ClientState {
-    pub compositor_state: CompositorClientState,
+    compositor_state: CompositorClientState,
     surfaces: Arc<AtomicUsize>,
 }
 

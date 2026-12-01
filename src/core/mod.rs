@@ -65,7 +65,7 @@ pub struct Hazel {
     pub lua: HazelLua,
     pub processes: processes::Processes,
     pub reload_requested: bool,
-    pub compositor_dir_watch: Option<CompositorDirWatch>,
+    compositor_dir_watch: Option<CompositorDirWatch>,
 }
 
 pub type HazelEventLoop = EventLoop<'static, Hazel>;

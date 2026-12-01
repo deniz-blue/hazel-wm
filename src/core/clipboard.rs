@@ -51,7 +51,7 @@ pub struct ClipboardChange {
 #[derive(Debug)]
 pub struct FinishedRead {
     pub request: u64,
-    pub offer: u64,
+    offer: u64,
     pub result: Result<Vec<u8>, String>,
 }
 

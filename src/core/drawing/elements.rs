@@ -23,7 +23,7 @@ pub struct DrawableElements<R: HazelRenderer> {
 
 pub struct DrawableParentArea {
     pub area: Rectangle<f64, Logical>,
-    pub output_origin: Point<f64, Logical>,
+    output_origin: Point<f64, Logical>,
     pub output_area: Rectangle<i32, Physical>,
     pub scale: Scale<f64>,
     pub alpha: f32,

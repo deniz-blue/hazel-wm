@@ -32,10 +32,10 @@ use crate::{
 };
 
 struct DrawableKind {
-    pub class: &'static str,
-    pub kind: &'static str,
-    pub own_fields: &'static [DrawableField],
-    pub required_in_spec: Option<&'static str>,
+    class: &'static str,
+    kind: &'static str,
+    own_fields: &'static [DrawableField],
+    required_in_spec: Option<&'static str>,
 }
 
 fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlua::Result<()> {

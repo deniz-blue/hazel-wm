@@ -43,7 +43,7 @@ impl fmt::Debug for ClosedWindowFrame {
 #[derive(Clone, Debug)]
 pub struct DrawableWindow {
     pub placement: DrawablePlacement,
-    pub window: Option<Window>,
+    window: Option<Window>,
     pub popups: bool,
     pub fit: ImageFit,
     pub closed_frame: Option<ClosedWindowFrame>,

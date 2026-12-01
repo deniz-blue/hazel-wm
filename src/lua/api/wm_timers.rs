@@ -60,8 +60,8 @@ impl WmTimers {
 }
 
 pub struct Timer {
-    pub id: u64,
-    pub timers: Rc<WmTimers>,
+    id: u64,
+    timers: Rc<WmTimers>,
 }
 
 impl UserData for Timer {

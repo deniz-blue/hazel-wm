@@ -150,7 +150,7 @@ pub struct PreparedRectangle {
     scale: f64,
     slices: Option<Slices>,
     whole: Option<(Size<i32, Physical>, Bitmap)>,
-    pub bitmaps_drawn: u32,
+    bitmaps_drawn: u32,
 }
 
 impl PreparedRectangle {

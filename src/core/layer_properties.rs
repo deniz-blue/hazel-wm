@@ -14,8 +14,8 @@ pub struct LayerProperties {
     pub margin_left: i32,
     pub requested_width: i32,
     pub requested_height: i32,
-    pub keyboard_interactivity: KeyboardInteractivity,
-    pub depth: Layer,
+    keyboard_interactivity: KeyboardInteractivity,
+    depth: Layer,
 }
 
 impl LayerProperties {
