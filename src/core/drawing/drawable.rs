@@ -169,19 +169,37 @@ pub struct RectangleStyle {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum TextAlign {
+pub enum TextAlignX {
     #[default]
     Left,
     Center,
     Right,
 }
 
-impl TextAlign {
+impl TextAlignX {
     pub fn offset(self, box_width: f64, text_width: f64) -> f64 {
         match self {
             Self::Left => 0.0,
             Self::Center => (box_width - text_width) / 2.0,
             Self::Right => box_width - text_width,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextAlignY {
+    #[default]
+    Top,
+    Center,
+    Bottom,
+}
+
+impl TextAlignY {
+    pub fn offset(self, box_height: f64, text_height: f64) -> f64 {
+        match self {
+            Self::Top => 0.0,
+            Self::Center => (box_height - text_height) / 2.0,
+            Self::Bottom => box_height - text_height,
         }
     }
 }
@@ -193,7 +211,8 @@ pub struct TextStyle {
     pub color: Color,
     pub box_width: Option<i32>,
     pub wrap: bool,
-    pub align: TextAlign,
+    pub align_x: TextAlignX,
+    pub align_y: TextAlignY,
 }
 
 impl TextStyle {
@@ -232,9 +251,9 @@ impl DrawablePlacement {
         Rectangle::new(parent.loc + Point::from((x, y)), Size::from((width, height)))
     }
 
-    pub fn text_location_at(&self, now_ms: f64, parent: Rectangle<f64, Logical>, text_size: Size<f64, Logical>, align: TextAlign) -> Point<f64, Logical> {
+    pub fn text_location_at(&self, now_ms: f64, parent: Rectangle<f64, Logical>, text_size: Size<f64, Logical>, align: (TextAlignX, TextAlignY)) -> Point<f64, Logical> {
         let area = self.area_at(now_ms, parent, text_size);
-        area.loc + Point::from((align.offset(area.size.w, text_size.w), 0.0))
+        area.loc + Point::from((align.0.offset(area.size.w, text_size.w), align.1.offset(area.size.h, text_size.h)))
     }
 
     fn check(&self) -> Result<(), String> {
@@ -297,7 +316,8 @@ pub struct DrawableText {
     pub font: FontSpec,
     pub color: PlainOrAnimated<Color>,
     pub wrap: bool,
-    pub align: TextAlign,
+    pub align_x: TextAlignX,
+    pub align_y: TextAlignY,
 }
 
 impl Default for DrawableText {
@@ -308,7 +328,8 @@ impl Default for DrawableText {
             font: FontSpec::default(),
             color: PlainOrAnimated::Plain([1.0, 1.0, 1.0, 1.0]),
             wrap: false,
-            align: TextAlign::Left,
+            align_x: TextAlignX::Left,
+            align_y: TextAlignY::Top,
         }
     }
 }
@@ -321,7 +342,8 @@ impl DrawableText {
             color: self.color.value_at(now_ms),
             box_width: self.placement.horizontal.offsets_at(now_ms).fixed_length(parent_width).map(|width| width.round() as i32),
             wrap: self.wrap,
-            align: self.align,
+            align_x: self.align_x,
+            align_y: self.align_y,
         }
     }
 }
@@ -454,17 +476,20 @@ mod tests {
     }
 
     #[test]
-    fn text_sits_at_the_left_centre_or_right_of_its_box() {
+    fn text_sits_at_the_left_centre_or_right_and_top_centre_or_bottom_of_its_box() {
         let drawable = DrawablePlacement {
             horizontal: AxisAnchors { start: None, end: Some(Plain(0.0)), length: Some(Plain(24.0)) },
+            vertical: AxisAnchors { start: Some(Plain(10.0)), end: None, length: Some(Plain(60.0)) },
             ..DrawablePlacement::default()
         };
         let parent = Rectangle::<f64, Logical>::new((100.0, 50.0).into(), (300.0, 200.0).into());
         let glyph = Size::from((9.0, 20.0));
-        let x = |align| drawable.text_location_at(0.0, parent, glyph, align).x;
-        assert_eq!(x(TextAlign::Left), 376.0);
-        assert_eq!(x(TextAlign::Center), 383.5);
-        assert_eq!(x(TextAlign::Right), 391.0);
+        let at = |x, y| drawable.text_location_at(0.0, parent, glyph, (x, y));
+        assert_eq!(at(TextAlignX::Left, TextAlignY::Top), Point::from((376.0, 60.0)));
+        assert_eq!(at(TextAlignX::Center, TextAlignY::Center), Point::from((383.5, 80.0)));
+        assert_eq!(at(TextAlignX::Right, TextAlignY::Bottom), Point::from((391.0, 100.0)));
+        let natural_height = DrawablePlacement { vertical: AxisAnchors { start: Some(Plain(10.0)), end: None, length: None }, ..drawable };
+        assert_eq!(natural_height.text_location_at(0.0, parent, glyph, (TextAlignX::Left, TextAlignY::Bottom)).y, 60.0);
     }
 
     #[test]

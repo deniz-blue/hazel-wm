@@ -76,7 +76,7 @@ impl HazelCompositor {
                     return Vec::new();
                 };
                 parent.record_drawn_area(&listed.drawn_area, text.placement.area_at(now_ms, parent.area, text_size));
-                let location = text.placement.text_location_at(now_ms, parent.area, text_size, style.align);
+                let location = text.placement.text_location_at(now_ms, parent.area, text_size, (style.align_x, style.align_y));
                 let area = parent.physical(Rectangle::new(location, text_size));
                 if !area.overlaps(parent.output_area) {
                     return Vec::new();

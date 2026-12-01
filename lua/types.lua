@@ -1042,7 +1042,8 @@ function Layer:on(event, callback) end
 ---@field right boolean
 
 ---@alias DrawableLayer "background"|"bottom"|"top"|"overlay"
----@alias TextAlign "left"|"center"|"right"
+---@alias TextAlignX "left"|"center"|"right"
+---@alias TextAlignY "top"|"center"|"bottom"
 ---@alias ImageFit "stretch"|"contain"|"cover"
 
 ---@class Drawable
@@ -1078,7 +1079,8 @@ DrawableRect = {}
 ---@field font Font
 ---@field color AnimatedOr<Color|string>
 ---@field wrap boolean
----@field align TextAlign
+---@field align_x TextAlignX
+---@field align_y TextAlignY
 ---@overload fun(spec: DrawableTextSpec?): DrawableText
 DrawableText = {}
 
@@ -1142,7 +1144,8 @@ DrawableWindow = {}
 ---@field font Font?
 ---@field color AnimatedOr<Color|string>?
 ---@field wrap boolean?
----@field align TextAlign?
+---@field align_x TextAlignX?
+---@field align_y TextAlignY?
 
 ---@class DrawableImageSpec
 ---@field left AnimatedOr<number>?

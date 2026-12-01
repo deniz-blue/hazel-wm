@@ -14,7 +14,7 @@ use crate::{
         drawing::{
             drawable::{
                 Animatable, AxisAnchors, Drawable, DrawablePlacement, MAXIMUM_BORDER_WIDTH, MAXIMUM_FONT_SIZE, MAXIMUM_OFFSET, MAXIMUM_SIZE,
-                PlainOrAnimated, TextAlign,
+                PlainOrAnimated, TextAlignX, TextAlignY,
             },
             image::{DecodedImage, ImageCache, ImageFit},
             pixels::Color,
@@ -60,12 +60,13 @@ pub const RECT_FIELDS: [DrawableField; 4] = [
     field("border_width", "AnimatedOr<number>"),
     field("border_color", "AnimatedOr<Color|string>"),
 ];
-pub const TEXT_FIELDS: [DrawableField; 5] = [
+pub const TEXT_FIELDS: [DrawableField; 6] = [
     field("text", "string"),
     field("font", "Font"),
     field("color", "AnimatedOr<Color|string>"),
     field("wrap", "boolean"),
-    field("align", "TextAlign"),
+    field("align_x", "TextAlignX"),
+    field("align_y", "TextAlignY"),
 ];
 pub const IMAGE_FIELDS: [DrawableField; 2] = [field("path", "string"), field("fit", "ImageFit")];
 pub const WINDOW_FIELDS: [DrawableField; 3] = [field("window", "Window?"), field("popups", "boolean"), field("fit", "ImageFit")];
@@ -199,7 +200,8 @@ fn anchor_value<'a>(placement: &'a DrawablePlacement, name: &str) -> Option<&'a 
 
 pub const DRAWABLE_LAYERS: [(&str, Layer); 4] =
     [("background", Layer::Background), ("bottom", Layer::Bottom), ("top", Layer::Top), ("overlay", Layer::Overlay)];
-pub const TEXT_ALIGNS: [(&str, TextAlign); 3] = [("left", TextAlign::Left), ("center", TextAlign::Center), ("right", TextAlign::Right)];
+pub const TEXT_ALIGNS_X: [(&str, TextAlignX); 3] = [("left", TextAlignX::Left), ("center", TextAlignX::Center), ("right", TextAlignX::Right)];
+pub const TEXT_ALIGNS_Y: [(&str, TextAlignY); 3] = [("top", TextAlignY::Top), ("center", TextAlignY::Center), ("bottom", TextAlignY::Bottom)];
 pub const IMAGE_FITS: [(&str, ImageFit); 3] = [("stretch", ImageFit::Stretch), ("contain", ImageFit::Contain), ("cover", ImageFit::Cover)];
 
 fn named_field_value<T: Copy>(table: &[(&'static str, T)], field: &str, value: &Value) -> mlua::Result<T> {
@@ -340,7 +342,8 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
         ("font", Drawable::Text(text)) => text.font = font_spec(value.clone())?,
         ("color", Drawable::Text(text)) => text.color = colour_or_animated(Some(&text.color), value, name, now_ms)?,
         ("wrap", Drawable::Text(text)) => text.wrap = boolean(value, name)?,
-        ("align", Drawable::Text(text)) => text.align = named_field_value(&TEXT_ALIGNS, "align", value)?,
+        ("align_x", Drawable::Text(text)) => text.align_x = named_field_value(&TEXT_ALIGNS_X, "align_x", value)?,
+        ("align_y", Drawable::Text(text)) => text.align_y = named_field_value(&TEXT_ALIGNS_Y, "align_y", value)?,
         ("path", Drawable::Image(image)) => {
             let path = image_path(value)?;
             image.image = load_image(&path, images)?;
@@ -374,7 +377,8 @@ pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Val
         ("font", Drawable::Text(text)) => font_into_lua(lua, &text.font),
         ("color", Drawable::Text(text)) => LuaAnimated(text.color.animation()).into_lua(lua),
         ("wrap", Drawable::Text(text)) => text.wrap.into_lua(lua),
-        ("align", Drawable::Text(text)) => name_of(&TEXT_ALIGNS, text.align).into_lua(lua),
+        ("align_x", Drawable::Text(text)) => name_of(&TEXT_ALIGNS_X, text.align_x).into_lua(lua),
+        ("align_y", Drawable::Text(text)) => name_of(&TEXT_ALIGNS_Y, text.align_y).into_lua(lua),
         ("path", Drawable::Image(image)) => image.path.as_str().into_lua(lua),
         ("fit", Drawable::Image(image)) => name_of(&IMAGE_FITS, image.fit).into_lua(lua),
         ("window", Drawable::Window(picture)) => picture.live_window().cloned().map(LuaWindow).into_lua(lua),
@@ -458,10 +462,10 @@ mod tests {
     fn a_named_field_lists_its_names_when_given_another() {
         let lua = Lua::new();
         let text = |text: &str| Value::String(lua.create_string(text).unwrap());
-        let error = named_field_value(&TEXT_ALIGNS, "align", &text("middle")).unwrap_err().to_string();
-        assert_eq!(error, "align must be \"left\", \"center\" or \"right\", got \"middle\"");
-        let error = named_field_value(&TEXT_ALIGNS, "align", &Value::Integer(3)).unwrap_err().to_string();
-        assert_eq!(error, "align takes \"left\", \"center\" or \"right\", got a integer");
+        let error = named_field_value(&TEXT_ALIGNS_X, "align_x", &text("middle")).unwrap_err().to_string();
+        assert_eq!(error, "align_x must be \"left\", \"center\" or \"right\", got \"middle\"");
+        let error = named_field_value(&TEXT_ALIGNS_X, "align_x", &Value::Integer(3)).unwrap_err().to_string();
+        assert_eq!(error, "align_x takes \"left\", \"center\" or \"right\", got a integer");
         let error = layer_from_value(&text("under")).unwrap_err().to_string();
         assert_eq!(error, "layer must be \"background\", \"bottom\", \"top\" or \"overlay\", got \"under\"");
         let error = layer_from_value(&Value::Integer(3)).unwrap_err().to_string();

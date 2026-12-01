@@ -143,7 +143,7 @@ Distance in from the parent's bottom edge.
 
 ### `drawable.height: number | Animated | nil` {#height}
 
-The drawable's height. On text it is the box the text sits at the top of.
+The drawable's height. On text it is the box [`align_y`](./DrawableText#align_y) places the lines in.
 
 - Default: nil, the drawable's own height.
 - 0 to 16384.

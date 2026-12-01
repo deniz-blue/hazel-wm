@@ -84,7 +84,7 @@ local function build_segments(output, row, left, top)
 		})
 		local label = text({
 			left = segment_left, top = vertically_centered_top(top, row_height, 15),
-			width = segment_width, align = "center", text = option.label,
+			width = segment_width, align_x = "center", text = option.label,
 		})
 		output.drawables:add(background)
 		output.drawables:add(label)
@@ -146,11 +146,11 @@ local function build_panel(output)
 			output.drawables:add(panel.start.container)
 			output.drawables:add(text({
 				left = panel_left + padding, top = vertically_centered_top(top, row_height + 4, 16), width = inner_width,
-				align = "center", text = "Start", font = { family = font_family, size = 16, weight = 600 },
+				align_x = "center", text = "Start", font = { family = font_family, size = 16, weight = 600 },
 			}))
 			panel.error = text({
 				left = panel_left + padding, top = top + row_height + 4 + padding + 12, width = inner_width,
-				align = "center", wrap = true, text = "", color = colors.error, font = { family = font_family, size = 13 },
+				align_x = "center", wrap = true, text = "", color = colors.error, font = { family = font_family, size = 13 },
 			})
 			output.drawables:add(panel.error)
 		end

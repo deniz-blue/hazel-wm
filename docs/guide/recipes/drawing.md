@@ -64,7 +64,7 @@ local clocks = {}
 
 wm.outputs:on("added", function(output)
 	local clock = DrawableText({
-		right = 16, width = 200, top = 10, align = "right",
+		right = 16, width = 200, top = 10, align_x = "right",
 		text = os.date("%H:%M"), font = { family = "monospace", size = 15 }, color = "#eceff4",
 	})
 	output.drawables:add(clock)
@@ -160,7 +160,7 @@ local clocks = {}
 
 wm.outputs:on("added", function(output)
 	local clock = DrawableText({
-		right = 16, width = 200, top = 10, align = "right",
+		right = 16, width = 200, top = 10, align_x = "right",
 		text = os.date("%H:%M"), font = { family = "monospace", size = 15 }, color = "#eceff4",
 	})
 	output.drawables:add(clock)

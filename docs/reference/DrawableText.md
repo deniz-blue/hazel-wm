@@ -7,14 +7,14 @@ Extends: [`Drawable`](./Drawable)
 `DrawableText(spec)` takes the same fields by name: the ones below and the [shared ones](./Drawable#properties).
 
 - The text's box is set like any drawable's. Without a `width` it is as wide as the text, and without a `height` as tall as its lines.
-- The text sits at the top of its box. [`align`](#align) moves it across.
+- The text sits at the top left of its box. [`align_x`](#align_x) and [`align_y`](#align_y) move it.
 - A box with a width, from `width` or from `left` and `right` together, cuts wider text with an ellipsis ("…"), or with [`wrap`](#wrap) breaks it into lines.
 
 A clock centred at the top of an output:
 
 ```lua
 local clock = DrawableText({
-	left = 0, right = 0, top = 8, align = "center",
+	left = 0, right = 0, top = 8, align_x = "center",
 	text = os.date("%H:%M"), font = { family = "monospace", size = 16 },
 })
 output.drawables:add(clock)
@@ -93,9 +93,23 @@ When the box has a width, breaks longer text into lines instead of cutting it, t
 - Default: false.
 - When even the ellipsis doesn't fit, nothing is shown.
 
-### `drawable.align: "left" | "center" | "right"` {#align}
+### `drawable.align_x: "left" | "center" | "right"` {#align_x}
 
-Where the text sits in its box, and wrapped lines against each other.
+Where each line sits across the box.
 
 - Default: `"left"`.
-- The box is `width`, or the space between `left` and `right`.
+- Without a box width the box is as wide as the longest line, so only shorter lines move.
+
+### `drawable.align_y: "top" | "center" | "bottom"` {#align_y}
+
+Where the lines sit, as one block, down the box.
+
+- Default: `"top"`.
+- Without a box height the box is as tall as the lines, so it changes nothing.
+
+```lua
+local badge = DrawableText{
+	right = 8, top = 8, width = 48, height = 48, align_x = "center", align_y = "center",
+	text = "3", font = { size = 20, weight = 700 },
+}
+```
