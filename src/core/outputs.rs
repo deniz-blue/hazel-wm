@@ -3,12 +3,8 @@ use std::cell::{Cell, RefCell};
 use smithay::{
     desktop::layer_map_for_output,
     output::{Mode, Output, PhysicalProperties, Scale, Subpixel},
-    reexports::wayland_server::{backend::GlobalId, protocol::wl_surface::WlSurface},
+    reexports::wayland_server::backend::GlobalId,
     utils::{Logical, Point, Size, Transform},
-    wayland::{
-        compositor::{TraversalAction, with_surface_tree_downward},
-        fractional_scale::with_fractional_scale,
-    },
 };
 use tracing::info;
 
@@ -244,41 +240,6 @@ impl Hazel {
         self.compositor.refresh_fractional_scales();
         let _ = self.wm().outputs.events.emit("changed", LuaOutput::new(output));
         self.emit_layers_changed(output);
-    }
-}
-
-impl HazelCompositor {
-    pub fn preferred_scale_for(&self, surface: &WlSurface) -> f64 {
-        let output = self
-            .window_of_surface(surface)
-            .and_then(|window| self.output_of_window(&window))
-            .or_else(|| self.layer_output_of_surface(surface))
-            .or_else(|| self.space.outputs().next().cloned());
-        output.map_or(1.0, |output| output.current_scale().fractional_scale())
-    }
-
-    fn layer_output_of_surface(&self, surface: &WlSurface) -> Option<Output> {
-        self.space
-            .outputs()
-            .find(|output| layer_map_for_output(output).layer_for_surface(surface, smithay::desktop::WindowSurfaceType::TOPLEVEL).is_some())
-            .cloned()
-    }
-
-    fn refresh_fractional_scales(&self) {
-        let toplevels = self.windows().filter_map(super::shell_window::ShellWindow::root_surface);
-        let layers = self.space.outputs().flat_map(|output| layer_map_for_output(output).layers().map(|layer| layer.wl_surface().clone()).collect::<Vec<_>>());
-        for root in toplevels.chain(layers) {
-            let scale = self.preferred_scale_for(&root);
-            with_surface_tree_downward(
-                &root,
-                (),
-                |_, _, ()| TraversalAction::DoChildren(()),
-                |_, states, ()| {
-                    with_fractional_scale(states, |state| state.set_preferred_scale(scale));
-                },
-                |_, _, ()| true,
-            );
-        }
     }
 }
 
