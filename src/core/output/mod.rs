@@ -34,13 +34,11 @@ impl Default for OutputSwitches {
 }
 
 fn output_switches(output: &Output) -> &OutputSwitches {
-    output.user_data().insert_if_missing(OutputSwitches::default);
-    output.user_data().get::<OutputSwitches>().expect("inserted above")
+    output.user_data().get_or_insert(OutputSwitches::default)
 }
 
 fn output_global(output: &Output) -> &OutputGlobal {
-    output.user_data().insert_if_missing(OutputGlobal::default);
-    output.user_data().get::<OutputGlobal>().expect("inserted above")
+    output.user_data().get_or_insert(OutputGlobal::default)
 }
 
 pub fn is_output_ignored(output: &Output) -> bool {

@@ -10,7 +10,7 @@ use smithay::{
 use tracing::{info, warn};
 
 use super::configuration_head::{ConfigurationHeadData, RequestedHeadChanges};
-use crate::core::{Hazel, output::check_output_scale};
+use crate::core::{Hazel, locking::LockRecovering, output::check_output_scale};
 
 struct ConfiguredHead {
     output: WeakOutput,
@@ -56,7 +56,7 @@ impl Dispatch<ZwlrOutputConfigurationV1, ConfigurationData> for Hazel {
         data_init: &mut DataInit<'_, Self>,
     ) {
         use zwlr_output_configuration_v1::{Error, Request};
-        let mut pending = data.pending.lock().expect("configuration lock");
+        let mut pending = data.pending.lock_recovering();
         let is_destroy = matches!(request, Request::Destroy);
         if pending.used && !is_destroy {
             configuration.post_error(Error::AlreadyUsed, "the configuration was already applied or tested");
@@ -143,7 +143,7 @@ impl Hazel {
                 let Some(changes) = &configured.enabled_with else {
                     return Ok(PlannedOutput { output, enabled_with: None });
                 };
-                let changes = *changes.lock().expect("configuration head lock");
+                let changes = *changes.lock_recovering();
                 if changes.adaptive_sync == Some(true) {
                     return Err(format!("{}: adaptive sync is not supported", output.name()));
                 }

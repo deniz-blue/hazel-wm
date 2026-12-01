@@ -123,12 +123,13 @@ impl PreparedRectangle {
             return Vec::new();
         }
         let key = SliceKey { radius_bits: radius.to_bits(), corner };
-        let stale = self.slices.as_ref().is_none_or(|slices| slices.key.radius_bits != key.radius_bits || slices.key.corner != key.corner);
-        if stale {
-            self.bitmaps_drawn += 1;
-            self.slices = Some(Slices::new(key, &self.style, border_width, self.scale));
+        if self.slices.as_ref().is_some_and(|slices| slices.key.radius_bits != key.radius_bits || slices.key.corner != key.corner) {
+            self.slices = None;
         }
-        let slices = self.slices.as_ref().expect("prepared above");
+        let slices = self.slices.get_or_insert_with(|| {
+            self.bitmaps_drawn += 1;
+            Slices::new(key, &self.style, border_width, self.scale)
+        });
         sliced_pieces(slices, size)
     }
 
@@ -138,12 +139,14 @@ impl PreparedRectangle {
             warn!("not drawing a {width}x{height} rectangle at scale {}: too many pixels", self.scale);
             return Vec::new();
         }
-        if self.whole.as_ref().is_none_or(|(drawn, _)| *drawn != size) {
+        if self.whole.as_ref().is_some_and(|(drawn, _)| *drawn != size) {
+            self.whole = None;
+        }
+        let (_, bitmap) = self.whole.get_or_insert_with(|| {
             self.bitmaps_drawn += 1;
             let pixels = RoundedRectangle { width, height, radius, border_width, fill: self.style.fill, border: self.style.border_color }.pixels();
-            self.whole = Some((size, Bitmap::new(&pixels, (width, height), self.scale)));
-        }
-        let (_, bitmap) = self.whole.as_ref().expect("prepared above");
+            (size, Bitmap::new(&pixels, (width, height), self.scale))
+        });
         vec![RectanglePiece::Bitmap { bitmap, location: Point::default() }]
     }
 

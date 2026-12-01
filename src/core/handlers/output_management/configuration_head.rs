@@ -13,7 +13,7 @@ use smithay::{
 };
 
 use super::heads::HeadState;
-use crate::core::Hazel;
+use crate::core::{Hazel, locking::LockRecovering};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct RequestedHeadChanges {
@@ -40,7 +40,7 @@ impl Dispatch<ZwlrOutputConfigurationHeadV1, ConfigurationHeadData> for Hazel {
         _: &mut DataInit<'_, Self>,
     ) {
         use zwlr_output_configuration_head_v1::{Error, Request};
-        let mut changes = data.changes.lock().expect("configuration head lock");
+        let mut changes = data.changes.lock_recovering();
         let already_set = match request {
             Request::SetMode { mode } => {
                 let Some(mode) = mode.data::<Mode>().copied() else { return };

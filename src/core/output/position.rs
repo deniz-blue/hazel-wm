@@ -23,8 +23,7 @@ struct OutputPositionAnimation {
 }
 
 fn output_position_animation(output: &Output) -> &OutputPositionAnimation {
-    output.user_data().insert_if_missing(OutputPositionAnimation::default);
-    output.user_data().get::<OutputPositionAnimation>().expect("inserted above")
+    output.user_data().get_or_insert(OutputPositionAnimation::default)
 }
 
 pub fn output_position_animation_of(output: &Output) -> Option<Animated> {

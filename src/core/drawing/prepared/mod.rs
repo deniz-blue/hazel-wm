@@ -76,9 +76,9 @@ impl PreparedByScale {
     }
 
     pub fn image(&mut self, image: &Rc<DecodedImage>) -> &PreparedImage {
-        if self.image.as_ref().is_none_or(|prepared| !Rc::ptr_eq(&prepared.image, image)) {
-            self.image = Some(PreparedImage::new(image));
+        if self.image.as_ref().is_some_and(|prepared| !Rc::ptr_eq(&prepared.image, image)) {
+            self.image = None;
         }
-        self.image.as_ref().expect("prepared above")
+        self.image.get_or_insert_with(|| PreparedImage::new(image))
     }
 }
