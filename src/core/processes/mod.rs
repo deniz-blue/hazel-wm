@@ -50,10 +50,15 @@ pub struct ExitReport {
     pub timed_out: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ProcessStream {
+    Stdout,
+    Stderr,
+}
+
 #[derive(Debug, PartialEq)]
 pub enum ProcessEvent {
-    Stdout(u32, Vec<u8>),
-    Stderr(u32, Vec<u8>),
+    Output(u32, ProcessStream, Vec<u8>),
     Exited(u32, ExitReport),
 }
 
@@ -119,8 +124,8 @@ fn report_of(status: ExitStatus, timed_out: bool) -> ExitReport {
 impl Running {
     fn read_pipes(&mut self, events: &mut Vec<ProcessEvent>) {
         let pid = self.pid;
-        drain(&mut self.stdout, |line| ProcessEvent::Stdout(pid, line), self.watch.stdout, events);
-        drain(&mut self.stderr, |line| ProcessEvent::Stderr(pid, line), self.watch.stderr, events);
+        drain(&mut self.stdout, |line| ProcessEvent::Output(pid, ProcessStream::Stdout, line), self.watch.stdout, events);
+        drain(&mut self.stderr, |line| ProcessEvent::Output(pid, ProcessStream::Stderr, line), self.watch.stderr, events);
     }
 
     fn enforce_timeout(&mut self, now: Instant) {
@@ -242,8 +247,8 @@ mod tests {
         let watch = Watch { stdout: true, stderr: true, exit: true, ..Watch::default() };
         let pid = processes.spawn(shell("printf out; printf err >&2; exit 4"), watch).unwrap();
         let events = collect_until_exit(&mut processes);
-        assert!(events.contains(&ProcessEvent::Stdout(pid, b"out".to_vec())));
-        assert!(events.contains(&ProcessEvent::Stderr(pid, b"err".to_vec())));
+        assert!(events.contains(&ProcessEvent::Output(pid, ProcessStream::Stdout, b"out".to_vec())));
+        assert!(events.contains(&ProcessEvent::Output(pid, ProcessStream::Stderr, b"err".to_vec())));
         let exit = ExitReport { code: Some(4), signal: None, timed_out: false };
         assert_eq!(events.last(), Some(&ProcessEvent::Exited(pid, exit)));
     }

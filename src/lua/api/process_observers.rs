@@ -3,7 +3,7 @@ use std::{cell::RefCell, collections::HashMap};
 use mlua::{Function, Lua, RegistryKey};
 
 use crate::{
-    core::processes::{ExitReport, LineBuffer, ProcessEvent},
+    core::processes::{ExitReport, LineBuffer, ProcessEvent, ProcessStream},
     lua::{callback_errors::report_callback_error, instruction_budget::run_lua_entry},
 };
 
@@ -14,11 +14,29 @@ pub struct ProcessCallbacks {
     pub on_exit: Option<RegistryKey>,
 }
 
+impl ProcessCallbacks {
+    fn on_output(&self, stream: ProcessStream) -> Option<&RegistryKey> {
+        match stream {
+            ProcessStream::Stdout => self.on_stdout.as_ref(),
+            ProcessStream::Stderr => self.on_stderr.as_ref(),
+        }
+    }
+}
+
 #[derive(Default)]
 struct Observed {
     callbacks: ProcessCallbacks,
     stdout: LineBuffer,
     stderr: LineBuffer,
+}
+
+impl Observed {
+    fn lines_of(&mut self, stream: ProcessStream) -> &mut LineBuffer {
+        match stream {
+            ProcessStream::Stdout => &mut self.stdout,
+            ProcessStream::Stderr => &mut self.stderr,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -33,8 +51,7 @@ impl ProcessObservers {
 
     pub fn dispatch(&self, lua: &Lua, event: ProcessEvent) {
         match event {
-            ProcessEvent::Stdout(pid, chunk) => self.deliver_lines(lua, pid, &chunk, true),
-            ProcessEvent::Stderr(pid, chunk) => self.deliver_lines(lua, pid, &chunk, false),
+            ProcessEvent::Output(pid, stream, chunk) => self.deliver_lines(lua, pid, &chunk, stream),
             ProcessEvent::Exited(pid, report) => self.deliver_exit(lua, pid, report),
         }
     }
@@ -45,18 +62,17 @@ impl ProcessObservers {
         lua.registry_value(key).ok()
     }
 
-    fn deliver_lines(&self, lua: &Lua, pid: u32, chunk: &[u8], is_stdout: bool) {
+    fn deliver_lines(&self, lua: &Lua, pid: u32, chunk: &[u8], stream: ProcessStream) {
         let lines = {
             let mut observed = self.observed.borrow_mut();
             let Some(observed) = observed.get_mut(&pid) else { return };
-            let buffer = if is_stdout { &mut observed.stdout } else { &mut observed.stderr };
-            buffer.push(chunk)
+            observed.lines_of(stream).push(chunk)
         };
-        self.call_with_lines(lua, pid, is_stdout, lines);
+        self.call_with_lines(lua, pid, stream, lines);
     }
 
-    fn call_with_lines(&self, lua: &Lua, pid: u32, is_stdout: bool, lines: Vec<Vec<u8>>) {
-        let callback = self.callback(lua, pid, |callbacks| if is_stdout { callbacks.on_stdout.as_ref() } else { callbacks.on_stderr.as_ref() });
+    fn call_with_lines(&self, lua: &Lua, pid: u32, stream: ProcessStream, lines: Vec<Vec<u8>>) {
+        let callback = self.callback(lua, pid, |callbacks| callbacks.on_output(stream));
         let Some(callback) = callback else { return };
         for line in lines {
             let Ok(line) = lua.create_string(&line) else { continue };
@@ -72,8 +88,8 @@ impl ProcessObservers {
             let Some(observed) = observed.get_mut(&pid) else { return };
             (observed.stdout.finish(), observed.stderr.finish())
         };
-        self.call_with_lines(lua, pid, true, rest.0.into_iter().collect());
-        self.call_with_lines(lua, pid, false, rest.1.into_iter().collect());
+        self.call_with_lines(lua, pid, ProcessStream::Stdout, rest.0.into_iter().collect());
+        self.call_with_lines(lua, pid, ProcessStream::Stderr, rest.1.into_iter().collect());
         let callback = self.callback(lua, pid, |callbacks| callbacks.on_exit.as_ref());
         if let Some(callback) = callback {
             let result = exit_table(lua, report).and_then(|table| run_lua_entry(lua, "process", || callback.call::<()>(table)));

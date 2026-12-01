@@ -8,21 +8,21 @@ use crate::{
         api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         callback_errors::report_callback_error,
         instruction_budget::run_lua_entry,
-        timers::Timers,
+        timers::{TimerRepeat, TimerSchedule},
         typedefs::typed_registration::{GlobalClass, TypedMethods},
     },
 };
 
 #[derive(Default)]
-pub struct WmTimers {
-    schedule: RefCell<Timers>,
+pub struct LuaTimers {
+    schedule: RefCell<TimerSchedule>,
     callbacks: RefCell<HashMap<u64, RegistryKey>>,
 }
 
-impl WmTimers {
-    fn add(&self, lua: &Lua, now_ms: u64, delay_ms: u64, repeats: bool, callback: Function) -> mlua::Result<u64> {
+impl LuaTimers {
+    fn add(&self, lua: &Lua, now_ms: u64, delay_ms: u64, repeat: TimerRepeat, callback: Function) -> mlua::Result<u64> {
         let key = lua.create_registry_value(callback)?;
-        let id = self.schedule.borrow_mut().add(now_ms, delay_ms, repeats);
+        let id = self.schedule.borrow_mut().add(now_ms, delay_ms, repeat);
         self.callbacks.borrow_mut().insert(id, key);
         Ok(id)
     }
@@ -38,7 +38,7 @@ impl WmTimers {
     pub fn fire_due(&self, lua: &Lua, now_ms: u64) {
         let due = self.schedule.borrow_mut().take_due(now_ms);
         for timer in due {
-            let Some(callback) = self.callback_for(lua, timer.id, timer.repeats) else {
+            let Some(callback) = self.callback_for(lua, timer.id, timer.repeat) else {
                 continue;
             };
             if let Err(e) = run_lua_entry(lua, "timer", || callback.call::<()>(())) {
@@ -47,8 +47,8 @@ impl WmTimers {
         }
     }
 
-    fn callback_for(&self, lua: &Lua, id: u64, repeats: bool) -> Option<Function> {
-        if repeats {
+    fn callback_for(&self, lua: &Lua, id: u64, repeat: TimerRepeat) -> Option<Function> {
+        if repeat == TimerRepeat::Repeating {
             let callbacks = self.callbacks.borrow();
             return lua.registry_value(callbacks.get(&id)?).ok();
         }
@@ -61,7 +61,7 @@ impl WmTimers {
 
 pub struct Timer {
     id: u64,
-    timers: Rc<WmTimers>,
+    timers: Rc<LuaTimers>,
 }
 
 impl UserData for Timer {
@@ -76,22 +76,22 @@ fn now_ms() -> mlua::Result<u64> {
     GlobalHazel::try_with(|hazel| Ok(hazel.start_time.elapsed().as_millis() as u64))
 }
 
-fn start(lua: &Lua, timers: &Rc<WmTimers>, delay_ms: f64, callback: Function, repeats: bool) -> mlua::Result<Timer> {
+fn start(lua: &Lua, timers: &Rc<LuaTimers>, delay_ms: f64, callback: Function, repeat: TimerRepeat) -> mlua::Result<Timer> {
     let delay = delay_ms.max(0.0) as u64;
-    let id = timers.add(lua, now_ms()?, delay, repeats, callback)?;
+    let id = timers.add(lua, now_ms()?, delay, repeat, callback)?;
     Ok(Timer { id, timers: timers.clone() })
 }
 
-pub fn register(lua: &Lua, timers: Rc<WmTimers>) -> mlua::Result<()> {
+pub fn register(lua: &Lua, timers: Rc<LuaTimers>) -> mlua::Result<()> {
     let timer = GlobalClass::new(lua, "Timer")?;
     let after = timers.clone();
     timer.add_function(
         "after(delay_ms: number, callback: fun()): Timer # Runs `callback` once, `delay_ms` from now.",
-        move |lua, (delay_ms, callback): (f64, Function)| start(lua, &after, delay_ms, callback, false),
+        move |lua, (delay_ms, callback): (f64, Function)| start(lua, &after, delay_ms, callback, TimerRepeat::Once),
     )?;
     timer.add_function(
         "every(interval_ms: number, callback: fun()): Timer # Runs `callback` every `interval_ms` until the timer is cancelled.",
-        move |lua, (interval_ms, callback): (f64, Function)| start(lua, &timers, interval_ms, callback, true),
+        move |lua, (interval_ms, callback): (f64, Function)| start(lua, &timers, interval_ms, callback, TimerRepeat::Repeating),
     )?;
     timer.add_function("now(): integer # Milliseconds since the compositor started.", |_, ()| now_ms())?;
     timer.install()
@@ -101,10 +101,10 @@ pub fn register(lua: &Lua, timers: Rc<WmTimers>) -> mlua::Result<()> {
 mod tests {
     use super::*;
 
-    fn counting_lua() -> (Lua, Rc<WmTimers>) {
+    fn counting_lua() -> (Lua, Rc<LuaTimers>) {
         let lua = Lua::new();
         lua.load("count = 0").exec().unwrap();
-        (lua, Rc::new(WmTimers::default()))
+        (lua, Rc::new(LuaTimers::default()))
     }
 
     fn bump(lua: &Lua) -> Function {
@@ -118,7 +118,7 @@ mod tests {
     #[test]
     fn a_one_shot_callback_runs_once_and_is_dropped() {
         let (lua, timers) = counting_lua();
-        timers.add(&lua, 0, 10, false, bump(&lua)).unwrap();
+        timers.add(&lua, 0, 10, TimerRepeat::Once, bump(&lua)).unwrap();
         timers.fire_due(&lua, 9);
         assert_eq!(count(&lua), 0);
         timers.fire_due(&lua, 10);
@@ -130,7 +130,7 @@ mod tests {
     #[test]
     fn a_repeating_callback_keeps_running_until_cancelled() {
         let (lua, timers) = counting_lua();
-        let id = timers.add(&lua, 0, 10, true, bump(&lua)).unwrap();
+        let id = timers.add(&lua, 0, 10, TimerRepeat::Repeating, bump(&lua)).unwrap();
         timers.fire_due(&lua, 10);
         timers.fire_due(&lua, 20);
         assert_eq!(count(&lua), 2);
@@ -152,8 +152,8 @@ mod tests {
             })
             .unwrap()
         };
-        timers.add(&lua, 0, 5, false, cancel_second).unwrap();
-        *second.borrow_mut() = timers.add(&lua, 0, 6, false, bump(&lua)).unwrap();
+        timers.add(&lua, 0, 5, TimerRepeat::Once, cancel_second).unwrap();
+        *second.borrow_mut() = timers.add(&lua, 0, 6, TimerRepeat::Once, bump(&lua)).unwrap();
         timers.fire_due(&lua, 10);
         assert_eq!(count(&lua), 0);
     }
@@ -162,8 +162,8 @@ mod tests {
     fn a_failing_callback_does_not_stop_the_others() {
         let (lua, timers) = counting_lua();
         let failing: Function = lua.load("return function() error('boom') end").eval().unwrap();
-        timers.add(&lua, 0, 1, false, failing).unwrap();
-        timers.add(&lua, 0, 2, false, bump(&lua)).unwrap();
+        timers.add(&lua, 0, 1, TimerRepeat::Once, failing).unwrap();
+        timers.add(&lua, 0, 2, TimerRepeat::Once, bump(&lua)).unwrap();
         timers.fire_due(&lua, 5);
         assert_eq!(count(&lua), 1);
     }

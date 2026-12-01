@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{ExitReport, ProcessEvent, Processes, Watch};
+use super::{ExitReport, ProcessEvent, ProcessStream, Processes, Watch};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(2);
 
@@ -22,8 +22,8 @@ pub fn run_to_completion(command: Command, timeout: Option<Duration>) -> io::Res
     loop {
         for event in processes.poll(Instant::now()) {
             match event {
-                ProcessEvent::Stdout(_, chunk) => completed.stdout.extend(chunk),
-                ProcessEvent::Stderr(_, chunk) => completed.stderr.extend(chunk),
+                ProcessEvent::Output(_, ProcessStream::Stdout, chunk) => completed.stdout.extend(chunk),
+                ProcessEvent::Output(_, ProcessStream::Stderr, chunk) => completed.stderr.extend(chunk),
                 ProcessEvent::Exited(_, report) => {
                     completed.report = report;
                     return Ok(completed);
