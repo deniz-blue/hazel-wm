@@ -12,12 +12,7 @@ local function spawn(program, args)
 end
 
 local function seat()
-	return wm.input.seats:get(1)
-end
-
-local function focused_window()
-	local target = seat() and seat():focused()
-	if target and target.kind == "window" then return target end
+	return wm.input.seats:default()
 end
 
 local function focus(window)
@@ -83,14 +78,14 @@ wm.windows:on("new_window", function(window)
 		focus(window)
 	end)
 	window:on("closed", function()
-		if not focused_window() then focus_topmost() end
+		if not (seat() and seat():focused("window")) then focus_topmost() end
 	end)
 end)
 
 bind(mod, "Return", function() spawn(terminal) end)
 bind(mod, "q", function()
-	local window = focused_window()
-	if window then window:close() end
+	local target = seat() and seat():focused()
+	if target then target:close() end
 end)
 bind(mod .. " shift", "r", function() wm:reload() end)
 bind(mod .. " shift", "e", function() wm:quit() end)
@@ -227,7 +222,7 @@ wm.windows:on("new_window", function(window)
 end)
 
 bind(mod .. " shift", "space", function()
-	local window = focused_window()
+	local window = seat() and seat():focused("window")
 	if not window then return end
 	local id = tostring(window.id)
 	tiling.floating[id] = not tiling.floating[id] or nil
@@ -256,12 +251,12 @@ end
 
 for key, step in pairs({ j = 1, k = -1 }) do
 	bind(mod, key, function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window then focus(next_window) end
 	end)
 	bind(mod .. " shift", key, function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window and next_window ~= window then
 			swap_in_order(window, next_window)
@@ -281,7 +276,7 @@ local function show_workspace(number)
 	end
 	wm:emit("arrange")
 	wm:emit("workspace_changed", number)
-	if not focused_window() then focus_topmost() end
+	if not (seat() and seat():focused("window")) then focus_topmost() end
 end
 
 wm:on("show_workspace", show_workspace)
@@ -296,7 +291,7 @@ end)
 for number = 1, 9 do
 	bind(mod, tostring(number), function() show_workspace(number) end)
 	bind(mod .. " shift", tostring(number), function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
 		workspaces.of_window[tostring(window.id)] = number
 		window.box.visible = false
@@ -346,11 +341,11 @@ wm.windows:on("new_window", function(window)
 end)
 
 bind(mod, "f", function()
-	local window = focused_window()
+	local window = seat() and seat():focused("window")
 	if window then fill(window, "fullscreen", not window.states:has("fullscreen")) end
 end)
 bind(mod, "m", function()
-	local window = focused_window()
+	local window = seat() and seat():focused("window")
 	if window then fill(window, "maximized", not window.states:has("maximized")) end
 end)
 

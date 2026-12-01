@@ -15,7 +15,7 @@ wm.windows:on("new_window", function(window)
 		local area = wm.outputs:get(1):usable_area()
 		local size = window.size
 		window.box.position = area:center() - Point(size.width / 2, size.height / 2)
-		wm.input.seats:get(1):focus(window)
+		wm.input.seats:default():focus(window)
 	end)
 	window:on("closed", function(window)
 		window.box.opacity = Anim.tween(0, 160)
@@ -169,8 +169,8 @@ Asks the app to close the window. The app may ask to save first, or ignore it.
 ```lua
 wm.input:on("key", function(event)
 	if event.state == "Pressed" and event.modifiers.super and event.raw_key == Key.q then
-		local focused = seat:focused()
-		if focused and focused.kind == "window" then focused:close() end
+		local focused = seat:focused("window")
+		if focused then focused:close() end
 		event:prevent_default()
 	end
 end)

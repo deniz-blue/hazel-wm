@@ -58,12 +58,7 @@ local function spawn(program, args)
 end
 
 local function seat()
-	return wm.input.seats:get(1)
-end
-
-local function focused_window()
-	local target = seat() and seat():focused()
-	if target and target.kind == "window" then return target end
+	return wm.input.seats:default()
 end
 
 local function focus(window)
@@ -129,14 +124,14 @@ wm.windows:on("new_window", function(window)
 		focus(window)
 	end)
 	window:on("closed", function()
-		if not focused_window() then focus_topmost() end
+		if not (seat() and seat():focused("window")) then focus_topmost() end
 	end)
 end)
 
 bind(mod, "Return", function() spawn(terminal) end)
 bind(mod, "q", function()
-	local window = focused_window()
-	if window then window:close() end
+	local target = seat() and seat():focused()
+	if target then target:close() end
 end)
 bind(mod .. " shift", "r", function() wm:reload() end)
 bind(mod .. " shift", "e", function() wm:quit() end)
@@ -160,7 +155,7 @@ bind(mod .. " shift", "e", function() wm:quit() end)
 - Hazel focuses and raises the window you click, after the app gets the click.
 - `Key[...]` takes xkb key names: `"Return"`, `"q"`, `"F1"`, `"XF86AudioMute"`.
 
-The recipes use `mod`, `spawn`, `spawn_env`, `seat`, `focused_window`, `focus`, `focus_topmost`, `output_of`, `output_under_pointer` and `bind` from here. Paste them under this config.
+The recipes use `mod`, `spawn`, `spawn_env`, `seat`, `focus`, `focus_topmost`, `output_of`, `output_under_pointer` and `bind` from here. Paste them under this config.
 
 ## If it doesn't load
 

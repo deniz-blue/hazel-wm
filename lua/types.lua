@@ -389,6 +389,9 @@ function SeatList:all() end
 ---@return integer
 function SeatList:count() end
 
+---@return Seat?
+function SeatList:default() end
+
 ---@param name string
 ---@return Seat?
 function SeatList:name(name) end
@@ -554,8 +557,11 @@ function Seat:pointer() end
 ---@return Keyboard?
 function Seat:keyboard() end
 
----@return FocusTarget?
-function Seat:focused() end
+---@param kind "window"
+---@return Window?
+---@overload fun(self: Seat, kind: "layer"): Layer?
+---@overload fun(self: Seat, kind: "window"|"layer"|nil): FocusTarget?
+function Seat:focused(kind) end
 
 ---@param target FocusTarget?
 function Seat:focus(target) end

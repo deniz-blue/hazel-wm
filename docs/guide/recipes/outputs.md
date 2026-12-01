@@ -56,7 +56,7 @@ local function output_after(output, step)
 end
 
 local function current_output()
-	local window = focused_window()
+	local window = seat() and seat():focused("window")
 	return window and output_of(window) or output_under_pointer()
 end
 
@@ -70,7 +70,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		if window then focus(window) end
 	end)
 	bind(mod .. " shift", key, function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		if not window then return end
 		local source = output_of(window)
 		local target = output_after(source, step)
@@ -132,7 +132,7 @@ local function output_after(output, step)
 end
 
 local function current_output()
-	local window = focused_window()
+	local window = seat() and seat():focused("window")
 	return window and output_of(window) or output_under_pointer()
 end
 
@@ -146,7 +146,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		if window then focus(window) end
 	end)
 	bind(mod .. " shift", key, function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		if not window then return end
 		local source = output_of(window)
 		local target = output_after(source, step)

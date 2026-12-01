@@ -30,8 +30,8 @@ Every seat, sorted by name. Devices start on `seat0`, and [`device:set_seat`](./
 - After a reload the seats are already there.
 
 ```lua
-local first_seat = wm.input.seats:get(1)
-local keyboard_of_first_seat = first_seat and first_seat:keyboard()
+local seat = wm.input.seats:default()
+local keyboard = seat and seat:keyboard()
 ```
 
 ## Methods

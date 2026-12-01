@@ -114,7 +114,7 @@ wm.windows:on("new_window", function(window)
 end)
 
 bind(mod .. " shift", "space", function()
-	local window = focused_window()
+	local window = seat() and seat():focused("window")
 	if not window then return end
 	local id = tostring(window.id)
 	tiling.floating[id] = not tiling.floating[id] or nil
@@ -157,12 +157,12 @@ end
 
 for key, step in pairs({ j = 1, k = -1 }) do
 	bind(mod, key, function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window then focus(next_window) end
 	end)
 	bind(mod .. " shift", key, function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window and next_window ~= window then
 			swap_in_order(window, next_window)
@@ -219,7 +219,7 @@ local scroll_offsets = {}
 
 function layouts.scrolling(area, windows, gap, output)
 	local width = math.floor(area.width * column_width - gap / 2)
-	local focused = focused_window()
+	local focused = seat() and seat():focused("window")
 	local offset = scroll_offsets[output.name] or 0
 	for index, window in ipairs(windows) do
 		if window == focused then
@@ -263,7 +263,7 @@ local function show_workspace(number)
 	end
 	wm:emit("arrange")
 	wm:emit("workspace_changed", number)
-	if not focused_window() then focus_topmost() end
+	if not (seat() and seat():focused("window")) then focus_topmost() end
 end
 
 wm:on("show_workspace", show_workspace)
@@ -278,7 +278,7 @@ end)
 for number = 1, 9 do
 	bind(mod, tostring(number), function() show_workspace(number) end)
 	bind(mod .. " shift", tostring(number), function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
 		workspaces.of_window[tostring(window.id)] = number
 		window.box.visible = false
@@ -400,7 +400,7 @@ wm.windows:on("new_window", function(window)
 end)
 
 bind(mod .. " shift", "space", function()
-	local window = focused_window()
+	local window = seat() and seat():focused("window")
 	if not window then return end
 	local id = tostring(window.id)
 	tiling.floating[id] = not tiling.floating[id] or nil
@@ -429,12 +429,12 @@ end
 
 for key, step in pairs({ j = 1, k = -1 }) do
 	bind(mod, key, function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window then focus(next_window) end
 	end)
 	bind(mod .. " shift", key, function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		local next_window = window and neighbour(window, step)
 		if next_window and next_window ~= window then
 			swap_in_order(window, next_window)
@@ -475,7 +475,7 @@ local scroll_offsets = {}
 
 function layouts.scrolling(area, windows, gap, output)
 	local width = math.floor(area.width * column_width - gap / 2)
-	local focused = focused_window()
+	local focused = seat() and seat():focused("window")
 	local offset = scroll_offsets[output.name] or 0
 	for index, window in ipairs(windows) do
 		if window == focused then
@@ -509,7 +509,7 @@ local function show_workspace(number)
 	end
 	wm:emit("arrange")
 	wm:emit("workspace_changed", number)
-	if not focused_window() then focus_topmost() end
+	if not (seat() and seat():focused("window")) then focus_topmost() end
 end
 
 wm:on("show_workspace", show_workspace)
@@ -524,7 +524,7 @@ end)
 for number = 1, 9 do
 	bind(mod, tostring(number), function() show_workspace(number) end)
 	bind(mod .. " shift", tostring(number), function()
-		local window = focused_window()
+		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
 		workspaces.of_window[tostring(window.id)] = number
 		window.box.visible = false

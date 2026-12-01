@@ -20,7 +20,7 @@ wm.input:on("key", function(event)
 		event:prevent_default()
 		if event.state == "Pressed" then
 			local focused = seat:focused()
-			if focused and focused.kind == "window" then focused:close() end
+			if focused then focused:close() end
 		end
 	end
 end)

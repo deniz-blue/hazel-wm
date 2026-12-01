@@ -43,7 +43,7 @@ wm.layers:on("new_layer", function(layer)
 		if layer.keyboard_interactivity == "exclusive" and seat() then seat():focus(layer) end
 	end)
 	layer:on("closed", function()
-		if not focused_window() then focus_topmost() end
+		if not (seat() and seat():focused("window")) then focus_topmost() end
 	end)
 end)
 ```
@@ -93,7 +93,7 @@ wm.layers:on("new_layer", function(layer)
 		if layer.keyboard_interactivity == "exclusive" and seat() then seat():focus(layer) end
 	end)
 	layer:on("closed", function()
-		if not focused_window() then focus_topmost() end
+		if not (seat() and seat():focused("window")) then focus_topmost() end
 	end)
 end)
 

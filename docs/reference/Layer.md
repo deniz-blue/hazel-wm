@@ -11,7 +11,7 @@ Hazel places the layer from what the app asks for: an output, a depth, anchors, 
 wm.layers:on("new_layer", function(layer)
 	layer:on("first_content", function(layer)
 		if layer.keyboard_interactivity == "exclusive" then
-			wm.input.seats:get(1):focus(layer)
+			wm.input.seats:default():focus(layer)
 		end
 	end)
 end)

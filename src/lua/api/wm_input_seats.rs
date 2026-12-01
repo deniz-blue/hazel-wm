@@ -4,7 +4,7 @@ use mlua::UserData;
 
 use crate::{
     lua::api::list::add_list_methods,
-    core::{GlobalHazel, Hazel},
+    core::{GlobalHazel, Hazel, focus::FocusTarget, input::devices::DEFAULT_SEAT_NAME},
     lua::api::{
         wm_clipboard::SeatClipboard, wm_input::LuaFocusTarget, wm_input_keyboard::Keyboard as LuaKeyboard,
         wm_input_pointer::Pointer as LuaPointer,
@@ -24,6 +24,10 @@ impl UserData for SeatList {
                 seats.sort_by_key(|seat| seat.0.name().to_owned());
                 Ok(seats)
             })
+        });
+
+        methods.add_typed_method("default(): Seat?", |_, _, (): ()| {
+            GlobalHazel::with(|hazel| hazel.compositor.seats.get(DEFAULT_SEAT_NAME).map(|seat| Seat(seat.clone())))
         });
 
         methods.add_typed_method("name(name: string): Seat?", |_, _, name: String| {
@@ -58,11 +62,29 @@ impl UserData for Seat {
             Ok(this.0.get_keyboard().map(LuaKeyboard))
         });
 
-        methods.add_typed_method("focused(): FocusTarget?", |_, this, (): ()| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.keyboard_focus_target_of(&this.0).map(LuaFocusTarget))
-            })
-        });
+        methods.add_typed_method(
+            [
+                "focused(kind: \"window\"): Window?",
+                "focused(kind: \"layer\"): Layer?",
+                "focused(kind: \"window\"|\"layer\"|nil): FocusTarget?",
+            ],
+            |_, this, kind: Option<String>| {
+                let wants_window = match kind.as_deref() {
+                    None => None,
+                    Some(kind @ ("window" | "layer")) => Some(kind == "window"),
+                    Some(other) => {
+                        return Err(mlua::Error::external(format!("focused kind must be \"window\" or \"layer\", got {other:?}")));
+                    }
+                };
+                GlobalHazel::try_with(|hazel| {
+                    Ok(hazel
+                        .compositor
+                        .keyboard_focus_target_of(&this.0)
+                        .filter(|target| wants_window.is_none_or(|wants_window| matches!(target, FocusTarget::Window(_)) == wants_window))
+                        .map(LuaFocusTarget))
+                })
+            },
+        );
 
         methods.add_typed_method("focus(target: FocusTarget?)", |_, this, target: Option<LuaFocusTarget>| {
             GlobalHazel::try_with(|hazel| {

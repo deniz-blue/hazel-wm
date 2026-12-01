@@ -28,17 +28,18 @@ The seat's keyboard.
 
 - nil while no keyboard device is on the seat.
 
-### `seat:focused() -> Window | Layer | nil` {#focused}
+### `seat:focused(kind: "window" | "layer" | nil) -> Window | Layer | nil` {#focused}
 
 What this seat's keyboard is focused on. Check `kind` to tell a window from a layer.
 
+- With `kind`, only a target of that kind: `seat:focused("window")` is nil while a layer has focus.
 - nil when nothing is focused, when the lock screen has focus, and when the seat has no keyboard.
 
+**Errors** for any other `kind`.
+
 ```lua
-local function focused_window()
-	local target = seat:focused()
-	if target and target.kind == "window" then return target end
-end
+local window = seat:focused("window")
+if window then window.states:set("fullscreen", true) end
 ```
 
 ### `seat:focus(target: Window | Layer | nil) -> nil` {#focus}
