@@ -172,20 +172,35 @@ impl UserData for LuaProcess {
     }
 }
 
+const SHELL: &str = "/bin/sh";
+
+fn start(lua: &Lua, processes: &WmProcesses, program: &mlua::String, args: &[mlua::String], options: &ProcessOptions) -> mlua::Result<LuaProcess> {
+    let command = command(program, args, options);
+    let callbacks = options.callbacks(lua)?;
+    GlobalHazel::try_with(|hazel| {
+        let pid = hazel
+            .processes
+            .spawn(command, options.watch())
+            .map_err(|error| mlua::Error::external(format!("can't start {}: {error}", program.to_string_lossy())))?;
+        processes.register(pid, callbacks);
+        Ok(LuaProcess { pid })
+    })
+}
+
 pub fn register(lua: &Lua, processes: Rc<WmProcesses>) -> mlua::Result<()> {
     let process = GlobalClass::new(lua, "Process")?;
+    let spawn_processes = processes.clone();
     process.add_function(
         "spawn(program: string, args: string[]?, options: ProcessOptions?): Process # Starts a process without waiting for it. Processes with an on_* callback are stopped on reload unless survives_reload is set.",
         move |lua, (program, args, options): (mlua::String, Option<Vec<mlua::String>>, ProcessOptions)| {
-            let command = command(&program, &args.unwrap_or_default(), &options);
-            let callbacks = options.callbacks(lua)?;
-            GlobalHazel::try_with(|hazel| {
-                let pid = hazel.processes.spawn(command, options.watch()).map_err(|error| {
-                    mlua::Error::external(format!("can't start {}: {error}", program.to_string_lossy()))
-                })?;
-                processes.register(pid, callbacks);
-                Ok(LuaProcess { pid })
-            })
+            start(lua, &spawn_processes, &program, &args.unwrap_or_default(), &options)
+        },
+    )?;
+    process.add_function(
+        "shell(command: string, options: ProcessOptions?): Process # Runs `command` with /bin/sh -c; otherwise the same as spawn.",
+        move |lua, (shell_command, options): (mlua::String, ProcessOptions)| {
+            let args = [lua.create_string("-c")?, shell_command];
+            start(lua, &processes, &lua.create_string(SHELL)?, &args, &options)
         },
     )?;
     process.install()

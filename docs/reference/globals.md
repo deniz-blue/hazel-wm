@@ -120,7 +120,7 @@ A [colour](./Color) from `"#rrggbb"` or `"#rrggbbaa"`. `Color(r, g, b, a?)` take
 
 ### `Process` {#process}
 
-[`Process.spawn`](./Process#spawn) starts a program and returns a [`Process`](./Process) to signal it with. It can't be called.
+[`Process.spawn`](./Process#spawn) starts a program and [`Process.shell`](./Process#shell) runs a command line. Both return a [`Process`](./Process) to signal it with. `Process` itself can't be called.
 
 ### `DrawableRect(spec)`, `DrawableText(spec)`, `DrawableImage(spec)`, `DrawableWindow(spec)` {#drawables}
 

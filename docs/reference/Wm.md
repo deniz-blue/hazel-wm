@@ -192,7 +192,7 @@ Loads the config again once the current handler has returned. [`unload`](#unload
 
 Stops Hazel once the current handler has returned. `unload` does not fire.
 
-- Processes started with `Process.spawn` get SIGTERM, then SIGKILL half a second later if they are still running.
+- Processes started with `Process.spawn` or `Process.shell` get SIGTERM, then SIGKILL half a second later if they are still running.
 
 ```lua
 wm.input:on("key", function(event)

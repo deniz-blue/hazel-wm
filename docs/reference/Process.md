@@ -1,9 +1,9 @@
 # Class `Process`
 
-A program Hazel started, made by [`Process.spawn`](#spawn). It can be signalled until it exits.
+A program Hazel started, made by [`Process.spawn`](#spawn) or [`Process.shell`](#shell). It can be signalled until it exits.
 
 ```lua
-Process.spawn("sh", { "-c", "date +%H:%M" }, {
+Process.shell("date +%H:%M", {
 	on_stdout = function(line) print("the time is", line) end,
 	on_exit = function(report) print("date exited with", report.status) end,
 })
@@ -16,7 +16,7 @@ Process.spawn("sh", { "-c", "date +%H:%M" }, {
 Starts `program` without waiting for it to exit.
 
 - A name without a slash is looked up in `PATH`.
-- There is no shell. For a command line, start `sh` with `{ "-c", line }`.
+- There is no shell. For a command line, use [`Process.shell`](#shell).
 - The process gets Hazel's environment, `WAYLAND_DISPLAY` included, plus [`options.env`](#env). Hazel adds `ELECTRON_OZONE_PLATFORM_HINT=auto` to its environment at start unless it was already set.
 - Its standard input is empty. Its output is thrown away unless [`on_stdout`](#on_stdout) or [`on_stderr`](#on_stderr) is set.
 - It gets a process group of its own, so [`process:kill`](#kill) and [`timeout`](#timeout) reach the programs it starts too.
@@ -27,8 +27,19 @@ Starts `program` without waiting for it to exit.
 
 ```lua
 if not wm.is_reload then
-	Process.spawn("sh", { "-c", "echo session started >> /tmp/hazel-session.log" })
+	Process.spawn("swaybg", { "-c", "#2e3440" })
 end
+```
+
+### `Process.shell(command: string, options: ProcessOptions?) -> Process` {#shell}
+
+Runs `command` with `/bin/sh -c`, for pipes, redirects, `$(...)` and `~`. Everything else is the same as [`Process.spawn`](#spawn): the options, the environment and the `Process` it returns.
+
+- Always `/bin/sh`, never `$SHELL`, so a config behaves the same for everyone.
+- A program in `command` that isn't installed doesn't raise an error. `sh` exits with status 127 and says so on standard error, which [`on_stderr`](#on_stderr) can read.
+
+```lua
+Process.shell("echo session started >> /tmp/hazel-session.log")
 ```
 
 ## Properties

@@ -1262,6 +1262,12 @@ Process = {}
 ---@return Process
 function Process.spawn(program, args, options) end
 
+--- Runs `command` with /bin/sh -c; otherwise the same as spawn.
+---@param command string
+---@param options ProcessOptions?
+---@return Process
+function Process.shell(command, options) end
+
 --- Signals the process; false once it has exited.
 ---@param signal ("term"|"kill"|"int"|"hup")?
 ---@return boolean running

@@ -53,14 +53,14 @@ Print saves the whole screen to `~/Pictures`, Shift + Print copies an area you p
 
 ```lua
 bind(Modifiers(), "Print", function()
-	spawn("sh", { "-c", 'mkdir -p ~/Pictures && grim ~/Pictures/$(date +%Y-%m-%d_%H-%M-%S).png' })
+	Process.shell("mkdir -p ~/Pictures && grim ~/Pictures/$(date +%Y-%m-%d_%H-%M-%S).png")
 end)
 bind(Modifiers("shift"), "Print", function()
-	spawn("sh", { "-c", 'grim -g "$(slurp)" - | wl-copy' })
+	Process.shell('grim -g "$(slurp)" - | wl-copy')
 end)
 ```
 
-For a pipe or `$(...)`, start `sh -c` with the command line.
+[`Process.shell`](/reference/Process#shell) runs a command line through `/bin/sh`, for the pipe and the `$(...)`.
 
 ## The cursor
 
@@ -143,10 +143,10 @@ for key, command in pairs(media_keys) do
 end
 
 bind(Modifiers(), "Print", function()
-	spawn("sh", { "-c", 'mkdir -p ~/Pictures && grim ~/Pictures/$(date +%Y-%m-%d_%H-%M-%S).png' })
+	Process.shell("mkdir -p ~/Pictures && grim ~/Pictures/$(date +%Y-%m-%d_%H-%M-%S).png")
 end)
 bind(Modifiers("shift"), "Print", function()
-	spawn("sh", { "-c", 'grim -g "$(slurp)" - | wl-copy' })
+	Process.shell('grim -g "$(slurp)" - | wl-copy')
 end)
 
 wm.input:on("new_pointer", function(pointer)
