@@ -67,27 +67,25 @@ fn corner_radius_into_lua(lua: &Lua, corners: [Option<Animated>; 4]) -> mlua::Re
 
 impl UserData for WindowBox {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("position: AnimatedOr<Point>", |_, this| {
-            with_hazel!(hazel => {
-                let resting = Value::point(hazel.compositor.window_location(&this.0).to_f64());
-                LuaAnimated::settled_or(window_properties(&this.0).borrow().position.animation(), resting)
-            })
-        });
+        fields.add_typed_field("position: AnimatedOr<Point>", |_, this| with_hazel!(hazel => LuaAnimated(hazel.compositor.window_position_animation(&this.0))));
         add_field_setter(fields, "position", |_, this, value: LuaValue| {
             let position = animated_from_lua(&value, Some(ValueKind::Point))?;
             with_hazel!(hazel => hazel.compositor.set_window_position(&this.0, position))
         });
 
-        fields.add_typed_field("size: AnimatedOr<Size>?", |_, this| {
-            let resting = Value::size(this.0.geometry().size.to_f64());
-            Ok(LuaAnimated::settled_or(window_properties(&this.0).borrow().draw_size.animation(), resting))
-        });
+        fields.add_typed_field("size: AnimatedOr<Size>?", |_, this| with_hazel!(hazel => LuaAnimated(hazel.compositor.window_draw_size_animation(&this.0))));
         add_field_setter(fields, "size", |_, this, value: LuaValue| {
             let size = match value {
                 LuaValue::Nil => None,
                 value => Some(animated_from_lua(&value, Some(ValueKind::Size))?),
             };
             with_hazel!(hazel => hazel.compositor.set_window_draw_size(&this.0, size))
+        });
+
+        fields.add_typed_field("area: AnimatedOr<Rect>", |_, this| with_hazel!(hazel => LuaAnimated(hazel.compositor.window_area_animation(&this.0))));
+        add_field_setter(fields, "area", |_, this, value: LuaValue| {
+            let area = animated_from_lua(&value, Some(ValueKind::Rect))?;
+            with_hazel!(hazel => hazel.compositor.set_window_area(&this.0, &area))
         });
 
         fields.add_typed_field("opacity: AnimatedOr<number>", |_, this| {

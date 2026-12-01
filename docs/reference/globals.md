@@ -51,6 +51,22 @@ A copy of a point, or a point from a table.
 
 - The table has `x` and `y`, or two numbers in a row. `Point({ x = 1, y = 2 })` and `Point({ 1, 2 })` are the same.
 
+### `Size(width: number, height: number) -> Size` {#size-numbers}
+
+A [size](./Size) in logical pixels.
+
+**Errors** for a negative width or height, and for NaN.
+
+```lua
+window:request_size(Size(800, 600))
+```
+
+### `Size(size: Size | table) -> Size` {#size-table}
+
+A copy of a size, or a size from a table.
+
+- The table has `width` and `height`, or two numbers in a row.
+
 ### `Rect(x: number, y: number, width: number, height: number) -> Rect` {#rect-numbers}
 
 A [rectangle](./Rect) in logical pixels.
@@ -67,7 +83,7 @@ A rectangle from its top-left corner and its size.
 
 ```lua
 local area = output:usable_area()
-local size = { width = 640, height = 400 }
+local size = Size(640, 400)
 local centred = Rect(area:center() - Point(size.width / 2, size.height / 2), size)
 ```
 

@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc};
 use crate::core::animation::{
     easing::Easing,
     spring::{Spring, SpringMotion},
-    value::{Value, ValueKind},
+    value::{RectPart, Value, ValueKind},
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -20,6 +20,8 @@ pub enum Motion {
     Throttle { inner: Animated, interval_ms: f64, start_ms: Option<f64> },
     Delay { inner: Animated, delay_ms: f64 },
     Mix { from: Animated, to: Animated, amount: Animated },
+    RectOf { position: Animated, size: Animated },
+    PartOfRect { rect: Animated, part: RectPart },
 }
 
 #[derive(Clone, Debug)]
@@ -40,6 +42,13 @@ impl Animated {
         Rc::ptr_eq(&self.0, &other.0)
     }
 
+    pub fn containing_rect(&self) -> Option<Animated> {
+        match &*self.0.borrow() {
+            Motion::PartOfRect { rect, .. } => Some(rect.clone()),
+            _ => None,
+        }
+    }
+
     pub fn is_fixed(&self) -> bool {
         matches!(*self.0.borrow(), Motion::Fixed(_))
     }
@@ -50,6 +59,9 @@ impl Animated {
             Motion::Spring { target, .. } | Motion::Tween { target, .. } => target.kind,
             Motion::Throttle { inner, .. } | Motion::Delay { inner, .. } => inner.kind(),
             Motion::Mix { from, .. } => from.kind(),
+            Motion::RectOf { .. } => ValueKind::Rect,
+            Motion::PartOfRect { part: RectPart::Position, .. } => ValueKind::Point,
+            Motion::PartOfRect { part: RectPart::Size, .. } => ValueKind::Size,
         }
     }
 
@@ -59,13 +71,15 @@ impl Animated {
             Motion::Spring { target, .. } | Motion::Tween { target, .. } => *target,
             Motion::Throttle { inner, .. } | Motion::Delay { inner, .. } => inner.target(),
             Motion::Mix { from, to, amount } => from.target().lerp(&to.target(), amount.target().as_number()),
+            Motion::RectOf { position, size } => Value::rect_of(&position.target(), &size.target()),
+            Motion::PartOfRect { rect, part } => rect.target().part_of_rect(*part),
         }
     }
 
     pub fn start_once(&self, from: Value, velocity: Value, now_ms: f64) {
         let mut motion = self.0.borrow_mut();
         match &mut *motion {
-            Motion::Fixed(_) => {}
+            Motion::Fixed(_) | Motion::PartOfRect { .. } => {}
             Motion::Spring { target, spring, released } => {
                 released.get_or_insert(SpringMotion { spring: *spring, target: *target, start: from, start_velocity_per_ms: velocity, start_ms: now_ms });
             }
@@ -83,6 +97,10 @@ impl Animated {
                 mix_from.start_once(from, velocity, now_ms);
                 to.start_once(from, velocity, now_ms);
                 amount.start_once(Value::number(0.0), Value::number(0.0), now_ms);
+            }
+            Motion::RectOf { position, size } => {
+                position.start_once(from.part_of_rect(RectPart::Position), velocity.part_of_rect(RectPart::Position), now_ms);
+                size.start_once(from.part_of_rect(RectPart::Size), velocity.part_of_rect(RectPart::Size), now_ms);
             }
         }
     }
@@ -107,6 +125,8 @@ impl Animated {
             },
             Motion::Delay { inner, .. } => inner.value_at(time_ms),
             Motion::Mix { from, to, amount } => from.value_at(time_ms).lerp(&to.value_at(time_ms), amount.value_at(time_ms).as_number()),
+            Motion::RectOf { position, size } => Value::rect_of(&position.value_at(time_ms), &size.value_at(time_ms)),
+            Motion::PartOfRect { rect, part } => rect.value_at(time_ms).part_of_rect(*part),
         }
     }
 
@@ -129,6 +149,8 @@ impl Animated {
             Motion::Tween { duration_ms, start, .. } => start.as_ref().is_none_or(|start| time_ms >= start.time_ms + duration_ms),
             Motion::Throttle { inner, .. } | Motion::Delay { inner, .. } => inner.settled(time_ms),
             Motion::Mix { from, to, amount } => from.settled(time_ms) && to.settled(time_ms) && amount.settled(time_ms),
+            Motion::RectOf { position, size } => position.settled(time_ms) && size.settled(time_ms),
+            Motion::PartOfRect { rect, .. } => rect.settled(time_ms),
         }
     }
 }

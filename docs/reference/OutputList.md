@@ -114,7 +114,7 @@ wm.outputs:on("removed", function(removed)
 	local from, to = removed.area, fallback.area
 	for _, moved in ipairs(wm.windows:all()) do
 		if from:contains(moved.box.position.target) then
-			moved.box.position = moved.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
+			moved.box.position = moved.box.position.target - from.position + to.position
 		end
 	end
 end)

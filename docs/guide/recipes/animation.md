@@ -34,7 +34,7 @@ wm.windows:on("new_window", function(window)
 		local drawn = window.box.size and window.box.size:now() or window.size
 		window.box.opacity = Animated.tween(0, 160)
 		if drawn then
-			local smaller = { width = drawn.width * 0.92, height = drawn.height * 0.92 }
+			local smaller = drawn * 0.92
 			local shift = Point((drawn.width - smaller.width) / 2, (drawn.height - smaller.height) / 2)
 			window.box.size = Animated.tween(smaller, 160)
 			window.box.position = Animated.tween(window.box.position:now() + shift, 160)
@@ -93,7 +93,7 @@ wm.windows:on("new_window", function(window)
 		local drawn = window.box.size and window.box.size:now() or window.size
 		window.box.opacity = Animated.tween(0, 160)
 		if drawn then
-			local smaller = { width = drawn.width * 0.92, height = drawn.height * 0.92 }
+			local smaller = drawn * 0.92
 			local shift = Point((drawn.width - smaller.width) / 2, (drawn.height - smaller.height) / 2)
 			window.box.size = Animated.tween(smaller, 160)
 			window.box.position = Animated.tween(window.box.position:now() + shift, 160)

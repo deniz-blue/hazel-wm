@@ -1,4 +1,7 @@
-use crate::core::animation::{animated::Animated, value::Value};
+use crate::core::animation::{
+    animated::Animated,
+    value::{Value, ValueKind},
+};
 
 #[derive(Clone, Debug, Default)]
 pub struct AnimatedProperty {
@@ -19,9 +22,13 @@ impl AnimatedProperty {
         self.animation.as_ref().map_or(resting, |animation| animation.value_at(now_ms))
     }
 
+    pub fn velocity_at(&self, now_ms: f64, kind: ValueKind) -> Value {
+        self.animation.as_ref().map_or(Value::zero(kind), |animation| animation.velocity_at(now_ms))
+    }
+
     pub fn assign(&mut self, animation: Animated, resting: Value, now_ms: f64) {
         let from = self.drawn(now_ms, resting);
-        let velocity = self.animation.as_ref().map_or(Value::zero(from.kind), |previous| previous.velocity_at(now_ms));
+        let velocity = self.velocity_at(now_ms, from.kind);
         animation.start_once(from, velocity, now_ms);
         self.animation = Some(animation);
         self.assignments += 1;

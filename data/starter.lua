@@ -313,8 +313,8 @@ local function fill(window, state, on)
 	end
 	if area then
 		window.box.size = nil
-		window.box.position = Point(area.x, area.y)
-		window:request_size({ width = area.width, height = area.height })
+		window.box.position = area.position
+		window:request_size(area.size)
 		window.box:raise()
 	else
 		local before = frames_before_filling[id]

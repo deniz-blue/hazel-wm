@@ -33,6 +33,12 @@ impl ValueKind {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RectPart {
+    Position,
+    Size,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Value {
     pub kind: ValueKind,
@@ -58,6 +64,19 @@ impl Value {
 
     pub fn rect(rect: Rectangle<f64, Logical>) -> Self {
         Self { kind: ValueKind::Rect, components: [rect.loc.x, rect.loc.y, rect.size.w, rect.size.h] }
+    }
+
+    pub fn rect_of(position: &Value, size: &Value) -> Self {
+        let ([x, y, ..], [width, height, ..]) = (position.components, size.components);
+        Self { kind: ValueKind::Rect, components: [x, y, width, height] }
+    }
+
+    pub fn part_of_rect(&self, part: RectPart) -> Value {
+        let [x, y, width, height] = self.components;
+        match part {
+            RectPart::Position => Self { kind: ValueKind::Point, components: [x, y, 0.0, 0.0] },
+            RectPart::Size => Self { kind: ValueKind::Size, components: [width, height, 0.0, 0.0] },
+        }
     }
 
     pub fn insets(sides: [f64; 4]) -> Self {

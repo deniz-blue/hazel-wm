@@ -11,7 +11,7 @@ use smithay::{desktop, reexports::wayland_protocols::xdg::decoration::zv1::serve
 use crate::{
     core::{
         GlobalHazel,
-        animation::value::ValueKind,
+        animation::{animated::Animated, value::ValueKind},
         drawing::drawable::DrawableParent,
         window::{mapping::is_mapped, shell_window::ShellWindow},
     },
@@ -113,7 +113,13 @@ impl Window {
         self.0.user_data().get_or_insert(WindowId::next).0
     }
 
-    fn request_size(&self, value: LuaValue) -> mlua::Result<()> {
+    fn request_size(&self, arguments: mlua::MultiValue) -> mlua::Result<()> {
+        let Some(value) = arguments.into_iter().next() else {
+            return with_hazel!(hazel => {
+                let size = hazel.compositor.window_draw_size_animation(&self.0).target();
+                hazel.compositor.set_window_client_size(&self.0, Animated::fixed(size));
+            });
+        };
         match value {
             LuaValue::Nil => with_hazel!(hazel => hazel.compositor.stop_window_client_size(&self.0)),
             value => {
@@ -166,7 +172,7 @@ impl UserData for Window {
             this.close();
             Ok(())
         });
-        methods.add_typed_method("request_size(size: AnimatedOr<Size>?)", |_, this, value: LuaValue| this.request_size(value));
+        methods.add_typed_method("request_size(size: AnimatedOr<Size>?)", |_, this, arguments: mlua::MultiValue| this.request_size(arguments));
         methods.add_events(WINDOW_EVENTS, |lua, this, event_name, handler| WindowListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler));
 
         add_equality_by_value(methods);

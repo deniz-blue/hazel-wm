@@ -3,7 +3,7 @@ use std::fmt::Display;
 use mlua::{FromLua, IntoLua, MetaMethod, UserData};
 use smithay::utils::{Coordinate, Logical, Point};
 
-use super::{LuaRect, lua_number, number_of, rect::is_rect};
+use super::{LuaRect, lua_number, number_of, rect::is_rect, scalar_operands};
 use crate::lua::{
     api::{metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
     typedefs::typed_registration::{TypedFields, TypedMethods},
@@ -14,6 +14,10 @@ pub struct LuaPoint(pub Point<f64, Logical>);
 impl LuaPoint {
     pub fn of<N: Coordinate, Kind>(point: Point<N, Kind>) -> Self {
         LuaPoint(Point::new(point.x.to_f64(), point.y.to_f64()))
+    }
+
+    fn scaled_by(&self, factor: f64) -> Self {
+        LuaPoint(Point::new(self.0.x * factor, self.0.y * factor))
     }
 
     pub fn create_ctor(lua: &mlua::Lua) -> mlua::Result<mlua::Function> {
@@ -53,19 +57,16 @@ impl UserData for LuaPoint {
         methods.add_typed_operator(MetaMethod::Sub, "sub(other: Point): Point", |_, (a, b): (Self, Self)| Ok(Self(a.0 - b.0)));
 
         methods.add_typed_operator(MetaMethod::Mul, ["mul(factor: number): Point", "mul(other: Point): Point"], |lua, (a, b): (mlua::Value, mlua::Value)| {
-            let scaled = |point: mlua::Value, factor: f64| -> mlua::Result<mlua::Value> {
-                let point = Self::from_lua(point, lua)?.0;
-                LuaPoint(Point::new(point.x * factor, point.y * factor)).into_lua(lua)
-            };
-            match (number_of(&a), number_of(&b)) {
-                (Some(factor), _) => scaled(b, factor),
-                (_, Some(factor)) => scaled(a, factor),
-                _ => {
+            match scalar_operands(a, b) {
+                Ok((point, factor)) => Ok(Self::from_lua(point, lua)?.scaled_by(factor)),
+                Err((a, b)) => {
                     let (a, b) = (Self::from_lua(a, lua)?.0, Self::from_lua(b, lua)?.0);
-                    Self(Point::new(a.x * b.x, a.y * b.y)).into_lua(lua)
+                    Ok(Self(Point::new(a.x * b.x, a.y * b.y)))
                 }
             }
         });
+        methods.add_typed_operator(MetaMethod::Div, "div(divisor: number): Point", |_, (point, divisor): (Self, f64)| Ok(point.scaled_by(1.0 / divisor)));
+        methods.add_typed_operator(MetaMethod::Unm, "unm(): Point", |_, (point, _): (Self, mlua::Value)| Ok(point.scaled_by(-1.0)));
     }
 }
 

@@ -3,8 +3,9 @@ use std::fmt::Display;
 use mlua::{FromLua, IntoLua, MetaMethod, UserData};
 
 use super::{
-    LuaPoint, LuaRect, LuaSize, lua_number, number_of,
+    LuaPoint, LuaRect, LuaSize, lua_number,
     rect::{SplitAxis, is_rect},
+    scalar_operands,
 };
 use crate::lua::{
     api::{insets::LuaInsets, metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
@@ -62,6 +63,16 @@ impl UserData for LuaRect {
         fields.add_typed_field("y: number", |_, this| Ok(lua_number(this.0.loc.y)));
         fields.add_typed_field("width: number", |_, this| Ok(lua_number(this.0.size.w)));
         fields.add_typed_field("height: number", |_, this| Ok(lua_number(this.0.size.h)));
+        fields.add_typed_field("position: Point", |_, this| Ok(LuaPoint(this.0.loc)));
+        fields.add_field_method_set("position", |_, this, position: LuaPoint| {
+            this.0.loc = position.0;
+            Ok(())
+        });
+        fields.add_typed_field("size: Size", |_, this| Ok(LuaSize(this.0.size)));
+        fields.add_field_method_set("size", |_, this, size: LuaSize| {
+            this.0.size = size.0;
+            Ok(())
+        });
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
@@ -102,11 +113,7 @@ impl UserData for LuaRect {
             LuaRect::from_lua(rect, lua)?.moved_by(LuaPoint::from_lua(point, lua)?.0)
         });
         methods.add_typed_operator(MetaMethod::Mul, "mul(factor: number): Rect", |lua, (a, b): (mlua::Value, mlua::Value)| {
-            let (rect, factor) = match (number_of(&a), number_of(&b)) {
-                (Some(factor), _) => (b, factor),
-                (_, Some(factor)) => (a, factor),
-                _ => return Err(mlua::Error::external("a rect is multiplied by a number")),
-            };
+            let (rect, factor) = scalar_operands(a, b).map_err(|_| mlua::Error::external("a rect is multiplied by a number"))?;
             LuaRect::from_lua(rect, lua)?.scaled_by(factor)
         });
     }

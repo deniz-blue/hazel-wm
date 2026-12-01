@@ -1,6 +1,6 @@
 # Class `Rect`
 
-A rectangle in logical pixels, made with [`Rect(...)`](./globals#rect-numbers). Methods return a new rect; a rect never changes once made.
+A rectangle in logical pixels, made with [`Rect(...)`](./globals#rect-numbers). Methods and operators return a new rect. Setting [`position`](#position) or [`size`](#size) changes the rect itself.
 
 - Coordinates and sizes can have fractions.
 - Where a Rect is expected, a table with `x`, `y`, `width` and `height`, or four numbers, works too.
@@ -34,6 +34,27 @@ Never negative. The right edge is `x + width`.
 ### `rect.height: number` <Badge type="info" text="read only" /> {#height}
 
 Never negative. The bottom edge is `y + height`.
+
+### `rect.position: Point` {#position}
+
+The top-left corner, `x` and `y` as a [Point](./Point).
+
+- Setting it moves this rect. Every variable holding this rect sees the change.
+- Rects read from properties, such as `output.area`, are new on every read. Changing one changes nothing else.
+
+### `rect.size: Size` {#size}
+
+`width` and `height` as a [Size](./Size).
+
+- Setting it resizes this rect and keeps the top-left corner where it is. The same sharing rules as `position` apply.
+
+**Errors** for a negative width or height.
+
+```lua
+local tile = output:usable_area()
+tile.size = tile.size / 2
+tile.position = tile.position + Point(tile.width, 0)
+```
 
 ## Methods
 

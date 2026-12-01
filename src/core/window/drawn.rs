@@ -5,7 +5,10 @@ use smithay::{
 };
 
 use crate::core::{
-    animation::value::Value,
+    animation::{
+        animated::{Animated, Motion},
+        value::Value,
+    },
     compositor::HazelCompositor,
     corner_cutout::CornerRadius,
     window::{
@@ -16,6 +19,24 @@ use crate::core::{
 };
 
 impl HazelCompositor {
+    pub fn window_position_animation(&self, window: &Window) -> Animated {
+        let animation = window_properties(window).borrow().position.animation();
+        animation.unwrap_or_else(|| Animated::fixed(Value::point(self.window_location(window).to_f64())))
+    }
+
+    pub fn window_draw_size_animation(&self, window: &Window) -> Animated {
+        let animation = window_properties(window).borrow().draw_size.animation();
+        animation.unwrap_or_else(|| Animated::fixed(Value::size(window.geometry().size.to_f64())))
+    }
+
+    pub fn window_area_animation(&self, window: &Window) -> Animated {
+        let (position, size) = (self.window_position_animation(window), self.window_draw_size_animation(window));
+        match (position.containing_rect(), size.containing_rect()) {
+            (Some(rect_of_position), Some(rect_of_size)) if rect_of_position.is_same(&rect_of_size) => rect_of_position,
+            _ => Animated::new(Motion::RectOf { position, size }),
+        }
+    }
+
     pub fn drawn_position(&self, window: &Window) -> Point<f64, Logical> {
         let resting = Value::point(self.window_location(window).to_f64());
         window_properties(window).borrow().position.drawn(self.frame_clock.now_ms(), resting).as_point()

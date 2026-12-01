@@ -1,9 +1,11 @@
+use smithay::utils::{Point, Rectangle, Size};
+
 use crate::core::animation::{
     animated::{Animated, Motion},
     easing::Easing,
     property::AnimatedProperty,
     spring::Spring,
-    value::Value,
+    value::{RectPart, Value},
 };
 
 fn spring_to(target: f64) -> Animated {
@@ -94,4 +96,20 @@ fn mix_blends_two_values_by_an_animated_amount() {
     assert_eq!(number_at(&property, 25.0), 50.0);
     assert_eq!(mix.target().as_number(), 200.0);
     assert!(property.settled(100.0));
+}
+
+#[test]
+fn the_parts_of_a_rect_animation_follow_it_and_a_rect_of_two_animations_joins_them() {
+    let rect = |x: f64, width: f64| Value::rect(Rectangle::new(Point::new(x, 0.0), Size::new(width, 10.0)));
+    let area = Animated::new(Motion::Tween { target: rect(100.0, 300.0), duration_ms: 100.0, easing: Easing::Linear, start: None });
+    area.start_once(rect(0.0, 100.0), Value::zero(area.kind()), 0.0);
+    let part = |part| Animated::new(Motion::PartOfRect { rect: area.clone(), part });
+    let (position, size) = (part(RectPart::Position), part(RectPart::Size));
+    assert_eq!(position.value_at(50.0).as_point(), Point::new(50.0, 0.0));
+    assert_eq!(size.value_at(50.0).as_size(), Size::new(200.0, 10.0));
+    assert!(position.containing_rect().is_some_and(|whole| whole.is_same(&area)));
+    let joined = Animated::new(Motion::RectOf { position, size: Animated::fixed(Value::size(Size::new(5.0, 5.0))) });
+    assert_eq!(joined.value_at(50.0).as_rect(), Rectangle::new(Point::new(50.0, 0.0), Size::new(5.0, 5.0)));
+    assert_eq!(joined.target().as_rect(), Rectangle::new(Point::new(100.0, 0.0), Size::new(5.0, 5.0)));
+    assert!(!joined.settled(50.0) && joined.settled(100.0));
 }

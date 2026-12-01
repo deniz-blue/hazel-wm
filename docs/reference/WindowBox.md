@@ -2,7 +2,7 @@
 
 Where and how a window is drawn and stacked, read from [`window.box`](./Window#box).
 
-`position`, `size`, `opacity` and `corner_radius` read back as an [Animated](./Animated), even when given a plain value.
+`position`, `size`, `area`, `opacity` and `corner_radius` read back as an [Animated](./Animated), even when given a plain value.
 
 ```lua
 local going_to = window.box.position.target
@@ -33,6 +33,20 @@ The size the window is drawn at. The window's content is scaled to fill it.
 local size = { width = 640, height = 480 }
 window.box.size = Animated.spring(size)
 window:request_size(size)
+```
+
+### `box.area: Rect | Animated` {#area}
+
+[`position`](#position) and [`size`](#size) together, as one Rect.
+
+- Setting it sets both, with one animation for the two. A table with `x`, `y`, `width` and `height` works too.
+- Like `size`, it doesn't tell the app. [`window:request_size()`](./Window#request_size) with no argument asks the app for the size the box is heading to.
+- When position and size were set apart, reading joins them: `:now()` is the drawn rect, `.target` is both targets, and `:settled()` is true once both have settled.
+- With `size` at nil, the size part is the size the app drew.
+
+```lua
+window.box.area = Animated.spring(output:usable_area():inset(8))
+window:request_size()
 ```
 
 ### `box.opacity: number | Animated` {#opacity}

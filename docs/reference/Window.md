@@ -181,6 +181,7 @@ end)
 Tells the app what size to draw at. [`window.size`](#size) reads what it drew, which may differ: a terminal keeps to whole cells.
 
 - nil lets the app pick its own size.
+- With no argument at all, it asks for the size [`box.size`](./WindowBox#size) is heading to, its `.target`. When `box.size` is nil, that is the size the app drew already, so nothing changes. An explicit `nil`, such as a variable that is nil, still lets the app pick.
 - A new request replaces a running animated one.
 - An animated size is sent each time it changes. Wrap it in `Animated.throttle` to send fewer.
 
@@ -209,7 +210,7 @@ The app drew for the first time. [`window.size`](#size) is known from here on, s
 ```lua
 window:on("first_content", function(window)
 	local area = wm.outputs:get(1):usable_area()
-	window.box.position = Point(area.x + 40, area.y + 40)
+	window.box.position = area.position + Point(40, 40)
 end)
 ```
 
@@ -242,7 +243,7 @@ Without animations it disappears at once, drawables too. If the handler starts a
 window:on("closed", function(window)
 	local drawn = window.box.size:now()
 	window.box.opacity = Animated.tween(0, 160)
-	window.box.size = Animated.tween({ width = drawn.width * 0.9, height = drawn.height * 0.9 }, 160)
+	window.box.size = Animated.tween(drawn * 0.9, 160)
 end)
 ```
 
@@ -305,8 +306,8 @@ The app or a taskbar asks for the window to be maximized.
 window:on("maximize_request", function(window)
 	local area = wm.outputs:get(1):usable_area()
 	window.states:set("maximized", true)
-	window.box.position = Point(area.x, area.y)
-	window:request_size({ width = area.width, height = area.height })
+	window.box.position = area.position
+	window:request_size(area.size)
 end)
 ```
 

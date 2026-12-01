@@ -110,3 +110,47 @@ fn rect_operations_keep_fractions() {
     assert_eq!(text_of("return Rect(0.5, 0, 2, 2):merge(Rect(4, 1.25, 1, 1))"), "Rect { x: 0.5, y: 0, width: 4.5, height: 2.25 }");
     assert_eq!(text_of("return Rect(0, 0, 10, 10):constrain(Rect(8.5, 0, 3, 3))"), "Rect { x: 7, y: 0, width: 3, height: 3 }");
 }
+
+#[test]
+fn points_divide_and_negate() {
+    assert_eq!(text_of("return Point(3, -8) / 2"), "Point { x: 1.5, y: -4 }");
+    assert_eq!(text_of("return -Point(3, -8)"), "Point { x: -3, y: 8 }");
+    assert_eq!(text_of("return -Point(0, 0) + Point(1, 1)"), "Point { x: 1, y: 1 }");
+}
+
+#[test]
+fn sizes_are_made_like_points() {
+    assert_eq!(text_of("return Size(800, 600)"), "Size { width: 800, height: 600 }");
+    assert_eq!(text_of("return Size({ width = 1, height = 2 })"), "Size { width: 1, height: 2 }");
+    assert_eq!(text_of("return Size({ 3, 4 })"), "Size { width: 3, height: 4 }");
+    assert!(error_text("return Size(-1, 5)").contains("cannot be negative"));
+}
+
+#[test]
+fn sizes_add_subtract_scale_and_divide() {
+    assert_eq!(text_of("return Size(800, 600) + Size(10, 20)"), "Size { width: 810, height: 620 }");
+    assert_eq!(text_of("return Size(800, 600) - { width = 800, height = 100 }"), "Size { width: 0, height: 500 }");
+    assert_eq!(text_of("return Size(800, 600) * 0.5"), "Size { width: 400, height: 300 }");
+    assert_eq!(text_of("return 2 * Size(1.5, 2)"), "Size { width: 3, height: 4 }");
+    assert_eq!(text_of("return Size(9, 6) / 2"), "Size { width: 4.5, height: 3 }");
+}
+
+#[test]
+fn size_arithmetic_that_goes_below_zero_is_an_error() {
+    assert!(error_text("return Size(10, 10) - Size(20, 5)").contains("cannot be negative"));
+    assert!(error_text("return Size(10, 10) * -1").contains("cannot be negative"));
+    assert!(error_text("return Size(10, 10) * Size(2, 2)").contains("multiplied by a number"));
+}
+
+#[test]
+fn a_rect_reads_and_writes_its_position_and_size() {
+    assert_eq!(text_of("return Rect(10, 20, 300, 200).position"), "Point { x: 10, y: 20 }");
+    assert_eq!(text_of("return Rect(10, 20, 300, 200).size"), "Size { width: 300, height: 200 }");
+    assert_eq!(text_of("local r = Rect(10, 20, 300, 200) r.position = Point(-5, 7) return r"), "Rect { x: -5, y: 7, width: 300, height: 200 }");
+    assert_eq!(text_of("local r = Rect(10, 20, 300, 200) r.size = { width = 40, height = 50 } return r"), "Rect { x: 10, y: 20, width: 40, height: 50 }");
+    assert_eq!(
+        text_of("local r = Rect(0, 0, 300, 200) r.size = r.size / 2 r.position = -r.position + Point(4, 4) return r"),
+        "Rect { x: 4, y: 4, width: 150, height: 100 }"
+    );
+    assert!(error_text("local r = Rect(0, 0, 3, 2) r.size = Size(1, 1) - Size(2, 2)").contains("cannot be negative"));
+}

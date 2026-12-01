@@ -6,7 +6,7 @@ A position or an offset in logical pixels, made with [`Point(...)`](./globals#po
 
 ```lua
 local area = output:usable_area()
-local top_left = Point(area.x, area.y)
+local top_left = area.position
 local inset_corner = top_left + Point(16, 16)
 local halfway = (top_left + area:center()) * 0.5
 ```
@@ -57,6 +57,20 @@ Multiplies `x` by `x` and `y` by `y`: `Point(2, 3) * Point(2, 2)` is `Point(4, 6
 ### `point * number -> Point` {#multiply-number}
 
 Both coordinates scaled by the number. `number * point` works too.
+
+### `point / number -> Point` {#divide}
+
+Both coordinates divided by the number.
+
+### `-point -> Point` {#negate}
+
+A new point with both coordinates negated.
+
+```lua
+local offset = Point(30, -12)
+local undone = -offset
+local half_way = offset / 2
+```
 
 ### `point == other -> boolean` {#equals}
 

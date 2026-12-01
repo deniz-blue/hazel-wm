@@ -8,7 +8,7 @@ use crate::{
     lua::{
         api::{
             anim, color, drawables,
-            geometry::{LuaPoint, LuaRect, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS},
+            geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS},
             input::{
                 cursor::CursorListeners,
                 keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
@@ -79,6 +79,7 @@ impl HazelLua {
         set_typed_global(&self.lua, "Button: table<string, MouseButton>", LuaMouseButtons)?;
 
         set_constructor(&self.lua, "Point", POINT_CONSTRUCTORS, LuaPoint::create_ctor(&self.lua)?)?;
+        set_constructor(&self.lua, "Size", SIZE_CONSTRUCTORS, LuaSize::create_ctor(&self.lua)?)?;
         set_constructor(&self.lua, "Rect", RECT_CONSTRUCTORS, LuaRect::create_ctor(&self.lua)?)?;
         set_constructor(&self.lua, "Set", SET_CONSTRUCTORS, NameSet::create_constructor(&self.lua)?)?;
         set_constructor(&self.lua, "Modifiers", MODIFIERS_CONSTRUCTORS, Modifiers::create_constructor(&self.lua)?)?;

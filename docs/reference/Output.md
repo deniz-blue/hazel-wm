@@ -169,8 +169,8 @@ Where the output is in global coordinates. Starts at `position`; the size is the
 ```lua
 local function maximize_on(target_window, target_output)
 	local usable = target_output:usable_area()
-	target_window.box.position = Animated.spring(Point(usable.x, usable.y))
-	target_window:request_size({ width = usable.width, height = usable.height })
+	target_window.box.position = Animated.spring(usable.position)
+	target_window:request_size(usable.size)
 end
 ```
 

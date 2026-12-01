@@ -89,7 +89,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		local source = output_of(window)
 		local target = output_after(source, step)
 		local from, to = source.area, target.area
-		window.box.position = window.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
+		window.box.position = window.box.position.target - from.position + to.position
 		if wm.store.tiling then wm.store.tiling.outputs[tostring(window.id)] = target.name end
 		wm:emit("arrange")
 	end)
@@ -110,7 +110,7 @@ wm.outputs:on("removed", function(removed)
 	local from, to = removed.area, fallback.area
 	for _, window in ipairs(wm.windows:all()) do
 		if from:contains(window.box.position.target) then
-			window.box.position = window.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
+			window.box.position = window.box.position.target - from.position + to.position
 		end
 	end
 end)
@@ -165,7 +165,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		local source = output_of(window)
 		local target = output_after(source, step)
 		local from, to = source.area, target.area
-		window.box.position = window.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
+		window.box.position = window.box.position.target - from.position + to.position
 		if wm.store.tiling then wm.store.tiling.outputs[tostring(window.id)] = target.name end
 		wm:emit("arrange")
 	end)
@@ -180,7 +180,7 @@ wm.outputs:on("removed", function(removed)
 	local from, to = removed.area, fallback.area
 	for _, window in ipairs(wm.windows:all()) do
 		if from:contains(window.box.position.target) then
-			window.box.position = window.box.position.target - Point(from.x, from.y) + Point(to.x, to.y)
+			window.box.position = window.box.position.target - from.position + to.position
 		end
 	end
 end)

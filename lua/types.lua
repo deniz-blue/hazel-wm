@@ -40,6 +40,8 @@ Button = nil
 ---@operator sub(Point): Point
 ---@operator mul(number): Point
 ---@operator mul(Point): Point
+---@operator div(number): Point
+---@operator unm: Point
 ---@overload fun(x: number, y: number): Point
 ---@overload fun(point: Point|table): Point
 Point = {}
@@ -52,12 +54,21 @@ function Point:add(other) end
 ---@field width number
 ---@field height number
 ---@operator concat(any): string
+---@operator add(Size): Size
+---@operator sub(Size): Size
+---@operator mul(number): Size
+---@operator div(number): Size
+---@overload fun(width: number, height: number): Size
+---@overload fun(size: Size|table): Size
+Size = {}
 
 ---@class Rect
 ---@field x number
 ---@field y number
 ---@field width number
 ---@field height number
+---@field position Point
+---@field size Size
 ---@operator concat(any): string
 ---@operator add(Point): Rect
 ---@operator mul(number): Rect
@@ -957,6 +968,7 @@ function Window:on(event, callback) end
 ---@class WindowBox
 ---@field position AnimatedOr<Point>
 ---@field size AnimatedOr<Size>?
+---@field area AnimatedOr<Rect>
 ---@field opacity AnimatedOr<number>
 ---@field corner_radius CornerRadius?
 ---@field visible boolean

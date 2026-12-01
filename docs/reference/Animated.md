@@ -8,9 +8,8 @@ A window springs into its tile, and fades out when it closes:
 local spring = { stiffness = 220, damping_ratio = 0.78 }
 
 local function move_into(target, tile)
-	target.box.position = Animated.spring(Point(tile.x, tile.y), spring)
-	target.box.size = Animated.spring({ width = tile.width, height = tile.height }, spring)
-	target:request_size({ width = tile.width, height = tile.height })
+	target.box.area = Animated.spring(tile, spring)
+	target:request_size()
 end
 
 wm.windows:on("new_window", function(opened)

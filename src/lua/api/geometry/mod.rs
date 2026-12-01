@@ -8,6 +8,7 @@ pub use rect::LuaRect;
 pub use size::LuaSize;
 
 pub const POINT_CONSTRUCTORS: &[&str] = &["(x: number, y: number): Point", "(point: Point|table): Point"];
+pub const SIZE_CONSTRUCTORS: &[&str] = &["(width: number, height: number): Size", "(size: Size|table): Size"];
 pub const RECT_CONSTRUCTORS: &[&str] =
     &["(x: number, y: number, width: number, height: number): Rect", "(position: Point, size: Size): Rect", "(rect: Rect|table): Rect"];
 
@@ -20,5 +21,13 @@ fn number_of(value: &mlua::Value) -> Option<f64> {
         mlua::Value::Integer(value) => Some(*value as f64),
         mlua::Value::Number(value) => Some(*value),
         _ => None,
+    }
+}
+
+fn scalar_operands(a: mlua::Value, b: mlua::Value) -> Result<(mlua::Value, f64), (mlua::Value, mlua::Value)> {
+    match (number_of(&a), number_of(&b)) {
+        (_, Some(factor)) => Ok((a, factor)),
+        (Some(factor), _) => Ok((b, factor)),
+        _ => Err((a, b)),
     }
 }

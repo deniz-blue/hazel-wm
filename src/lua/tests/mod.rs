@@ -1,6 +1,6 @@
 use mlua::Lua;
 
-use crate::lua::api::geometry::{LuaPoint, LuaRect};
+use crate::lua::api::geometry::{LuaPoint, LuaRect, LuaSize};
 
 mod anim;
 mod buttons_and_keys;
@@ -14,6 +14,7 @@ pub fn lua_with_points_and_rects() -> Lua {
     let lua = Lua::new();
     let globals = lua.globals();
     globals.set("Point", LuaPoint::create_ctor(&lua).unwrap()).unwrap();
+    globals.set("Size", LuaSize::create_ctor(&lua).unwrap()).unwrap();
     globals.set("Rect", LuaRect::create_ctor(&lua).unwrap()).unwrap();
     drop(globals);
     crate::lua::api::insets::register(&lua).unwrap();

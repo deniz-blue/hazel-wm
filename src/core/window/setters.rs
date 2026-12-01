@@ -4,7 +4,11 @@ use smithay::{
 };
 
 use crate::core::{
-    animation::{animated::Animated, property::AnimatedProperty, value::Value},
+    animation::{
+        animated::{Animated, Motion},
+        property::AnimatedProperty,
+        value::{RectPart, Value, ValueKind},
+    },
     compositor::HazelCompositor,
     window::{properties::window_properties, shell_window::ShellWindow},
 };
@@ -46,6 +50,19 @@ impl HazelCompositor {
             Some(size) => properties.draw_size.assign(size, resting, self.frame_clock.now_ms()),
             None => properties.draw_size.clear(),
         }
+    }
+
+    pub fn set_window_area(&mut self, window: &Window, area: &Animated) {
+        let now_ms = self.frame_clock.now_ms();
+        let drawn = Value::rect_of(&Value::point(self.drawn_position(window)), &Value::size(self.drawn_size(window)));
+        let velocity = {
+            let properties = window_properties(window).borrow();
+            Value::rect_of(&properties.position.velocity_at(now_ms, ValueKind::Point), &properties.draw_size.velocity_at(now_ms, ValueKind::Size))
+        };
+        area.start_once(drawn, velocity, now_ms);
+        let part = |part| Animated::new(Motion::PartOfRect { rect: area.clone(), part });
+        self.set_window_position(window, part(RectPart::Position));
+        self.set_window_draw_size(window, Some(part(RectPart::Size)));
     }
 
     pub fn set_window_opacity(&self, window: &Window, opacity: Animated) {
