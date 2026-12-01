@@ -179,7 +179,7 @@ impl HazelWinitBackend {
                         }
                         let size = backend.window_size();
                         adopt_window_size(state, &cloned_output, size);
-                        state.advance_frame_clock();
+                        state.prepare_frame();
                         let age = next_buffer_age;
 
                         let feedback = state.compositor.take_presentation_feedback(&cloned_output);

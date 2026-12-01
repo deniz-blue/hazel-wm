@@ -119,7 +119,7 @@ impl HazelCompositor {
     }
 
     fn output_parent(&self, output: &Output, area: Rectangle<f64, Logical>, alpha: f32) -> Option<DrawableParentArea> {
-        let geometry = self.space.output_geometry(output)?;
+        let geometry = self.drawn_output_area(output)?;
         let scale = Scale::from(output.current_scale().fractional_scale());
         let output_area = Rectangle::from_size(geometry.size.to_f64().to_physical(scale).to_i32_round());
         Some(DrawableParentArea { area, output_origin: geometry.loc.to_f64(), output_area, scale, alpha })
@@ -130,7 +130,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let Some(geometry) = self.space.output_geometry(output) else {
+        let Some(geometry) = self.drawn_output_area(output) else {
             return Vec::new();
         };
         let Some(parent) = self.output_parent(output, Rectangle::from_size(geometry.size.to_f64()), 1.0) else {
@@ -145,7 +145,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let origin = self.space.output_geometry(output).map(|geometry| geometry.loc).unwrap_or_default();
+        let origin = self.drawn_output_area(output).map(|geometry| geometry.loc).unwrap_or_default();
         let area = Rectangle::new(Point::from((-f64::from(origin.x), -f64::from(origin.y))), Size::default());
         match self.output_parent(output, area, 1.0) {
             Some(parent) => self.elements_in_front_and_behind(renderer, self.drawing.on_desktop(), &parent),
@@ -158,7 +158,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let origin = self.space.output_geometry(output).map(|geometry| geometry.loc).unwrap_or_default();
+        let origin = self.drawn_output_area(output).map(|geometry| geometry.loc).unwrap_or_default();
         let area = Rectangle::new(pointer.current_location() - origin.to_f64(), Size::default());
         match self.output_parent(output, area, 1.0) {
             Some(parent) => self.elements_of_drawables(renderer, &self.drawing.on_cursor(pointer), &parent),
@@ -171,7 +171,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let origin = self.space.output_geometry(output).map(|geometry| geometry.loc).unwrap_or_default();
+        let origin = self.drawn_output_area(output).map(|geometry| geometry.loc).unwrap_or_default();
         let area = Rectangle::new(drawn.loc - origin.to_f64(), drawn.size);
         match self.output_parent(output, area, alpha) {
             Some(parent) => self.elements_in_front_and_behind(renderer, self.drawing.on_window(window), &parent),

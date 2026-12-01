@@ -17,10 +17,6 @@ use crate::{
 
 pub struct WindowBox(pub Window);
 
-fn settled_or(animation: Option<Animated>, resting: Value) -> LuaAnimated {
-    LuaAnimated(animation.unwrap_or_else(|| Animated::fixed(resting)))
-}
-
 fn corner(value: LuaValue) -> mlua::Result<Animated> {
     let radius = match value {
         LuaValue::Integer(radius) => radius as f64,
@@ -75,7 +71,7 @@ impl UserData for WindowBox {
         fields.add_typed_field("position: AnimatedOr<Point>", |_, this| {
             with_hazel!(hazel => {
                 let resting = Value::point(hazel.compositor.window_location(&this.0).to_f64());
-                settled_or(window_properties(&this.0).borrow().position.animation(), resting)
+                LuaAnimated::settled_or(window_properties(&this.0).borrow().position.animation(), resting)
             })
         });
         add_field_setter(fields, "position", |_, this, value: LuaValue| {
@@ -85,7 +81,7 @@ impl UserData for WindowBox {
 
         fields.add_typed_field("size: AnimatedOr<Size>?", |_, this| {
             let resting = Value::size(this.0.geometry().size.to_f64());
-            Ok(settled_or(window_properties(&this.0).borrow().draw_size.animation(), resting))
+            Ok(LuaAnimated::settled_or(window_properties(&this.0).borrow().draw_size.animation(), resting))
         });
         add_field_setter(fields, "size", |_, this, value: LuaValue| {
             let size = match value {
@@ -96,7 +92,7 @@ impl UserData for WindowBox {
         });
 
         fields.add_typed_field("opacity: AnimatedOr<number>", |_, this| {
-            Ok(settled_or(window_properties(&this.0).borrow().opacity.animation(), Value::number(1.0)))
+            Ok(LuaAnimated::settled_or(window_properties(&this.0).borrow().opacity.animation(), Value::number(1.0)))
         });
         add_field_setter(fields, "opacity", |_, this, value: LuaValue| {
             let opacity = animated_from_lua(&value, Some(ValueKind::Number))?;

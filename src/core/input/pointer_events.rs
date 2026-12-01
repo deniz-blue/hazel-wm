@@ -237,14 +237,10 @@ impl Hazel {
                 .output_under(pointer_handle.current_location())
                 .next()
                 .or_else(|| self.compositor.space.outputs().next())
-                .and_then(|o| self.compositor.space.output_geometry(o))
+                .and_then(|o| self.compositor.drawn_output_area(o))
                 .unwrap_or_default(),
 
-            PointerAbsoluteMapping::Output(output) => self
-                .compositor
-                .space
-                .output_geometry(output)
-                .unwrap_or_default(),
+            PointerAbsoluteMapping::Output(output) => self.compositor.drawn_output_area(output).unwrap_or_default(),
 
             PointerAbsoluteMapping::Space(rect) => *rect,
         };

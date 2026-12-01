@@ -32,6 +32,7 @@ pub mod locking;
 pub mod lua_errors;
 pub mod lua_loading;
 pub mod outputs;
+pub mod output_position;
 pub mod popups;
 pub mod processes;
 pub mod presentation;

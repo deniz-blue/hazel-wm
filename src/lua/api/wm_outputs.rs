@@ -4,20 +4,21 @@ use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::collections::HashMap;
 
 use mlua::{IntoLua, MetaMethod, UserData, Value};
-use smithay::{
-    output::{Mode, WeakOutput},
-    utils::{Logical, Point},
-};
+use smithay::output::{Mode, WeakOutput};
 
 use crate::{
     lua::api::list::add_list_methods,
     core::{
         GlobalHazel,
         drawing::drawable::DrawableParent,
+        animation::{animated::Animated, value::{Value as AnimatableValue, ValueKind}},
+        output_position::output_position_animation_of,
         outputs::{check_output_scale, is_output_ignored, is_output_powered},
     },
     lua::{
         api::{
+            anim::LuaAnimated,
+            anim_values::animated_from_lua,
             geometry::{LuaPoint, LuaRect, LuaSize},
             wm_drawables::{DrawableList, replace_drawables},
             wm_output_modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
@@ -159,8 +160,9 @@ impl Output {
         Ok(())
     }
 
-    pub fn position(&self) -> Option<LuaPoint> {
-        self.0.upgrade().map(|o| LuaPoint::of(o.current_location()))
+    pub fn position(&self) -> Option<LuaAnimated> {
+        let output = self.0.upgrade()?;
+        Some(LuaAnimated::settled_or(output_position_animation_of(&output), AnimatableValue::point(output.current_location().to_f64())))
     }
 
     pub fn usable_area(&self) -> mlua::Result<Option<LuaRect>> {
@@ -199,12 +201,12 @@ impl Output {
         GlobalHazel::with(|hazel| set(hazel, &output))
     }
 
-    pub fn set_position(&self, point: Point<f64, Logical>) -> mlua::Result<()> {
+    pub fn set_position(&self, position: Animated) -> mlua::Result<()> {
         let Some(output) = self.0.upgrade() else {
             return Ok(());
         };
         GlobalHazel::try_with(|hazel| {
-            hazel.set_output_position(&output, point.to_i32_round());
+            hazel.animate_output_position(&output, position);
             Ok(())
         })
     }
@@ -224,8 +226,8 @@ impl UserData for Output {
             Ok(this.current_mode().map(|mode| LuaSize::of(mode.mode.size)))
         });
         fields.add_typed_field("name: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
-        fields.add_typed_field("position: Point # nil once the output is gone", |_, this| Ok(this.position()));
-        add_field_setter(fields, "position", |_, this, point: LuaPoint| this.set_position(point.0));
+        fields.add_typed_field("position: AnimatedOr<Point> # nil once the output is gone", |_, this| Ok(this.position()));
+        add_field_setter(fields, "position", |_, this, value: mlua::Value| this.set_position(animated_from_lua(&value, Some(ValueKind::Point))?));
         fields.add_typed_field("scale: number # nil once the output is gone", |_, this| Ok(this.scale()));
         add_field_setter(fields, "scale", |_, this, scale: f64| this.set_scale(scale));
         fields.add_typed_field("mode: OutputMode?", |_, this| Ok(this.current_mode()));
@@ -315,6 +317,6 @@ mod tests {
         assert!(handle.set_mode(Mode { size: (800, 600).into(), refresh: 60000 }).is_ok());
         assert!(handle.set_transform("90").is_ok());
         assert!(handle.set_scale(2.0).is_ok());
-        assert!(handle.set_position(Point::from((1.0, 2.0))).is_ok());
+        assert!(handle.set_position(Animated::fixed(AnimatableValue::point(smithay::utils::Point::from((1.0, 2.0))))).is_ok());
     }
 }

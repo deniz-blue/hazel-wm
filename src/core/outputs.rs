@@ -215,14 +215,6 @@ impl Hazel {
         self.output_geometry_changed(output);
     }
 
-    pub fn set_output_position(&mut self, output: &Output, position: Point<i32, Logical>) {
-        output.change_current_state(None, None, None, Some(position));
-        if !is_output_ignored(output) {
-            self.compositor.space.map_output(output, position);
-        }
-        self.output_geometry_changed(output);
-    }
-
     pub fn set_output_transform(&mut self, output: &Output, transform: Transform) {
         output.change_current_state(None, Some(transform), None, None);
         self.output_geometry_changed(output);

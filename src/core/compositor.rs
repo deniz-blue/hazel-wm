@@ -359,7 +359,7 @@ impl HazelCompositor {
         layers: &[Layer],
     ) -> Option<(WlSurface, Point<f64, Logical>)> {
         for output in self.space.outputs() {
-            let geo = self.space.output_geometry(output)?;
+            let geo = self.drawn_output_area(output)?;
             let local = pos - geo.loc.to_f64();
             if local.x < 0.0
                 || local.y < 0.0
@@ -390,7 +390,7 @@ impl HazelCompositor {
         if self.session_lock.is_active() {
             return self
                 .session_lock
-                .surface_at(pos, |output| self.space.output_geometry(output));
+                .surface_at(pos, |output| self.drawn_output_area(output));
         }
         let window_surface = |over_top_layer| self.surface_under_windows(pos, over_top_layer).map(|(_, surface, location)| (surface, location));
         self.layer_under(pos, &[Layer::Overlay])

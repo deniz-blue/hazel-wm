@@ -124,7 +124,7 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let mut elements = Vec::new();
-        let Some(output_geometry) = self.space.output_geometry(output) else {
+        let Some(output_geometry) = self.drawn_output_area(output) else {
             return elements;
         };
         let output_scale = Scale::from(output.current_scale().fractional_scale());
@@ -221,7 +221,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let Some(geometry) = self.space.output_geometry(output) else {
+        let Some(geometry) = self.drawn_output_area(output) else {
             return Vec::new();
         };
         let scale = Scale::from(output.current_scale().fractional_scale());
@@ -276,7 +276,7 @@ impl HazelCompositor {
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Bottom));
         elements.extend(self.layer_elements(renderer, output, Layer::Background));
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Background));
-        if let Some(geometry) = self.space.output_geometry(output) {
+        if let Some(geometry) = self.drawn_output_area(output) {
             let scale = Scale::from(output.current_scale().fractional_scale());
             elements.push(HazelElement::Solid(self.backdrop.element(output, geometry.size, scale, self.frame_clock.now_ms())));
         }
@@ -291,9 +291,10 @@ impl HazelCompositor {
 }
 
 impl Hazel {
-    pub fn advance_frame_clock(&mut self) {
+    pub fn prepare_frame(&mut self) {
         let now_ms = self.start_time.elapsed().as_secs_f64() * 1000.0;
         self.compositor.frame_clock.advance_to(now_ms);
+        self.slide_pointers_with_their_outputs();
     }
 
     pub fn render_tty_output(
@@ -303,6 +304,10 @@ impl Hazel {
         generation: u64,
         handle: &LoopHandle<Hazel>,
     ) {
+        if !matches!(self.backend, Backend::Udev(_)) {
+            return;
+        }
+        self.prepare_frame();
         let Backend::Udev(tty) = &mut self.backend else { return };
 
         let Some(device) = tty.output_devices.get_mut(&node) else {
@@ -322,8 +327,6 @@ impl Hazel {
             return;
         };
 
-        let now_ms = self.start_time.elapsed().as_secs_f64() * 1000.0;
-        self.compositor.frame_clock.advance_to(now_ms);
         let elements = self.compositor.output_elements(&mut renderer, &output, true);
 
         let clear_color = self.compositor.backdrop_color();

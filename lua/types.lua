@@ -798,7 +798,7 @@ function MouseButtonSet:list() end
 ---@field modes OutputMode[]
 ---@field size Size nil once the output is gone
 ---@field name string nil once the output is gone
----@field position Point nil once the output is gone
+---@field position AnimatedOr<Point> nil once the output is gone
 ---@field scale number nil once the output is gone
 ---@field mode OutputMode?
 ---@field transform OutputTransform nil once the output is gone

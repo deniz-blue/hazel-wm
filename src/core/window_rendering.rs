@@ -133,7 +133,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let Some(output_geometry) = self.space.output_geometry(output) else {
+        let Some(output_geometry) = self.drawn_output_area(output) else {
             return Vec::new();
         };
         self.closing_windows.learn_renderer(Renderer::context_id(renderer));

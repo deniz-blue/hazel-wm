@@ -9,7 +9,7 @@ use crate::{
             animated::{Animated, Motion},
             easing::Easing,
             spring::Spring,
-            value::ValueKind,
+            value::{Value, ValueKind},
         },
     },
     lua::{
@@ -32,6 +32,12 @@ pub const SPRING_OPTIONS: TableShape = TableShape {
 
 #[derive(Clone, Debug)]
 pub struct LuaAnimated(pub Animated);
+
+impl LuaAnimated {
+    pub fn settled_or(animation: Option<Animated>, resting: Value) -> Self {
+        Self(animation.unwrap_or_else(|| Animated::fixed(resting)))
+    }
+}
 
 fn frame_time_ms() -> mlua::Result<f64> {
     GlobalHazel::with(|hazel| hazel.compositor.frame_clock.now_ms())

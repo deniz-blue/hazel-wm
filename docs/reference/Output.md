@@ -63,11 +63,21 @@ How the picture is turned for a rotated or mirrored monitor. Assigning it fires 
 
 **Errors** for any other name. The message lists the valid ones.
 
-### `output.position: Point` {#position}
+### `output.position: Point | Animated` {#position}
 
-The output's top-left corner in global coordinates, the ones windows are placed in. Assigning it moves the output and fires `changed`.
+The output's top-left corner in global coordinates, the ones windows are placed in. Assigning it moves the output and fires `changed`. Reads back as an [Animated](./Animated): read `.target` for the point.
 
 - Outputs aren't moved apart for you. Two that overlap show the same part of the layout.
+- With an Animated, the output slides: each frame it shows the part of the layout at the animated position, so windows move across the screen. A plain Point moves it at once.
+- Apps, [`area`](#area) and `changed` get the target once, when it is assigned, not each frame. Panels and other layer surfaces stay where they are on the screen.
+- While it slides, pointers on it move with it, so the cursor stays at the same spot on the screen and what is under it changes. Apps get that as pointer motion. Your `pointer_move` handlers don't.
+- A reload keeps a running animation. Moving the output from outside, with `wlr-randr` for example, stops it.
+
+```lua
+local output = wm.outputs:get(1)
+local cell = output.position.target
+output.position = Animated.spring(cell + Point(output.area.width, 0))
+```
 
 ```lua
 local function place_side_by_side()
