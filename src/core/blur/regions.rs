@@ -1,0 +1,98 @@
+use smithay::{
+    backend::renderer::utils::RendererSurfaceStateUserData,
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    utils::{Logical, Physical, Point, Rectangle, Scale, Size},
+    wayland::{
+        background_effect::BackgroundEffectSurfaceCachedState,
+        compositor::{RectangleKind, RegionAttributes, SurfaceData, TraversalAction, with_surface_tree_downward},
+    },
+};
+
+fn blur_region_rects(region: &RegionAttributes, surface: Rectangle<i32, Logical>) -> Vec<Rectangle<i32, Logical>> {
+    region.rects.iter().fold(Vec::new(), |mut rects, (kind, rect)| match kind {
+        RectangleKind::Add => {
+            let added = rect.intersection(surface).map(|rect| Rectangle::subtract_rects_many([rect], rects.iter().copied())).unwrap_or_default();
+            rects.extend(added);
+            rects
+        }
+        RectangleKind::Subtract => Rectangle::subtract_rects_many(rects, [*rect]),
+    })
+}
+
+fn surface_offset(states: &SurfaceData) -> Option<(Point<i32, Logical>, Size<i32, Logical>)> {
+    let state = states.data_map.get::<RendererSurfaceStateUserData>()?.lock().ok()?;
+    state.view().map(|view| (view.offset, view.dst))
+}
+
+fn rounded(area: Rectangle<f64, Physical>) -> Rectangle<i32, Physical> {
+    let start = area.loc.to_i32_round();
+    let end = (area.loc + area.size).to_i32_round::<i32>();
+    Rectangle::new(start, (end.x - start.x, end.y - start.y).into())
+}
+
+pub struct SurfaceTreePlacement {
+    pub location: Point<i32, Physical>,
+    pub stretch: Option<(Point<i32, Physical>, Scale<f64>)>,
+    pub scale: Scale<f64>,
+}
+
+impl SurfaceTreePlacement {
+    fn place(&self, area: Rectangle<f64, Physical>) -> Rectangle<i32, Physical> {
+        let Some((origin, stretch)) = self.stretch else {
+            return rounded(area);
+        };
+        let origin = origin.to_f64();
+        let loc = Point::from(((area.loc.x - origin.x) * stretch.x + origin.x, (area.loc.y - origin.y) * stretch.y + origin.y));
+        rounded(Rectangle::new(loc, (area.size.w * stretch.x, area.size.h * stretch.y).into()))
+    }
+
+    pub(super) fn blur_regions(&self, surface: &WlSurface) -> Vec<Rectangle<i32, Physical>> {
+        let mut regions = Vec::new();
+        let scale = self.scale;
+        with_surface_tree_downward(
+            surface,
+            self.location.to_f64(),
+            |_, states, location| match surface_offset(states) {
+                Some((offset, _)) => TraversalAction::DoChildren(*location + offset.to_f64().to_physical(scale)),
+                None => TraversalAction::SkipChildren,
+            },
+            |_, states, location| {
+                let Some((offset, size)) = surface_offset(states) else { return };
+                let Some(region) = states.cached_state.get::<BackgroundEffectSurfaceCachedState>().current().blur_region.clone() else { return };
+                let location = *location + offset.to_f64().to_physical(scale);
+                for rect in blur_region_rects(&region, Rectangle::from_size(size)) {
+                    let area = Rectangle::new(location + rect.loc.to_f64().to_physical(scale), rect.size.to_f64().to_physical(scale));
+                    regions.push(self.place(area));
+                }
+            },
+            |_, _, _| true,
+        );
+        regions.retain(|region| !region.is_empty());
+        regions
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_blur_region_adds_and_subtracts_in_order_and_stays_inside_the_surface() {
+        let rect = |x, y, w, h| Rectangle::<i32, Logical>::new((x, y).into(), (w, h).into());
+        let region = RegionAttributes {
+            rects: vec![
+                (RectangleKind::Add, rect(-50, -50, 1000, 1000)),
+                (RectangleKind::Subtract, rect(0, 0, 100, 20)),
+                (RectangleKind::Add, rect(10, 0, 20, 10)),
+            ],
+        };
+        let rects = blur_region_rects(&region, rect(0, 0, 200, 100));
+        let area: i32 = rects.iter().map(|rect| rect.size.w * rect.size.h).sum();
+        assert_eq!(area, 200 * 100 - 100 * 20 + 20 * 10);
+        let inside = |x, y| rects.iter().any(|rect| rect.contains((x, y)));
+        assert!(inside(15, 5) && !inside(50, 5) && inside(150, 5) && inside(50, 50) && !inside(250, 50));
+        for (index, a) in rects.iter().enumerate() {
+            assert!(rects[index + 1..].iter().all(|b| !a.overlaps(*b)), "{rects:?} overlap");
+        }
+    }
+}
