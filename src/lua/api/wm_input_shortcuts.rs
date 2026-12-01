@@ -1,12 +1,10 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitor;
 
 use crate::{
     core::GlobalHazel,
     lua::{
-        api::wm_windows::Window as LuaWindow,
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, wm_windows::Window as LuaWindow},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

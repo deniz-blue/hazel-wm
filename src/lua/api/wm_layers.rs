@@ -1,6 +1,3 @@
-use crate::lua::api::insets::LuaInsets;
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use mlua::{AppDataRef, IntoLuaMulti, Lua, Table, UserData};
@@ -16,17 +13,18 @@ use crate::{
         handlers::layer_shell::{LayerOutput, layer_has_content},
         layer_properties::{LayerProperties, edge_name},
     },
-    lua::api::list::add_list_methods,
-    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
     lua::{
         api::{
             geometry::{LuaPoint, LuaSize},
+            insets::LuaInsets,
+            list::add_list_methods,
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
             wm_outputs::Output as LuaOutput,
         },
         event_handler::{ListenersById, LuaEventHandler},
-    },
-    lua::{
         event_list::EventList,
+        ext::clone_from_userdata,
         typedefs::{
             TableShape,
             typed_registration::{TypedFields, TypedMethods},

@@ -17,14 +17,13 @@ use smithay::{
 };
 use tracing::warn;
 
-use crate::core::render::{HazelElement, HazelRenderer};
-
 use super::{
     drawable::{RectangleStyle, TextStyle},
     image::DecodedImage,
     pixels::{MAXIMUM_PIXELS, RoundedRectangle, logical_length_holding},
     text::TextEngine,
 };
+use crate::core::render::{HazelElement, HazelRenderer};
 
 pub struct Bitmap {
     buffer: MemoryRenderBuffer,

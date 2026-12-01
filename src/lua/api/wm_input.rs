@@ -1,11 +1,12 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{FromLua, IntoLua, UserData, Value};
 
 use crate::{
     core::{GlobalHazel, focus::FocusTarget},
     lua::{
-        api::{geometry::LuaPoint, wm_input_devices::InputDeviceList, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer, wm_windows::Window as LuaWindow},
+        api::{
+            geometry::LuaPoint, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, wm_input_devices::InputDeviceList,
+            wm_input_seats::SeatList, wm_layers::Layer as LuaLayer, wm_windows::Window as LuaWindow,
+        },
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},

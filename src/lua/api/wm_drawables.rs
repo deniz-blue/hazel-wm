@@ -1,5 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, rc::Rc};
 
 use mlua::{AnyUserData, FromLua, IntoLua, Lua, Table, UserData, UserDataMethods, Value};
@@ -13,19 +11,23 @@ use crate::{
             window_picture::DrawableWindow,
         },
     },
-    lua::api::{
-        drawable_fields::{
-            DrawableField, IMAGE_FIELDS, PLACEMENT_FIELDS, RECT_FIELDS, SHORTHAND_FIELDS, TEXT_FIELDS, WINDOW_FIELDS, drawable_from_table, get_field,
-            image_path, load_image, pictured_window, set_field,
+    lua::{
+        api::{
+            drawable_fields::{
+                DrawableField, IMAGE_FIELDS, PLACEMENT_FIELDS, RECT_FIELDS, SHORTHAND_FIELDS, TEXT_FIELDS, WINDOW_FIELDS, drawable_from_table, get_field,
+                image_path, load_image, pictured_window, set_field,
+            },
+            geometry::LuaPoint,
+            list::add_list_methods,
+            metamethods::add_text_metamethods,
+            text::{MEASURE_SIGNATURE, measure},
+            unknown_fields::add_unknown_field_errors,
         },
-        geometry::LuaPoint,
-        list::add_list_methods,
-        text::{MEASURE_SIGNATURE, measure},
-    },
-    lua::typedefs::{
-        descriptions::{Description, describe},
-        luals::ClassTypedef,
-        typed_registration::{GlobalClass, TypedMethods, describe_parent},
+        typedefs::{
+            descriptions::{Description, describe},
+            luals::ClassTypedef,
+            typed_registration::{GlobalClass, TypedMethods, describe_parent},
+        },
     },
 };
 

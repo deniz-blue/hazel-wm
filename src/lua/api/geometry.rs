@@ -1,11 +1,10 @@
-use crate::lua::api::{insets::LuaInsets, unknown_fields::add_unknown_field_errors};
 use std::fmt::Display;
 
 use mlua::{FromLua, IntoLua, MetaMethod, UserData};
 use smithay::utils::{Coordinate, Logical, Point, Rectangle, Size};
 
 use crate::lua::{
-    api::metamethods::add_display_as_text,
+    api::{insets::LuaInsets, metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
     typedefs::typed_registration::{TypedFields, TypedMethods},
 };
 

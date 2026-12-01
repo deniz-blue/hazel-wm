@@ -1,12 +1,13 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{input::pointer::PointerHandle, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge};
 
 use crate::{
     core::{Hazel, window_drag::resize_edge_name},
     lua::{
-        api::{wm_input_events::PreventableDefault, wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow},
+        api::{
+            metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, wm_input_events::PreventableDefault,
+            wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow,
+        },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

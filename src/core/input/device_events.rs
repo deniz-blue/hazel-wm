@@ -1,5 +1,6 @@
-use smithay::{backend::input::Device, input::keyboard::XkbConfig};
 use std::error::Error as StdError;
+
+use smithay::{backend::input::Device, input::keyboard::XkbConfig};
 use tracing::{error, info, warn};
 
 use crate::{

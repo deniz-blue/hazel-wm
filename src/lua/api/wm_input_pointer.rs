@@ -1,10 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::name_set::{add_set_fields, add_set_methods};
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
-use crate::lua::api::wm_input_keyboard::press_state_name;
-use crate::lua::api::wm_input_seats::seat_name_or_none;
-
 use mlua::UserData;
 use smithay::{
     backend::input::{AxisSource, ButtonState},
@@ -20,15 +13,22 @@ use crate::{
         GlobalHazel, Hazel,
         input::{pointer_grab::holds_exclusive_grab, scroll::Scroll},
     },
-    lua::api::{
-        geometry::LuaPoint,
-        wm_input_cursor::Cursor,
-        wm_input_gestures::parse_gesture,
-        wm_input_seats::Seat as LuaSeat,
-        wm_input_sym::{LuaMouseButton, MOUSE_BUTTON_NAMES},
-        wm_windows::Window as LuaWindow,
+    lua::{
+        api::{
+            geometry::LuaPoint,
+            metamethods::add_text_metamethods,
+            name_set::{add_set_fields, add_set_methods},
+            unknown_fields::add_unknown_field_errors,
+            wm_input_cursor::Cursor,
+            wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods},
+            wm_input_gestures::parse_gesture,
+            wm_input_keyboard::press_state_name,
+            wm_input_seats::{Seat as LuaSeat, seat_name_or_none},
+            wm_input_sym::{LuaMouseButton, MOUSE_BUTTON_NAMES},
+            wm_windows::Window as LuaWindow,
+        },
+        typedefs::typed_registration::{TypedFields, TypedMethods},
     },
-    lua::typedefs::typed_registration::{TypedFields, TypedMethods},
 };
 
 pub struct Pointer(pub PointerHandle<Hazel>);

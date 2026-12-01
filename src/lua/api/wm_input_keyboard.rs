@@ -1,10 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::name_set::{add_set_fields, add_set_methods};
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use crate::lua::api::unknown_fields::unknown_field_error;
-use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
-use crate::lua::api::wm_input_seats::seat_name_or_none;
-
 use mlua::{MetaMethod, UserData, Value};
 use smithay::{
     backend::input::{KeyState, Keycode},
@@ -15,7 +8,14 @@ use smithay::{
 use crate::{
     core::{GlobalHazel, Hazel},
     lua::{
-        api::{wm_input_seats::Seat as LuaSeat, wm_input_sym::LuaKeysym},
+        api::{
+            metamethods::add_text_metamethods,
+            name_set::{add_set_fields, add_set_methods},
+            unknown_fields::{add_unknown_field_errors, unknown_field_error},
+            wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods},
+            wm_input_seats::{Seat as LuaSeat, seat_name_or_none},
+            wm_input_sym::LuaKeysym,
+        },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

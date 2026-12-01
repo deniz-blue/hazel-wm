@@ -1,5 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{
     input::pointer::PointerHandle,
@@ -10,7 +8,10 @@ use smithay::{
 use crate::{
     core::{GlobalHazel, Hazel},
     lua::{
-        api::{wm_input_pointer::Pointer as LuaPointer, wm_windows::Window as LuaWindow},
+        api::{
+            metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, wm_input_pointer::Pointer as LuaPointer,
+            wm_windows::Window as LuaWindow,
+        },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

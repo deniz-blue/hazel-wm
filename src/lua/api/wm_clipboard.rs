@@ -1,12 +1,8 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, collections::HashMap};
 
 use mlua::{Function, Lua, RegistryKey, UserData};
 use smithay::input::Seat;
 use tracing::error;
-
-use crate::lua::callback_errors::report_callback_error;
 
 use crate::{
     core::{
@@ -14,7 +10,8 @@ use crate::{
         clipboard::{self, ClipboardChange, FinishedRead},
     },
     lua::{
-        api::wm_input_seats::Seat as LuaSeat,
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, wm_input_seats::Seat as LuaSeat},
+        callback_errors::report_callback_error,
         event_handler::LuaEventHandler,
         event_list::EventList,
         instruction_budget::run_lua_entry,

@@ -1,14 +1,12 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use mlua::{Function, Lua, RegistryKey, UserData};
 
-use crate::lua::callback_errors::report_callback_error;
-
 use crate::{
     core::GlobalHazel,
     lua::{
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
+        callback_errors::report_callback_error,
         instruction_budget::run_lua_entry,
         timers::Timers,
         typedefs::typed_registration::{GlobalClass, TypedMethods},

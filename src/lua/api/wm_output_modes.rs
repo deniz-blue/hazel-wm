@@ -1,8 +1,13 @@
-use crate::lua::api::named_values::{name_of, names, value_named};
 use mlua::{FromLua, IntoLua, Lua, Table, Value};
 use smithay::{output::Mode, utils::Transform};
 
-use crate::lua::{api::geometry::LuaSize, typedefs::TableShape};
+use crate::lua::{
+    api::{
+        geometry::LuaSize,
+        named_values::{name_of, names, value_named},
+    },
+    typedefs::TableShape,
+};
 
 pub const OUTPUT_MODE: TableShape =
     TableShape { name: "OutputMode", description: None, fields: &["size: Size", "refresh: integer # millihertz", "current: boolean", "preferred: boolean"] };

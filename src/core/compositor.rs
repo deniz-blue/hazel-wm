@@ -5,29 +5,41 @@ use crate::core::{backdrop::Backdrop, blur::Blur, drawing::pixels::Color};
 pub const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];
 
 use smithay::{
+    backend::allocator::dmabuf::Dmabuf,
     desktop::{PopupManager, Space, Window, WindowSurfaceType, layer_map_for_output},
     input::{
         Seat, SeatState,
         keyboard::{KeyboardHandle, ModifiersState},
         pointer::PointerHandle,
     },
-    output::Output,
-    reexports::wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface},
+    output::{Output, WeakOutput},
+    reexports::{
+        calloop::LoopHandle,
+        wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration_manager::Mode,
+        wayland_server::{DisplayHandle, protocol::wl_surface::WlSurface},
+    },
     utils::{Clock, ClockSource, Logical, Monotonic, Point},
     wayland::{
         background_effect::BackgroundEffectState,
         compositor::CompositorState,
         cursor_shape::CursorShapeManagerState,
+        dmabuf::{DmabufState, ImportNotifier},
+        foreign_toplevel_list::{ForeignToplevelHandle, ForeignToplevelListState},
         fractional_scale::FractionalScaleManagerState,
         idle_inhibit::IdleInhibitManagerState,
         idle_notify::IdleNotifierState,
+        input_method::InputMethodManagerState,
         keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitState,
         output::OutputManagerState,
+        pointer_constraints::PointerConstraintsState,
+        pointer_gestures::PointerGesturesState,
         presentation::PresentationState,
+        relative_pointer::RelativePointerManagerState,
         selection::{
             data_device::DataDeviceState, ext_data_control::DataControlState as ExtDataControlState, primary_selection::PrimarySelectionState,
             wlr_data_control::DataControlState as WlrDataControlState,
         },
+        session_lock::SessionLockManagerState,
         shell::{
             kde::decoration::KdeDecorationState,
             wlr_layer::{Layer, WlrLayerShellState},
@@ -36,45 +48,32 @@ use smithay::{
         shm::ShmState,
         single_pixel_buffer::SinglePixelBufferState,
         socket::ListeningSocketSource,
+        text_input::TextInputManagerState,
         viewporter::ViewporterState,
         xdg_activation::XdgActivationState,
         xdg_system_bell::XdgSystemBellState,
     },
 };
-
-use smithay::reexports::wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration_manager::Mode;
-
 use tracing::{error, info};
 
-use crate::core::animation::FrameClock;
-use crate::core::closing_windows::ClosingWindows;
-use crate::core::drawing::Drawing;
-use crate::core::handlers::{foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, screencopy::ScreencopyState};
-use crate::core::handlers::{output_management::OutputManagementState, output_power::OutputPowerState};
-use crate::core::input::devices::{InputDevice, KeyboardSettings};
-use crate::core::lua_errors::{LuaErrorBoxes, SharedLuaErrors};
-use crate::core::session_lock::SessionLock;
 use crate::core::{
     Hazel, HazelEventLoop,
+    animation::FrameClock,
     client_state::ClientState,
     clipboard::ClipboardState,
-    input::{cursor::CursorImages, pointer::PointerState},
-};
-use smithay::output::WeakOutput;
-use smithay::reexports::calloop::LoopHandle;
-use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
-use smithay::{
-    backend::allocator::dmabuf::Dmabuf,
-    wayland::{
-        dmabuf::{DmabufState, ImportNotifier},
-        foreign_toplevel_list::ForeignToplevelListState,
-        input_method::InputMethodManagerState,
-        pointer_constraints::PointerConstraintsState,
-        pointer_gestures::PointerGesturesState,
-        relative_pointer::RelativePointerManagerState,
-        session_lock::SessionLockManagerState,
-        text_input::TextInputManagerState,
+    closing_windows::ClosingWindows,
+    drawing::Drawing,
+    handlers::{
+        foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, output_management::OutputManagementState,
+        output_power::OutputPowerState, screencopy::ScreencopyState,
     },
+    input::{
+        cursor::CursorImages,
+        devices::{InputDevice, KeyboardSettings},
+        pointer::PointerState,
+    },
+    lua_errors::{LuaErrorBoxes, SharedLuaErrors},
+    session_lock::SessionLock,
 };
 
 pub struct ScreenshotRequest {

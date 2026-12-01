@@ -1,9 +1,10 @@
+use std::error::Error as StdError;
+
 use smithay::{
     backend::input::{Device, Event, InputBackend, KeyState, KeyboardKeyEvent, Keycode},
     input::keyboard::{FilterResult, KeyboardHandle, keysyms},
     utils::SERIAL_COUNTER,
 };
-use std::error::Error as StdError;
 use tracing::{error, info, warn};
 
 use crate::{

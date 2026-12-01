@@ -1,10 +1,10 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{MetaMethod, UserData, Value};
 use smithay::input::keyboard::{
     Keysym,
     xkb::{KEYSYM_CASE_INSENSITIVE, keysym_from_name, keysym_get_name},
 };
+
+use crate::lua::api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct LuaKeysym(pub Keysym);

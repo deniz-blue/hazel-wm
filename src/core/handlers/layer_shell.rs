@@ -1,8 +1,13 @@
+use std::cell::Cell;
+
 use smithay::{
     backend::renderer::utils::with_renderer_surface_state,
     desktop::{LayerMap, LayerSurface, PopupKind, WindowSurfaceType, layer_map_for_output},
     output::{Output, WeakOutput},
-    reexports::wayland_server::protocol::{wl_output::WlOutput, wl_surface::WlSurface},
+    reexports::wayland_server::{
+        Resource,
+        protocol::{wl_output::WlOutput, wl_surface::WlSurface},
+    },
     utils::{Logical, Rectangle},
     wayland::{
         compositor::with_states,
@@ -10,10 +15,6 @@ use smithay::{
     },
 };
 use tracing::info;
-
-use smithay::reexports::wayland_server::Resource;
-
-use std::cell::Cell;
 
 use crate::{
     core::{Hazel, layer_properties::LayerProperties},

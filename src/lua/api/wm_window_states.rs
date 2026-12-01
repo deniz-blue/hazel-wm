@@ -1,10 +1,17 @@
-use crate::lua::api::name_set::{add_set_fields, add_set_methods};
-use crate::lua::api::named_values::{name_of, names, value_named};
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{desktop::Window, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel};
 
-use crate::{core::shell_window::ShellWindow, lua::typedefs::typed_registration::TypedMethods};
+use crate::{
+    core::shell_window::ShellWindow,
+    lua::{
+        api::{
+            name_set::{add_set_fields, add_set_methods},
+            named_values::{name_of, names, value_named},
+            unknown_fields::add_unknown_field_errors,
+        },
+        typedefs::typed_registration::TypedMethods,
+    },
+};
 
 pub struct WindowStates(pub Window);
 

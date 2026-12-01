@@ -1,3 +1,5 @@
+use std::{cell::Cell, error::Error as StdError, rc::Rc};
+
 use smithay::{
     backend::{
         allocator::dmabuf::Dmabuf,
@@ -13,7 +15,6 @@ use smithay::{
     utils::{Physical, Size, Transform},
     wayland::dmabuf::{DmabufFeedbackBuilder, DmabufState},
 };
-use std::{cell::Cell, error::Error as StdError, rc::Rc};
 use tracing::{error, info};
 
 use crate::{

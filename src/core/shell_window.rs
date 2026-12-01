@@ -3,7 +3,7 @@ use std::cell::RefCell;
 use smithay::{
     desktop::{Window, WindowSurface},
     reexports::{
-        wayland_protocols::{xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode, xdg::shell::server::xdg_toplevel::State},
+        wayland_protocols::xdg::{decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode, shell::server::xdg_toplevel::State},
         wayland_server::protocol::wl_surface::WlSurface,
     },
     utils::{Logical, Size},

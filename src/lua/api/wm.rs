@@ -1,10 +1,3 @@
-use crate::core::blur::LARGEST_BLUR_RADIUS;
-use crate::lua::api::drawable_fields::add_backdrop_color_field;
-use crate::lua::api::field_setter::add_field_setter;
-use crate::lua::api::geometry::lua_number;
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::option_tables::single_boolean_option;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{path::PathBuf, rc::Rc};
 
 use mlua::{Table, UserData};
@@ -12,12 +5,19 @@ use mlua::{Table, UserData};
 use crate::{
     core::{
         GlobalHazel,
+        blur::LARGEST_BLUR_RADIUS,
         compositor::ScreenshotRequest,
         drawing::drawable::DrawableParent,
         processes::{import_environment, is_valid_name},
     },
     lua::{
         api::{
+            drawable_fields::add_backdrop_color_field,
+            field_setter::add_field_setter,
+            geometry::lua_number,
+            metamethods::add_text_metamethods,
+            option_tables::single_boolean_option,
+            unknown_fields::add_unknown_field_errors,
             wm_clipboard::WmClipboard,
             wm_drawables::{DrawableList, replace_drawables},
             wm_input::Input,
@@ -29,11 +29,9 @@ use crate::{
             wm_windows::WindowList,
         },
         event_handler::LuaEventHandler,
+        event_list::EventList,
         instruction_budget::InstructionBudget,
         runtime::config_dir,
-    },
-    lua::{
-        event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

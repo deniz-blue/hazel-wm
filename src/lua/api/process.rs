@@ -1,4 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
 use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::PathBuf, process::Command, rc::Rc, time::Duration};
 
 use mlua::{FromLua, Function, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
@@ -11,6 +10,7 @@ use crate::{
     },
     lua::{
         api::{
+            metamethods::add_text_metamethods,
             unknown_fields::add_unknown_field_errors,
             wm_processes::{Callbacks, WmProcesses},
         },

@@ -1,12 +1,19 @@
-use crate::lua::api::metamethods::{add_equality_by_value, add_text_metamethods};
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 
 use crate::{
     core::{GlobalHazel, Hazel, compositor::HazelCompositor, focus::FocusTarget, input::devices::DEFAULT_SEAT_NAME},
-    lua::api::list::add_list_methods,
-    lua::api::{wm_clipboard::SeatClipboard, wm_input::LuaFocusTarget, wm_input_keyboard::Keyboard as LuaKeyboard, wm_input_pointer::Pointer as LuaPointer},
-    lua::typedefs::typed_registration::{TypedFields, TypedMethods},
+    lua::{
+        api::{
+            list::add_list_methods,
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
+            wm_clipboard::SeatClipboard,
+            wm_input::LuaFocusTarget,
+            wm_input_keyboard::Keyboard as LuaKeyboard,
+            wm_input_pointer::Pointer as LuaPointer,
+        },
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
 };
 
 pub fn seat_name_or_none(find: impl FnOnce(&HazelCompositor) -> Option<smithay::input::Seat<Hazel>>) -> String {

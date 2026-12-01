@@ -2,12 +2,12 @@ use smithay::{
     output::Output,
     utils::{Physical, Rectangle, Size},
 };
+use target::CaptureTarget;
 
 use crate::core::{
     Hazel,
     handlers::{image_copy_capture::PendingFrame, screencopy::PendingCopy},
 };
-use target::CaptureTarget;
 
 pub mod shm;
 pub mod target;

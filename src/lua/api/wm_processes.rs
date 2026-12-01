@@ -2,11 +2,9 @@ use std::{cell::RefCell, collections::HashMap};
 
 use mlua::{Function, Lua, RegistryKey};
 
-use crate::lua::callback_errors::report_callback_error;
-
 use crate::{
     core::processes::{ExitReport, LineBuffer, ProcessEvent},
-    lua::instruction_budget::run_lua_entry,
+    lua::{callback_errors::report_callback_error, instruction_budget::run_lua_entry},
 };
 
 #[derive(Default)]

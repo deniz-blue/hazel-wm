@@ -1,4 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
 use mlua::UserData;
 
 use crate::{
@@ -10,7 +9,7 @@ use crate::{
         api::{
             field_setter::add_field_setter,
             list::add_list_methods,
-            metamethods::add_equality_by_value,
+            metamethods::{add_equality_by_value, add_text_metamethods},
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::add_unknown_field_errors,
             wm_input_seats::Seat as LuaSeat,

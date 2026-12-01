@@ -1,5 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::wm_input_seats::seat_name_or_none;
 use mlua::{AppDataRef, Lua, UserData, Value as LuaValue};
 use smithay::input::pointer::PointerHandle;
 
@@ -18,8 +16,10 @@ use crate::{
             anim::LuaAnimated,
             anim_values::animated_from_lua,
             field_setter::add_field_setter,
+            metamethods::add_text_metamethods,
             unknown_fields::add_unknown_field_errors,
             wm_drawables::{DrawableList, replace_drawables},
+            wm_input_seats::seat_name_or_none,
         },
         event_handler::ListenersById,
         event_list::EventList,

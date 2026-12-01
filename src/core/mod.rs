@@ -1,10 +1,9 @@
-use std::{cell::Cell, rc::Rc, time::Instant};
+use std::{cell::Cell, error::Error as StdError, rc::Rc, time::Instant};
 
 use smithay::reexports::{
     calloop::{EventLoop, Interest, LoopSignal, Mode, PostAction, generic::Generic},
     wayland_server::{Display, DisplayHandle},
 };
-use std::error::Error as StdError;
 use tracing::{debug, error};
 
 use crate::{

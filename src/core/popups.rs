@@ -1,4 +1,3 @@
-use crate::core::shell_window::ShellWindow;
 use smithay::{
     desktop::{
         PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, WindowSurfaceType, find_popup_root_surface, get_popup_toplevel_coords,
@@ -10,7 +9,7 @@ use smithay::{
     wayland::shell::xdg::PopupSurface,
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor};
+use crate::core::{Hazel, compositor::HazelCompositor, shell_window::ShellWindow};
 
 struct PopupRoot {
     origin: Point<i32, Logical>,

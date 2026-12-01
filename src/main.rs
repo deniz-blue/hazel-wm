@@ -4,22 +4,22 @@ pub mod core;
 pub mod ipc;
 pub mod lua;
 
-use crate::core::shell_window::ShellWindow;
 use std::{io::IsTerminal, path::PathBuf, process::ExitCode, time::Duration};
 
 use clap::Parser;
-
 use smithay::reexports::calloop::EventLoop;
 use tracing::{debug, error, info, warn};
 
-use crate::backend::{Backend, BackendKind};
-use crate::cli::{Cli, Command, RunOptions};
-use crate::core::{
-    GlobalHazel, Hazel, HazelEventLoop,
-    processes::{PublishedSessionEnvironment, set_child_environment_defaults},
+use crate::{
+    backend::{Backend, BackendKind},
+    cli::{Cli, Command, RunOptions},
+    core::{
+        GlobalHazel, Hazel, HazelEventLoop,
+        processes::{PublishedSessionEnvironment, set_child_environment_defaults},
+        shell_window::ShellWindow,
+    },
+    lua::{runtime::search_compositor_dir, typedefs::lua_typedefs},
 };
-use crate::lua::runtime::search_compositor_dir;
-use crate::lua::typedefs::lua_typedefs;
 
 const LOOP_INTERVAL: Duration = Duration::from_millis(20);
 const CHILD_EXIT_GRACE: Duration = Duration::from_millis(500);

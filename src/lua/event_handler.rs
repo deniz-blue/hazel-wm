@@ -2,11 +2,9 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use mlua::{Function, IntoLua, IntoLuaMulti, Lua, RegistryKey, UserDataMethods, Value};
 
-use crate::lua::callback_errors::report_callback_error;
-
 use crate::{
     core::GlobalHazel,
-    lua::{event_list::EventList, instruction_budget::run_lua_entry, typedefs::typed_registration::TypedMethods},
+    lua::{callback_errors::report_callback_error, event_list::EventList, instruction_budget::run_lua_entry, typedefs::typed_registration::TypedMethods},
 };
 
 #[derive(Default)]

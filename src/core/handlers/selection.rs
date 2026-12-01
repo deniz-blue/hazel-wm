@@ -7,7 +7,6 @@ use smithay::{
         primary_selection::{PrimarySelectionHandler, PrimarySelectionState},
     },
 };
-
 use tracing::warn;
 
 use crate::core::{

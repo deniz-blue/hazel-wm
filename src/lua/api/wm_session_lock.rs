@@ -1,12 +1,13 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::UserData;
 use smithay::{output::Output, wayland::session_lock};
 
 use crate::{
     core::GlobalHazel,
     lua::{
-        api::{drawable_fields::add_backdrop_color_field, wm_outputs::Output as LuaOutput},
+        api::{
+            drawable_fields::add_backdrop_color_field, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors,
+            wm_outputs::Output as LuaOutput,
+        },
         typedefs::typed_registration::TypedFields,
     },
 };

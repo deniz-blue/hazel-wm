@@ -1,6 +1,3 @@
-use crate::lua::api::named_values::{name_of, names, value_named};
-use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
-
 use mlua::{Table, UserData};
 use smithay::input::{keyboard::ModifiersState, pointer::PointerHandle};
 
@@ -10,7 +7,12 @@ use crate::{
         input::gestures::{Gesture, GestureKind, GesturePhase},
     },
     lua::{
-        api::{geometry::LuaPoint, wm_input_pointer::Pointer as LuaPointer},
+        api::{
+            geometry::LuaPoint,
+            named_values::{name_of, names, value_named},
+            wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods},
+            wm_input_pointer::Pointer as LuaPointer,
+        },
         typedefs::typed_registration::TypedFields,
     },
 };

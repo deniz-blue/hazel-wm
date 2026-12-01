@@ -1,6 +1,3 @@
-use crate::lua::api::field_setter::add_field_setter;
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use mlua::{UserData, Value as LuaValue};
@@ -8,12 +5,14 @@ use smithay::{desktop, reexports::wayland_protocols::xdg::decoration::zv1::serve
 
 use crate::{
     core::{GlobalHazel, animation::value::ValueKind, drawing::drawable::DrawableParent, shell_window::ShellWindow, window_mapping::is_mapped},
-    lua::api::list::add_list_methods,
-    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
     lua::{
         api::{
             anim_values::animated_from_lua,
+            field_setter::add_field_setter,
             geometry::{LuaPoint, LuaSize},
+            list::add_list_methods,
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
             wm_drawables::{DrawableList, replace_drawables},
             wm_input_seats::Seat as LuaSeat,
             wm_window_box::WindowBox,
@@ -21,9 +20,8 @@ use crate::{
             wm_window_states::WindowStates,
         },
         event_handler::LuaEventHandler,
-    },
-    lua::{
         event_list::EventList,
+        ext::clone_from_userdata,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
     with_hazel,

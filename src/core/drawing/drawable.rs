@@ -428,8 +428,7 @@ impl Drawable {
 
 #[cfg(test)]
 mod tests {
-    use super::PlainOrAnimated::Plain;
-    use super::*;
+    use super::{PlainOrAnimated::Plain, *};
     use crate::core::animation::animated::Motion;
 
     #[test]

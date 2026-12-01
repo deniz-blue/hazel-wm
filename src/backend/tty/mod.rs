@@ -5,8 +5,11 @@ use std::{
 
 use smithay::{
     backend::{
-        allocator::gbm::{GbmAllocator, GbmBufferFlags, GbmDevice},
-        drm::{DrmDevice, DrmDeviceFd, DrmNode, NodeType},
+        allocator::{
+            Format, Fourcc, Modifier,
+            gbm::{GbmAllocator, GbmBufferFlags, GbmDevice},
+        },
+        drm::{DrmDevice, DrmDeviceFd, DrmEvent, DrmNode, NodeType, compositor::DrmCompositor, exporter::gbm::GbmFramebufferExporter},
         egl::{EGLDevice, EGLDisplay, context::ContextPriority},
         libinput::{LibinputInputBackend, LibinputSessionInterface},
         renderer::{
@@ -20,25 +23,18 @@ use smithay::{
         },
         udev::{UdevBackend, UdevEvent, all_gpus, primary_gpu},
     },
+    output::{Mode as OutputMode, Output, OutputModeSource, PhysicalProperties},
     reexports::{
         calloop::{
             LoopHandle,
             timer::{TimeoutAction, Timer},
         },
-        drm::control::{connector, crtc},
+        drm::control::{Mode as DrmMode, ModeTypeFlags, connector, crtc},
         input::Libinput,
         rustix::fs::OFlags,
         wayland_server::DisplayHandle,
     },
     utils::DeviceFd,
-};
-use smithay::{
-    backend::{
-        allocator::{Format, Fourcc, Modifier},
-        drm::{DrmEvent, compositor::DrmCompositor, exporter::gbm::GbmFramebufferExporter},
-    },
-    output::{Mode as OutputMode, Output, OutputModeSource, PhysicalProperties},
-    reexports::drm::control::{Mode as DrmMode, ModeTypeFlags},
 };
 use smithay_drm_extras::drm_scanner::{DrmScanEvent, DrmScanner};
 use tracing::{debug, error, info, warn};

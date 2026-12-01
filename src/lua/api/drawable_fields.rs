@@ -1,8 +1,6 @@
 use std::{path::PathBuf, rc::Rc};
 
 use mlua::{IntoLua, Lua, Table, Value};
-
-use crate::lua::api::named_values::{name_of, quoted_name_list, value_named};
 use smithay::wayland::shell::wlr_layer::Layer;
 
 use crate::{
@@ -29,6 +27,7 @@ use crate::{
             field_setter::add_field_setter,
             geometry::{LuaPoint, LuaRect, LuaSize},
             insets::LuaInsets,
+            named_values::{name_of, quoted_name_list, value_named},
             wm_windows::Window as LuaWindow,
         },
         runtime::compositor_dir,
@@ -466,7 +465,6 @@ pub fn drawable_from_table(mut drawable: Drawable, table: &Table, now_ms: f64, i
 #[cfg(test)]
 mod tests {
     use super::*;
-
     use crate::core::drawing::{
         drawable::{DrawableImage, DrawableRect, DrawableText},
         window_picture::DrawableWindow,

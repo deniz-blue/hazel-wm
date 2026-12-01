@@ -1,6 +1,3 @@
-use crate::lua::api::field_setter::add_field_setter;
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::collections::HashMap;
 
 use mlua::{IntoLua, MetaMethod, UserData, Value};
@@ -17,18 +14,21 @@ use crate::{
         output_position::output_position_animation_of,
         outputs::{check_output_scale, is_output_ignored, is_output_powered},
     },
-    lua::api::list::add_list_methods,
-    lua::{api::metamethods::add_equality_by_value, ext::clone_from_userdata},
     lua::{
         api::{
             anim::LuaAnimated,
             anim_values::animated_from_lua,
+            field_setter::add_field_setter,
             geometry::{LuaPoint, LuaRect, LuaSize},
+            list::add_list_methods,
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
             wm_drawables::{DrawableList, replace_drawables},
             wm_output_modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
         },
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,
+        ext::clone_from_userdata,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

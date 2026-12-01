@@ -1,5 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use mlua::{Lua, Table, UserData, Value as LuaValue};
 
 use crate::{
@@ -13,7 +11,11 @@ use crate::{
         },
     },
     lua::{
-        api::anim_values::{animated_from_lua, plain_value_from_lua, value_into_lua},
+        api::{
+            anim_values::{animated_from_lua, plain_value_from_lua, value_into_lua},
+            metamethods::add_text_metamethods,
+            unknown_fields::add_unknown_field_errors,
+        },
         typedefs::{
             TableShape,
             typed_registration::{GlobalClass, TypedFields, TypedMethods},

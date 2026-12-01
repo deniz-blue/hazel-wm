@@ -1,10 +1,9 @@
-use crate::lua::api::metamethods::add_text_metamethods;
 use mlua::{FromLua, Lua, MetaMethod, MultiValue, UserData, Value};
 
 use crate::{
     core::drawing::pixels::Color,
     lua::{
-        api::unknown_fields::add_unknown_field_errors,
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{GlobalClass, TypedFields, TypedMethods},
     },
 };

@@ -1,4 +1,3 @@
-use crate::lua::api::metamethods::add_text_metamethods;
 use std::{cell::Cell, rc::Rc};
 
 use mlua::{UserData, UserDataFields, UserDataMethods};
@@ -8,6 +7,7 @@ use crate::{
     core::GlobalHazel,
     lua::{
         api::{
+            metamethods::add_text_metamethods,
             unknown_fields::add_unknown_field_errors,
             wm_input_devices::LuaInputDevice,
             wm_input_keyboard::{LockKeys, Modifiers},

@@ -1,5 +1,4 @@
 use mlua::Lua;
-
 use smithay::utils::Point;
 
 use crate::lua::api::{anim, anim_values::animated_from_lua, geometry::LuaPoint};

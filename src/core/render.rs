@@ -1,6 +1,5 @@
 use std::time::Duration;
 
-use crate::core::drawing::pixels::Color;
 use smithay::{
     backend::{
         drm::{DrmNode, compositor::FrameFlags},
@@ -38,7 +37,7 @@ use crate::{
         blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
         compositor::HazelCompositor,
         corner_cutout::CornerCutoutElement,
-        drawing::window_picture::PictureElement,
+        drawing::{pixels::Color, window_picture::PictureElement},
         gles_backed::GlesBackedRenderer,
         input::{
             cursor::{CursorShape, default_cursor_size, default_cursor_theme},

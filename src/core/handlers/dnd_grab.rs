@@ -1,6 +1,9 @@
 use smithay::{
-    input::dnd::{DnDGrab, DndGrabHandler, DndTarget, GrabType, Source},
-    input::{Seat, pointer::Focus},
+    input::{
+        Seat,
+        dnd::{DnDGrab, DndGrabHandler, DndTarget, GrabType, Source},
+        pointer::Focus,
+    },
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, Serial},
     wayland::selection::data_device::WaylandDndGrabHandler,

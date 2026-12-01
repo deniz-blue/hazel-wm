@@ -11,8 +11,6 @@ use smithay::{
     wayland::shell::wlr_layer::Layer,
 };
 
-use crate::core::Hazel;
-
 use super::{
     drawable::{Drawable, DrawableParent},
     image::ImageCache,
@@ -20,6 +18,7 @@ use super::{
     text::TextEngine,
     window_picture::{ClosedWindowFrame, PictureElementIds},
 };
+use crate::core::Hazel;
 
 pub type SharedDrawable = Rc<RefCell<Drawable>>;
 

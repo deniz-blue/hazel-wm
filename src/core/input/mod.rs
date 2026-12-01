@@ -1,9 +1,11 @@
-use smithay::backend::input::{InputBackend, InputEvent};
-
-use crate::core::input::devices::LibinputHandle;
 use std::error::Error as StdError;
 
-use crate::core::{Hazel, input::gestures::GestureKind};
+use smithay::backend::input::{InputBackend, InputEvent};
+
+use crate::core::{
+    Hazel,
+    input::{devices::LibinputHandle, gestures::GestureKind},
+};
 
 pub mod cursor;
 pub mod device_events;

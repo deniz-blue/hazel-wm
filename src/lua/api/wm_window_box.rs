@@ -1,7 +1,3 @@
-use crate::lua::api::field_setter::add_field_setter;
-use crate::lua::api::metamethods::add_text_metamethods;
-use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use crate::lua::api::wm_windows::Window as LuaWindow;
 use mlua::{IntoLua, Lua, UserData, Value as LuaValue};
 use smithay::desktop::Window;
 
@@ -13,8 +9,13 @@ use crate::{
         },
         window_properties::window_properties,
     },
-    lua::api::{anim::LuaAnimated, anim_values::animated_from_lua},
-    lua::typedefs::typed_registration::{TypedFields, TypedMethods},
+    lua::{
+        api::{
+            anim::LuaAnimated, anim_values::animated_from_lua, field_setter::add_field_setter, metamethods::add_text_metamethods,
+            unknown_fields::add_unknown_field_errors, wm_windows::Window as LuaWindow,
+        },
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
     with_hazel,
 };
 

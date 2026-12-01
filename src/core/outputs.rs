@@ -1,16 +1,15 @@
+use std::cell::{Cell, RefCell};
+
 use smithay::{
     desktop::layer_map_for_output,
     output::{Mode, Output, PhysicalProperties, Scale, Subpixel},
-    reexports::wayland_server::backend::GlobalId,
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
+    reexports::wayland_server::{backend::GlobalId, protocol::wl_surface::WlSurface},
     utils::{Logical, Point, Size, Transform},
     wayland::{
         compositor::{TraversalAction, with_surface_tree_downward},
         fractional_scale::with_fractional_scale,
     },
 };
-use std::cell::{Cell, RefCell};
-
 use tracing::info;
 
 use crate::{

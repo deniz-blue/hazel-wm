@@ -1,4 +1,3 @@
-use crate::core::shell_window::ShellWindow;
 use smithay::{
     desktop::{Window, layer_map_for_output},
     output::Output,
@@ -6,7 +5,7 @@ use smithay::{
     utils::{Logical, Rectangle},
 };
 
-use crate::core::compositor::HazelCompositor;
+use crate::core::{compositor::HazelCompositor, shell_window::ShellWindow};
 
 impl HazelCompositor {
     pub fn output_of_window(&self, window: &Window) -> Option<Output> {

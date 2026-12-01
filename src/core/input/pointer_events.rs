@@ -1,4 +1,3 @@
-use crate::lua::api::wm_input_events::PreventableDefault;
 use std::error::Error as StdError;
 
 use smithay::{
@@ -23,7 +22,10 @@ use crate::{
         },
     },
     lua::{
-        api::wm_input_pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
+        api::{
+            wm_input_events::PreventableDefault,
+            wm_input_pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
+        },
         ext::LuaErrorExt,
     },
 };
