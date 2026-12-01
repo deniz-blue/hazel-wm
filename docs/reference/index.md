@@ -23,4 +23,4 @@ Objects that stand for one thing in the compositor compare with `==`: windows, l
 
 ## Type definitions
 
-`hazel --dump-typedefs` prints LuaLS type definitions for the whole API. The repository keeps them in `lua/types.lua`.
+`hazel typedefs` prints LuaLS type definitions for the whole API. The repository keeps them in `lua/types.lua`.

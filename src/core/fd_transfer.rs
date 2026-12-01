@@ -84,10 +84,14 @@ pub fn write_all<D: 'static>(
     bytes: Arc<[u8]>,
 ) -> io::Result<()> {
     set_nonblocking(&fd)?;
+    let file = File::from(fd);
     let mut written = 0;
+    if write_available(&file, &bytes, &mut written).unwrap_or(true) {
+        return Ok(());
+    }
     handle
         .insert_source(
-            Generic::new(File::from(fd), Interest::WRITE, Mode::Level),
+            Generic::new(file, Interest::WRITE, Mode::Level),
             move |_, file, _| match write_available(&**file, &bytes, &mut written) {
                 Ok(false) => Ok(PostAction::Continue),
                 Ok(true) | Err(_) => Ok(PostAction::Remove),

@@ -14,7 +14,7 @@ The socket is `$XDG_RUNTIME_DIR/hazel-$WAYLAND_DISPLAY.sock`, where `WAYLAND_DIS
 
 - Only the same user can connect.
 - When `WAYLAND_DISPLAY` is a path, only its last part is used.
-- `hazel eval` and `hazel repl` find it from their own environment. Run them in a terminal inside Hazel, or set `WAYLAND_DISPLAY` to Hazel's display.
+- `hazel eval`, `hazel repl`, `hazel reload` and `hazel quit` find it from their own `WAYLAND_DISPLAY`. Run them in a terminal inside Hazel, or pass `--display` with Hazel's display.
 - A socket file left behind by a Hazel that is gone is replaced at start. If another Hazel still answers on that path, this one logs a warning and has no socket.
 - The file is removed when Hazel exits.
 
@@ -43,18 +43,26 @@ After `error` comes the error message with its traceback.
 
 ## Commands
 
-### `hazel eval [chunk]` {#eval}
+### `hazel eval [--display NAME] [chunk]` {#eval}
 
 Sends `chunk`, or standard input when there is no argument, and prints the reply without the `ok` line.
 
 - It prints nothing when the chunk returns nothing.
 - An error goes to standard error.
-- Exit code 0 when the chunk ran, 1 on a Lua error, 2 when Hazel can't be reached. `WAYLAND_DISPLAY` or `XDG_RUNTIME_DIR` not being set counts as that.
+- Exit code 0 when the chunk ran, 1 on a Lua error, 2 when Hazel can't be reached. No display, or `XDG_RUNTIME_DIR` not being set, counts as that.
 
-### `hazel repl` {#repl}
+### `hazel repl [--display NAME]` {#repl}
 
 Reads chunks from standard input, one per line, and prints each reply.
 
 - A line that leaves a chunk unfinished, such as `for i = 1, 3 do`, waits for more lines.
 - The `>` and `>>` prompts show only when standard input is a terminal.
 - It stops at the end of input, or with exit code 2 when Hazel stops answering.
+
+### `hazel reload [--display NAME]` {#reload}
+
+Sends `wm:reload()`. Exit codes as for `hazel eval`.
+
+### `hazel quit [--display NAME]` {#quit}
+
+Sends `wm:quit()`. Exit codes as for `hazel eval`.

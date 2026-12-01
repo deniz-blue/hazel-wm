@@ -39,7 +39,6 @@ build() {
 package() {
 	cd "$pkgname"
 	install -Dm755 target/release/hazel "$pkgdir/usr/bin/hazel"
-	install -Dm755 packaging/hazel-session "$pkgdir/usr/bin/hazel-session"
 	install -Dm644 packaging/hazel.desktop "$pkgdir/usr/share/wayland-sessions/hazel.desktop"
 	install -Dm644 packaging/hazel-portals.conf "$pkgdir/usr/share/xdg-desktop-portal/hazel-portals.conf"
 	install -Dm644 -t "$pkgdir/usr/share/hazel" data/*

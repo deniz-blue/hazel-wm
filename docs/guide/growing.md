@@ -64,7 +64,7 @@ keys.bind(Modifiers("super", "shift"), "r", function() wm:reload() end)
 For completion and type checking in your editor, write Hazel's type definitions for [lua-language-server](https://luals.github.io) into the config directory:
 
 ```sh
-hazel --dump-typedefs > ~/.config/hazel/types.lua
+hazel typedefs > ~/.config/hazel/types.lua
 ```
 
 ## Reloading

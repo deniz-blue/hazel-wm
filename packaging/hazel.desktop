@@ -1,6 +1,6 @@
 [Desktop Entry]
 Name=Hazel
 Comment=A Wayland compositor you write in Lua
-Exec=hazel-session
+Exec=hazel session
 Type=Application
 DesktopNames=hazel

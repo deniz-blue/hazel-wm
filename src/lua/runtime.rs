@@ -26,7 +26,7 @@ use crate::{
 };
 
 pub fn compositor_dir() -> Result<PathBuf, String> {
-    compositor_dir_from(|name| std::env::var_os(name))
+    search_compositor_dir().found
 }
 
 pub fn config_dir() -> Result<PathBuf, String> {
@@ -57,19 +57,37 @@ fn shipped_compositor_dirs_from(variable: impl Fn(&str) -> Option<OsString>) -> 
     data_home.into_iter().chain(data_dirs).map(|dir| dir.join("hazel")).collect()
 }
 
-fn compositor_dir_from(variable: impl Fn(&str) -> Option<OsString>) -> Result<PathBuf, String> {
-    let config_dir = config_dir_from(&variable)?;
+pub struct CompositorDirSearch {
+    pub looked_in: Vec<PathBuf>,
+    pub found: Result<PathBuf, String>,
+}
+
+pub fn search_compositor_dir() -> CompositorDirSearch {
+    search_compositor_dir_from(|name| std::env::var_os(name))
+}
+
+fn search_compositor_dir_from(variable: impl Fn(&str) -> Option<OsString>) -> CompositorDirSearch {
+    let config_dir = match config_dir_from(&variable) {
+        Ok(dir) => dir,
+        Err(error) => return CompositorDirSearch { looked_in: Vec::new(), found: Err(error) },
+    };
+    let mut looked_in = vec![config_dir.clone()];
     if variable("HAZEL_COMPOSITOR_DIR").is_some() || config_dir.join("main.lua").is_file() {
-        return Ok(config_dir);
+        return CompositorDirSearch { looked_in, found: Ok(config_dir) };
     }
     let shipped = shipped_compositor_dirs_from(&variable);
-    shipped.iter().find(|dir| dir.join("main.lua").is_file()).cloned().ok_or_else(|| {
-        let searched = shipped.iter().map(|dir| dir.display().to_string()).collect::<Vec<_>>().join(", ");
-        format!(
-            "Hazel has no config: {} does not exist, and no main.lua was installed in any of {searched}; create it, or set HAZEL_COMPOSITOR_DIR",
-            config_dir.join("main.lua").display()
-        )
-    })
+    for dir in &shipped {
+        looked_in.push(dir.clone());
+        if dir.join("main.lua").is_file() {
+            return CompositorDirSearch { looked_in, found: Ok(dir.clone()) };
+        }
+    }
+    let searched = shipped.iter().map(|dir| dir.display().to_string()).collect::<Vec<_>>().join(", ");
+    let found = Err(format!(
+        "Hazel has no config: {} does not exist, and no main.lua was installed in any of {searched}; create it, or set HAZEL_COMPOSITOR_DIR",
+        config_dir.join("main.lua").display()
+    ));
+    CompositorDirSearch { looked_in, found }
 }
 
 pub struct HazelLua {
@@ -209,7 +227,7 @@ mod compositor_dir_tests {
         }
 
         fn compositor_dir(&self) -> Result<PathBuf, String> {
-            compositor_dir_from(|name| self.get(name))
+            search_compositor_dir_from(|name| self.get(name)).found
         }
     }
 
@@ -265,6 +283,20 @@ mod compositor_dir_tests {
     }
 
     #[test]
+    fn the_search_lists_each_folder_up_to_the_one_that_loads() {
+        let home = scratch_home("search");
+        let system = home.join("usr/share");
+        let variables = Variables { data_dirs: Some(system.display().to_string()), ..Variables::home(&home) };
+        write_main(&system.join("hazel"));
+        let search = search_compositor_dir_from(|name| variables.get(name));
+        assert_eq!(search.looked_in, [home.join(".config/hazel"), home.join(".local/share/hazel"), system.join("hazel")]);
+        assert_eq!(search.found, Ok(system.join("hazel")));
+        write_main(&home.join(".config/hazel"));
+        assert_eq!(search_compositor_dir_from(|name| variables.get(name)).looked_in, [home.join(".config/hazel")]);
+        fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
     fn unset_data_dirs_mean_usr_local_share_then_usr_share() {
         let dirs = shipped_compositor_dirs_from(|name| (name == "HOME").then(|| OsString::from("/home/someone")));
         assert_eq!(dirs, ["/home/someone/.local/share/hazel", "/usr/local/share/hazel", "/usr/share/hazel"].map(PathBuf::from));
@@ -272,7 +304,7 @@ mod compositor_dir_tests {
 
     #[test]
     fn without_a_home_or_an_override_there_is_no_config() {
-        let missing = compositor_dir_from(|_| None).unwrap_err();
+        let missing = search_compositor_dir_from(|_| None).found.unwrap_err();
         assert!(missing.contains("neither HAZEL_COMPOSITOR_DIR nor HOME"), "{missing}");
     }
 }

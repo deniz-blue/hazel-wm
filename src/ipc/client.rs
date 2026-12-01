@@ -1,4 +1,5 @@
 use std::{
+    ffi::OsStr,
     io::{self, BufRead, IsTerminal, Read, Write},
     net::Shutdown,
     os::unix::net::UnixStream,
@@ -8,7 +9,7 @@ use std::{
 
 use mlua::Lua;
 
-use super::{decode_reply, socket_path_from_environment};
+use super::{decode_reply, socket_path_for_display};
 
 const LUA_ERROR_EXIT: u8 = 1;
 const UNREACHABLE_EXIT: u8 = 2;
@@ -37,7 +38,7 @@ fn print_reply(reply: Result<String, String>) -> bool {
     }
 }
 
-pub fn eval(chunk: Option<String>) -> ExitCode {
+pub fn eval(display: Option<&OsStr>, chunk: Option<String>) -> ExitCode {
     let chunk = if let Some(chunk) = chunk { chunk } else {
         let mut chunk = String::new();
         if let Err(error) = io::stdin().read_to_string(&mut chunk) {
@@ -46,7 +47,11 @@ pub fn eval(chunk: Option<String>) -> ExitCode {
         }
         chunk
     };
-    let sent = socket_path_from_environment().and_then(|path| send_chunk(&path, &chunk));
+    run_chunk(display, &chunk)
+}
+
+pub fn run_chunk(display: Option<&OsStr>, chunk: &str) -> ExitCode {
+    let sent = socket_path_for_display(display).and_then(|path| send_chunk(&path, chunk));
     match sent {
         Ok(reply) => {
             if print_reply(reply) { ExitCode::SUCCESS } else { ExitCode::from(LUA_ERROR_EXIT) }
@@ -65,8 +70,8 @@ pub fn is_incomplete_chunk(lua: &Lua, chunk: &str) -> bool {
     matches!(lua.load(chunk).into_function(), Err(mlua::Error::SyntaxError { incomplete_input: true, .. }))
 }
 
-pub fn repl() -> ExitCode {
-    let path = match socket_path_from_environment() {
+pub fn repl(display: Option<&OsStr>) -> ExitCode {
+    let path = match socket_path_for_display(display) {
         Ok(path) => path,
         Err(error) => {
             eprintln!("{error}");

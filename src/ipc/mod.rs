@@ -15,10 +15,14 @@ pub fn socket_path_for(runtime_dir: &Path, wayland_display: &OsStr) -> PathBuf {
     runtime_dir.join(format!("hazel-{}.sock", display.to_string_lossy()))
 }
 
-pub fn socket_path_from_environment() -> Result<PathBuf, String> {
+pub fn socket_path_for_display(wayland_display: Option<&OsStr>) -> Result<PathBuf, String> {
     let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").ok_or("XDG_RUNTIME_DIR is not set")?;
-    let wayland_display = std::env::var_os("WAYLAND_DISPLAY").ok_or("WAYLAND_DISPLAY is not set")?;
-    Ok(socket_path_for(Path::new(&runtime_dir), &wayland_display))
+    let wayland_display = wayland_display.ok_or("WAYLAND_DISPLAY is not set; pass --display with the name of Hazel's Wayland display")?;
+    Ok(socket_path_for(Path::new(&runtime_dir), wayland_display))
+}
+
+pub fn socket_path_from_environment() -> Result<PathBuf, String> {
+    socket_path_for_display(std::env::var_os("WAYLAND_DISPLAY").as_deref())
 }
 
 pub fn encode_reply(reply: &Result<String, String>) -> Vec<u8> {

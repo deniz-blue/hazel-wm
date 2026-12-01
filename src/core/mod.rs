@@ -8,7 +8,7 @@ use std::error::Error as StdError;
 use tracing::{error, debug};
 
 use crate::{
-    backend::Backend,
+    backend::{Backend, BackendKind},
     core::compositor::HazelCompositor,
     lua::{api::wm::Wm, runtime::{CompositorDirWatch, HazelLua, compositor_dir}},
 };
@@ -64,7 +64,7 @@ pub struct Hazel {
 pub type HazelEventLoop = EventLoop<'static, Hazel>;
 
 impl Hazel {
-    pub fn new(event_loop: &mut HazelEventLoop) -> std::result::Result<Self, Box<dyn StdError>> {
+    pub fn new(event_loop: &mut HazelEventLoop, backend_kind: BackendKind) -> std::result::Result<Self, Box<dyn StdError>> {
         let start_time = std::time::Instant::now();
         let display = Display::new().map_err(|e| Box::new(e) as Box<dyn StdError>)?;
         let display_handle = display.handle();
@@ -74,10 +74,9 @@ impl Hazel {
 
         debug!("Creating backend...");
 
-        let backend = if std::env::var("WAYLAND_DISPLAY").is_err() {
-            Backend::create_tty(&display_handle, event_loop)
-        } else {
-            Backend::create_winit(&display_handle, &mut compositor.smithay.dmabuf_state, event_loop)
+        let backend = match backend_kind {
+            BackendKind::Tty => Backend::create_tty(&display_handle, event_loop),
+            BackendKind::Nested => Backend::create_winit(&display_handle, &mut compositor.smithay.dmabuf_state, event_loop),
         }?;
 
         debug!("Backend created: {:?}", backend);

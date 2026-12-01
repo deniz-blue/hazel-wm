@@ -5,7 +5,7 @@
 Hazel logs to standard error.
 
 - Nested, that's the terminal you started it from.
-- Started with `hazel-session`, from a display manager or a tty, it's `~/.local/state/hazel/hazel.log`. The session before is in `hazel.log.old`.
+- Started with `hazel session`, from a display manager or a tty, it's `~/.local/state/hazel/hazel.log`. The session before is in `hazel.log.old`. It has only warnings and errors unless `RUST_LOG` is set.
 
 `print` in the config writes to the log, not to a terminal:
 
@@ -20,7 +20,7 @@ INFO hazel::lua::runtime: print(): windows open:	2
 To see only the config's own lines and errors, start Hazel with `RUST_LOG`:
 
 ```sh
-RUST_LOG=warn,hazel::lua=info hazel
+RUST_LOG=warn,hazel::lua=info hazel run
 ```
 
 ## When the config has an error

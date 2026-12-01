@@ -175,5 +175,5 @@ fn every_type_named_in_the_typedefs_is_defined() {
 
 #[test]
 fn the_checked_in_typedefs_match_the_registration() {
-    assert!(include_str!("../../../lua/types.lua") == lua_typedefs(), "lua/types.lua is stale; run `hazel --dump-typedefs > lua/types.lua`");
+    assert!(include_str!("../../../lua/types.lua") == lua_typedefs(), "lua/types.lua is stale; run `hazel typedefs > lua/types.lua`");
 }

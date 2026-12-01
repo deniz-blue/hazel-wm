@@ -10,7 +10,7 @@ curl -fsSL https://hazel.deniz.blue/install.sh | sh
 
 It downloads the latest release build for your machine from GitHub, checks it against the release's checksums, and installs:
 
-- `hazel` and `hazel-session` to `/usr/local/bin`
+- `hazel` to `/usr/local/bin`
 - `hazel.desktop` to `/usr/share/wayland-sessions`, so display managers list Hazel
 - `hazel-portals.conf` to `/usr/local/share/xdg-desktop-portal`, which picks the [portals](./recipes/session#portals)
 - the setup screen and the starter config to `/usr/local/share/hazel`
@@ -30,11 +30,10 @@ cd hazel-wm
 cargo build --release
 ```
 
-Then install the binary, the session script, the session file, the portal config and the setup screen:
+Then install the binary, the session file, the portal config and the setup screen:
 
 ```sh
 sudo install -Dm755 target/release/hazel /usr/local/bin/hazel
-sudo install -Dm755 packaging/hazel-session /usr/local/bin/hazel-session
 sudo install -Dm644 packaging/hazel.desktop /usr/share/wayland-sessions/hazel.desktop
 sudo install -Dm644 packaging/hazel-portals.conf /usr/local/share/xdg-desktop-portal/hazel-portals.conf
 sudo install -Dm644 -t /usr/local/share/hazel data/*
@@ -45,12 +44,14 @@ On other distributions you need the development packages for libinput, libxkbcom
 ## Starting Hazel
 
 - **From a display manager** such as GDM, SDDM or greetd: pick Hazel in the session list.
-- **From a tty**: log in and run `hazel-session`.
-- **Nested**, to try it first: run `hazel` from a terminal in your current session. It opens as a window.
+- **From a tty**: log in and run `hazel session`.
+- **Nested**, to try it first: run `hazel run` from a terminal in your current session. It opens as a window.
 
 The first time, there is no `~/.config/hazel/main.lua` yet, so Hazel shows a setup screen. Pick the mod key, tiling or floating windows, and your keyboard layout, then Start. Hazel writes `main.lua` with your picks and switches to it. From then on the file is yours to change: [your first config](./first-config#from-the-setup-screen) explains it.
 
-`hazel-session` starts Hazel with its log in `~/.local/state/hazel/hazel.log`. The log of the session before is kept as `hazel.log.old`, so after a crash you can still read it when you log back in.
+`hazel session` starts Hazel with its log in `~/.local/state/hazel/hazel.log`, and logs only warnings and errors unless `RUST_LOG` says otherwise. The log of the session before is kept as `hazel.log.old`, so after a crash you can still read it when you log back in.
+
+`hazel` on its own prints the commands it has. `hazel config` prints which `main.lua` Hazel would load and every folder it looked in.
 
 Hazel gets the GPU and input devices through logind, which Arch has by default. Without systemd, run `seatd` and add yourself to its group.
 

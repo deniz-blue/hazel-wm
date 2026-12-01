@@ -20,8 +20,9 @@ smithay-drm-extras = { version = "0.1.0", default-features = false }
 png = "0.17"
 cosmic-text = "0.17"
 xcursor = "0.3"
-rustix = { version = "1.1.4", features = ["process", "fs"] }
+rustix = { version = "1.1.4", features = ["process", "fs", "stdio"] }
 libc = "0.2.186"
+clap = { version = "4.6.9", features = ["derive", "env"] }
 
 [dependencies.smithay]
 git = "https://github.com/Smithay/smithay"

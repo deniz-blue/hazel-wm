@@ -37,7 +37,7 @@ To see the setup screen again, move `main.lua` away and start Hazel.
 
 ## Try it nested
 
-Run `hazel` from a terminal in your current session. It opens as a window there, with its own outputs, and your desktop keeps running around it. Close the window, or press the quit key below, to stop it.
+Run `hazel run` from a terminal in your current session. It opens as a window there, with its own outputs, and your desktop keeps running around it. Close the window, or press the quit key below, to stop it.
 
 Your own compositor sees keys before the Hazel window does, so its Super bindings win. While you try things nested, set `mod` below to `"alt"`.
 

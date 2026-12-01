@@ -43,7 +43,7 @@ grep " $archive.tar.gz\$" "$work/SHA256SUMS" > "$work/expected" ||
 
 tar -xzf "$work/$archive.tar.gz" -C "$work"
 files="$work/$archive"
-sed "s|^Exec=.*|Exec=$bin_dir/hazel-session|" "$files/hazel.desktop" > "$work/hazel.desktop"
+sed "s|^Exec=.*|Exec=$bin_dir/hazel session|" "$files/hazel.desktop" > "$work/hazel.desktop"
 
 writable() {
 	dir="$1"
@@ -70,7 +70,6 @@ if [ "$(id -u)" -ne 0 ] && ! { writable "$bin_dir" && writable "$session_dir" &&
 fi
 
 $as_root install -Dm755 "$files/hazel" "$bin_dir/hazel"
-$as_root install -Dm755 "$files/hazel-session" "$bin_dir/hazel-session"
 $as_root install -Dm644 "$work/hazel.desktop" "$session_dir/hazel.desktop"
 $as_root install -Dm644 "$files/hazel-portals.conf" "$portal_config"
 $as_root install -Dm644 -t "$data_dir" "$files"/data/*
@@ -78,12 +77,11 @@ $as_root install -Dm644 -t "$data_dir" "$files"/data/*
 cat <<EOF
 
 Installed:
-  $bin_dir/hazel
-  $bin_dir/hazel-session, which starts Hazel with its log in ~/.local/state/hazel/hazel.log
+  $bin_dir/hazel; "hazel session" starts Hazel with its log in ~/.local/state/hazel/hazel.log
   $session_dir/hazel.desktop, so display managers list Hazel
   $portal_config, which picks the portals for screen sharing and file pickers
   $data_dir, the setup screen Hazel shows until you have a config
 
 Next, start Hazel: https://hazel.deniz.blue/guide/installation#starting-hazel
-To remove Hazel: ${as_root:+$as_root }rm -r $bin_dir/hazel $bin_dir/hazel-session $session_dir/hazel.desktop $portal_config $data_dir
+To remove Hazel: ${as_root:+$as_root }rm -r $bin_dir/hazel $session_dir/hazel.desktop $portal_config $data_dir
 EOF

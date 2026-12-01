@@ -10,6 +10,18 @@ use crate::{
     core::{HazelEventLoop, capture::target::DmabufCaptureSupport},
 };
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum BackendKind {
+    Tty,
+    Nested,
+}
+
+impl BackendKind {
+    pub fn for_environment() -> Self {
+        if std::env::var_os("WAYLAND_DISPLAY").is_some() { Self::Nested } else { Self::Tty }
+    }
+}
+
 #[derive(Debug)]
 pub enum Backend {
     Winit(HazelWinitBackend),
