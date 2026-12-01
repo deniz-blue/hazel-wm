@@ -6,7 +6,7 @@ use smithay::reexports::calloop::{LoopHandle, RegistrationToken};
 use tracing::info;
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    core::{GlobalHazel, Hazel, lua_errors::SharedLuaErrors},
     lua::api::{
         anim, color, insets, process, wm_drawables, wm_timers,
         wm_layers::LayerListeners,
@@ -19,6 +19,7 @@ use crate::{
         wm_input_sym::{LuaKeys, LuaMouseButtons},
     },
     lua::{
+        callback_errors::LuaErrorReporter,
         instruction_budget::{InstructionBudget, run_lua_entry},
         store::{StoreValue, snapshot},
         typedefs::typed_registration::{set_constructor, set_typed_global},
@@ -105,7 +106,7 @@ impl HazelLua {
         }
     }
 
-    pub fn load(store: Option<Vec<(StoreValue, StoreValue)>>, is_reload: bool) -> LuaResult<Self> {
+    pub fn load(store: Option<Vec<(StoreValue, StoreValue)>>, is_reload: bool, errors: SharedLuaErrors) -> LuaResult<Self> {
         let dir = compositor_dir().map_err(mlua::Error::external)?;
         let this = Self {
             lua: Lua::new_with(StdLib::ALL_SAFE, LuaOptions::new().catch_rust_panics(false))?,
@@ -113,6 +114,7 @@ impl HazelLua {
             loaded: true,
         };
         InstructionBudget::install(&this.lua, this.wm.events.clone())?;
+        LuaErrorReporter::install(&this.lua, errors, dir.clone());
         this.init_globals()?;
 
         let store = StoreValue::table_from(store.unwrap_or_default(), &this.lua)?;

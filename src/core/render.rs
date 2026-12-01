@@ -250,6 +250,7 @@ impl HazelCompositor {
         if with_cursor {
             elements.extend(self.cursor_elements(renderer, output));
         }
+        elements.extend(self.lua_error_elements(renderer, output));
         if self.session_lock.is_active() {
             elements.extend(self.locked_elements(renderer, output));
         } else {

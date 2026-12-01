@@ -69,6 +69,7 @@ use crate::core::drawing::Drawing;
 use crate::core::input::devices::{InputDevice, KeyboardSettings};
 use crate::core::animation::FrameClock;
 use crate::core::closing_windows::ClosingWindows;
+use crate::core::lua_errors::{LuaErrorBoxes, SharedLuaErrors};
 use crate::core::session_lock::SessionLock;
 use crate::core::{
     Hazel, HazelEventLoop, client_state::ClientState, input::{cursor::CursorImages, pointer::PointerState},
@@ -120,6 +121,8 @@ pub struct HazelCompositor {
     pub drawing: Drawing,
     pub frame_clock: FrameClock,
     pub closing_windows: ClosingWindows,
+    pub lua_errors: SharedLuaErrors,
+    pub lua_error_boxes: LuaErrorBoxes,
 }
 
 pub struct HazelSmithay {
@@ -260,6 +263,8 @@ impl HazelCompositor {
             drawing: Drawing::default(),
             frame_clock: FrameClock::default(),
             closing_windows: ClosingWindows::default(),
+            lua_errors: SharedLuaErrors::default(),
+            lua_error_boxes: LuaErrorBoxes::default(),
         })
     }
 

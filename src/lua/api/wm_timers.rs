@@ -2,7 +2,8 @@ use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use mlua::{Function, Lua, RegistryKey, UserData};
-use tracing::error;
+
+use crate::lua::callback_errors::report_callback_error;
 
 use crate::{
     core::GlobalHazel,
@@ -49,7 +50,7 @@ impl WmTimers {
                 continue;
             };
             if let Err(e) = run_lua_entry(lua, "timer", || callback.call::<()>(())) {
-                error!("Error in timer callback: {e}");
+                report_callback_error(lua, "Error in timer callback", &e);
             }
         }
     }

@@ -1,7 +1,8 @@
 use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use mlua::{Function, IntoLua, IntoLuaMulti, Lua, RegistryKey, UserDataMethods, Value};
-use tracing::error;
+
+use crate::lua::callback_errors::report_callback_error;
 
 use crate::{
     core::GlobalHazel,
@@ -71,8 +72,7 @@ impl LuaEventHandler {
             .collect();
         for handler in handlers {
             if let Err(e) = run_lua_entry(lua, event_name, || handler.call::<mlua::Value>(args.clone())) {
-                error!("Error occurred while calling event handler for event: {}", event_name);
-                error!("Error details: {}", e);
+                report_callback_error(lua, &format!("Error in the {event_name} event handler"), &e);
             }
         }
         Ok(())

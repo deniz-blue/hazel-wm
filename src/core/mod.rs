@@ -29,6 +29,7 @@ pub mod focus;
 pub mod handlers;
 pub mod input;
 pub mod locking;
+pub mod lua_errors;
 pub mod lua_loading;
 pub mod outputs;
 pub mod popups;

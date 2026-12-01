@@ -2,7 +2,7 @@ use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
-    core::{Hazel, handlers::layer_shell::layer_has_content, window_mapping::is_mapped},
+    core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error, window_mapping::is_mapped},
     lua::{
         api::{wm_layers::Layer as LuaLayer, wm_outputs::Output as LuaOutput, wm_windows::Window as LuaWindow},
         runtime::{CompositorDirWatch, HazelLua, compositor_dir},
@@ -20,6 +20,7 @@ impl Hazel {
             Ok(store) => store,
             Err(e) => {
                 error!("Not reloading, the store cannot be carried over: {e}");
+                self.show_load_error(&format!("Not reloading, the store cannot be carried over: {}", first_line_in_compositor_dir(&e)));
                 return;
             }
         };
@@ -27,10 +28,11 @@ impl Hazel {
         let previous_drawables = self.compositor.drawing.take_all();
         let previous_cursors = self.take_cursor_settings();
         self.compositor.drawing.images.clear();
-        let next = match HazelLua::load(store, is_reload) {
+        let next = match HazelLua::load(store, is_reload, self.compositor.lua_errors.clone()) {
             Ok(next) => next,
             Err(e) => {
                 error!("Error loading Lua, keeping the current one: {e}");
+                self.show_load_error(&first_line_in_compositor_dir(&e));
                 self.compositor.drawing.restore_all(previous_drawables);
                 self.restore_cursor_settings(previous_cursors);
                 return;
@@ -39,12 +41,17 @@ impl Hazel {
         self.release_pointer_grabs();
         self.processes.drop_observers_on_reload(&stale_processes);
         self.lua = next;
+        self.compositor.lua_errors.borrow_mut().clear_load_error();
         self.announce_existing_outputs();
         self.announce_existing_windows();
         self.announce_existing_layers();
         self.announce_existing_devices();
         let _ = self.wm().events.emit("ready", ());
         info!("{} Lua", if is_reload { "Reloaded" } else { "Loaded" });
+    }
+
+    fn show_load_error(&self, line: &str) {
+        self.compositor.lua_errors.borrow_mut().set_load_error(line.to_owned());
     }
 
     fn watch_compositor_dir(&mut self) {
@@ -97,4 +104,8 @@ impl Hazel {
             self.release_pointer_grab(&pointer);
         }
     }
+}
+
+fn first_line_in_compositor_dir(error: &mlua::Error) -> String {
+    first_line_of_lua_error(error, &compositor_dir().unwrap_or_default())
 }

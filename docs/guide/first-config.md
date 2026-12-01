@@ -149,7 +149,7 @@ The recipes use `mod`, `spawn`, `spawn_env`, `seat`, `focus`, `focus_topmost`, `
 
 ## If it doesn't load
 
-A config with an error doesn't replace the one that's running. The error goes to the log with a file and line, and Hazel keeps going. Fix the file and save it again. [Debugging](./debugging) has more.
+A config with an error doesn't replace the one that's running. Its first line shows in a box in the top-left corner, the whole error goes to the log, and Hazel keeps going. Fix the file and save it again. [Debugging](./debugging) has more.
 
 To try a config somewhere else, point `HAZEL_COMPOSITOR_DIR` at its directory:
 

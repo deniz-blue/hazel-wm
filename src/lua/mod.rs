@@ -1,4 +1,5 @@
 pub mod api;
+pub mod callback_errors;
 pub mod event_handler;
 pub mod event_list;
 pub mod ext;

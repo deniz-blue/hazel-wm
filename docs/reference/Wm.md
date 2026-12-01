@@ -186,7 +186,7 @@ for _, problem in ipairs(errors) do print(problem) end
 
 Loads the config again once the current handler has returned. [`unload`](#unload) fires on the old config, the new one loads, then [`ready`](#ready) fires on it.
 
-- If the new config fails to load, the error is logged and the old one keeps running. Its `unload` handlers have already run.
+- If the new config fails to load, the error is logged and shown in the top-left corner until a load works, and the old one keeps running. Its `unload` handlers have already run. See [Debugging](/guide/debugging#when-the-config-has-an-error).
 
 ### `wm:quit() -> nil` {#quit}
 

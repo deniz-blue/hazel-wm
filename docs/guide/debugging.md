@@ -25,15 +25,23 @@ RUST_LOG=warn,hazel::lua=info hazel run
 
 ## When the config has an error
 
-A config that fails to load on save leaves the one that was running. At start, Hazel runs with no config until you save a fixed one. Either way the log has the error with the file and line:
+A config that fails to load on save leaves the one that was running. At start, Hazel runs with no config until you save a fixed one.
+
+Hazel shows the error in a red box in the top-left corner of every output, such as `main.lua:12: attempt to call a nil value (global 'bnid')`. Only the first line is shown. The log has all of it, with the traceback:
 
 ```text
 ERROR hazel::core::lua_loading: Error loading Lua, keeping the current one: runtime error: /home/you/.config/hazel/main.lua:12: attempt to call a nil value (global 'bnid')
 ```
 
-Fix it and save again.
+Fix it and save again. The box goes away once a config loads.
 
-An error inside a handler, such as a key binding that calls something wrong, is logged each time the handler runs. The other handlers keep working.
+An error inside a handler, such as a key binding that calls something wrong, is logged each time the handler runs. The other handlers keep working. The same goes for timers, process callbacks and clipboard reads.
+
+- The error shows in a second box under the load error, for 10 seconds.
+- A newer error replaces it.
+- The same error again counts up instead, as `x3`, and keeps the box up another 10 seconds.
+
+The boxes are drawn over everything, the lock screen too, so they show even when the config is too broken to draw anything.
 
 ## `hazel eval` and `hazel repl`
 

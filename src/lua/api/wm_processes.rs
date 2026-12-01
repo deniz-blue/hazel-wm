@@ -1,7 +1,8 @@
 use std::{cell::RefCell, collections::HashMap};
 
 use mlua::{Function, Lua, RegistryKey};
-use tracing::error;
+
+use crate::lua::callback_errors::report_callback_error;
 
 use crate::{
     core::processes::{ExitReport, LineBuffer, ProcessEvent},
@@ -66,7 +67,7 @@ impl WmProcesses {
         for line in lines {
             let Ok(line) = lua.create_string(&line) else { continue };
             if let Err(e) = run_lua_entry(lua, "process", || callback.call::<()>(line)) {
-                error!("Error in process output callback: {e}");
+                report_callback_error(lua, "Error in process output callback", &e);
             }
         }
     }
@@ -83,7 +84,7 @@ impl WmProcesses {
         if let Some(callback) = callback {
             let result = exit_table(lua, report).and_then(|table| run_lua_entry(lua, "process", || callback.call::<()>(table)));
             if let Err(e) = result {
-                error!("Error in process exit callback: {e}");
+                report_callback_error(lua, "Error in process exit callback", &e);
             }
         }
         if let Some(observed) = self.observed.borrow_mut().remove(&pid) {

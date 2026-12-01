@@ -5,6 +5,8 @@ use mlua::{Function, Lua, RegistryKey, UserData};
 use smithay::input::Seat;
 use tracing::error;
 
+use crate::lua::callback_errors::report_callback_error;
+
 use crate::{
     core::{
         GlobalHazel, Hazel,
@@ -55,7 +57,7 @@ impl WmClipboard {
                 Err(reason) => run_lua_entry(lua, "clipboard", || callback.call::<()>((mlua::Nil, reason))),
             };
             if let Err(e) = called {
-                error!("Error in clipboard read callback: {e}");
+                report_callback_error(lua, "Error in clipboard read callback", &e);
             }
         }
     }
