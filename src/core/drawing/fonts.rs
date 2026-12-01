@@ -1,4 +1,4 @@
-use std::{collections::HashMap, path::PathBuf};
+use std::{collections::HashMap, fmt, path::PathBuf};
 
 use cosmic_text::{FamilyOwned, FontSystem, fontdb};
 
@@ -25,6 +25,17 @@ impl Default for FontSpec {
     }
 }
 
+#[derive(Debug)]
+pub struct NotAFontFile(PathBuf);
+
+impl fmt::Display for NotAFontFile {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} is not a font file", self.0.display())
+    }
+}
+
+impl std::error::Error for NotAFontFile {}
+
 #[derive(Default)]
 pub(super) struct FontLibrary {
     system: Option<FontSystem>,
@@ -40,7 +51,7 @@ impl FontLibrary {
         self.system().db().faces().count()
     }
 
-    pub(super) fn family(&mut self, source: &FontSource) -> Result<FamilyOwned, String> {
+    pub(super) fn family(&mut self, source: &FontSource) -> Result<FamilyOwned, NotAFontFile> {
         match source {
             FontSource::Family(name) => Ok(match name.to_ascii_lowercase().as_str() {
                 "sans-serif" => FamilyOwned::SansSerif,
@@ -59,7 +70,7 @@ impl FontLibrary {
                     .and_then(|id| database.face(*id))
                     .and_then(|face| face.families.first())
                     .map(|(family, _)| family.clone())
-                    .ok_or_else(|| format!("{} is not a font file", path.display()))?;
+                    .ok_or_else(|| NotAFontFile(path.clone()))?;
                 self.family_of_file.insert(path.clone(), name.clone());
                 Ok(FamilyOwned::Name(name.as_str().into()))
             }

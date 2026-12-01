@@ -2,7 +2,7 @@ use cosmic_text::{Align, Attrs, Buffer, Color as TextColor, Metrics, Shaping, Sw
 
 use super::{
     drawable_text::TextAlignX,
-    fonts::{FontLibrary, FontSpec},
+    fonts::{FontLibrary, FontSpec, NotAFontFile},
     pixels::{BYTES_PER_PIXEL, Color, blend_over, premultiplied_argb},
 };
 
@@ -50,7 +50,7 @@ impl TextEngine {
         self.fonts.count()
     }
 
-    fn shape(&mut self, text: &str, font: &FontSpec, scale: f32, wrap_width: Option<f32>, align: TextAlignX) -> Result<(Buffer, TextMetrics), String> {
+    fn shape(&mut self, text: &str, font: &FontSpec, scale: f32, wrap_width: Option<f32>, align: TextAlignX) -> Result<(Buffer, TextMetrics), NotAFontFile> {
         let family = self.fonts.family(&font.source)?;
         let size = (font.size * scale).max(1.0);
         let line_height = (size * LINE_HEIGHT_RATIO).round();
@@ -80,7 +80,7 @@ impl TextEngine {
         Ok((buffer, metrics))
     }
 
-    fn wrapped(&mut self, text: &str, font: &FontSpec, max_width: f32) -> Result<String, String> {
+    fn wrapped(&mut self, text: &str, font: &FontSpec, max_width: f32) -> Result<String, NotAFontFile> {
         let (buffer, _) = self.shape(text, font, 1.0, Some(max_width), TextAlignX::Left)?;
         let lines: Vec<&str> = buffer
             .layout_runs()
@@ -94,11 +94,11 @@ impl TextEngine {
         Ok(lines.join("\n"))
     }
 
-    fn width(&mut self, text: &str, font: &FontSpec, scale: f32) -> Result<f32, String> {
+    fn width(&mut self, text: &str, font: &FontSpec, scale: f32) -> Result<f32, NotAFontFile> {
         Ok(self.shape(text, font, scale, None, TextAlignX::Left)?.1.width)
     }
 
-    fn ellipsized(&mut self, text: &str, font: &FontSpec, scale: f32, max_width: f32) -> Result<String, String> {
+    fn ellipsized(&mut self, text: &str, font: &FontSpec, scale: f32, max_width: f32) -> Result<String, NotAFontFile> {
         if self.width(text, font, scale)? <= max_width {
             return Ok(text.to_owned());
         }
@@ -119,7 +119,7 @@ impl TextEngine {
         Ok(with_ellipsis(fits))
     }
 
-    pub fn measure(&mut self, text: &str, font: &FontSpec, limit: TextWidthLimit) -> Result<TextMetrics, String> {
+    pub fn measure(&mut self, text: &str, font: &FontSpec, limit: TextWidthLimit) -> Result<TextMetrics, NotAFontFile> {
         let text = single_line(text);
         let shown = match limit {
             TextWidthLimit::None => text,
@@ -131,12 +131,20 @@ impl TextEngine {
         Ok(metrics)
     }
 
-    pub fn extent(&mut self, shown: &str, font: &FontSpec, scale: f32) -> Result<(f32, f32), String> {
+    pub fn extent(&mut self, shown: &str, font: &FontSpec, scale: f32) -> Result<(f32, f32), NotAFontFile> {
         let metrics = self.shape(shown, font, scale, None, TextAlignX::Left)?.1;
         Ok((metrics.width, metrics.height))
     }
 
-    pub fn rasterize(&mut self, shown: &str, font: &FontSpec, color: Color, scale: f32, canvas: (u32, u32), align: TextAlignX) -> Result<TextBitmap, String> {
+    pub fn rasterize(
+        &mut self,
+        shown: &str,
+        font: &FontSpec,
+        color: Color,
+        scale: f32,
+        canvas: (u32, u32),
+        align: TextAlignX,
+    ) -> Result<TextBitmap, NotAFontFile> {
         let (buffer, _) = self.shape(shown, font, scale, None, align)?;
         let mut pixels = vec![0; canvas.0 as usize * canvas.1 as usize * BYTES_PER_PIXEL];
         let fonts = self.fonts.system();
