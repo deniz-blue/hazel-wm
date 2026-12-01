@@ -1,5 +1,6 @@
 pub mod anim;
 pub mod anim_values;
+pub mod backdrop_color;
 pub mod color;
 pub mod drawable_fields;
 pub mod field_setter;

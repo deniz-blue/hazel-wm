@@ -12,7 +12,7 @@ use crate::{
     },
     lua::{
         api::{
-            drawable_fields::add_backdrop_color_field,
+            backdrop_color::add_backdrop_color_field,
             field_setter::add_field_setter,
             geometry::lua_number,
             metamethods::add_text_metamethods,

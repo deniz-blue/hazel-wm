@@ -5,7 +5,7 @@ use crate::{
     core::GlobalHazel,
     lua::{
         api::{
-            drawable_fields::add_backdrop_color_field, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors,
+            backdrop_color::add_backdrop_color_field, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors,
             wm_outputs::Output as LuaOutput,
         },
         typedefs::typed_registration::TypedFields,
