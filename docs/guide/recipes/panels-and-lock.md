@@ -33,7 +33,7 @@ waybar's `hyprland/workspaces` and `niri/workspaces` modules don't work with Haz
 
 ## Launchers
 
-`mod` + D opens fuzzel. Launchers, and other panels that ask for the keyboard, get focus while they are open. Clicking a panel that takes the keyboard when picked, such as a search field, focuses it.
+`mod` + D opens fuzzel. Launchers, and other panels that ask for the keyboard, get focus while they are open. Hazel itself focuses a panel that takes the keyboard when picked, such as a search field, when you click it.
 
 ```lua
 bind(mod, "d", function() spawn("fuzzel") end)
@@ -45,14 +45,6 @@ wm.layers:on("new_layer", function(layer)
 	layer:on("closed", function()
 		if not focused_window() then focus_topmost() end
 	end)
-end)
-
-wm.input:on("pointer_button_forwarded", function(event)
-	if event.state ~= "Pressed" then return end
-	local target = wm.input:target_under(event.pointer:position())
-	if target and target.kind == "layer" and target.keyboard_interactivity == "on_demand" and seat() then
-		seat():focus(target)
-	end
 end)
 ```
 
@@ -103,14 +95,6 @@ wm.layers:on("new_layer", function(layer)
 	layer:on("closed", function()
 		if not focused_window() then focus_topmost() end
 	end)
-end)
-
-wm.input:on("pointer_button_forwarded", function(event)
-	if event.state ~= "Pressed" then return end
-	local target = wm.input:target_under(event.pointer:position())
-	if target and target.kind == "layer" and target.keyboard_interactivity == "on_demand" and seat() then
-		seat():focus(target)
-	end
 end)
 
 wm.session_lock:set_backdrop_color("#1d2021")

@@ -133,12 +133,6 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-wm.input:on("pointer_button_forwarded", function(event)
-	if event.state ~= "Pressed" then return end
-	local clicked = event.pointer:window_under()
-	if clicked then focus(clicked) end
-end)
-
 bind(mod, "Return", function() spawn(terminal) end)
 bind(mod, "q", function()
 	local window = focused_window()
@@ -163,7 +157,7 @@ bind(mod .. " shift", "e", function() wm:quit() end)
 - A new window has no size until it first draws. `first_content` is the first moment it has one, so it is centred and focused there. After a reload `first_content` fires again for every open window, so floating windows are centred again each time you save.
 - When the focused window closes, focus goes to the topmost window left.
 - `output_of` finds the output a window's centre is on. Recipes use it.
-- A click focuses and raises the window under the pointer. The click still reaches the app.
+- Hazel focuses and raises the window you click, after the app gets the click.
 - `Key[...]` takes xkb key names: `"Return"`, `"q"`, `"F1"`, `"XF86AudioMute"`.
 
 The recipes use `mod`, `spawn`, `spawn_env`, `seat`, `focused_window`, `focus`, `focus_topmost`, `output_of`, `output_under_pointer` and `bind` from here. Paste them under this config.

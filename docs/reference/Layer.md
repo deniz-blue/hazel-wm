@@ -59,7 +59,7 @@ Whether the app wants keyboard input.
 - `"exclusive"`: all of it while shown, like a launcher.
 - `"on_demand"`: when the user picks the layer, by clicking it for example.
 
-Hazel doesn't act on it. Give the layer focus with [`seat:focus(layer)`](./Seat#focus) when it fits.
+Hazel focuses an `"on_demand"` layer when it is clicked, and acts on no other value. Give an `"exclusive"` layer focus with [`seat:focus(layer)`](./Seat#focus) when it shows.
 
 ### `layer.anchor: { top: boolean, bottom: boolean, left: boolean, right: boolean }` <Badge type="info" text="read only" /> {#anchor}
 

@@ -80,24 +80,12 @@ The pointer moved, from a device or from [`pointer:move`](./Pointer#move), befor
 
 ### `"pointer_button" (event: PointerButtonEvent)` {#pointer_button}
 
-A pointer button was pressed or released, before the app gets it. `event:prevent_default()` keeps it from the app.
+A pointer button was pressed or released, before the app gets it.
 
-- Pointer bindings such as Super-drag go here.
+After the handlers, the app under the pointer gets the button. On a press Hazel then focuses what was clicked on the pointer's seat: a window, which is also raised, or a layer whose [`keyboard_interactivity`](./Layer#keyboard_interactivity) is `"on_demand"`.
 
-### `"pointer_button_forwarded" (event: PointerButtonEvent)` {#pointer_button_forwarded}
-
-A button after the app got it. Use it to react to clicks without taking them.
-
-- Doesn't fire for a button a `pointer_button` handler prevented.
-
-```lua
-wm.input:on("pointer_button_forwarded", function(event)
-	if event.state ~= "Pressed" then return end
-	local clicked = event.pointer:window_under()
-	local seat = event.pointer:seat()
-	if clicked and seat then seat:focus(clicked) end
-end)
-```
+- `event:prevent_default()` keeps the button from the app and skips the focus. Pointer bindings such as Super-drag go here, and focus the window themselves if they want it focused.
+- Focus changes after the app has the click, so a click outside an open menu closes the menu and focuses what was clicked.
 
 ### `"pointer_scroll" (event: PointerScrollEvent)` {#pointer_scroll}
 

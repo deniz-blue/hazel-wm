@@ -9,12 +9,14 @@ use smithay::{
     },
     input::pointer::PointerHandle,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
+    wayland::shell::wlr_layer::KeyboardInteractivity,
     utils::{Logical, Point, SERIAL_COUNTER},
 };
 
 use crate::{
     core::{
         Hazel,
+        focus::FocusTarget,
         input::{
             pointer::PointerAbsoluteMapping,
             pointer_constraints::{ConstraintEffect, clamp_to},
@@ -84,14 +86,30 @@ impl Hazel {
         if !event.default_action.is_prevented() {
             pointer.button(self, &event.button_event());
             pointer.frame(self);
-            self.wm()
-                .input
-                .events
-                .emit(PointerButtonEvent::FORWARDED_EVENT_NAME, event)
-                .into_box()?;
+            if state == ButtonState::Pressed {
+                self.focus_clicked_target(pointer);
+            }
         }
 
         Ok(())
+    }
+
+    fn focus_clicked_target(&mut self, pointer: &PointerHandle<Hazel>) {
+        let Some(seat) = self.compositor.seat_of_pointer(pointer) else {
+            return;
+        };
+        let Some(target) = self.compositor.target_under(pointer.current_location()) else {
+            return;
+        };
+        if let FocusTarget::Layer(layer) = &target
+            && layer.cached_state().keyboard_interactivity != KeyboardInteractivity::OnDemand
+        {
+            return;
+        }
+        self.set_keyboard_focus(&seat, Some(&target));
+        if let FocusTarget::Window(window) = &target {
+            self.compositor.raise_window(window);
+        }
     }
 
     pub fn on_pointer_motion<B: InputBackend>(

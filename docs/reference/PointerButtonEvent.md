@@ -1,6 +1,6 @@
 # Class `PointerButtonEvent`
 
-A button press or release, from a device or from [`pointer:button`](./Pointer#button). [`pointer_button`](./Input#pointer_button) handlers get it before the app under the pointer and can stop it. [`pointer_button_forwarded`](./Input#pointer_button_forwarded) handlers get it after the app.
+A button press or release, from a device or from [`pointer:button`](./Pointer#button). [`pointer_button`](./Input#pointer_button) handlers get it before the app under the pointer and can stop it.
 
 A right click on a window with Super held, kept from the app:
 
@@ -44,8 +44,7 @@ The modifiers on the keyboard of the pointer's seat.
 
 ### `event:prevent_default() -> nil` {#prevent_default}
 
-Keeps the button from the app. `pointer_button_forwarded` doesn't fire for it. Later `pointer_button` handlers still run.
+Keeps the button from the app, and on a press keeps Hazel from focusing what was clicked. Later `pointer_button` handlers still run.
 
 - [`pointer:buttons()`](./Pointer#buttons) counts the button either way.
 - Prevent the release as well as the press, or the app gets a release it never saw pressed.
-- Does nothing in a `pointer_button_forwarded` handler.

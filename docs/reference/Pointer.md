@@ -96,7 +96,7 @@ pointer:move(output:area():center())
 
 Presses or releases a button as if the device had. `button` is a `Button.*` value or a Linux input code.
 
-- Updates [`pointer:buttons`](#buttons), then fires [`pointer_button`](./Input#pointer_button). Unless a handler prevents it, the app under the pointer gets it and [`pointer_button_forwarded`](./Input#pointer_button_forwarded) fires.
+- Updates [`pointer:buttons`](#buttons), then fires [`pointer_button`](./Input#pointer_button). Unless a handler prevents it, the app under the pointer gets it, and a press focuses what was clicked.
 - `state` may also be `"Pressed"` or `"Released"`.
 - Release every button you press, or the app thinks it is still held.
 

@@ -87,12 +87,6 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-wm.input:on("pointer_button_forwarded", function(event)
-	if event.state ~= "Pressed" then return end
-	local clicked = event.pointer:window_under()
-	if clicked then focus(clicked) end
-end)
-
 bind(mod, "Return", function() spawn(terminal) end)
 bind(mod, "q", function()
 	local window = focused_window()

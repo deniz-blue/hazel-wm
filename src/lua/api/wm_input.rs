@@ -19,7 +19,6 @@ const INPUT_EVENTS: EventList = EventList::only(&[
     "shortcuts_inhibit_request(inhibitor: ShortcutsInhibitor)",
     "pointer_move(event: PointerMoveEvent)",
     "pointer_button(event: PointerButtonEvent)",
-    "pointer_button_forwarded(event: PointerButtonEvent)",
     "pointer_scroll(event: PointerScrollEvent)",
     "pointer_constraint(constraint: PointerConstraint)",
     "pointer_gesture(event: PointerGestureEvent)",

@@ -165,8 +165,6 @@ pub struct PointerButtonEvent {
 impl PointerButtonEvent {
     pub const EVENT_NAME: &str = "pointer_button";
 
-    pub const FORWARDED_EVENT_NAME: &str = "pointer_button_forwarded";
-
     pub fn button_event(&self) -> ButtonEvent {
         ButtonEvent {
             serial: self.serial,

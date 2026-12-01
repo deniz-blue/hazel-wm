@@ -349,11 +349,6 @@ function Input:on(event, callback) end
 ---@return fun() unlisten
 function Input:on(event, callback) end
 
----@param event "pointer_button_forwarded"
----@param callback fun(event: PointerButtonEvent)
----@return fun() unlisten
-function Input:on(event, callback) end
-
 ---@param event "pointer_scroll"
 ---@param callback fun(event: PointerScrollEvent)
 ---@return fun() unlisten
