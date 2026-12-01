@@ -65,7 +65,7 @@ impl Hazel {
         let Ok(root) = find_popup_root_surface(&kind) else {
             return;
         };
-        let Ok(mut grab) = self.compositor.smithay.popups.grab_popup(root, kind, &seat, serial) else {
+        let Ok(mut grab) = self.compositor.protocols.popups.grab_popup(root, kind, &seat, serial) else {
             return;
         };
 

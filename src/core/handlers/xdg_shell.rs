@@ -21,7 +21,7 @@ use crate::{
 
 impl XdgShellHandler for Hazel {
     fn xdg_shell_state(&mut self) -> &mut XdgShellState {
-        &mut self.compositor.smithay.xdg_shell_state
+        &mut self.compositor.protocols.xdg_shell_state
     }
 
     fn new_toplevel(&mut self, surface: ToplevelSurface) {
@@ -82,7 +82,7 @@ impl XdgShellHandler for Hazel {
         info!("New popup: {:?}", surface.wl_surface().id());
 
         self.compositor.unconstrain_popup(&surface);
-        let _ = self.compositor.smithay.popups.track_popup(PopupKind::Xdg(surface));
+        let _ = self.compositor.protocols.popups.track_popup(PopupKind::Xdg(surface));
     }
 
     fn reposition_request(&mut self, surface: PopupSurface, positioner: PositionerState, token: u32) {
@@ -111,7 +111,7 @@ impl XdgShellHandler for Hazel {
     fn popup_destroyed(&mut self, surface: PopupSurface) {
         let Some(parent) = surface.get_parent_surface() else { return };
         let root = self.compositor.shell_root_of(&parent);
-        self.compositor.smithay.popups.cleanup();
+        self.compositor.protocols.popups.cleanup();
         let seats: Vec<_> = self.compositor.seats.values().cloned().collect();
         for seat in seats {
             let Some(keyboard) = seat.get_keyboard() else { continue };
@@ -151,7 +151,7 @@ pub fn handle_commit(compositor: &mut HazelCompositor, surface: &WlSurface) {
         toplevel.send_configure();
     }
 
-    let popups = &mut compositor.smithay.popups;
+    let popups = &mut compositor.protocols.popups;
     popups.commit(surface);
     if let Some(popup) = popups.find_popup(surface) {
         match popup {

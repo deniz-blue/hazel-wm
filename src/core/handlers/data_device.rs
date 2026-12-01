@@ -4,6 +4,6 @@ use crate::core::Hazel;
 
 impl DataDeviceHandler for Hazel {
     fn data_device_state(&mut self) -> &mut DataDeviceState {
-        &mut self.compositor.smithay.data_device_state
+        &mut self.compositor.protocols.data_device_state
     }
 }

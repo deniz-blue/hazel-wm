@@ -9,7 +9,7 @@ use crate::core::Hazel;
 
 impl SessionLockHandler for Hazel {
     fn lock_state(&mut self) -> &mut SessionLockManagerState {
-        &mut self.compositor.smithay.session_lock_state
+        &mut self.compositor.protocols.session_lock_state
     }
 
     fn lock(&mut self, locker: SessionLocker) {

@@ -7,12 +7,12 @@ use crate::core::Hazel;
 
 impl WlrDataControlHandler for Hazel {
     fn data_control_state(&mut self) -> &mut WlrDataControlState {
-        &mut self.compositor.smithay.wlr_data_control_state
+        &mut self.compositor.protocols.wlr_data_control_state
     }
 }
 
 impl ExtDataControlHandler for Hazel {
     fn data_control_state(&mut self) -> &mut ExtDataControlState {
-        &mut self.compositor.smithay.ext_data_control_state
+        &mut self.compositor.protocols.ext_data_control_state
     }
 }

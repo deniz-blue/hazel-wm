@@ -17,6 +17,8 @@ pub mod pointer_constraints;
 pub mod pointer_events;
 pub mod pointer_grab;
 pub mod scroll;
+pub mod seats;
+pub mod surface_under;
 
 impl Hazel {
     pub fn process_input<B: InputBackend>(&mut self, event: InputEvent<B>) -> std::result::Result<(), Box<dyn StdError>>

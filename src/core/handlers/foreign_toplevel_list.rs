@@ -7,7 +7,7 @@ use crate::core::{Hazel, shell_window::ShellWindow, window_mapping::is_mapped};
 
 impl ForeignToplevelListHandler for Hazel {
     fn foreign_toplevel_list_state(&mut self) -> &mut ForeignToplevelListState {
-        &mut self.compositor.smithay.foreign_toplevel_list_state
+        &mut self.compositor.protocols.foreign_toplevel_list_state
     }
 }
 
@@ -17,7 +17,7 @@ impl Hazel {
             return;
         }
         let windows: Vec<Window> = self.compositor.windows().filter(|window| is_mapped(window) && window.is_shell_alive()).cloned().collect();
-        let list = &mut self.compositor.smithay.foreign_toplevel_list_state;
+        let list = &mut self.compositor.protocols.foreign_toplevel_list_state;
         let listed = &mut self.compositor.listed_toplevels;
 
         listed.retain(|(window, handle)| {

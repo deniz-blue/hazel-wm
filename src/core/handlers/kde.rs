@@ -4,6 +4,6 @@ use crate::core::Hazel;
 
 impl KdeDecorationHandler for Hazel {
     fn kde_decoration_state(&self) -> &KdeDecorationState {
-        &self.compositor.smithay.kde_decoration_state
+        &self.compositor.protocols.kde_decoration_state
     }
 }

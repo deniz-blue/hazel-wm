@@ -17,8 +17,7 @@ use tracing::{error, info, warn};
 use crate::core::{
     Hazel,
     capture::{CaptureRequest, shm::copy_region_to_shm, target::CaptureTarget},
-    compositor::ScreenshotRequest,
-    screenshot::write_png,
+    screenshot::{ScreenshotRequest, write_png},
 };
 
 fn blit_to_dmabuf(renderer: &mut GlesRenderer, target: &GlesTarget<'_>, dmabuf: &Dmabuf, region: Rectangle<i32, Physical>) -> Result<(), Box<dyn StdError>> {

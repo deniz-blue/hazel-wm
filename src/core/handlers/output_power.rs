@@ -66,7 +66,7 @@ impl Dispatch<ZwlrOutputPowerManagerV1, ()> for Hazel {
         };
         let powered = is_output_powered(&output);
         control.mode(power_mode(powered));
-        state.compositor.smithay.output_power.controls.push(PowerControl { output, control, sent_powered: powered });
+        state.compositor.protocols.output_power.controls.push(PowerControl { output, control, sent_powered: powered });
     }
 }
 
@@ -96,14 +96,14 @@ impl Dispatch<ZwlrOutputPowerV1, WeakOutput> for Hazel {
     }
 
     fn destroyed(state: &mut Self, _: ClientId, control: &ZwlrOutputPowerV1, _: &WeakOutput) {
-        state.compositor.smithay.output_power.controls.retain(|known| &known.control != control);
+        state.compositor.protocols.output_power.controls.retain(|known| &known.control != control);
     }
 }
 
 impl Hazel {
     pub fn sync_output_power(&mut self) {
         let all_outputs = &self.compositor.all_outputs;
-        self.compositor.smithay.output_power.controls.retain_mut(|known| {
+        self.compositor.protocols.output_power.controls.retain_mut(|known| {
             if !known.control.is_alive() {
                 return false;
             }

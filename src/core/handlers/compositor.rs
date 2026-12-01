@@ -13,7 +13,7 @@ use crate::core::{
 
 impl CompositorHandler for Hazel {
     fn compositor_state(&mut self) -> &mut CompositorState {
-        &mut self.compositor.smithay.compositor_state
+        &mut self.compositor.protocols.compositor_state
     }
 
     fn client_compositor_state<'a>(&self, client: &'a Client) -> &'a CompositorClientState {

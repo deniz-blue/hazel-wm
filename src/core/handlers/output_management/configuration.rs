@@ -107,7 +107,7 @@ impl Hazel {
         apply: bool,
     ) -> Option<ConfigurationOutcome> {
         self.sync_output_management();
-        if serial != self.compositor.smithay.output_management.serial {
+        if serial != self.compositor.protocols.output_management.serial {
             return Some(ConfigurationOutcome::Cancelled);
         }
         let unconfigured = self.compositor.all_outputs.iter().find(|output| !heads.iter().any(|configured| configured.output == **output));

@@ -58,7 +58,7 @@ impl ForeignToplevelState {
 impl GlobalDispatch<ZwlrForeignToplevelManagerV1, ()> for Hazel {
     fn bind(state: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ZwlrForeignToplevelManagerV1>, (): &(), data_init: &mut DataInit<'_, Self>) {
         let manager = data_init.init(resource, ());
-        state.compositor.smithay.foreign_toplevels.managers.push(manager);
+        state.compositor.protocols.foreign_toplevels.managers.push(manager);
     }
 }
 
@@ -115,7 +115,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
     }
 
     fn destroyed(state: &mut Self, _: ClientId, handle: &ZwlrForeignToplevelHandleV1, _: &u64) {
-        for entry in &mut state.compositor.smithay.foreign_toplevels.entries {
+        for entry in &mut state.compositor.protocols.foreign_toplevels.entries {
             entry.instances.retain(|instance| &instance.handle != handle);
         }
     }
@@ -123,7 +123,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
 
 impl Hazel {
     fn forget_foreign_manager(&mut self, manager: &ZwlrForeignToplevelManagerV1) {
-        let state = &mut self.compositor.smithay.foreign_toplevels;
+        let state = &mut self.compositor.protocols.foreign_toplevels;
         state.managers.retain(|m| m != manager);
         for entry in &mut state.entries {
             entry.instances.retain(|instance| &instance.manager != manager);
@@ -141,14 +141,14 @@ impl Hazel {
     }
 
     pub fn sync_foreign_toplevels(&mut self) {
-        let state = &self.compositor.smithay.foreign_toplevels;
+        let state = &self.compositor.protocols.foreign_toplevels;
         if self.compositor.session_lock.is_active() || (state.managers.is_empty() && state.entries.is_empty()) {
             return;
         }
         let windows: Vec<Window> = self.compositor.windows().filter(|window| is_mapped(window) && window.is_shell_alive()).cloned().collect();
         let snapshots: Vec<Snapshot> = windows.iter().map(|w| self.toplevel_snapshot(w)).collect();
         let dh = self.display_handle.clone();
-        let state = &mut self.compositor.smithay.foreign_toplevels;
+        let state = &mut self.compositor.protocols.foreign_toplevels;
 
         state.managers.retain(smithay::reexports::wayland_server::Resource::is_alive);
         state.entries.retain(|entry| {

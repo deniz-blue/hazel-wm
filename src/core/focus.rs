@@ -37,7 +37,7 @@ fn subsurface_root(surface: &WlSurface) -> WlSurface {
 impl HazelCompositor {
     pub fn shell_root_of(&self, surface: &WlSurface) -> WlSurface {
         let root = subsurface_root(surface);
-        self.smithay.popups.find_popup(&root).and_then(|popup| find_popup_root_surface(&popup).ok()).unwrap_or(root)
+        self.protocols.popups.find_popup(&root).and_then(|popup| find_popup_root_surface(&popup).ok()).unwrap_or(root)
     }
 
     pub fn window_of_surface(&self, surface: &WlSurface) -> Option<Window> {

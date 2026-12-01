@@ -6,9 +6,9 @@ use crate::{
     core::{
         GlobalHazel,
         blur::LARGEST_BLUR_RADIUS,
-        compositor::ScreenshotRequest,
         drawing::drawable::DrawableParent,
         processes::{import_environment, is_valid_name},
+        screenshot::ScreenshotRequest,
     },
     lua::{
         api::{

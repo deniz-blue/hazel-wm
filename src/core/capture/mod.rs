@@ -25,17 +25,17 @@ pub struct CaptureRequest {
 
 impl Hazel {
     pub fn has_pending_captures(&self) -> bool {
-        self.compositor.smithay.screencopy.has_pending() || self.compositor.smithay.image_capture.has_pending()
+        self.compositor.protocols.screencopy.has_pending() || self.compositor.protocols.image_capture.has_pending()
     }
 
     pub fn take_capture_requests(&mut self, output: &Output) -> Vec<CaptureRequest> {
         let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-        let screencopies = self.compositor.smithay.screencopy.take_for_output(output).into_iter().map(|request| CaptureRequest {
+        let screencopies = self.compositor.protocols.screencopy.take_for_output(output).into_iter().map(|request| CaptureRequest {
             target: request.target,
             region: request.pending.region(),
             requester: Requester::Screencopy(request.pending),
         });
-        let image_copies = self.compositor.smithay.image_capture.take_for_output(output).into_iter().map(move |pending| CaptureRequest {
+        let image_copies = self.compositor.protocols.image_capture.take_for_output(output).into_iter().map(move |pending| CaptureRequest {
             target: pending.target().clone(),
             region: Rectangle::from_size(size),
             requester: Requester::ImageCopy(pending),
@@ -59,8 +59,8 @@ impl Hazel {
     }
 
     pub fn fail_pending_captures(&mut self) {
-        let screencopies = self.compositor.smithay.screencopy.take_all();
-        let image_copies = self.compositor.smithay.image_capture.take_all();
+        let screencopies = self.compositor.protocols.screencopy.take_all();
+        let image_copies = self.compositor.protocols.image_capture.take_all();
         for request in screencopies {
             request.pending.fail();
         }

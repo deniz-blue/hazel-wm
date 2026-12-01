@@ -158,11 +158,11 @@ impl Dispatch<ZwlrScreencopyFrameV1, FrameRequest> for Hazel {
             return;
         };
         let pending = PendingCopy { frame: frame.clone(), output, region: data.region, with_damage };
-        state.compositor.smithay.screencopy.pending.push(ScreencopyRequest { pending, target });
+        state.compositor.protocols.screencopy.pending.push(ScreencopyRequest { pending, target });
     }
 
     fn destroyed(state: &mut Self, _: smithay::reexports::wayland_server::backend::ClientId, frame: &ZwlrScreencopyFrameV1, _: &FrameRequest) {
-        state.compositor.smithay.screencopy.pending.retain(|request| &request.pending.frame != frame);
+        state.compositor.protocols.screencopy.pending.retain(|request| &request.pending.frame != frame);
     }
 }
 

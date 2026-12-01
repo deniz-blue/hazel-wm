@@ -10,7 +10,7 @@ use crate::core::Hazel;
 
 impl InputMethodHandler for Hazel {
     fn new_popup(&mut self, surface: PopupSurface) {
-        if let Err(e) = self.compositor.smithay.popups.track_popup(PopupKind::from(surface)) {
+        if let Err(e) = self.compositor.protocols.popups.track_popup(PopupKind::from(surface)) {
             warn!("Could not track the input method popup: {e}");
         }
     }

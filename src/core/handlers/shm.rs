@@ -14,6 +14,6 @@ impl BufferHandler for Hazel {
 
 impl ShmHandler for Hazel {
     fn shm_state(&self) -> &ShmState {
-        &self.compositor.smithay.shm_state
+        &self.compositor.protocols.shm_state
     }
 }

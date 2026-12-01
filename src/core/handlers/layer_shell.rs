@@ -23,7 +23,7 @@ use crate::{
 
 impl WlrLayerShellHandler for Hazel {
     fn shell_state(&mut self) -> &mut WlrLayerShellState {
-        &mut self.compositor.smithay.layer_shell_state
+        &mut self.compositor.protocols.layer_shell_state
     }
 
     fn new_layer_surface(&mut self, surface: smithay::wayland::shell::wlr_layer::LayerSurface, wl_output: Option<WlOutput>, _layer: Layer, namespace: String) {
@@ -66,7 +66,7 @@ impl WlrLayerShellHandler for Hazel {
     fn new_popup(&mut self, _parent: smithay::wayland::shell::wlr_layer::LayerSurface, popup: smithay::wayland::shell::xdg::PopupSurface) {
         info!("New layer-shell popup: {:?}", popup.wl_surface().id());
         self.compositor.unconstrain_popup(&popup);
-        let _ = self.compositor.smithay.popups.track_popup(PopupKind::Xdg(popup));
+        let _ = self.compositor.protocols.popups.track_popup(PopupKind::Xdg(popup));
     }
 }
 

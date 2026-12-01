@@ -185,7 +185,7 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
             hazel.sync_output_power();
             hazel.sync_foreign_toplevel_list();
             hazel.compositor.space.refresh();
-            hazel.compositor.smithay.popups.cleanup();
+            hazel.compositor.protocols.popups.cleanup();
             let _ = hazel.display_handle.flush_clients();
 
             hazel.compositor.send_animated_client_sizes();

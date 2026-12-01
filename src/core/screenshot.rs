@@ -1,4 +1,29 @@
-use std::{fs::File, io::BufWriter, path::Path};
+use std::{
+    fs::File,
+    io::BufWriter,
+    path::{Path, PathBuf},
+};
+
+use smithay::output::{Output, WeakOutput};
+
+use crate::core::compositor::HazelCompositor;
+
+pub struct ScreenshotRequest {
+    pub path: PathBuf,
+    pub output: Option<WeakOutput>,
+    pub with_cursor: bool,
+}
+
+impl HazelCompositor {
+    pub fn take_screenshots(&mut self, output: &Output, is_main: bool) -> Vec<ScreenshotRequest> {
+        self.screenshot_requests
+            .extract_if(.., |request| match &request.output {
+                Some(weak) => weak.upgrade().as_ref() == Some(output),
+                None => is_main,
+            })
+            .collect()
+    }
+}
 
 pub fn write_png(path: &Path, width: u32, height: u32, rgba_top_down: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
     let mut encoder = png::Encoder::new(BufWriter::new(File::create(path)?), width, height);

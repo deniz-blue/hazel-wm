@@ -4,7 +4,7 @@ use crate::{core::Hazel, lua::api::wm_input_shortcuts::ShortcutsInhibitor};
 
 impl KeyboardShortcutsInhibitHandler for Hazel {
     fn keyboard_shortcuts_inhibit_state(&mut self) -> &mut KeyboardShortcutsInhibitState {
-        &mut self.compositor.smithay.keyboard_shortcuts_inhibit_state
+        &mut self.compositor.protocols.keyboard_shortcuts_inhibit_state
     }
 
     fn new_inhibitor(&mut self, inhibitor: KeyboardShortcutsInhibitor) {

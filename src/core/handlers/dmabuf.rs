@@ -9,7 +9,7 @@ const MAX_PENDING_DMABUF_IMPORTS: usize = 256;
 
 impl DmabufHandler for Hazel {
     fn dmabuf_state(&mut self) -> &mut DmabufState {
-        &mut self.compositor.smithay.dmabuf_state
+        &mut self.compositor.protocols.dmabuf_state
     }
 
     fn dmabuf_imported(&mut self, _: &DmabufGlobal, dmabuf: Dmabuf, notifier: ImportNotifier) {

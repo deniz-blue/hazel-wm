@@ -7,8 +7,6 @@ use smithay::{
     reexports::input as libinput,
 };
 
-use crate::core::compositor::KeyRepeat;
-
 pub const DEFAULT_SEAT_NAME: &str = "seat0";
 
 pub const CAPABILITY_NAMES: [&str; 8] = ["keyboard", "pointer", "touchpad", "touch", "tablet_tool", "tablet_pad", "gesture", "switch"];
@@ -26,6 +24,18 @@ impl LibinputHandle for libinput::Device {
 impl LibinputHandle for WinitVirtualDevice {
     fn libinput_device(&self) -> Option<libinput::Device> {
         None
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KeyRepeat {
+    pub rate: i32,
+    pub delay: i32,
+}
+
+impl Default for KeyRepeat {
+    fn default() -> Self {
+        Self { rate: 25, delay: 200 }
     }
 }
 

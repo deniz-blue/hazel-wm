@@ -40,6 +40,6 @@ impl SelectionHandler for Hazel {
 
 impl PrimarySelectionHandler for Hazel {
     fn primary_selection_state(&mut self) -> &mut PrimarySelectionState {
-        &mut self.compositor.smithay.primary_selection_state
+        &mut self.compositor.protocols.primary_selection_state
     }
 }

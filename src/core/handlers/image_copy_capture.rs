@@ -223,7 +223,7 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, SessionData> for Hazel {
     }
 
     fn destroyed(state: &mut Self, _: ClientId, session: &ExtImageCopyCaptureSessionV1, _: &SessionData) {
-        state.compositor.smithay.image_capture.pending.retain(|pending| &pending.session != session);
+        state.compositor.protocols.image_capture.pending.retain(|pending| &pending.session != session);
     }
 }
 
@@ -265,7 +265,7 @@ impl Dispatch<ExtImageCopyCaptureFrameV1, FrameData> for Hazel {
     }
 
     fn destroyed(state: &mut Self, _: ClientId, frame: &ExtImageCopyCaptureFrameV1, _: &FrameData) {
-        state.compositor.smithay.image_capture.pending.retain(|pending| &pending.frame != frame);
+        state.compositor.protocols.image_capture.pending.retain(|pending| &pending.frame != frame);
     }
 }
 
@@ -294,7 +294,7 @@ impl Hazel {
             fail(frame, &session, FailureReason::BufferConstraints);
             return;
         };
-        self.compositor.smithay.image_capture.pending.push(PendingFrame { frame: frame.clone(), session, target });
+        self.compositor.protocols.image_capture.pending.push(PendingFrame { frame: frame.clone(), session, target });
     }
 }
 

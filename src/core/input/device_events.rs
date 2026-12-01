@@ -128,7 +128,7 @@ impl Hazel {
             seat.clone()
         } else {
             info!("Creating new seat: {}", wanted.seat);
-            let seat = self.compositor.smithay.seat_state.new_wl_seat(&self.display_handle, wanted.seat.clone());
+            let seat = self.compositor.protocols.seat_state.new_wl_seat(&self.display_handle, wanted.seat.clone());
             self.compositor.seats.insert(wanted.seat.clone(), seat.clone());
             seat
         };

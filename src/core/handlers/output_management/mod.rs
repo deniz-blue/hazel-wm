@@ -50,7 +50,7 @@ impl GlobalDispatch<ZwlrOutputManagerV1, ()> for Hazel {
     fn bind(state: &mut Self, dh: &DisplayHandle, _: &Client, resource: New<ZwlrOutputManagerV1>, (): &(), data_init: &mut DataInit<'_, Self>) {
         let manager = data_init.init(resource, ());
         state.sync_output_management();
-        let management = &mut state.compositor.smithay.output_management;
+        let management = &mut state.compositor.protocols.output_management;
         let mut bound = BoundManager { manager, heads: Vec::new() };
         for (output, head_state) in &management.advertised_states {
             if let Some(head) = advertise_head(dh, &bound.manager, output, head_state) {
@@ -113,7 +113,7 @@ impl Dispatch<ZwlrOutputModeV1, Mode> for Hazel {
     fn request(_: &mut Self, _: &Client, _: &ZwlrOutputModeV1, _: zwlr_output_mode_v1::Request, _: &Mode, _: &DisplayHandle, _: &mut DataInit<'_, Self>) {}
 
     fn destroyed(state: &mut Self, _: ClientId, mode: &ZwlrOutputModeV1, _: &Mode) {
-        for manager in &mut state.compositor.smithay.output_management.managers {
+        for manager in &mut state.compositor.protocols.output_management.managers {
             for head in &mut manager.heads {
                 head.modes.retain(|(_, advertised)| advertised != mode);
             }
@@ -123,11 +123,11 @@ impl Dispatch<ZwlrOutputModeV1, Mode> for Hazel {
 
 impl Hazel {
     fn forget_output_manager(&mut self, manager: &ZwlrOutputManagerV1) {
-        self.compositor.smithay.output_management.managers.retain(|bound| &bound.manager != manager);
+        self.compositor.protocols.output_management.managers.retain(|bound| &bound.manager != manager);
     }
 
     fn forget_output_head(&mut self, head: &ZwlrOutputHeadV1) {
-        for manager in &mut self.compositor.smithay.output_management.managers {
+        for manager in &mut self.compositor.protocols.output_management.managers {
             manager.heads.retain(|advertised| &advertised.head != head);
         }
     }
@@ -135,7 +135,7 @@ impl Hazel {
     pub fn sync_output_management(&mut self) {
         let states: Vec<(Output, HeadState)> = self.compositor.all_outputs.iter().map(|output| (output.clone(), HeadState::of(output))).collect();
         let dh = self.display_handle.clone();
-        let management = &mut self.compositor.smithay.output_management;
+        let management = &mut self.compositor.protocols.output_management;
         if states == management.advertised_states {
             return;
         }
