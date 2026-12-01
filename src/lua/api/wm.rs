@@ -1,7 +1,7 @@
 use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 use crate::lua::api::option_tables::single_boolean_option;
-use std::rc::Rc;
+use std::{path::PathBuf, rc::Rc};
 
 use mlua::{Table, UserData};
 
@@ -26,6 +26,7 @@ use crate::{
         },
         event_handler::LuaEventHandler,
         instruction_budget::InstructionBudget,
+        runtime::config_dir,
     },
     lua::{event_list::EventList, typedefs::typed_registration::{TypedFields, TypedMethods}},
 };
@@ -53,12 +54,14 @@ pub struct Wm {
     pub timers: Rc<WmTimers>,
     pub processes: Rc<WmProcesses>,
     pub is_reload: bool,
+    pub compositor_dir: PathBuf,
 }
 
 impl Wm {
-    pub fn new(is_reload: bool) -> Self {
+    pub fn new(is_reload: bool, compositor_dir: PathBuf) -> Self {
         Self {
             is_reload,
+            compositor_dir,
             ..Default::default()
         }
     }
@@ -96,6 +99,8 @@ impl UserData for Wm {
         fields.add_typed_field("drawables: DrawableList", |_, _| Ok(DrawableList(DrawableParent::Desktop)));
         add_field_setter(fields, "drawables", |_, _, value: mlua::Value| replace_drawables(&DrawableParent::Desktop, value));
         fields.add_typed_field("is_reload: boolean", |_, this| Ok(this.is_reload));
+        fields.add_typed_field("compositor_dir: string", |_, this| Ok(this.compositor_dir.to_string_lossy().into_owned()));
+        fields.add_typed_field("config_dir: string", |_, _| config_dir().map(|dir| dir.to_string_lossy().into_owned()).map_err(mlua::Error::external));
         fields.add_typed_field("wayland_display: string", |_, _| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.socket_name.to_string_lossy().into_owned()))
         });

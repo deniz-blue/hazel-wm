@@ -63,7 +63,7 @@ wm.drawables = {
 
 ### `wm.is_reload: boolean` <Badge type="info" text="read only" /> {#is_reload}
 
-False for the config Hazel loads at startup. True after `wm:reload()` or a change to a file in the config directory.
+False for the config Hazel loads at startup. True after `wm:reload()` or a change to a file in [`compositor_dir`](#compositor_dir).
 
 Use it for things that should happen once per session, like starting a panel.
 
@@ -71,6 +71,20 @@ Use it for things that should happen once per session, like starting a panel.
 if not wm.is_reload then
 	wm.store.session_started_ms = Timer.now()
 end
+```
+
+### `wm.compositor_dir: string` <Badge type="info" text="read only" /> {#compositor_dir}
+
+The directory the running `main.lua` was loaded from: [your config's](/guide/growing#where-the-config-lives), or the setup screen's when you have none.
+
+### `wm.config_dir: string` <Badge type="info" text="read only" /> {#config_dir}
+
+Where Hazel looks for your `main.lua`: `$HAZEL_COMPOSITOR_DIR` when it is set, otherwise `~/.config/hazel` (`$XDG_CONFIG_HOME/hazel`). The directory doesn't have to exist.
+
+**Errors** when neither `HAZEL_COMPOSITOR_DIR` nor `HOME` is set.
+
+```lua
+print("my config goes in", wm.config_dir, "and this one came from", wm.compositor_dir)
 ```
 
 ### `wm.wayland_display: string` <Badge type="info" text="read only" /> {#wayland_display}

@@ -4,6 +4,37 @@ Hazel does nothing until your config tells it to. No key opens a terminal, nothi
 
 The config is Lua 5.4, in `~/.config/hazel/main.lua`.
 
+## From the setup screen
+
+When `~/.config/hazel/main.lua` doesn't exist, Hazel shows a setup screen and writes it for you. The config it writes is the one on this page plus these recipes: [Keyboard layout](./recipes/input#keyboard-layout-and-repeat), [Borders that show focus](./recipes/windows#borders-that-show-focus), [Tiling](./recipes/layouts#tiling), [Moving around the layout](./recipes/layouts#moving-around-the-layout), [Workspaces](./recipes/layouts#workspaces), [Fullscreen and maximize](./recipes/windows#fullscreen-and-maximize), [Focus when an app asks](./recipes/windows#focus-when-an-app-asks) and [Dragging windows](./recipes/windows#dragging-windows).
+
+Your picks are its first lines:
+
+```lua
+local mod = "super"
+local terminal = "foot"
+local tile_windows = true
+local keyboard_layout = "us"
+```
+
+- `terminal` is the first of foot, kitty, alacritty, wezterm, ghostty, konsole, gnome-terminal and xterm that is installed.
+- With `tile_windows = false`, new windows float. `mod` + Shift + Space tiles one.
+
+| Keys | Does |
+| --- | --- |
+| `mod` + Return | opens `terminal` |
+| `mod` + Q | closes the focused window |
+| `mod` + J, K | focuses the next or previous tiled window |
+| `mod` + 1 to 9 | switches workspace |
+| `mod` + Shift + 1 to 9 | sends the focused window to a workspace |
+| `mod` + F, M | fullscreen, maximize |
+| `mod` + Shift + Space | floats or tiles the focused window |
+| `mod` + left drag, right drag | moves, resizes |
+| `mod` + Shift + R | reloads the config |
+| `mod` + Shift + E | quits Hazel |
+
+To see the setup screen again, move `main.lua` away and start Hazel.
+
 ## Try it nested
 
 Run `hazel` from a terminal in your current session. It opens as a window there, with its own outputs, and your desktop keeps running around it. Close the window, or press the quit key below, to stop it.
@@ -140,12 +171,6 @@ The recipes use `mod`, `spawn`, `spawn_env`, `seat`, `focused_window`, `focus`, 
 ## If it doesn't load
 
 A config with an error doesn't replace the one that's running. The error goes to the log with a file and line, and Hazel keeps going. Fix the file and save it again. [Debugging](./debugging) has more.
-
-Hazel stops at start if `main.lua` doesn't exist:
-
-```text
-Hazel has no config: /home/you/.config/hazel/main.lua does not exist; create it, or set HAZEL_COMPOSITOR_DIR
-```
 
 To try a config somewhere else, point `HAZEL_COMPOSITOR_DIR` at its directory:
 

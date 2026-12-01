@@ -8,12 +8,15 @@ The config is a directory with a `main.lua` in it. Hazel looks for it here:
 
 1. `$HAZEL_COMPOSITOR_DIR`, when that is set.
 2. Otherwise `$XDG_CONFIG_HOME/hazel`, or `~/.config/hazel` when `XDG_CONFIG_HOME` isn't set.
+3. Without a `main.lua` there, the [setup screen](./first-config#from-the-setup-screen) Hazel installs: `hazel/main.lua` in `$XDG_DATA_HOME` (`~/.local/share`), then in each directory of `$XDG_DATA_DIRS` (`/usr/local/share:/usr/share`). The setup screen writes `main.lua` into the directory from step 2.
 
-Without either, Hazel stops at start with an error naming the path it looked for:
+Without any of them, Hazel stops at start with an error naming the paths it looked in:
 
 ```text
-Hazel has no config: /home/you/.config/hazel/main.lua does not exist; create it, or set HAZEL_COMPOSITOR_DIR
+Hazel has no config: /home/you/.config/hazel/main.lua does not exist, and no main.lua was installed in any of /home/you/.local/share/hazel, /usr/local/share/hazel, /usr/share/hazel; create it, or set HAZEL_COMPOSITOR_DIR
 ```
+
+[`wm.compositor_dir`](/reference/Wm#compositor_dir) is the directory the running `main.lua` came from, and [`wm.config_dir`](/reference/Wm#config_dir) the one from step 1 or 2.
 
 `HAZEL_COMPOSITOR_DIR` is taken as it is. Without a `main.lua` there, Hazel logs an error and runs with no config until one is saved.
 

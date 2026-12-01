@@ -10,7 +10,7 @@ use tracing::{error, debug};
 use crate::{
     backend::Backend,
     core::compositor::HazelCompositor,
-    lua::{api::wm::Wm, runtime::HazelLua},
+    lua::{api::wm::Wm, runtime::{CompositorDirWatch, HazelLua, compositor_dir}},
 };
 
 pub mod animation;
@@ -58,6 +58,7 @@ pub struct Hazel {
     pub lua: HazelLua,
     pub processes: processes::Processes,
     pub reload_requested: bool,
+    pub compositor_dir_watch: Option<CompositorDirWatch>,
 }
 
 pub type HazelEventLoop = EventLoop<'static, Hazel>;
@@ -98,9 +99,7 @@ impl Hazel {
 
         debug!("Display source inserted into event loop");
         
-        lua.listen(event_loop)?;
-
-        debug!("Lua notify listener inserted into event loop");
+        compositor_dir()?;
 
         let mut this = Self {
             start_time,
@@ -111,6 +110,7 @@ impl Hazel {
             backend,
             processes: processes::Processes::default(),
             reload_requested: false,
+            compositor_dir_watch: None,
         };
 
         this.backend_post_init()?;

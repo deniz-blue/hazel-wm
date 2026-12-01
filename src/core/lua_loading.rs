@@ -1,16 +1,17 @@
 use smithay::desktop::layer_map_for_output;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
 use crate::{
     core::{Hazel, handlers::layer_shell::layer_has_content, window_mapping::is_mapped},
     lua::{
         api::{wm_layers::Layer as LuaLayer, wm_outputs::Output as LuaOutput, wm_windows::Window as LuaWindow},
-        runtime::HazelLua,
+        runtime::{CompositorDirWatch, HazelLua, compositor_dir},
     },
 };
 
 impl Hazel {
     pub fn load_lua(&mut self) {
+        self.watch_compositor_dir();
         let is_reload = self.lua.loaded;
         if is_reload {
             let _ = self.wm().events.emit("unload", ());
@@ -43,6 +44,20 @@ impl Hazel {
         self.announce_existing_layers();
         let _ = self.wm().events.emit("ready", ());
         info!("{} Lua", if is_reload { "Reloaded" } else { "Loaded" });
+    }
+
+    fn watch_compositor_dir(&mut self) {
+        let Ok(dir) = compositor_dir() else { return };
+        if self.compositor_dir_watch.as_ref().is_some_and(|watch| watch.dir == dir) {
+            return;
+        }
+        if let Some(previous) = self.compositor_dir_watch.take() {
+            self.compositor.loop_handle.remove(previous.token);
+        }
+        match CompositorDirWatch::start(&self.compositor.loop_handle, dir.clone()) {
+            Ok(watch) => self.compositor_dir_watch = Some(watch),
+            Err(e) => warn!("Not reloading on changes to {}: {e}", dir.display()),
+        }
     }
 
     fn announce_existing_outputs(&self) {

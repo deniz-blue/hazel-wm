@@ -6,6 +6,7 @@ bin_dir="${HAZEL_BIN_DIR:-/usr/local/bin}"
 session_dir="${HAZEL_SESSION_DIR:-/usr/share/wayland-sessions}"
 share_dir="${HAZEL_SHARE_DIR:-/usr/local/share}"
 portal_config="$share_dir/xdg-desktop-portal/hazel-portals.conf"
+data_dir="$share_dir/hazel"
 
 fail() {
 	printf 'hazel install: %s\n' "$*" >&2
@@ -72,6 +73,7 @@ $as_root install -Dm755 "$files/hazel" "$bin_dir/hazel"
 $as_root install -Dm755 "$files/hazel-session" "$bin_dir/hazel-session"
 $as_root install -Dm644 "$work/hazel.desktop" "$session_dir/hazel.desktop"
 $as_root install -Dm644 "$files/hazel-portals.conf" "$portal_config"
+$as_root install -Dm644 -t "$data_dir" "$files"/data/*
 
 cat <<EOF
 
@@ -80,7 +82,8 @@ Installed:
   $bin_dir/hazel-session, which starts Hazel with its log in ~/.local/state/hazel/hazel.log
   $session_dir/hazel.desktop, so display managers list Hazel
   $portal_config, which picks the portals for screen sharing and file pickers
+  $data_dir, the setup screen Hazel shows until you have a config
 
-Next, write a config: https://hazel.deniz.blue/guide/first-config
-To remove Hazel: ${as_root:+$as_root }rm $bin_dir/hazel $bin_dir/hazel-session $session_dir/hazel.desktop $portal_config
+Next, start Hazel: https://hazel.deniz.blue/guide/installation#starting-hazel
+To remove Hazel: ${as_root:+$as_root }rm -r $bin_dir/hazel $bin_dir/hazel-session $session_dir/hazel.desktop $portal_config $data_dir
 EOF

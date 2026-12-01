@@ -204,6 +204,8 @@ function Rect:split(axis, ratio, gap) end
 ---@field outputs OutputList
 ---@field drawables DrawableList
 ---@field is_reload boolean
+---@field compositor_dir string
+---@field config_dir string
 ---@field wayland_display string
 ---@field is_session_locked boolean
 ---@field store table
