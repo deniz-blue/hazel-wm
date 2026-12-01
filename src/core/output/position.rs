@@ -13,7 +13,7 @@ use crate::core::{
     Hazel,
     animation::{animated::Animated, property::AnimatedProperty, value::Value},
     compositor::HazelCompositor,
-    outputs::is_output_ignored,
+    output::is_output_ignored,
 };
 
 #[derive(Default)]

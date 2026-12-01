@@ -22,10 +22,9 @@ use super::{
     store::ListedDrawable,
 };
 use crate::core::{
-    closing_windows::WindowSnapshot,
     compositor::HazelCompositor,
     render::{HazelElement, HazelRenderer},
-    window::rendering::popup_elements,
+    window::{closing::WindowSnapshot, rendering::popup_elements},
 };
 
 #[derive(Clone)]

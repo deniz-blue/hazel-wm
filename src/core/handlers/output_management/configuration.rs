@@ -10,7 +10,7 @@ use smithay::{
 use tracing::{info, warn};
 
 use super::configuration_head::{ConfigurationHeadData, RequestedHeadChanges};
-use crate::core::{Hazel, outputs::check_output_scale};
+use crate::core::{Hazel, output::check_output_scale};
 
 struct ConfiguredHead {
     output: WeakOutput,

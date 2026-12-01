@@ -19,7 +19,7 @@ use tracing::{error, info};
 
 use crate::{
     backend::{ModeChange, winit_capture::serve_capture_requests},
-    core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, outputs::is_output_drawn},
+    core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, output::is_output_drawn},
 };
 
 const FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_micros(16_667);

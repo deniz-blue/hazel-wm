@@ -14,7 +14,7 @@ use smithay::{
 
 use crate::core::{
     Hazel,
-    outputs::{is_output_ignored, is_output_powered},
+    output::{is_output_ignored, is_output_powered},
 };
 
 const VERSION: u32 = 1;

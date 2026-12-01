@@ -1,3 +1,5 @@
+pub mod position;
+
 use std::cell::{Cell, RefCell};
 
 use smithay::{

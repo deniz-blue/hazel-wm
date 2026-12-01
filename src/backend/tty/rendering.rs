@@ -14,7 +14,7 @@ use tracing::info;
 
 use crate::{
     backend::Backend,
-    core::{Hazel, outputs::is_output_drawn},
+    core::{Hazel, output::is_output_drawn},
 };
 
 impl Hazel {

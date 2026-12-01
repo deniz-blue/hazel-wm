@@ -13,8 +13,7 @@ use crate::{
             value::{Value as AnimatableValue, ValueKind},
         },
         drawing::drawable::DrawableParent,
-        output_position::output_position_animation_of,
-        outputs::{check_output_scale, is_output_ignored, is_output_powered},
+        output::{check_output_scale, is_output_ignored, is_output_powered, position::output_position_animation_of},
     },
     lua::{
         api::{

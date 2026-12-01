@@ -16,11 +16,11 @@ use smithay::{
 
 use crate::core::{
     blur::{BlurRequest, SurfaceTreePlacement},
-    closing_windows::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
     compositor::HazelCompositor,
     corner_cutout::CornerCutout,
     drawing::elements::physical_area,
     render::{HazelElement, HazelRenderer},
+    window::closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
 };
 
 struct Placement {

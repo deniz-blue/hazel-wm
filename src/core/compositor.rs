@@ -21,7 +21,6 @@ use crate::core::{
     blur::Blur,
     client_state::ClientState,
     clipboard::ClipboardState,
-    closing_windows::ClosingWindows,
     drawing::{Drawing, pixels::Color},
     input::{
         cursor::CursorImages,
@@ -32,6 +31,7 @@ use crate::core::{
     protocol_states::ProtocolStates,
     screenshot::ScreenshotRequest,
     session_lock::SessionLock,
+    window::closing::ClosingWindows,
 };
 
 const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];
