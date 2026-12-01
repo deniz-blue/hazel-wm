@@ -1,6 +1,8 @@
 # Class `Seat`
 
-A group of input devices with one keyboard focus and one pointer, from [`wm.input.seats`](./SeatList). Hazel has one seat, `seat0`, with every device on it.
+A group of input devices with one keyboard focus and one pointer, from [`wm.input.seats`](./SeatList).
+
+Devices start on `seat0`. [`device:set_seat`](./InputDevice#set_seat) moves one to another seat, which is made for it. A seat exists while a device is on it.
 
 ## Properties
 
@@ -23,8 +25,6 @@ The seat's pointer.
 ### `seat:keyboard() -> Keyboard?` {#keyboard}
 
 The seat's keyboard.
-
-- Adding a keyboard device replaces it. Look it up again rather than keeping an old one.
 
 - nil while no keyboard device is on the seat.
 

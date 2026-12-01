@@ -77,6 +77,7 @@ impl Hazel {
     pub fn send_gesture(
         &mut self,
         pointer: &PointerHandle<Hazel>,
+        device: Option<String>,
         mut gesture: Gesture,
         time: u32,
     ) -> Result<(), String> {
@@ -86,8 +87,8 @@ impl Hazel {
             gesture.fingers = active.fingers;
         }
         self.notify_idle_activity();
-        let forwarded = if gesture.phase == GesturePhase::Begin { !self.emit_gesture_event(pointer, gesture) } else {
-            self.emit_gesture_event(pointer, gesture);
+        let forwarded = if gesture.phase == GesturePhase::Begin { !self.emit_gesture_event(pointer, device, gesture) } else {
+            self.emit_gesture_event(pointer, device, gesture);
             active.is_some_and(|active| active.forwarded)
         };
         self.track_gesture(pointer, gesture, forwarded);
@@ -97,8 +98,8 @@ impl Hazel {
         Ok(())
     }
 
-    fn emit_gesture_event(&self, pointer: &PointerHandle<Hazel>, gesture: Gesture) -> bool {
-        let event = PointerGestureEvent::new(gesture, pointer.clone(), self.compositor.modifiers_of_pointer(pointer));
+    fn emit_gesture_event(&self, pointer: &PointerHandle<Hazel>, device: Option<String>, gesture: Gesture) -> bool {
+        let event = PointerGestureEvent::new(gesture, pointer.clone(), device, self.compositor.modifiers_of_pointer(pointer));
         let default_action = event.default_action.clone();
         let _ = self.wm().input.events.emit(PointerGestureEvent::EVENT_NAME, event);
         default_action.is_prevented()
@@ -154,12 +155,13 @@ impl Hazel {
         kind: GestureKind,
         event: &E,
     ) {
-        let Some((_, pointer)) = self.compositor.get_pointer_handle(&event.device().id()) else {
+        let device_id = event.device().id();
+        let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
             return;
         };
         let mut gesture = Gesture::new(kind, GesturePhase::Begin);
         gesture.fingers = event.fingers();
-        let _ = self.send_gesture(&pointer, gesture, event.time_msec());
+        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
     }
 
     pub fn on_gesture_end<E: GestureEndEvent<B>, B: smithay::backend::input::InputBackend>(
@@ -167,32 +169,35 @@ impl Hazel {
         kind: GestureKind,
         event: &E,
     ) {
-        let Some((_, pointer)) = self.compositor.get_pointer_handle(&event.device().id()) else {
+        let device_id = event.device().id();
+        let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
             return;
         };
         let mut gesture = Gesture::new(kind, GesturePhase::End);
         gesture.cancelled = event.cancelled();
-        let _ = self.send_gesture(&pointer, gesture, event.time_msec());
+        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
     }
 
     pub fn on_swipe_update<B: smithay::backend::input::InputBackend>(&mut self, event: &B::GestureSwipeUpdateEvent) {
-        let Some((_, pointer)) = self.compositor.get_pointer_handle(&event.device().id()) else {
+        let device_id = event.device().id();
+        let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
             return;
         };
         let mut gesture = Gesture::new(GestureKind::Swipe, GesturePhase::Update);
         gesture.delta = (event.delta_x(), event.delta_y()).into();
-        let _ = self.send_gesture(&pointer, gesture, event.time_msec());
+        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
     }
 
     pub fn on_pinch_update<B: smithay::backend::input::InputBackend>(&mut self, event: &B::GesturePinchUpdateEvent) {
-        let Some((_, pointer)) = self.compositor.get_pointer_handle(&event.device().id()) else {
+        let device_id = event.device().id();
+        let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
             return;
         };
         let mut gesture = Gesture::new(GestureKind::Pinch, GesturePhase::Update);
         gesture.delta = (event.delta_x(), event.delta_y()).into();
         gesture.scale = event.scale();
         gesture.rotation = event.rotation();
-        let _ = self.send_gesture(&pointer, gesture, event.time_msec());
+        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
     }
 }
 

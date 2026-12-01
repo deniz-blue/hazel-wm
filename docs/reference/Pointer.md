@@ -2,18 +2,12 @@
 
 A seat's pointer. Get one from [`seat:pointer()`](./Seat#pointer) or the [`new_pointer`](./Input#new_pointer) event.
 
-`new_pointer` doesn't fire again after a reload, so set up the pointers that are already there as well:
+All pointer devices on a seat share one pointer. `new_pointer` fires again for every pointer after a reload, so one handler sets them all up:
 
 ```lua
-local function set_up_pointer(pointer)
+wm.input:on("new_pointer", function(pointer)
 	pointer.cursor.size = 32
-end
-
-for _, seat in ipairs(wm.input.seats:all()) do
-	local seat_pointer = seat:pointer()
-	if seat_pointer then set_up_pointer(seat_pointer) end
-end
-wm.input:on("new_pointer", set_up_pointer)
+end)
 ```
 
 Moving a window with Super and the left button, with the pointer grabbed for the drag:

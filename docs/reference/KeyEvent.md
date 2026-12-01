@@ -52,6 +52,20 @@ The symbol without modifiers. Shift and A gives `a`. Use it for bindings.
 
 Every symbol the key produces with the current layout and modifiers. Usually one.
 
+### `event.device: InputDevice?` <Badge type="info" text="read only" /> {#device}
+
+The [device](./InputDevice) the key came from.
+
+- nil for events made from Lua with [`keyboard:key`](./Keyboard#key), and once the device is unplugged.
+
+```lua
+wm.input:on("key", function(event)
+	if not (event.device and event.device.name == "macro pad") then return end
+	event:prevent_default()
+	if event.state == "Pressed" and event.raw_key == Key.F13 then Process.spawn("foot") end
+end)
+```
+
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
 The modifiers after this key took effect. Pressing Shift gives `shift = true` on that same event, releasing it gives false.

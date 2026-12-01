@@ -85,7 +85,7 @@ impl UserData for Pointer {
                 };
                 GlobalHazel::try_with(|hazel| {
                     hazel
-                        .press_pointer_button(&this.0, button.0, state, 0)
+                        .press_pointer_button(&this.0, None, button.0, state, 0)
                         .map_err(|e| mlua::Error::external(e.to_string()))
                 })
             },
@@ -105,7 +105,7 @@ impl UserData for Pointer {
                     }
                 };
                 GlobalHazel::try_with(|hazel| {
-                    hazel.send_scroll(&this.0, scroll, 0).map_err(|error| mlua::Error::external(error.to_string()))?;
+                    hazel.send_scroll(&this.0, None, scroll, 0).map_err(|error| mlua::Error::external(error.to_string()))?;
                     Ok(())
                 })
             },
@@ -116,7 +116,7 @@ impl UserData for Pointer {
             |_, this, (kind, phase, options): (String, String, Option<mlua::Table>)| {
                 let gesture = parse_gesture(&kind, &phase, options)?;
                 GlobalHazel::try_with(|hazel| {
-                    hazel.send_gesture(&this.0, gesture, 0).map_err(mlua::Error::external)
+                    hazel.send_gesture(&this.0, None, gesture, 0).map_err(mlua::Error::external)
                 })
             },
         );
@@ -152,6 +152,7 @@ impl UserData for Pointer {
 
 #[derive(Clone)]
 pub struct PointerButtonEvent {
+    pub device: Option<String>,
     pub serial: Serial,
     pub utime: u64,
     pub button: u32,
@@ -186,6 +187,10 @@ impl InputEvent for PointerButtonEvent {
     fn default_action(&self) -> &PreventableDefault {
         &self.default_action
     }
+
+    fn device_id(&self) -> Option<&str> {
+        self.device.as_deref()
+    }
 }
 
 impl UserData for PointerButtonEvent {
@@ -203,6 +208,7 @@ impl UserData for PointerButtonEvent {
 
 #[derive(Clone)]
 pub struct PointerScrollEvent {
+    pub device: Option<String>,
     pub scroll: Scroll,
     pub pointer: PointerHandle<Hazel>,
     pub modifiers: ModifiersState,
@@ -223,6 +229,10 @@ impl InputEvent for PointerScrollEvent {
     fn default_action(&self) -> &PreventableDefault {
         &self.default_action
     }
+
+    fn device_id(&self) -> Option<&str> {
+        self.device.as_deref()
+    }
 }
 
 impl UserData for PointerScrollEvent {
@@ -240,6 +250,7 @@ impl UserData for PointerScrollEvent {
 
 #[derive(Clone)]
 pub struct PointerMoveEvent {
+    pub device: Option<String>,
     pub delta: Point<f64, Logical>,
     pub delta_unaccel: Point<f64, Logical>,
     pub position: Point<f64, Logical>,
@@ -284,6 +295,10 @@ impl InputEvent for PointerMoveEvent {
 
     fn default_action(&self) -> &PreventableDefault {
         &self.default_action
+    }
+
+    fn device_id(&self) -> Option<&str> {
+        self.device.as_deref()
     }
 }
 

@@ -5,7 +5,7 @@ use crate::{
     core::{GlobalHazel, focus::FocusTarget},
     lua::{
         api::{
-            geometry::LuaPoint, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer,
+            geometry::LuaPoint, wm_input_devices::InputDeviceList, wm_input_seats::SeatList, wm_layers::Layer as LuaLayer,
             wm_windows::Window as LuaWindow,
         },
         event_handler::{LuaEventHandler, add_checked_events},
@@ -23,7 +23,7 @@ const INPUT_EVENTS: EventList = EventList::only(&[
     "pointer_scroll(event: PointerScrollEvent)",
     "pointer_constraint(constraint: PointerConstraint)",
     "pointer_gesture(event: PointerGestureEvent)",
-    "new_keyboard(keyboard: Keyboard)",
+    "new_device(device: InputDevice)",
     "new_pointer(pointer: Pointer)",
 ]);
 
@@ -64,6 +64,7 @@ impl FromLua for LuaFocusTarget {
 impl UserData for Input {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("seats: SeatList", |_, _| Ok(SeatList));
+        fields.add_typed_field("devices: InputDeviceList", |_, _| Ok(InputDeviceList));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {

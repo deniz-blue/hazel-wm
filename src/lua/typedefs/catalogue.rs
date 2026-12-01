@@ -2,7 +2,7 @@ use mlua::UserData;
 use smithay::utils::Logical;
 
 use crate::{
-    core::input::cursor::CursorShape,
+    core::input::{cursor::CursorShape, devices::{CAPABILITY_NAMES, InputCapabilities}},
     lua::{
         api::{
             anim::{LuaAnimated, SPRING_OPTIONS},
@@ -18,6 +18,7 @@ use crate::{
             wm_input::Input,
             wm_input_constraints::PointerConstraint,
             wm_input_cursor::Cursor,
+            wm_input_devices::{InputDeviceList, LuaInputDevice},
             wm_input_gestures::{GESTURE_KINDS, GESTURE_PHASES, PointerGestureEvent},
             wm_input_keyboard::{KeyEvent, Keyboard, Modifiers},
             wm_input_pointer::{Pointer, PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
@@ -103,6 +104,7 @@ pub fn catalogue() -> Vec<Typedef> {
         alias("CursorShapeName", quoted_union(CursorShape::all().map(CursorShape::name))),
         alias("GestureKind", quoted_union(names(&GESTURE_KINDS))),
         alias("GesturePhase", quoted_union(names(&GESTURE_PHASES))),
+        alias("InputCapability", quoted_union(CAPABILITY_NAMES)),
         alias("PressState", quoted_union(["pressed", "released"])),
         alias("ResizeEdges", quoted_union(["top", "bottom", "left", "right", "top_left", "top_right", "bottom_left", "bottom_right", "none"])),
         userdata::<LuaPoint<f64, Logical>>("Point"),
@@ -118,6 +120,9 @@ pub fn catalogue() -> Vec<Typedef> {
         shape(&SPRING_OPTIONS),
         userdata::<Input>("Input"),
         userdata::<SeatList>("SeatList"),
+        userdata::<InputDeviceList>("InputDeviceList"),
+        userdata::<LuaInputDevice>("InputDevice"),
+        userdata::<InputCapabilities>("InputCapabilities"),
         userdata::<ShortcutsInhibitor>("ShortcutsInhibitor"),
         userdata::<OutputList>("OutputList"),
         userdata::<SeatClipboard>("SeatClipboard"),

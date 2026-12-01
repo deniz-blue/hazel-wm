@@ -1,0 +1,38 @@
+# Class `InputCapabilities`
+
+What kind of device an [InputDevice](./InputDevice) is, from [`device.capabilities`](./InputDevice#capabilities). One device can have several, such as a keyboard with a touchpad built in.
+
+```lua
+wm.input:on("new_device", function(device)
+	if device.capabilities:has("touchpad") then device.tap_to_click = true end
+end)
+```
+
+## Capabilities
+
+- `keyboard`: has keys.
+- `pointer`: moves the pointer: a mouse, touchpad or trackball.
+- `touchpad`: a pointer that can be tapped. Only found when Hazel reads devices through libinput, so never when it runs nested in a window.
+- `touch`: a touchscreen.
+- `tablet_tool`: a pen on a drawing tablet.
+- `tablet_pad`: the buttons and rings on a drawing tablet.
+- `gesture`: reports swipes and pinches, usually a touchpad.
+- `switch`: a lid or tablet-mode switch.
+
+## Methods
+
+### `capabilities:has(name: string) -> boolean` {#has}
+
+Whether the device has this capability.
+
+- false for an unknown name.
+
+### `capabilities:list() -> string[]` {#list}
+
+Every capability the device has, in the order above, as a new table of names.
+
+```lua
+for _, device in ipairs(wm.input.devices:all()) do
+	print(device.name, table.concat(device.capabilities:list(), ", "))
+end
+```

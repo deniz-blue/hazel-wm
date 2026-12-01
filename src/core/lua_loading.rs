@@ -42,6 +42,7 @@ impl Hazel {
         self.announce_existing_outputs();
         self.announce_existing_windows();
         self.announce_existing_layers();
+        self.announce_existing_devices();
         let _ = self.wm().events.emit("ready", ());
         info!("{} Lua", if is_reload { "Reloaded" } else { "Loaded" });
     }

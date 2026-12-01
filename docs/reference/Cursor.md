@@ -8,18 +8,12 @@ What a pointer shows on screen, from [`pointer.cursor`](./Pointer#cursor). Each 
 A larger cursor with a ring around the hotspot, on every pointer:
 
 ```lua
-local function style_cursor(cursor)
-	cursor.size = 32
-	cursor.drawables = {
+wm.input:on("new_pointer", function(pointer)
+	pointer.cursor.size = 32
+	pointer.cursor.drawables = {
 		Drawable.rect({ left = -14, top = -14, width = 28, height = 28, radius = 14, border_width = 2, border_color = "#ffffff99" }),
 	}
-end
-
-for _, seat in ipairs(wm.input.seats:all()) do
-	local seat_pointer = seat:pointer()
-	if seat_pointer then style_cursor(seat_pointer.cursor) end
-end
-wm.input:on("new_pointer", function(new_pointer) style_cursor(new_pointer.cursor) end)
+end)
 ```
 
 ## Properties

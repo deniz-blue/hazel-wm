@@ -1,9 +1,12 @@
 use smithay::backend::input::{InputBackend, InputEvent};
+
+use crate::core::input::devices::LibinputHandle;
 use std::error::Error as StdError;
 
 use crate::core::{Hazel, input::gestures::GestureKind};
 
 pub mod device_events;
+pub mod devices;
 pub mod gestures;
 pub mod keyboard_events;
 pub mod pointer;
@@ -17,7 +20,10 @@ impl Hazel {
     pub fn process_input<B: InputBackend>(
         &mut self,
         event: InputEvent<B>,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
+    ) -> std::result::Result<(), Box<dyn StdError>>
+    where
+        B::Device: LibinputHandle,
+    {
         match event {
             InputEvent::DeviceAdded { device } => self.on_device_added(&device),
             InputEvent::DeviceRemoved { device } => self.on_device_removed(&device),

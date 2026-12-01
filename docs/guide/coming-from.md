@@ -11,7 +11,7 @@ In Hyprland and niri you set options and the compositor does the rest. In Hazel 
 | `env = GTK_THEME,Adwaita:dark` | `environment { }` | `spawn_env.GTK_THEME = "Adwaita:dark"`: [Session](./recipes/session#environment-for-apps) |
 | `windowrule = float, class:pavucontrol` | `window-rule { match app-id=...; open-floating true; }` | a check on `window.app_id` when the window first draws: [Window rules](./recipes/windows#window-rules) |
 | `monitor = DP-1, 2560x1440@144, 0x0, 1` | `output "DP-1" { mode ...; position ...; }` | an `added` handler on `wm.outputs`: [Monitor layout](./recipes/outputs#monitor-layout) |
-| `input { kb_layout = us }` | `input { keyboard { xkb { layout "us"; } } }` | `keyboard.layout = "us"`: [Keyboard layout](./recipes/input#keyboard-layout-and-repeat) |
+| `input { kb_layout = us }` | `input { keyboard { xkb { layout "us"; } } }` | `device.keyboard_layout = "us"`: [Keyboard layout](./recipes/input#keyboard-layout-and-repeat) |
 | `natural_scroll = true` | `natural-scroll` | a `pointer_scroll` handler: [Natural scrolling](./recipes/input#natural-scrolling) |
 | `gaps_in`, `border_size`, `col.active_border` | `gaps`, `focus-ring`, `border` | `gap` in [Tiling](./recipes/layouts#tiling), and [Borders](./recipes/windows#borders-that-show-focus) |
 | `rounding` | `geometry-corner-radius` | `window.box.corner_radius = 8` |
@@ -26,4 +26,4 @@ In Hyprland and niri you set options and the compositor does the rest. In Hazel 
 
 Nothing happens by default. A config with no `new_window` handler leaves every window at the top-left corner, unfocused. That's why [your first config](./first-config) is the base every recipe builds on.
 
-Not there yet: blur, touchpad settings such as tap-to-click and pointer acceleration, and turning monitors off when idle.
+Not there yet: blur, pointer acceleration, and turning monitors off when idle.

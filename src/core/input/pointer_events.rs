@@ -37,12 +37,13 @@ impl Hazel {
             return Ok(());
         };
 
-        self.press_pointer_button(&pointer, event.button_code(), event.state(), event.time())
+        self.press_pointer_button(&pointer, Some(device_id), event.button_code(), event.state(), event.time())
     }
 
     pub fn press_pointer_button(
         &mut self,
         pointer: &PointerHandle<Hazel>,
+        device: Option<String>,
         button: u32,
         state: ButtonState,
         utime: u64,
@@ -64,6 +65,7 @@ impl Hazel {
         }
 
         let event = PointerButtonEvent {
+            device,
             button,
             state,
             serial,
@@ -102,6 +104,7 @@ impl Hazel {
         };
 
         let event = PointerMoveEvent {
+            device: Some(device_id),
             default_action: PreventableDefault::default(),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
@@ -128,6 +131,7 @@ impl Hazel {
             .or_default()
             .previous_absolute_position = position;
         self.send_pointer_motion(PointerMoveEvent {
+            device: None,
             default_action: PreventableDefault::default(),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
@@ -237,6 +241,7 @@ impl Hazel {
             .previous_absolute_position = location_output;
 
         self.send_pointer_motion(PointerMoveEvent {
+            device: Some(device_id),
             default_action: PreventableDefault::default(),
             pointer: pointer_handle.clone(),
             delta,
@@ -266,17 +271,19 @@ impl Hazel {
             horizontal_v120: event.amount_v120(Axis::Horizontal),
             vertical_v120: event.amount_v120(Axis::Vertical),
         };
-        self.send_scroll(&pointer, scroll, event.time_msec())
+        self.send_scroll(&pointer, Some(device_id), scroll, event.time_msec())
     }
 
     pub fn send_scroll(
         &mut self,
         pointer: &PointerHandle<Hazel>,
+        device: Option<String>,
         scroll: Scroll,
         time: u32,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
         let event = PointerScrollEvent {
+            device,
             scroll,
             pointer: pointer.clone(),
             modifiers: self.compositor.modifiers_of_pointer(pointer),

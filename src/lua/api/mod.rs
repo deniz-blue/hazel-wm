@@ -19,6 +19,7 @@ pub mod wm_clipboard;
 pub mod wm_input;
 pub mod wm_input_constraints;
 pub mod wm_input_cursor;
+pub mod wm_input_devices;
 pub mod wm_input_events;
 pub mod wm_input_gestures;
 pub mod wm_input_keyboard;

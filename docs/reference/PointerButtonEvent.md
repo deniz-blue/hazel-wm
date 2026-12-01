@@ -28,6 +28,12 @@ Which button. Compare it with a `Button.*` value: `event.button == Button.Left`.
 
 Capitalised, unlike the `state` [`pointer:button`](./Pointer#button) takes.
 
+### `event.device: InputDevice?` <Badge type="info" text="read only" /> {#device}
+
+The [device](./InputDevice) the button is on.
+
+- nil for events made from Lua with [`pointer:button`](./Pointer#button), and once the device is unplugged.
+
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
 The modifiers on the keyboard of the pointer's seat.

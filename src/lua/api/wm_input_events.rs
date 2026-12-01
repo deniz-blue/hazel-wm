@@ -3,10 +3,10 @@ use std::{cell::Cell, rc::Rc};
 use mlua::{UserData, UserDataFields, UserDataMethods};
 use smithay::input::keyboard::ModifiersState;
 
-use crate::lua::{
-    api::{unknown_fields::add_unknown_field_errors, wm_input_keyboard::Modifiers},
+use crate::{core::GlobalHazel, lua::{
+    api::{unknown_fields::add_unknown_field_errors, wm_input_devices::LuaInputDevice, wm_input_keyboard::Modifiers},
     typedefs::typed_registration::{TypedFields, TypedMethods},
-};
+}};
 
 #[derive(Clone, Debug, Default)]
 pub struct PreventableDefault(Rc<Cell<bool>>);
@@ -26,10 +26,17 @@ pub trait InputEvent: UserData + 'static {
 
     fn modifiers(&self) -> ModifiersState;
     fn default_action(&self) -> &PreventableDefault;
+    fn device_id(&self) -> Option<&str>;
 }
 
 pub fn add_input_event_fields<T: InputEvent, F: UserDataFields<T>>(fields: &mut F) {
     fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers(this.modifiers())));
+    fields.add_typed_field("device: InputDevice?", |_, this| {
+        let Some(id) = this.device_id() else {
+            return Ok(None);
+        };
+        GlobalHazel::try_with(|hazel| Ok(hazel.compositor.input_device(id).map(|device| LuaInputDevice(device.id.clone()))))
+    });
 }
 
 pub fn add_input_event_methods<T: InputEvent, M: UserDataMethods<T>>(methods: &mut M) {

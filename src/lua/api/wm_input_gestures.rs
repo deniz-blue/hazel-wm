@@ -46,6 +46,7 @@ pub fn parse_gesture(kind: &str, phase: &str, options: Option<Table>) -> mlua::R
 
 #[derive(Clone)]
 pub struct PointerGestureEvent {
+    pub device: Option<String>,
     pub gesture: Gesture,
     pub pointer: PointerHandle<Hazel>,
     pub modifiers: ModifiersState,
@@ -53,8 +54,8 @@ pub struct PointerGestureEvent {
 }
 
 impl PointerGestureEvent {
-    pub fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, modifiers: ModifiersState) -> Self {
-        Self { gesture, pointer, modifiers, default_action: PreventableDefault::default() }
+    pub fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, device: Option<String>, modifiers: ModifiersState) -> Self {
+        Self { device, gesture, pointer, modifiers, default_action: PreventableDefault::default() }
     }
 
     pub const EVENT_NAME: &str = "pointer_gesture";
@@ -69,6 +70,10 @@ impl InputEvent for PointerGestureEvent {
 
     fn default_action(&self) -> &PreventableDefault {
         &self.default_action
+    }
+
+    fn device_id(&self) -> Option<&str> {
+        self.device.as_deref()
     }
 }
 

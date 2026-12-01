@@ -1,166 +1,216 @@
 use smithay::{
-    backend::input::{Device, DeviceCapability},
+    backend::input::Device,
     input::keyboard::XkbConfig,
 };
-use std::{collections::HashMap, error::Error as StdError};
-use tracing::{error, info};
+use std::error::Error as StdError;
+use tracing::{error, info, warn};
 
 use crate::{
-    core::{Hazel, input::pointer::PointerState},
-    lua::api::{wm_input_keyboard::Keyboard as LuaKeyboard, wm_input_pointer::Pointer as LuaPointer},
+    core::{
+        Hazel,
+        input::{
+            devices::{DeviceSettings, InputCapabilities, InputDevice, KeyboardSettings, LibinputHandle, SettingsChanges},
+            pointer::PointerState,
+        },
+    },
+    lua::api::{wm_input_devices::LuaInputDevice, wm_input_pointer::Pointer as LuaPointer},
 };
 
 impl Hazel {
-    pub fn on_device_added(
-        &mut self,
-        device: &impl Device,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn on_device_added(&mut self, device: &(impl Device + LibinputHandle)) -> std::result::Result<(), Box<dyn StdError>> {
+        let mut added = InputDevice::new(device);
+        info!("Device added: {} ({})", added.id, added.name);
+        added.staged = Some(added.default_settings());
+        let id = added.id.clone();
+        self.compositor.input_devices.push(added);
+        if let Err(e) = self.wm().input.events.emit("new_device", LuaInputDevice(id.clone())) {
+            error!("new_device handlers failed for {id}: {e}");
+        }
+        self.apply_staged_device_settings(&id);
+        Ok(())
+    }
+
+    pub fn on_device_removed(&mut self, device: &impl Device) -> std::result::Result<(), Box<dyn StdError>> {
         let id = device.id();
-        info!("Device added: {id}");
+        info!("Device removed: {id}");
+        let Some(index) = self.compositor.input_devices.iter().position(|device| device.id == id) else {
+            return Ok(());
+        };
+        let removed = self.compositor.input_devices.remove(index);
+        if let Some(seat) = removed.applied_seat() {
+            self.leave_seat(&removed.capabilities, seat);
+        }
+        Ok(())
+    }
 
-        let seat_to_assign = String::from("seat0");
+    pub fn announce_existing_devices(&mut self) {
+        let ids: Vec<String> = self
+            .compositor
+            .input_devices
+            .iter_mut()
+            .map(|device| {
+                device.staged = Some(device.default_settings());
+                device.id.clone()
+            })
+            .collect();
+        for id in &ids {
+            if let Err(e) = self.wm().input.events.emit("new_device", LuaInputDevice(id.clone())) {
+                error!("new_device handlers failed for {id}: {e}");
+            }
+        }
+        let pointers_before: Vec<_> = self.compositor.seats.values().filter_map(smithay::input::Seat::get_pointer).collect();
+        for id in &ids {
+            self.apply_staged_device_settings(id);
+        }
+        let kept_pointers: Vec<_> = pointers_before.into_iter().filter(|pointer| self.compositor.pointers.contains_key(pointer)).collect();
+        for pointer in kept_pointers {
+            if let Err(e) = self.wm().input.events.emit("new_pointer", LuaPointer(pointer)) {
+                error!("new_pointer handlers failed: {e}");
+            }
+        }
+    }
 
-        let mut seat = if let Some(seat) = self.compositor.seats.get(&seat_to_assign) {
+    pub fn change_device_settings(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut DeviceSettings) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let device = self.compositor.input_device_mut(id).ok_or_else(|| format!("the input device {id} was unplugged"))?;
+        if let Some(staged) = &mut device.staged {
+            return change(staged);
+        }
+        let mut wanted = device.settings();
+        change(&mut wanted)?;
+        self.apply_device_settings(id, &wanted);
+        Ok(())
+    }
+
+    fn apply_staged_device_settings(&mut self, id: &str) {
+        if let Some(wanted) = self.compositor.input_device_mut(id).and_then(|device| device.staged.take()) {
+            self.apply_device_settings(id, &wanted);
+        }
+    }
+
+    fn apply_device_settings(&mut self, id: &str, wanted: &DeviceSettings) {
+        let Some(device) = self.compositor.input_device_mut(id) else {
+            return;
+        };
+        let changes = SettingsChanges::between(device.applied.as_ref(), wanted);
+        if !changes.any() {
+            return;
+        }
+        let previous_seat = device.applied_seat().map(ToOwned::to_owned);
+        let capabilities = device.capabilities.clone();
+        let libinput = device.libinput.clone();
+        device.applied = Some(wanted.clone());
+
+        if changes.seat {
+            info!("Device {id} goes to seat {}", wanted.seat);
+            if let Some(previous) = previous_seat {
+                self.leave_seat(&capabilities, &previous);
+            }
+            self.join_seat(&capabilities, wanted);
+        } else if let (true, Some(keyboard)) = (changes.keyboard, &wanted.keyboard) {
+            self.configure_seat_keyboard(&wanted.seat, keyboard);
+        }
+
+        let Some(mut libinput) = libinput else {
+            return;
+        };
+        if let (true, Some(enabled)) = (changes.tap_to_click, wanted.tap_to_click)
+            && let Err(e) = libinput.config_tap_set_enabled(enabled)
+        {
+            warn!("Could not set tap to click on {id}: {e:?}");
+        }
+        if let (true, Some(enabled)) = (changes.natural_scroll, wanted.natural_scroll)
+            && let Err(e) = libinput.config_scroll_set_natural_scroll_enabled(enabled)
+        {
+            warn!("Could not set natural scrolling on {id}: {e:?}");
+        }
+    }
+
+    fn join_seat(&mut self, capabilities: &InputCapabilities, wanted: &DeviceSettings) {
+        let mut seat = if let Some(seat) = self.compositor.seats.get(&wanted.seat) {
             seat.clone()
         } else {
-            info!("Creating new seat: {seat_to_assign}");
-            let seat = self
-                .compositor
-                .smithay
-                .seat_state
-                .new_wl_seat(&self.display_handle, seat_to_assign.clone());
-            self.compositor
-                .seats
-                .insert(seat_to_assign.clone(), seat.clone());
+            info!("Creating new seat: {}", wanted.seat);
+            let seat = self.compositor.smithay.seat_state.new_wl_seat(&self.display_handle, wanted.seat.clone());
+            self.compositor.seats.insert(wanted.seat.clone(), seat.clone());
             seat
         };
 
-        if device.has_capability(DeviceCapability::Keyboard) {
-            info!("Adding keyboard capability to seat {seat_to_assign}");
-            match seat.add_keyboard(
-                XkbConfig::default(),
-                self.compositor.key_repeat.delay,
-                self.compositor.key_repeat.rate,
-            ) {
-                Ok(keyboard) => self
-                    .wm()
-                    .input
-                    .events
-                    .emit("new_keyboard", LuaKeyboard(keyboard))?,
-                Err(e) => error!("Could not add keyboard to seat {seat_to_assign}: {e}"),
-            }
-        }
-
-        if device.has_capability(DeviceCapability::Pointer) {
-            info!("Adding pointer capability to seat {seat_to_assign}");
-            let pointer = seat.add_pointer();
-            self.compositor
-                .pointers
-                .insert(pointer.clone(), PointerState::new());
-            self.wm()
-                .input
-                .events
-                .emit("new_pointer", LuaPointer(pointer))?;
-        }
-
-        info!("Assigning device {id} to seat {seat_to_assign}");
-        let assigned = SeatDevice {
-            seat: seat_to_assign,
-            keyboard: device.has_capability(DeviceCapability::Keyboard),
-            pointer: device.has_capability(DeviceCapability::Pointer),
-        };
-        self.compositor.device_to_seat.insert(id, assigned);
-        Ok(())
-    }
-
-    pub fn on_device_removed(
-        &mut self,
-        device: &impl Device,
-    ) -> std::result::Result<(), Box<dyn StdError>> {
-        let id = device.id();
-        info!("Device removed: {id}");
-
-        let Some(removed) = self.compositor.device_to_seat.remove(&id) else {
-            info!("Device {id} was not assigned to any seat");
-            return Ok(());
-        };
-        let remaining = &self.compositor.device_to_seat;
-        let takes_keyboard_away = removed.takes_keyboard_away(remaining);
-        let takes_pointer_away = removed.takes_pointer_away(remaining);
-        if let Some(seat) = self.compositor.seats.get_mut(&removed.seat) {
-            info!("Removing device {id} from seat {}", removed.seat);
-            if takes_keyboard_away {
-                seat.remove_keyboard();
-            }
-            if takes_pointer_away {
-                if let Some(pointer) = seat.get_pointer() {
-                    self.compositor.pointers.remove(&pointer);
-                }
-                seat.remove_pointer();
-            }
-        }
-
-        self.compositor.seats.retain(|seat_name, seat| {
-            let has_keyboard = seat.get_keyboard().is_some();
-            let has_pointer = seat.get_pointer().is_some();
-            let has_touch = seat.get_touch().is_some();
-            if !has_keyboard && !has_pointer && !has_touch {
-                info!("Removing empty seat: {seat_name}");
-                false
+        if let Some(keyboard) = wanted.keyboard.as_ref().filter(|_| capabilities.has("keyboard")) {
+            if seat.get_keyboard().is_some() {
+                self.configure_seat_keyboard(&wanted.seat, keyboard);
             } else {
-                true
+                let config = XkbConfig { layout: &keyboard.layout, ..XkbConfig::default() };
+                match seat.add_keyboard(config, keyboard.repeat.delay, keyboard.repeat.rate) {
+                    Ok(_) => {
+                        self.compositor.seat_keyboard_settings.insert(wanted.seat.clone(), keyboard.clone());
+                    }
+                    Err(e) => error!("Could not add a keyboard to seat {}: {e}", wanted.seat),
+                }
             }
-        });
+        }
 
-        Ok(())
-    }
-}
-
-pub struct SeatDevice {
-    pub seat: String,
-    pub keyboard: bool,
-    pub pointer: bool,
-}
-
-impl SeatDevice {
-    pub fn takes_keyboard_away(&self, remaining: &HashMap<String, SeatDevice>) -> bool {
-        self.keyboard && !remaining.values().any(|device| device.seat == self.seat && device.keyboard)
+        if capabilities.has("pointer") && seat.get_pointer().is_none() {
+            let pointer = seat.add_pointer();
+            self.compositor.pointers.insert(pointer.clone(), PointerState::new());
+            if let Err(e) = self.wm().input.events.emit("new_pointer", LuaPointer(pointer)) {
+                error!("new_pointer handlers failed: {e}");
+            }
+        }
     }
 
-    pub fn takes_pointer_away(&self, remaining: &HashMap<String, SeatDevice>) -> bool {
-        self.pointer && !remaining.values().any(|device| device.seat == self.seat && device.pointer)
+    fn leave_seat(&mut self, capabilities: &InputCapabilities, seat_name: &str) {
+        let on_seat = |capability: &str| {
+            self.compositor
+                .input_devices
+                .iter()
+                .any(|device| device.applied_seat() == Some(seat_name) && device.capabilities.has(capability))
+        };
+        let keyboard_stays = on_seat("keyboard");
+        let pointer_stays = on_seat("pointer");
+        let seat_stays = self.compositor.input_devices.iter().any(|device| device.applied_seat() == Some(seat_name));
+        let Some(seat) = self.compositor.seats.get_mut(seat_name) else {
+            return;
+        };
+        if capabilities.has("keyboard") && !keyboard_stays {
+            seat.remove_keyboard();
+            self.compositor.seat_keyboard_settings.remove(seat_name);
+        }
+        if capabilities.has("pointer") && !pointer_stays {
+            if let Some(pointer) = seat.get_pointer() {
+                self.compositor.pointers.remove(&pointer);
+            }
+            seat.remove_pointer();
+        }
+        if !seat_stays {
+            info!("Removing empty seat: {seat_name}");
+            if let Some(seat) = self.compositor.seats.remove(seat_name)
+                && let Some(global) = seat.global()
+            {
+                self.display_handle.remove_global::<Hazel>(global);
+            }
+            self.compositor.seat_keyboard_settings.remove(seat_name);
+        }
     }
-}
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn device(seat: &str, keyboard: bool, pointer: bool) -> SeatDevice {
-        SeatDevice { seat: seat.to_owned(), keyboard, pointer }
-    }
-
-    #[test]
-    fn removing_one_of_two_keyboards_keeps_the_seat_keyboard() {
-        let mut devices = HashMap::from([
-            ("laptop-keyboard".to_owned(), device("seat0", true, false)),
-            ("usb-keyboard".to_owned(), device("seat0", true, false)),
-            ("other-seat-keyboard".to_owned(), device("seat1", true, false)),
-        ]);
-        let first = devices.remove("usb-keyboard").unwrap();
-        assert!(!first.takes_keyboard_away(&devices));
-        let last = devices.remove("laptop-keyboard").unwrap();
-        assert!(last.takes_keyboard_away(&devices));
-    }
-
-    #[test]
-    fn a_keyboard_with_a_touchpad_keeps_the_pointer_while_a_mouse_remains() {
-        let mut devices = HashMap::from([
-            ("keyboard-with-touchpad".to_owned(), device("seat0", true, true)),
-            ("mouse".to_owned(), device("seat0", false, true)),
-        ]);
-        let removed = devices.remove("keyboard-with-touchpad").unwrap();
-        assert!(removed.takes_keyboard_away(&devices));
-        assert!(!removed.takes_pointer_away(&devices));
+    pub fn configure_seat_keyboard(&mut self, seat_name: &str, wanted: &KeyboardSettings) {
+        let Some(keyboard) = self.compositor.seats.get(seat_name).and_then(smithay::input::Seat::get_keyboard) else {
+            return;
+        };
+        let current = self.compositor.seat_keyboard_settings.get(seat_name).cloned();
+        if current.as_ref().map(|current| &current.layout) != Some(&wanted.layout) {
+            let config = XkbConfig { layout: &wanted.layout, ..XkbConfig::default() };
+            if let Err(e) = keyboard.set_xkb_config(self, config) {
+                error!("Could not load the keyboard layout {:?} on seat {seat_name}: {e}", wanted.layout);
+                return;
+            }
+        }
+        if current.as_ref().map(|current| current.repeat) != Some(wanted.repeat) {
+            keyboard.change_repeat_info(wanted.repeat.rate, wanted.repeat.delay);
+        }
+        self.compositor.seat_keyboard_settings.insert(seat_name.to_owned(), wanted.clone());
     }
 }

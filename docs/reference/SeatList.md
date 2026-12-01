@@ -4,8 +4,8 @@ Every seat, sorted by name, as `wm.input.seats`.
 
 Implements: [`List<Seat>`](./List)
 
-- Hazel puts every input device on one seat, `seat0`, made when the first device appears.
-- Empty while the config first runs. After a reload the seat is there.
+- Devices start on `seat0`, made when the first device appears. [`device:set_seat`](./InputDevice#set_seat) makes more.
+- Empty while the config first runs. After a reload the seats are there.
 
 ## Methods
 

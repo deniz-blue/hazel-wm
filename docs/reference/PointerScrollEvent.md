@@ -35,6 +35,12 @@ What did the scrolling: a mouse wheel, fingers on a touchpad, or a continuous so
 - A tilted wheel is `"wheel"`.
 - For [`pointer:scroll`](./Pointer#scroll), the source it was given.
 
+### `event.device: InputDevice?` <Badge type="info" text="read only" /> {#device}
+
+The [device](./InputDevice) that scrolled.
+
+- nil for events made from Lua with [`pointer:scroll`](./Pointer#scroll), and once the device is unplugged.
+
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
 The modifiers on the keyboard of the pointer's seat.

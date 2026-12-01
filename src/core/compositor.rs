@@ -61,7 +61,7 @@ use smithay::output::WeakOutput;
 use crate::core::handlers::{foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, screencopy::ScreencopyState};
 use smithay::wayland::foreign_toplevel_list::ForeignToplevelHandle;
 use crate::core::drawing::Drawing;
-use crate::core::input::device_events::SeatDevice;
+use crate::core::input::devices::{InputDevice, KeyboardSettings};
 use crate::core::animation::FrameClock;
 use crate::core::closing_windows::ClosingWindows;
 use crate::core::session_lock::SessionLock;
@@ -76,7 +76,7 @@ pub struct ScreenshotRequest {
     pub with_cursor: bool,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct KeyRepeat {
     pub rate: i32,
     pub delay: i32,
@@ -94,11 +94,11 @@ pub struct HazelCompositor {
     pub space: Space<Window>,
     pub smithay: HazelSmithay,
     pub seats: HashMap<String, Seat<Hazel>>,
-    pub device_to_seat: HashMap<String, SeatDevice>,
+    pub input_devices: Vec<InputDevice>,
+    pub seat_keyboard_settings: HashMap<String, KeyboardSettings>,
     pub pointers: HashMap<PointerHandle<Hazel>, PointerState>,
     pub screenshot_requests: Vec<ScreenshotRequest>,
     pub clipboard: ClipboardState,
-    pub key_repeat: KeyRepeat,
     pub session_lock: SessionLock,
     pub listed_toplevels: Vec<(Window, ForeignToplevelHandle)>,
     pub pending_dmabuf_imports: Vec<(Dmabuf, ImportNotifier)>,
@@ -229,11 +229,11 @@ impl HazelCompositor {
             },
 
             seats: HashMap::new(),
-            device_to_seat: HashMap::new(),
+            input_devices: Vec::new(),
+            seat_keyboard_settings: HashMap::new(),
             pointers: HashMap::new(),
             screenshot_requests: Vec::new(),
             clipboard: ClipboardState::default(),
-            key_repeat: KeyRepeat::default(),
             session_lock: SessionLock::default(),
             listed_toplevels: Vec::new(),
             pending_dmabuf_imports: Vec::new(),
@@ -281,10 +281,18 @@ impl HazelCompositor {
         wanted
     }
 
+    pub fn input_device(&self, id: &str) -> Option<&InputDevice> {
+        self.input_devices.iter().find(|device| device.id == id)
+    }
+
+    pub fn input_device_mut(&mut self, id: &str) -> Option<&mut InputDevice> {
+        self.input_devices.iter_mut().find(|device| device.id == id)
+    }
+
     pub fn get_seat_of(&self, device_id: &str) -> Option<Seat<Hazel>> {
-        self.device_to_seat
-            .get(device_id)
-            .and_then(|device| self.seats.get(&device.seat).cloned())
+        self.input_device(device_id)
+            .and_then(InputDevice::applied_seat)
+            .and_then(|seat| self.seats.get(seat).cloned())
     }
 
     pub fn seat_of_pointer(&self, pointer: &PointerHandle<Hazel>) -> Option<Seat<Hazel>> {

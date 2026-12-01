@@ -101,17 +101,13 @@ end)
 bind(mod .. " shift", "r", function() wm:reload() end)
 bind(mod .. " shift", "e", function() wm:quit() end)
 
-local function set_up_keyboard(keyboard)
-	keyboard.layout = keyboard_layout
-	keyboard.repeat_rate = 30
-	keyboard.repeat_delay = 300
-end
-
-for _, each_seat in ipairs(wm.input.seats:all()) do
-	local keyboard = each_seat:keyboard()
-	if keyboard then set_up_keyboard(keyboard) end
-end
-wm.input:on("new_keyboard", set_up_keyboard)
+wm.input:on("new_device", function(device)
+	if device.capabilities:has("keyboard") then
+		device.keyboard_layout = keyboard_layout
+		device.key_repeat_rate = 30
+		device.key_repeat_delay = 300
+	end
+end)
 
 local border_width = 2
 local border_colors = { focused = "#88c0d0", unfocused = "#4c566a" }

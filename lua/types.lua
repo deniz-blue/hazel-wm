@@ -122,6 +122,7 @@ function Drawable.window(spec) end
 ---@alias CursorShapeName "default"|"context-menu"|"help"|"pointer"|"progress"|"wait"|"cell"|"crosshair"|"text"|"vertical-text"|"alias"|"copy"|"move"|"no-drop"|"not-allowed"|"grab"|"grabbing"|"e-resize"|"n-resize"|"ne-resize"|"nw-resize"|"s-resize"|"se-resize"|"sw-resize"|"w-resize"|"ew-resize"|"ns-resize"|"nesw-resize"|"nwse-resize"|"col-resize"|"row-resize"|"all-scroll"|"zoom-in"|"zoom-out"|"dnd-ask"|"all-resize"|"none"
 ---@alias GestureKind "swipe"|"pinch"|"hold"
 ---@alias GesturePhase "begin"|"update"|"end"
+---@alias InputCapability "keyboard"|"pointer"|"touchpad"|"touch"|"tablet_tool"|"tablet_pad"|"gesture"|"switch"
 ---@alias PressState "pressed"|"released"
 ---@alias ResizeEdges "top"|"bottom"|"left"|"right"|"top_left"|"top_right"|"bottom_left"|"bottom_right"|"none"
 
@@ -321,6 +322,7 @@ function Animated:settled() end
 
 ---@class Input
 ---@field seats SeatList
+---@field devices InputDeviceList
 local Input = {}
 
 ---@param point Point
@@ -367,8 +369,8 @@ function Input:on(event, callback) end
 ---@return fun() unlisten
 function Input:on(event, callback) end
 
----@param event "new_keyboard"
----@param callback fun(keyboard: Keyboard)
+---@param event "new_device"
+---@param callback fun(device: InputDevice)
 ---@return fun() unlisten
 function Input:on(event, callback) end
 
@@ -395,6 +397,47 @@ function SeatList:count() end
 ---@param name string
 ---@return Seat?
 function SeatList:name(name) end
+
+---@class InputDeviceList : List<InputDevice>
+local InputDeviceList = {}
+
+--- The item at `index`, counting from 1; nil out of range.
+---@param index integer
+---@return InputDevice
+function InputDeviceList:get(index) end
+
+--- A new plain array of the items; changing it changes nothing else.
+---@return InputDevice[]
+function InputDeviceList:all() end
+
+---@return integer
+function InputDeviceList:count() end
+
+---@class InputDevice
+---@field name string
+---@field capabilities InputCapabilities
+---@field keyboard_layout string?
+---@field key_repeat_rate integer?
+---@field key_repeat_delay integer?
+---@field tap_to_click boolean?
+---@field natural_scroll boolean?
+local InputDevice = {}
+
+---@return Seat?
+function InputDevice:seat() end
+
+---@param name string
+function InputDevice:set_seat(name) end
+
+---@class InputCapabilities
+local InputCapabilities = {}
+
+---@param name InputCapability
+---@return boolean
+function InputCapabilities:has(name) end
+
+---@return InputCapability[]
+function InputCapabilities:list() end
 
 ---@class ShortcutsInhibitor
 local ShortcutsInhibitor = {}
@@ -570,6 +613,7 @@ function Pointer:seat() end
 ---@field state "Pressed"|"Released"
 ---@field pointer Pointer
 ---@field modifiers Modifiers
+---@field device InputDevice?
 local PointerButtonEvent = {}
 
 function PointerButtonEvent:prevent_default() end
@@ -581,6 +625,7 @@ function PointerButtonEvent:prevent_default() end
 ---@field output_position Point?
 ---@field pointer Pointer
 ---@field modifiers Modifiers
+---@field device InputDevice?
 local PointerMoveEvent = {}
 
 function PointerMoveEvent:prevent_default() end
@@ -590,6 +635,7 @@ function PointerMoveEvent:prevent_default() end
 ---@field source PointerScrollSource
 ---@field pointer Pointer
 ---@field modifiers Modifiers
+---@field device InputDevice?
 local PointerScrollEvent = {}
 
 function PointerScrollEvent:prevent_default() end
@@ -617,6 +663,7 @@ function Cursor:on(event, callback) end
 ---@field cancelled boolean
 ---@field pointer Pointer
 ---@field modifiers Modifiers
+---@field device InputDevice?
 local PointerGestureEvent = {}
 
 function PointerGestureEvent:prevent_default() end
@@ -648,9 +695,6 @@ function PointerConstraint:window() end
 ---@operator concat(any): string
 
 ---@class Keyboard
----@field layout string
----@field repeat_rate integer
----@field repeat_delay integer
 local Keyboard = {}
 
 ---@return Seat?
@@ -672,6 +716,7 @@ function Keyboard:key(evdev_code, state) end
 ---@field raw_key Keysym
 ---@field keys Keysym[]
 ---@field modifiers Modifiers
+---@field device InputDevice?
 local KeyEvent = {}
 
 function KeyEvent:prevent_default() end

@@ -48,21 +48,14 @@ local function first_installed_terminal()
 	return terminals[1]
 end
 
-local function keyboards()
-	local found = {}
-	for _, seat in ipairs(wm.input.seats:all()) do
-		local keyboard = seat:keyboard()
-		if keyboard then found[#found + 1] = keyboard end
-	end
-	return found
+local function set_layout(device)
+	if not device.capabilities:has("keyboard") then return end
+	layout_loads = layout_loads and choices.keyboard ~= "" and pcall(function() device.keyboard_layout = choices.keyboard end)
 end
 
 local function apply_layout()
 	layout_loads = choices.keyboard ~= ""
-	if not layout_loads then return end
-	for _, keyboard in ipairs(keyboards()) do
-		layout_loads = pcall(function() keyboard.layout = choices.keyboard end) and layout_loads
-	end
+	for _, device in ipairs(wm.input.devices:all()) do set_layout(device) end
 end
 
 local function text(spec)
@@ -305,8 +298,8 @@ wm.input:on("pointer_button", function(event)
 	redraw()
 end)
 
-wm.input:on("new_keyboard", function(keyboard)
-	layout_loads = choices.keyboard ~= "" and pcall(function() keyboard.layout = choices.keyboard end)
+wm.input:on("new_device", function(device)
+	set_layout(device)
 	redraw()
 end)
 
@@ -316,4 +309,3 @@ wm.outputs:on("added", function(output)
 end)
 wm.outputs:on("removed", function(output) panels[output.name] = nil end)
 
-apply_layout()

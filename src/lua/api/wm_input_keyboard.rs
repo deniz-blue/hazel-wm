@@ -1,16 +1,15 @@
 use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
-use crate::lua::api::field_setter::add_field_setter;
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
 
 use mlua::UserData;
 use smithay::{
     backend::input::{KeyState, Keycode},
-    input::keyboard::{KeyboardHandle, Keysym, ModifiersState, XkbConfig},
+    input::keyboard::{KeyboardHandle, Keysym, ModifiersState},
     utils::Serial,
 };
 
 use crate::{
-    core::{GlobalHazel, Hazel, locking::LockRecovering},
+    core::{GlobalHazel, Hazel},
     lua::{
         api::{wm_input_seats::Seat as LuaSeat, wm_input_sym::LuaKeysym},
         typedefs::typed_registration::{TypedFields, TypedMethods},
@@ -21,51 +20,7 @@ const EVDEV_TO_XKB_KEYCODE_OFFSET: u32 = 8;
 
 pub struct Keyboard(pub KeyboardHandle<Hazel>);
 
-fn repeat_setting(name: &str, value: i32) -> mlua::Result<i32> {
-    if value < 0 {
-        return Err(mlua::Error::external(format!("{name} must not be negative, got {value}")));
-    }
-    Ok(value)
-}
-
 impl UserData for Keyboard {
-    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("layout: string", |_, this| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(this.0.with_xkb_state(hazel, |k| {
-                    let state = k.xkb().lock_recovering();
-                    state.layout_name(state.active_layout()).to_owned()
-                }))
-            })
-        });
-        add_field_setter(fields, "layout", |_, this, keymap: String| {
-            if keymap.contains('\0') {
-                return Err(mlua::Error::external("a keymap name cannot contain a NUL byte"));
-            }
-            GlobalHazel::try_with(|hazel| {
-                this.0
-                    .set_xkb_config(hazel, XkbConfig { layout: &keymap, ..XkbConfig::default() })
-                    .map_err(|e| mlua::Error::external(format!("the keyboard layout {keymap:?} could not be set: {e}")))
-            })
-        });
-        fields.add_typed_field("repeat_rate: integer", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.rate)));
-        add_field_setter(fields, "repeat_rate", |_, _, rate: i32| {
-            let rate = repeat_setting("repeat_rate", rate)?;
-            GlobalHazel::try_with(|hazel| {
-                hazel.set_key_repeat(rate, hazel.compositor.key_repeat.delay);
-                Ok(())
-            })
-        });
-        fields.add_typed_field("repeat_delay: integer", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.key_repeat.delay)));
-        add_field_setter(fields, "repeat_delay", |_, _, delay: i32| {
-            let delay = repeat_setting("repeat_delay", delay)?;
-            GlobalHazel::try_with(|hazel| {
-                hazel.set_key_repeat(hazel.compositor.key_repeat.rate, delay);
-                Ok(())
-            })
-        });
-    }
-
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Keyboard");
         methods.add_typed_method("seat(): Seat?", |_, this, (): ()| {
@@ -91,7 +46,7 @@ impl UserData for Keyboard {
             };
             GlobalHazel::try_with(|hazel| {
                 hazel
-                    .press_key(&this.0, Keycode::new(evdev_code + EVDEV_TO_XKB_KEYCODE_OFFSET), state, 0)
+                    .press_key(&this.0, None, Keycode::new(evdev_code + EVDEV_TO_XKB_KEYCODE_OFFSET), state, 0)
                     .map_err(|e| mlua::Error::external(e.to_string()))
             })
         });
@@ -101,6 +56,7 @@ impl UserData for Keyboard {
 
 #[derive(Clone, Debug)]
 pub struct KeyEvent {
+    pub device: Option<String>,
     pub keyboard: KeyboardHandle<Hazel>,
     pub keycode: Keycode,
     pub keysym: Keysym,
@@ -127,6 +83,10 @@ impl InputEvent for KeyEvent {
 
     fn default_action(&self) -> &PreventableDefault {
         &self.default_action
+    }
+
+    fn device_id(&self) -> Option<&str> {
+        self.device.as_deref()
     }
 }
 

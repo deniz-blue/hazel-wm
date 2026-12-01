@@ -1,6 +1,6 @@
 # Class `Input`
 
-Keyboard and pointer input from every seat, reached as `wm.input`.
+Input devices, and keyboard and pointer input from every seat, reached as `wm.input`.
 
 A key binding is a `key` handler that checks the key and modifiers and calls `prevent_default()`:
 
@@ -16,12 +16,18 @@ end)
 
 ## Properties
 
+### `wm.input.devices: InputDeviceList` <Badge type="info" text="read only" /> {#devices}
+
+Every input device. See [InputDevice](./InputDevice).
+
+- Empty while the config first runs. Devices arrive afterwards through [`new_device`](#new_device).
+
 ### `wm.input.seats: SeatList` <Badge type="info" text="read only" /> {#seats}
 
-Every seat, sorted by name. Hazel puts every input device on one seat, `seat0`.
+Every seat, sorted by name. Devices start on `seat0`, and [`device:set_seat`](./InputDevice#set_seat) moves them.
 
-- Empty while the config first runs. Devices arrive afterwards through [`new_keyboard`](#new_keyboard) and [`new_pointer`](#new_pointer).
-- After a reload the seat is already there.
+- Empty while the config first runs.
+- After a reload the seats are already there.
 
 ```lua
 local first_seat = wm.input.seats:get(1)
@@ -103,20 +109,26 @@ A touchpad swipe, pinch or hold, once for each step.
 
 - `event:prevent_default()` on `"begin"` keeps the whole gesture from the app. On later steps it does nothing.
 
-### `"new_keyboard" (keyboard: Keyboard)` {#new_keyboard}
+### `"new_device" (device: InputDevice)` {#new_device}
 
-A keyboard device was added.
+A device was plugged in. Set its layout, touchpad settings and seat here.
 
-- The layout goes back to the default each time. Set it again here (see [Keyboard](./Keyboard)). The repeat rate and delay are kept.
-- Fires for the keyboards found at startup, just after the config has run.
-- Doesn't fire again for them after a reload, so set those up directly too.
+- Fires for the devices found at startup, just after the config has run.
+- After a reload it fires once for every device, so the handler sets up all of them.
+- The device starts from its defaults on `seat0` each time. Hazel applies the result once every handler has run, and changes only what differs. See [InputDevice](./InputDevice).
+
+```lua
+wm.input:on("new_device", function(device)
+	if device.capabilities:has("keyboard") then device.keyboard_layout = "de" end
+end)
+```
 
 ### `"new_pointer" (pointer: Pointer)` {#new_pointer}
 
-A pointer device was added.
+A seat got a pointer, when the first pointer device joins it.
 
 - Fires for the pointers found at startup, just after the config has run.
-- Doesn't fire again for them after a reload.
+- After a reload it fires once for every seat's pointer.
 
 ## Requests
 

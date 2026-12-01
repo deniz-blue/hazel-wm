@@ -6,7 +6,6 @@ use smithay::{
 use std::error::Error as StdError;
 use tracing::{error, info, warn};
 
-use crate::core::compositor::KeyRepeat;
 use crate::{
     core::Hazel,
     lua::api::{wm_input_events::PreventableDefault, wm_input_keyboard::KeyEvent},
@@ -18,17 +17,26 @@ impl Hazel {
         event: &B::KeyboardKeyEvent,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let device_id = event.device().id();
-        let Some((_, keyboard)) = self.compositor.get_keyboard_handle(&device_id) else {
+        let Some((seat, keyboard)) = self.compositor.get_keyboard_handle(&device_id) else {
             warn!("Keyboard event from device {device_id} that no seat has");
             return Ok(());
         };
+        let device_keyboard = self
+            .compositor
+            .input_device(&device_id)
+            .and_then(|device| device.applied.as_ref())
+            .and_then(|settings| settings.keyboard.clone());
+        if let Some(device_keyboard) = device_keyboard {
+            self.configure_seat_keyboard(seat.name(), &device_keyboard);
+        }
 
-        self.press_key(&keyboard, event.key_code(), event.state(), event.time_msec())
+        self.press_key(&keyboard, Some(device_id), event.key_code(), event.state(), event.time_msec())
     }
 
     pub fn press_key(
         &mut self,
         keyboard: &KeyboardHandle<Hazel>,
+        device: Option<String>,
         keycode: Keycode,
         state: KeyState,
         time: u32,
@@ -47,6 +55,7 @@ impl Hazel {
             move |hazel, modifiers, kh| {
                 let event = KeyEvent {
                     keyboard,
+                    device,
                     keycode,
                     keysym: kh.modified_sym(),
                     keysyms: kh.modified_syms(),
@@ -85,16 +94,5 @@ impl Hazel {
         );
 
         Ok(())
-    }
-}
-
-impl Hazel {
-    pub fn set_key_repeat(&mut self, rate: i32, delay: i32) {
-        self.compositor.key_repeat = KeyRepeat { rate, delay };
-        for seat in self.compositor.seats.values() {
-            if let Some(keyboard) = seat.get_keyboard() {
-                keyboard.change_repeat_info(rate, delay);
-            }
-        }
     }
 }

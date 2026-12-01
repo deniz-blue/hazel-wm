@@ -65,6 +65,12 @@ On an end, whether the gesture was called off rather than finished, for example 
 
 - False on other steps.
 
+### `event.device: InputDevice?` <Badge type="info" text="read only" /> {#device}
+
+The [device](./InputDevice) the fingers are on.
+
+- nil for events made from Lua with [`pointer:gesture`](./Pointer#gesture), and once the device is unplugged.
+
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
 The modifiers on the keyboard of the pointer's seat.

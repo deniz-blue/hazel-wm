@@ -49,6 +49,12 @@ The same movement before acceleration, as games want it.
 
 - Same as [`delta`](#delta) for `pointer:move` and absolute devices.
 
+### `event.device: InputDevice?` <Badge type="info" text="read only" /> {#device}
+
+The [device](./InputDevice) that moved the pointer.
+
+- nil for events made from Lua with [`pointer:move`](./Pointer#move), and once the device is unplugged.
+
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 
 The modifiers on the keyboard of the pointer's seat.

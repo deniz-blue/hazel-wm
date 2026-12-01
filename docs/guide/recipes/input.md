@@ -7,21 +7,18 @@ All of them build on [your first config](../first-config).
 ## Keyboard layout and repeat
 
 ```lua
-local function set_up_keyboard(keyboard)
-	keyboard.layout = "us"
-	keyboard.repeat_rate = 30
-	keyboard.repeat_delay = 300
-end
-
-for _, each_seat in ipairs(wm.input.seats:all()) do
-	local keyboard = each_seat:keyboard()
-	if keyboard then set_up_keyboard(keyboard) end
-end
-wm.input:on("new_keyboard", set_up_keyboard)
+wm.input:on("new_device", function(device)
+	if device.capabilities:has("keyboard") then
+		device.keyboard_layout = "us"
+		device.key_repeat_rate = 30
+		device.key_repeat_delay = 300
+	end
+end)
 ```
 
-- `layout` takes the names `setxkbmap` takes, such as `"de"` or `"us,ru"`.
-- Plugging in a keyboard resets its layout, so `new_keyboard` sets it again. That event doesn't fire for keyboards that are already there when you save the config, so the loop above sets those.
+- `keyboard_layout` takes the names `setxkbmap` takes, such as `"de"` or `"us,ru"`.
+- `new_device` fires for each device when it is plugged in, and again for every device when you save the config. Delete a line and save, and that setting goes back to its default.
+- Each keyboard keeps its own layout. To give one keyboard another layout, check `device.name` first.
 - Bindings match `event.raw_key`, the key without Shift or the layout's other levels. `mod` + Q works the same on a Russian layout.
 
 ## Media keys
@@ -68,40 +65,29 @@ For a pipe or `$(...)`, start `sh -c` with the command line.
 ## The cursor
 
 ```lua
-local function style_cursor(pointer)
+wm.input:on("new_pointer", function(pointer)
 	pointer.cursor.theme = "Adwaita"
 	pointer.cursor.size = 24
-end
-
-for _, each_seat in ipairs(wm.input.seats:all()) do
-	local pointer = each_seat:pointer()
-	if pointer then style_cursor(pointer) end
-end
-wm.input:on("new_pointer", style_cursor)
+end)
 ```
 
 Without these, Hazel uses `XCURSOR_THEME` and `XCURSOR_SIZE` from its environment. Apps that draw their own cursor read those variables too, so set them before starting Hazel as well if your apps' cursors don't match.
 
-## Natural scrolling
+## Touchpad
 
-Turns touchpad scrolling around, so the content follows your fingers. Mouse wheels stay as they are. Add `wheel = true` to `natural` to turn those around too.
+Tap to click, and natural scrolling, where the content follows your fingers. Mice keep their wheel as it is.
 
 ```lua
-local natural = { finger = true }
-local rescrolling = false
-
-wm.input:on("pointer_scroll", function(event)
-	if rescrolling or not natural[event.source] then return end
-	event:prevent_default()
-	local delta = event.delta
-	if event.source == "wheel" then delta = Point(delta.x / 15, delta.y / 15) end
-	rescrolling = true
-	event.pointer:scroll(-delta.x, -delta.y, event.source)
-	rescrolling = false
+wm.input:on("new_device", function(device)
+	if device.capabilities:has("touchpad") then
+		device.tap_to_click = true
+		device.natural_scroll = true
+	end
 end)
 ```
 
-The handler keeps the scroll from the app and sends it again the other way. `pointer:scroll` fires `pointer_scroll` once more, which `rescrolling` lets through. A wheel scroll is sent in notches of 15 pixels.
+- These are libinput settings, so they only exist for devices Hazel reads through libinput: on a TTY, not in a nested window.
+- Setting one on a device that doesn't have it is an error, which is why the recipe checks for `"touchpad"` first.
 
 ## Touchpad swipes
 
@@ -131,17 +117,13 @@ end)
 ## All of them
 
 ```lua
-local function set_up_keyboard(keyboard)
-	keyboard.layout = "us"
-	keyboard.repeat_rate = 30
-	keyboard.repeat_delay = 300
-end
-
-for _, each_seat in ipairs(wm.input.seats:all()) do
-	local keyboard = each_seat:keyboard()
-	if keyboard then set_up_keyboard(keyboard) end
-end
-wm.input:on("new_keyboard", set_up_keyboard)
+wm.input:on("new_device", function(device)
+	if device.capabilities:has("keyboard") then
+		device.keyboard_layout = "us"
+		device.key_repeat_rate = 30
+		device.key_repeat_delay = 300
+	end
+end)
 
 local media_keys = {
 	XF86AudioRaiseVolume = { "wpctl", "set-volume", "-l", "1", "@DEFAULT_AUDIO_SINK@", "5%+" },
@@ -167,28 +149,16 @@ bind("shift", "Print", function()
 	spawn("sh", { "-c", 'grim -g "$(slurp)" - | wl-copy' })
 end)
 
-local function style_cursor(pointer)
+wm.input:on("new_pointer", function(pointer)
 	pointer.cursor.theme = "Adwaita"
 	pointer.cursor.size = 24
-end
+end)
 
-for _, each_seat in ipairs(wm.input.seats:all()) do
-	local pointer = each_seat:pointer()
-	if pointer then style_cursor(pointer) end
-end
-wm.input:on("new_pointer", style_cursor)
-
-local natural = { finger = true }
-local rescrolling = false
-
-wm.input:on("pointer_scroll", function(event)
-	if rescrolling or not natural[event.source] then return end
-	event:prevent_default()
-	local delta = event.delta
-	if event.source == "wheel" then delta = Point(delta.x / 15, delta.y / 15) end
-	rescrolling = true
-	event.pointer:scroll(-delta.x, -delta.y, event.source)
-	rescrolling = false
+wm.input:on("new_device", function(device)
+	if device.capabilities:has("touchpad") then
+		device.tap_to_click = true
+		device.natural_scroll = true
+	end
 end)
 
 local swiped = 0
