@@ -28,10 +28,10 @@ use crate::{
             wm_timers::WmTimers,
             wm_windows::WindowList,
         },
+        compositor_dir::config_dir,
         event_handler::LuaEventHandler,
         event_list::EventList,
         instruction_budget::InstructionBudget,
-        runtime::config_dir,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

@@ -1,5 +1,6 @@
 pub mod api;
 pub mod callback_errors;
+pub mod compositor_dir;
 pub mod event_handler;
 pub mod event_list;
 pub mod ext;

@@ -4,7 +4,7 @@ use mlua::Value;
 
 use crate::{
     core::drawing::image::{DecodedImage, ImageCache, ImageFit},
-    lua::{api::wm_windows::Window as LuaWindow, runtime::compositor_dir},
+    lua::{api::wm_windows::Window as LuaWindow, compositor_dir::compositor_dir},
 };
 
 pub const IMAGE_FITS: [(&str, ImageFit); 3] = [("stretch", ImageFit::Stretch), ("contain", ImageFit::Contain), ("cover", ImageFit::Cover)];

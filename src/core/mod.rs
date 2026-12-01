@@ -11,7 +11,8 @@ use crate::{
     core::compositor::HazelCompositor,
     lua::{
         api::wm::Wm,
-        runtime::{CompositorDirWatch, HazelLua, compositor_dir},
+        compositor_dir::{CompositorDirWatch, compositor_dir},
+        runtime::HazelLua,
     },
 };
 

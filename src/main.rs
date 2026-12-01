@@ -18,7 +18,7 @@ use crate::{
         processes::{PublishedSessionEnvironment, set_child_environment_defaults},
         shell_window::ShellWindow,
     },
-    lua::{runtime::search_compositor_dir, typedefs::lua_typedefs},
+    lua::{compositor_dir::search_compositor_dir, typedefs::lua_typedefs},
 };
 
 const LOOP_INTERVAL: Duration = Duration::from_millis(20);
