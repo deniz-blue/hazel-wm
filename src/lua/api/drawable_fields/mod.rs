@@ -5,10 +5,9 @@ mod placement;
 mod tests;
 mod text;
 
-use mlua::{IntoLua, Lua, Table, Value};
-
 pub(crate) use field_values::colour_or_animated;
 use field_values::{absent, boolean, is_animated, named_field_value, number_or_animated};
+use mlua::{IntoLua, Lua, Table, Value};
 pub use pictures::{IMAGE_FITS, image_path, load_image, pictured_window};
 pub use placement::DRAWABLE_LAYERS;
 use placement::{anchor, anchor_slot, anchor_value, set_placement_field};

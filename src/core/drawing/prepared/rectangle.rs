@@ -6,7 +6,6 @@ use smithay::{
     },
     utils::{Physical, Point, Rectangle, Size},
 };
-
 use tracing::warn;
 
 use super::bitmap::{Bitmap, too_many_pixels};
