@@ -35,6 +35,10 @@ fn main() -> ExitCode {
             ipc::client::repl(display.name.as_deref())
         }
         Command::Reload { display } => ipc::client::run_chunk(display.name.as_deref(), "wm:reload()"),
+        Command::Errors { display } => {
+            exit_when_stdout_closes();
+            ipc::client::print_lua_errors(display.name.as_deref())
+        }
         Command::Quit { display } => ipc::client::run_chunk(display.name.as_deref(), "wm:quit()"),
         Command::Config => {
             exit_when_stdout_closes();

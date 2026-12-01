@@ -20,7 +20,7 @@ In Hyprland and niri you set options and the compositor does the rest. In Hazel 
 | `general:layout = dwindle` or `master` | the scrolling layout | a function from area and windows to rectangles: [Layouts](./recipes/layouts) |
 | `bind = SUPER, 1, workspace, 1` | `Mod+1 { focus-workspace 1; }` | [Workspaces](./recipes/layouts#workspaces) |
 | `hyprctl dispatch ...`, `hyprctl clients` | `niri msg ...` | `hazel eval '<lua>'`: [Debugging](./debugging#hazel-eval-and-hazel-repl) |
-| `hyprctl reload` | reloads on save | reloads on save, or `hazel reload` |
+| `hyprctl reload` | reloads on save | reloads on save, or `hazel reload`. `hazel errors` shows what went wrong |
 | hyprlock, hypridle | swaylock, swayidle | the same programs: [Panels and lock screens](./recipes/panels-and-lock) |
 | XWayland | xwayland-satellite | xwayland-satellite: [X apps](./recipes/session#x-apps) |
 

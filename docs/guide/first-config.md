@@ -41,7 +41,7 @@ Run `hazel run` from a terminal in your current session. It opens as a window th
 
 Your own compositor sees keys before the Hazel window does, so its Super bindings win. While you try things nested, set `mod` below to `"alt"`.
 
-Hazel reloads the config whenever you save it, so leave it running while you edit.
+Hazel reloads the config whenever you save it, so leave it running while you edit. `hazel errors` shows what went wrong if a save didn't load.
 
 ## The config
 

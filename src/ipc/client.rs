@@ -9,15 +9,15 @@ use std::{
 
 use mlua::Lua;
 
-use super::{decode_reply, socket_path_for_display};
+use super::{Request, decode_reply, socket_path_for_display};
 
 const LUA_ERROR_EXIT: u8 = 1;
 const UNREACHABLE_EXIT: u8 = 2;
 
-fn send_chunk(path: &Path, chunk: &str) -> Result<Result<String, String>, String> {
+fn send_request(path: &Path, request: &Request) -> Result<Result<String, String>, String> {
     let unreachable = |error: io::Error| format!("cannot reach hazel at {}: {error}", path.display());
     let mut stream = UnixStream::connect(path).map_err(unreachable)?;
-    stream.write_all(chunk.as_bytes()).map_err(unreachable)?;
+    stream.write_all(request.encode()).map_err(unreachable)?;
     stream.shutdown(Shutdown::Write).map_err(unreachable)?;
     let mut reply = Vec::new();
     stream.read_to_end(&mut reply).map_err(unreachable)?;
@@ -50,11 +50,32 @@ pub fn eval(display: Option<&OsStr>, chunk: Option<String>) -> ExitCode {
     run_chunk(display, &chunk)
 }
 
+fn send_chunk(path: &Path, chunk: &str) -> Result<Result<String, String>, String> {
+    send_request(path, &Request::Chunk(chunk.as_bytes().to_vec()))
+}
+
 pub fn run_chunk(display: Option<&OsStr>, chunk: &str) -> ExitCode {
     let sent = socket_path_for_display(display).and_then(|path| send_chunk(&path, chunk));
     match sent {
         Ok(reply) => {
             if print_reply(reply) { ExitCode::SUCCESS } else { ExitCode::from(LUA_ERROR_EXIT) }
+        }
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::from(UNREACHABLE_EXIT)
+        }
+    }
+}
+
+pub fn print_lua_errors(display: Option<&OsStr>) -> ExitCode {
+    match socket_path_for_display(display).and_then(|path| send_request(&path, &Request::Errors)) {
+        Ok(Ok(report)) => {
+            println!("{report}");
+            ExitCode::SUCCESS
+        }
+        Ok(Err(report)) => {
+            println!("{report}");
+            ExitCode::from(LUA_ERROR_EXIT)
         }
         Err(error) => {
             eprintln!("{error}");
@@ -124,5 +145,34 @@ mod tests {
         assert!(!is_incomplete_chunk(&lua, "1 + 1\n"));
         assert!(!is_incomplete_chunk(&lua, "function f() end\n"));
         assert!(!is_incomplete_chunk(&lua, "this is not lua\n"));
+    }
+
+    #[test]
+    fn the_errors_request_reaches_the_socket_and_its_report_comes_back() {
+        use std::{os::unix::net::UnixListener, time::Instant};
+
+        use crate::{core::lua_errors::LuaErrors, ipc::encode_reply};
+
+        let dir = std::env::temp_dir().join(format!("hazel-errors-ipc-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("hazel-test.sock");
+        let _ = std::fs::remove_file(&path);
+        let listener = UnixListener::bind(&path).unwrap();
+        let now = Instant::now();
+        let mut errors = LuaErrors::default();
+        errors.record_failed_load("main.lua:1: bad".to_owned(), "/c/main.lua:1: bad".to_owned(), now);
+        let expected = errors.report(now);
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = Vec::new();
+            stream.read_to_end(&mut request).unwrap();
+            assert_eq!(Request::decode(request), Request::Errors);
+            stream.write_all(&encode_reply(&errors.report(now))).unwrap();
+        });
+        let reply = send_request(&path, &Request::Errors).unwrap();
+        server.join().unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(reply, expected);
+        assert!(reply.unwrap_err().starts_with("load failed 0.0 s ago\n\nload error, 1 time"));
     }
 }

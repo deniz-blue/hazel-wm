@@ -9,12 +9,13 @@ use std::{
         },
     },
     path::{Path, PathBuf},
+    time::Instant,
 };
 
 use smithay::reexports::calloop::{Interest, LoopHandle, Mode, PostAction, generic::Generic};
 use tracing::{info, warn};
 
-use super::{MAXIMUM_CHUNK_BYTES, encode_reply};
+use super::{MAXIMUM_CHUNK_BYTES, Request, encode_reply};
 use crate::{
     core::{
         GlobalHazel, Hazel,
@@ -50,7 +51,10 @@ fn answer(handle: &LoopHandle<'static, Hazel>, stream: UnixStream) -> io::Result
     let reply_handle = handle.clone();
     read_limited(handle, OwnedFd::from(stream), MAXIMUM_CHUNK_BYTES, move |hazel: &mut Hazel, chunk| {
         let reply = match chunk {
-            Ok(chunk) => hazel.run_chunk_from_socket(chunk),
+            Ok(request) => match Request::decode(request) {
+                Request::Chunk(chunk) => hazel.run_chunk_from_socket(chunk),
+                Request::Errors => hazel.compositor.lua_errors.borrow().report(Instant::now()),
+            },
             Err(error) => Err(format!("the chunk could not be read: {error}")),
         };
         if let Err(error) = write_all(&reply_handle, reply_stream, encode_reply(&reply).into()) {

@@ -35,43 +35,92 @@ const TEXT_COLOR: Color = [1.0, 1.0, 1.0, 1.0];
 
 pub type SharedLuaErrors = Rc<RefCell<LuaErrors>>;
 
-struct RepeatedCallbackError {
+struct RecordedLuaError {
     line: String,
+    full_text: String,
     count: u32,
-    shown_until: Instant,
+    last_at: Instant,
+}
+
+impl RecordedLuaError {
+    fn is_shown_as_callback_error(&self, now: Instant) -> bool {
+        self.last_at + CALLBACK_ERROR_SHOWN_FOR > now
+    }
+
+    fn shown_line(&self) -> String {
+        if self.count > 1 { format!("{}  x{}", self.line, self.count) } else { self.line.clone() }
+    }
+
+    fn report(&self, kind: &str, now: Instant) -> String {
+        let times = if self.count == 1 { "1 time".to_owned() } else { format!("{} times", self.count) };
+        format!("{kind}, {times}, last {}:\n{}", seconds_ago(self.last_at, now), self.full_text)
+    }
+}
+
+fn record_error(slot: &mut Option<RecordedLuaError>, line: String, full_text: String, now: Instant) {
+    match slot {
+        Some(recorded) if recorded.line == line => {
+            recorded.count += 1;
+            recorded.full_text = full_text;
+            recorded.last_at = now;
+        }
+        _ => *slot = Some(RecordedLuaError { line, full_text, count: 1, last_at: now }),
+    }
+}
+
+fn seconds_ago(then: Instant, now: Instant) -> String {
+    format!("{:.1} s ago", now.saturating_duration_since(then).as_secs_f64())
+}
+
+struct LoadAttempt {
+    at: Instant,
+    succeeded: bool,
 }
 
 #[derive(Default)]
 pub struct LuaErrors {
-    load_error: Option<String>,
-    callback_error: Option<RepeatedCallbackError>,
+    last_load: Option<LoadAttempt>,
+    load_error: Option<RecordedLuaError>,
+    callback_error: Option<RecordedLuaError>,
 }
 
 impl LuaErrors {
-    pub fn set_load_error(&mut self, line: String) {
-        self.load_error = Some(line);
+    pub fn record_failed_load(&mut self, line: String, full_text: String, now: Instant) {
+        self.last_load = Some(LoadAttempt { at: now, succeeded: false });
+        record_error(&mut self.load_error, line, full_text, now);
     }
 
-    pub fn clear_load_error(&mut self) {
+    pub fn record_successful_load(&mut self, now: Instant) {
+        self.last_load = Some(LoadAttempt { at: now, succeeded: true });
         self.load_error = None;
     }
 
-    pub fn add_callback_error(&mut self, line: String, now: Instant) {
-        let shown_until = now + CALLBACK_ERROR_SHOWN_FOR;
-        match &mut self.callback_error {
-            Some(shown) if shown.line == line && shown.shown_until > now => {
-                shown.count += 1;
-                shown.shown_until = shown_until;
-            }
-            _ => self.callback_error = Some(RepeatedCallbackError { line, count: 1, shown_until }),
+    pub fn add_callback_error(&mut self, line: String, full_text: String, now: Instant) {
+        if self.callback_error.as_ref().is_some_and(|shown| !shown.is_shown_as_callback_error(now)) {
+            self.callback_error = None;
         }
+        record_error(&mut self.callback_error, line, full_text, now);
+    }
+
+    fn shown_callback_error(&self, now: Instant) -> Option<&RecordedLuaError> {
+        self.callback_error.as_ref().filter(|shown| shown.is_shown_as_callback_error(now))
     }
 
     pub fn shown_lines(&self, now: Instant) -> Vec<String> {
-        let callback_line = self.callback_error.as_ref().filter(|shown| shown.shown_until > now).map(|shown| {
-            if shown.count > 1 { format!("{}  x{}", shown.line, shown.count) } else { shown.line.clone() }
-        });
-        self.load_error.iter().cloned().chain(callback_line).collect()
+        self.load_error.iter().chain(self.shown_callback_error(now)).map(RecordedLuaError::shown_line).collect()
+    }
+
+    pub fn report(&self, now: Instant) -> Result<String, String> {
+        let load_line = match &self.last_load {
+            None => "not loaded yet".to_owned(),
+            Some(LoadAttempt { at, succeeded: true }) => format!("loaded {}", seconds_ago(*at, now)),
+            Some(LoadAttempt { at, succeeded: false }) => format!("load failed {}", seconds_ago(*at, now)),
+        };
+        let errors: Vec<String> = [("load error", self.load_error.as_ref()), ("callback error", self.shown_callback_error(now))]
+            .into_iter()
+            .filter_map(|(kind, error)| error.map(|error| error.report(kind, now)))
+            .collect();
+        if errors.is_empty() { Ok(load_line) } else { Err(format!("{load_line}\n\n{}", errors.join("\n\n"))) }
     }
 }
 
@@ -180,30 +229,53 @@ mod tests {
         assert_eq!(first_line_of_lua_error(&error, Path::new("/c")), "main.lua:3: unexpected symbol near '='");
     }
 
+    fn add(errors: &mut LuaErrors, line: &str, now: Instant) {
+        errors.add_callback_error(line.to_owned(), format!("{line}\nstack traceback:"), now);
+    }
+
     #[test]
     fn the_same_callback_error_counts_up_and_a_different_one_replaces_it() {
         let mut errors = LuaErrors::default();
         let now = Instant::now();
-        errors.add_callback_error("a.lua:1: boom".to_owned(), now);
-        errors.add_callback_error("a.lua:1: boom".to_owned(), now);
-        errors.add_callback_error("a.lua:1: boom".to_owned(), now);
+        add(&mut errors, "a.lua:1: boom", now);
+        add(&mut errors, "a.lua:1: boom", now);
+        add(&mut errors, "a.lua:1: boom", now);
         assert_eq!(errors.shown_lines(now), ["a.lua:1: boom  x3"]);
-        errors.add_callback_error("a.lua:2: other".to_owned(), now);
+        add(&mut errors, "a.lua:2: other", now);
         assert_eq!(errors.shown_lines(now), ["a.lua:2: other"]);
     }
 
     #[test]
-    fn a_callback_error_goes_after_ten_seconds_and_a_load_error_stays_until_cleared() {
+    fn a_callback_error_goes_after_ten_seconds_and_a_load_error_stays_until_a_load_works() {
         let mut errors = LuaErrors::default();
         let now = Instant::now();
-        errors.set_load_error("main.lua:1: bad".to_owned());
-        errors.add_callback_error("main.lua:9: boom".to_owned(), now);
+        errors.record_failed_load("main.lua:1: bad".to_owned(), "main.lua:1: bad".to_owned(), now);
+        add(&mut errors, "main.lua:9: boom", now);
         assert_eq!(errors.shown_lines(now), ["main.lua:1: bad", "main.lua:9: boom"]);
         let later = now + CALLBACK_ERROR_SHOWN_FOR;
         assert_eq!(errors.shown_lines(later), ["main.lua:1: bad"]);
-        errors.add_callback_error("main.lua:9: boom".to_owned(), later);
+        add(&mut errors, "main.lua:9: boom", later);
         assert_eq!(errors.shown_lines(later), ["main.lua:1: bad", "main.lua:9: boom"]);
-        errors.clear_load_error();
+        errors.record_successful_load(later);
         assert_eq!(errors.shown_lines(later), ["main.lua:9: boom"]);
+    }
+
+    #[test]
+    fn the_report_starts_with_the_last_load_and_gives_each_error_in_full() {
+        let mut errors = LuaErrors::default();
+        let now = Instant::now();
+        assert_eq!(errors.report(now), Ok("not loaded yet".to_owned()));
+        errors.record_successful_load(now);
+        assert_eq!(errors.report(now + Duration::from_millis(2500)), Ok("loaded 2.5 s ago".to_owned()));
+        errors.record_failed_load("main.lua:1: bad".to_owned(), "/c/main.lua:1: bad".to_owned(), now);
+        errors.record_failed_load("main.lua:1: bad".to_owned(), "/c/main.lua:1: bad".to_owned(), now);
+        add(&mut errors, "main.lua:9: boom", now + Duration::from_secs(1));
+        let report = errors.report(now + Duration::from_secs(2)).unwrap_err();
+        assert_eq!(
+            report,
+            "load failed 2.0 s ago\n\nload error, 2 times, last 2.0 s ago:\n/c/main.lua:1: bad\n\ncallback error, 1 time, last 1.0 s ago:\nmain.lua:9: boom\nstack traceback:"
+        );
+        errors.record_successful_load(now + Duration::from_secs(3));
+        assert_eq!(errors.report(now + Duration::from_secs(20)), Ok("loaded 17.0 s ago".to_owned()));
     }
 }

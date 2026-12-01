@@ -6,7 +6,7 @@ use smithay::reexports::calloop::{LoopHandle, RegistrationToken};
 use tracing::info;
 
 use crate::{
-    core::{GlobalHazel, Hazel, lua_errors::SharedLuaErrors},
+    core::{Hazel, lua_errors::SharedLuaErrors},
     lua::api::{
         anim, color, insets, process, wm_drawables, wm_timers,
         wm_layers::LayerListeners,
@@ -190,7 +190,7 @@ impl CompositorDirWatch {
         let token = handle
             .insert_source(notify_source, move |event, (), state| {
                 if event.kind.is_modify() {
-                    GlobalHazel::execute(state, Hazel::load_lua);
+                    state.reload_requested = true;
                 }
             })
             .map_err(|e| e.error)?;

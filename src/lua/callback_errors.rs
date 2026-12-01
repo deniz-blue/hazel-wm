@@ -20,6 +20,6 @@ pub fn report_callback_error(lua: &Lua, context: &str, error: &mlua::Error) {
     error!("{context}: {error}");
     if let Some(reporter) = lua.app_data_ref::<LuaErrorReporter>() {
         let line = first_line_of_lua_error(error, &reporter.compositor_dir);
-        reporter.errors.borrow_mut().add_callback_error(line, Instant::now());
+        reporter.errors.borrow_mut().add_callback_error(line, format!("{context}: {error}"), Instant::now());
     }
 }

@@ -34,6 +34,11 @@ pub enum Command {
         #[command(flatten)]
         display: DisplayOption,
     },
+    #[command(about = "Print when the running Hazel last loaded its config, and the Lua errors it shows now in full")]
+    Errors {
+        #[command(flatten)]
+        display: DisplayOption,
+    },
     #[command(about = "Stop the running Hazel, as wm:quit() does")]
     Quit {
         #[command(flatten)]

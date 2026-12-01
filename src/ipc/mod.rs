@@ -9,6 +9,26 @@ pub mod server;
 pub const MAXIMUM_CHUNK_BYTES: usize = 4 * 1024 * 1024;
 const OK_LINE: &str = "ok\n";
 const ERROR_LINE: &str = "error\n";
+const ERRORS_REQUEST: &[u8] = b"errors\n";
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Request {
+    Chunk(Vec<u8>),
+    Errors,
+}
+
+impl Request {
+    pub fn encode(&self) -> &[u8] {
+        match self {
+            Self::Chunk(chunk) => chunk,
+            Self::Errors => ERRORS_REQUEST,
+        }
+    }
+
+    pub fn decode(bytes: Vec<u8>) -> Self {
+        if bytes == ERRORS_REQUEST { Self::Errors } else { Self::Chunk(bytes) }
+    }
+}
 
 pub fn socket_path_for(runtime_dir: &Path, wayland_display: &OsStr) -> PathBuf {
     let display = Path::new(wayland_display).file_name().unwrap_or(wayland_display);
@@ -61,5 +81,13 @@ mod tests {
             assert_eq!(decode_reply(&encode_reply(&reply)).unwrap(), reply);
         }
         assert!(decode_reply(b"what").is_err());
+    }
+
+    #[test]
+    fn the_errors_request_is_not_a_lua_chunk_and_round_trips() {
+        assert!(mlua::Lua::new().load(ERRORS_REQUEST).into_function().is_err());
+        for request in [Request::Errors, Request::Chunk(b"return 1".to_vec()), Request::Chunk(b"errors".to_vec())] {
+            assert_eq!(Request::decode(request.encode().to_vec()), request);
+        }
     }
 }

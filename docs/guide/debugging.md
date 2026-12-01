@@ -41,7 +41,17 @@ An error inside a handler, such as a key binding that calls something wrong, is 
 - A newer error replaces it.
 - The same error again counts up instead, as `x3`, and keeps the box up another 10 seconds.
 
+A load error that comes back the same on the next save counts up the same way.
+
 The boxes are drawn over everything, the lock screen too, so they show even when the config is too broken to draw anything.
+
+`hazel errors` prints the same errors in full, with their tracebacks, and when the config last loaded. It exits with 1 while there are errors, so a script can save the config and then check it:
+
+```sh
+hazel errors || echo "the config has errors"
+```
+
+See [`hazel errors`](/reference/socket#errors).
 
 ## `hazel eval` and `hazel repl`
 
