@@ -70,7 +70,7 @@ impl UserData for Input {
         add_unknown_field_errors(methods, "Input");
         add_checked_events(methods, "wm.input", INPUT_EVENTS, |input: &Input| &input.events);
 
-        methods.add_typed_method("target_under(point: Point): FocusTarget?", |_, _, point: LuaPoint<f64, _>| {
+        methods.add_typed_method("target_under(point: Point): FocusTarget?", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.target_under(point.0).map(LuaFocusTarget))
             })

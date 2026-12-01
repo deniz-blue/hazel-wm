@@ -2,7 +2,7 @@ use crate::lua::api::named_values::{name_of, names, value_named};
 use mlua::{FromLua, IntoLua, Lua, Table, Value};
 use smithay::{
     output::Mode,
-    utils::{Physical, Transform},
+    utils::Transform,
 };
 
 use crate::lua::{api::geometry::LuaSize, typedefs::TableShape};
@@ -45,7 +45,7 @@ pub struct LuaOutputMode {
 impl IntoLua for LuaOutputMode {
     fn into_lua(self, lua: &Lua) -> mlua::Result<Value> {
         let table = lua.create_table()?;
-        table.set("size", LuaSize(self.mode.size).into_lua(lua)?)?;
+        table.set("size", LuaSize::of(self.mode.size).into_lua(lua)?)?;
         table.set("refresh", self.mode.refresh)?;
         table.set("current", self.is_current)?;
         table.set("preferred", self.is_preferred)?;
@@ -62,9 +62,9 @@ impl FromLua for LuaOutputMode {
                 message: Some("expected a table with size and refresh".to_owned()),
             });
         };
-        let size = LuaSize::<i32, Physical>::from_lua(table.get::<Value>("size")?, lua)?;
+        let size = LuaSize::from_lua(table.get::<Value>("size")?, lua)?;
         let refresh = table.get::<Option<i32>>("refresh")?.unwrap_or(0);
-        Ok(Self { mode: Mode { size: size.0, refresh }, is_current: false, is_preferred: false })
+        Ok(Self { mode: Mode { size: size.rounded(), refresh }, is_current: false, is_preferred: false })
     }
 }
 

@@ -1,5 +1,4 @@
 use mlua::UserData;
-use smithay::utils::Logical;
 
 use crate::{
     core::input::{cursor::CursorShape, devices::{CAPABILITY_NAMES, InputCapabilities}},
@@ -109,8 +108,8 @@ pub fn catalogue() -> Vec<Typedef> {
         alias("ModifierName", quoted_union(MODIFIER_NAMES)),
         alias("LockKeyName", quoted_union(LOCK_KEY_NAMES)),
         alias("ResizeEdges", quoted_union(["top", "bottom", "left", "right", "top_left", "top_right", "bottom_left", "bottom_right", "none"])),
-        userdata::<LuaPoint<f64, Logical>>("Point"),
-        userdata::<LuaSize<f64, Logical>>("Size"),
+        userdata::<LuaPoint>("Point"),
+        userdata::<LuaSize>("Size"),
         userdata::<LuaRect>("Rect"),
         userdata::<Wm>("Wm"),
         shape(&OVERRUN_INFO),

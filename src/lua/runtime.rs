@@ -142,7 +142,7 @@ impl HazelLua {
         set_typed_global(&self.lua, "Key: table<string, Keysym>", LuaKeys)?;
         set_typed_global(&self.lua, "Button: table<string, MouseButton>", LuaMouseButtons)?;
 
-        set_constructor(&self.lua, "Point", POINT_CONSTRUCTORS, LuaPoint::<f64, _>::create_ctor(&self.lua)?)?;
+        set_constructor(&self.lua, "Point", POINT_CONSTRUCTORS, LuaPoint::create_ctor(&self.lua)?)?;
         set_constructor(&self.lua, "Rect", RECT_CONSTRUCTORS, LuaRect::create_ctor(&self.lua)?)?;
         set_constructor(&self.lua, "Set", SET_CONSTRUCTORS, NameSet::create_constructor(&self.lua)?)?;
         set_constructor(&self.lua, "Modifiers", MODIFIERS_CONSTRUCTORS, Modifiers::create_constructor(&self.lua)?)?;

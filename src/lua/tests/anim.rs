@@ -6,7 +6,7 @@ use crate::lua::api::{anim, anim_values::animated_from_lua, geometry::LuaPoint};
 
 fn lua_with_anim() -> Lua {
     let lua = Lua::new();
-    lua.globals().set("Point", LuaPoint::<f64, _>::create_ctor(&lua).unwrap()).unwrap();
+    lua.globals().set("Point", LuaPoint::create_ctor(&lua).unwrap()).unwrap();
     anim::register(&lua).unwrap();
     lua
 }
@@ -33,7 +33,7 @@ fn targets_come_back_as_the_type_they_went_in_as() {
         "##)
         .eval()
         .unwrap();
-    assert_eq!(result, ["1.0,2.0", "3.0x4.0", "3.0", "#ff0000ff", "5.0", "5.0"]);
+    assert_eq!(result, ["1,2", "3x4", "3", "#ff0000ff", "5.0", "5.0"]);
 }
 
 #[test]

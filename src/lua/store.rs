@@ -12,9 +12,7 @@ pub enum StoreValue {
     Number(f64),
     String(Vec<u8>),
     Point(Point<f64, Logical>),
-    IntegerPoint(Point<i32, Logical>),
     Size(Size<f64, Logical>),
-    IntegerSize(Size<i32, Logical>),
     Rect(Rectangle<f64, Logical>),
     Table(Vec<(StoreValue, StoreValue)>),
 }
@@ -39,17 +37,11 @@ impl StoreValue {
     }
 
     fn geometry_of(data: &AnyUserData) -> Option<Self> {
-        if let Ok(point) = data.borrow::<LuaPoint<f64, Logical>>() {
+        if let Ok(point) = data.borrow::<LuaPoint>() {
             return Some(Self::Point(point.0));
         }
-        if let Ok(point) = data.borrow::<LuaPoint<i32, Logical>>() {
-            return Some(Self::IntegerPoint(point.0));
-        }
-        if let Ok(size) = data.borrow::<LuaSize<f64, Logical>>() {
+        if let Ok(size) = data.borrow::<LuaSize>() {
             return Some(Self::Size(size.0));
-        }
-        if let Ok(size) = data.borrow::<LuaSize<i32, Logical>>() {
-            return Some(Self::IntegerSize(size.0));
         }
         data.borrow::<LuaRect>().ok().map(|rect| Self::Rect(rect.0))
     }
@@ -80,9 +72,7 @@ impl StoreValue {
             Self::Number(value) => Value::Number(value),
             Self::String(bytes) => Value::String(lua.create_string(&bytes)?),
             Self::Point(point) => LuaPoint(point).into_lua(lua)?,
-            Self::IntegerPoint(point) => LuaPoint(point).into_lua(lua)?,
             Self::Size(size) => LuaSize(size).into_lua(lua)?,
-            Self::IntegerSize(size) => LuaSize(size).into_lua(lua)?,
             Self::Rect(rect) => LuaRect(rect).into_lua(lua)?,
             Self::Table(entries) => Value::Table(Self::table_from(entries, lua)?),
         })
@@ -171,11 +161,11 @@ mod tests {
         let source = crate::lua::tests::lua_with_points_and_rects();
         source
             .globals()
-            .set("whole", LuaPoint::<i32, Logical>(Point::new(3, 4)))
+            .set("whole", LuaPoint::of(Point::<i32, Logical>::new(3, 4)))
             .unwrap();
         source
             .globals()
-            .set("committed", LuaSize::<i32, Logical>(Size::new(640, 480)))
+            .set("committed", LuaSize::of(Size::<i32, Logical>::new(640, 480)))
             .unwrap();
         let table: Table = source
             .load("return { at = Point(1.5, -2), whole = whole, committed = committed, floating = { Rect(10, 20, 300, 200) } }")

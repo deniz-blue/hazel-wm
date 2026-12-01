@@ -1,5 +1,5 @@
 use mlua::{IntoLua, Lua, Table, Value as LuaValue};
-use smithay::utils::{Logical, Point, Rectangle, Size};
+use smithay::utils::{Point, Rectangle, Size};
 
 use crate::{
     core::{
@@ -80,17 +80,11 @@ fn plain_value(value: &LuaValue, expected: Option<ValueKind>) -> mlua::Result<Va
             value_of_table(table, kind_of_table(table, expected)?)
         }
         LuaValue::UserData(data) => {
-            if let Ok(point) = data.borrow::<LuaPoint<f64, Logical>>() {
+            if let Ok(point) = data.borrow::<LuaPoint>() {
                 return Ok(Value::point(point.0));
             }
-            if let Ok(point) = data.borrow::<LuaPoint<i32, Logical>>() {
-                return Ok(Value::point(point.0.to_f64()));
-            }
-            if let Ok(size) = data.borrow::<LuaSize<f64, Logical>>() {
+            if let Ok(size) = data.borrow::<LuaSize>() {
                 return Ok(Value::size(size.0));
-            }
-            if let Ok(size) = data.borrow::<LuaSize<i32, Logical>>() {
-                return Ok(Value::size(size.0.to_f64()));
             }
             if let Ok(rect) = data.borrow::<LuaRect>() {
                 return Ok(Value::rect(rect.0));

@@ -32,7 +32,7 @@ use crate::{
 pub struct Pointer(pub PointerHandle<Hazel>);
 
 impl Pointer {
-    pub fn position(&self) -> Result<LuaPoint<f64, Logical>, mlua::Error> {
+    pub fn position(&self) -> Result<LuaPoint, mlua::Error> {
         Ok(LuaPoint(self.0.current_location()))
     }
 
@@ -98,7 +98,7 @@ impl UserData for Pointer {
                     .map(LuaWindow)
             })
         });
-        methods.add_typed_method("move(point: Point)", |_, this, position: LuaPoint<f64, _>| {
+        methods.add_typed_method("move(point: Point)", |_, this, position: LuaPoint| {
             GlobalHazel::try_with(|hazel| {
                 hazel
                     .move_pointer(&this.0, position.0, 0)

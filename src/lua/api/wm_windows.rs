@@ -66,7 +66,7 @@ impl UserData for WindowList {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect()))
         });
 
-        methods.add_typed_method("under(point: Point): Window?", |_, _, point: LuaPoint<f64, _>| {
+        methods.add_typed_method("under(point: Point): Window?", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.window_under(point.0).map(Window))
             })
@@ -123,10 +123,10 @@ impl UserData for Window {
             |_, this| Ok(WindowBox(this.0.clone())),
         );
         fields.add_typed_field("size: Size?", |_, this| {
-            Ok(is_mapped(&this.0).then(|| LuaSize(this.0.geometry().size)))
+            Ok(is_mapped(&this.0).then(|| LuaSize::of(this.0.geometry().size)))
         });
-        fields.add_typed_field("min_size: Size", |_, this| Ok(LuaSize(this.0.size_limits().0)));
-        fields.add_typed_field("max_size: Size", |_, this| Ok(LuaSize(this.0.size_limits().1)));
+        fields.add_typed_field("min_size: Size", |_, this| Ok(LuaSize::of(this.0.size_limits().0)));
+        fields.add_typed_field("max_size: Size", |_, this| Ok(LuaSize::of(this.0.size_limits().1)));
 
         fields.add_typed_field("decoration: WindowDecoration", |_, this| Ok(decoration_name(this.0.decoration_mode())));
         add_field_setter(fields, "decoration", |_, this, name: String| {

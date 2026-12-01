@@ -1,8 +1,5 @@
 use crate::lua::api::unknown_fields::add_unknown_field_errors;
-use std::{
-    fmt::Display,
-    ops::{Div, Mul},
-};
+use std::fmt::Display;
 
 use mlua::{FromLua, IntoLua, MetaMethod, UserData};
 use smithay::utils::{Coordinate, Logical, Point, Rectangle, Size};
@@ -16,12 +13,30 @@ pub const RECT_CONSTRUCTORS: &[&str] = &[
     "(rect: Rect|table): Rect",
 ];
 
-pub struct LuaSize<N, Kind>(pub Size<N, Kind>);
+pub struct LuaSize(pub Size<f64, Logical>);
 
-impl<N: IntoLua + Copy + Display, Kind> UserData for LuaSize<N, Kind> {
+impl LuaSize {
+    pub fn of<N: Coordinate, Kind>(size: Size<N, Kind>) -> Self {
+        LuaSize(Size::new(size.w.to_f64(), size.h.to_f64()))
+    }
+
+    pub fn rounded<Kind>(&self) -> Size<i32, Kind> {
+        Size::new(self.0.w.round() as i32, self.0.h.round() as i32)
+    }
+}
+
+pub fn lua_number(number: f64) -> mlua::Value {
+    if number.fract() == 0.0 && number.abs() < 9.0e15 {
+        mlua::Value::Integer(number as i64)
+    } else {
+        mlua::Value::Number(number)
+    }
+}
+
+impl UserData for LuaSize {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("width: number", |_, this| Ok(this.0.w));
-        fields.add_typed_field("height: number", |_, this| Ok(this.0.h));
+        fields.add_typed_field("width: number", |_, this| Ok(lua_number(this.0.w)));
+        fields.add_typed_field("height: number", |_, this| Ok(lua_number(this.0.h)));
     }
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Size");
@@ -29,91 +44,66 @@ impl<N: IntoLua + Copy + Display, Kind> UserData for LuaSize<N, Kind> {
     }
 }
 
-impl<N: Display, Kind> Display for LuaSize<N, Kind> {
+impl Display for LuaSize {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "Size {{ width: {}, height: {} }}", self.0.w, self.0.h)
     }
 }
 
-impl<N: FromLua + Coordinate + 'static, Kind: 'static> FromLua for LuaSize<N, Kind> {
+impl FromLua for LuaSize {
     fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
-        if let mlua::Value::UserData(ud) = &value {
-            if let Ok(size) = ud.borrow::<LuaSize<N, Kind>>() {
-                return Ok(LuaSize(size.0));
-            }
-            if let Ok(size) = ud.borrow::<LuaSize<f64, Kind>>() {
-                return Ok(LuaSize(Size::new(N::from_f64(size.0.w), N::from_f64(size.0.h))));
-            }
-            if let Ok(size) = ud.borrow::<LuaSize<i32, Kind>>() {
-                return Ok(LuaSize(Size::new(
-                    N::from_f64(size.0.w.to_f64()),
-                    N::from_f64(size.0.h.to_f64()),
-                )));
-            }
+        if let mlua::Value::UserData(ud) = &value
+            && let Ok(size) = ud.borrow::<LuaSize>()
+        {
+            return Ok(LuaSize(size.0));
         }
         let mlua::Value::Table(table) = value else {
             return Err(mlua::Error::FromLuaConversionError {
                 from: value.type_name(),
                 to: "Size".to_owned(),
-                message: Some("expected a table for Size".to_string()),
+                message: Some("expected a Size or a table".to_string()),
             });
         };
 
-        let width: N = table.get("width").or(table.get(1))?;
-        let height: N = table.get("height").or(table.get(2))?;
-        if !(width.non_negative() && height.non_negative()) {
+        let width: f64 = table.get("width").or(table.get(1))?;
+        let height: f64 = table.get("height").or(table.get(2))?;
+        if !(width >= 0.0 && height >= 0.0) {
             return Err(mlua::Error::external("a size cannot be negative or NaN"));
         }
         Ok(LuaSize(Size::new(width, height)))
     }
 }
 
-impl<N, Kind> From<Size<N, Kind>> for LuaSize<N, Kind> {
+impl<N: Coordinate, Kind> From<Size<N, Kind>> for LuaSize {
     fn from(size: Size<N, Kind>) -> Self {
-        LuaSize(size)
+        LuaSize::of(size)
     }
 }
 
-pub struct LuaPoint<N, Kind>(pub Point<N, Kind>);
+pub struct LuaPoint(pub Point<f64, Logical>);
 
-impl LuaPoint<f64, Logical> {
+impl LuaPoint {
+    pub fn of<N: Coordinate, Kind>(point: Point<N, Kind>) -> Self {
+        LuaPoint(Point::new(point.x.to_f64(), point.y.to_f64()))
+    }
+
     pub fn create_ctor(lua: &mlua::Lua) -> mlua::Result<mlua::Function> {
         lua.create_function(|lua, args: mlua::MultiValue| {
             let mut args = args.into_iter();
             let first = args.next();
             let second = args.next();
-            match (first, second) {
-                (Some(mlua::Value::Number(x)), Some(mlua::Value::Number(y))) => {
-                    Ok(LuaPoint(Point::new(x, y)))
-                }
-                (Some(mlua::Value::Integer(x)), Some(mlua::Value::Integer(y))) => {
-                    Ok(LuaPoint(Point::new(x as f64, y as f64)))
-                }
-                (Some(mlua::Value::Number(x)), Some(mlua::Value::Integer(y))) => {
-                    Ok(LuaPoint(Point::new(x, y as f64)))
-                }
-                (Some(mlua::Value::Integer(x)), Some(mlua::Value::Number(y))) => {
-                    Ok(LuaPoint(Point::new(x as f64, y)))
-                }
-                (value, _) => Self::from_lua(value.unwrap_or(mlua::Nil), lua),
+            match (first.as_ref().and_then(number_of), second.as_ref().and_then(number_of)) {
+                (Some(x), Some(y)) => Ok(LuaPoint(Point::new(x, y))),
+                _ => Self::from_lua(first.unwrap_or(mlua::Nil), lua),
             }
         })
     }
 }
 
-trait Unit:
-    'static + IntoLua + FromLua + Display + Coordinate + Mul<Output = Self> + Div<Output = Self>
-{
-}
-impl<T> Unit for T where
-    T: 'static + IntoLua + FromLua + Display + Coordinate + Mul<Output = Self> + Div<Output = Self>
-{
-}
-
-impl<N: Unit, Kind: 'static> UserData for LuaPoint<N, Kind> {
+impl UserData for LuaPoint {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("x: number", |_, this| Ok(this.0.x));
-        fields.add_typed_field("y: number", |_, this| Ok(this.0.y));
+        fields.add_typed_field("x: number", |_, this| Ok(lua_number(this.0.x)));
+        fields.add_typed_field("y: number", |_, this| Ok(lua_number(this.0.y)));
     }
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Point");
@@ -126,7 +116,7 @@ impl<N: Unit, Kind: 'static> UserData for LuaPoint<N, Kind> {
 
         methods.add_typed_operator(MetaMethod::Add, ["add(other: Point): Point", "add(rect: Rect): Rect"], |lua, (a, b): (mlua::Value, mlua::Value)| {
             if is_rect(&b)? {
-                let offset = LuaPoint::<f64, Logical>::from_lua(a, lua)?.0;
+                let offset = LuaPoint::from_lua(a, lua)?.0;
                 return LuaRect::from_lua(b, lua)?.moved_by(offset)?.into_lua(lua);
             }
             Self(Self::from_lua(a, lua)?.0 + Self::from_lua(b, lua)?.0).into_lua(lua)
@@ -136,7 +126,7 @@ impl<N: Unit, Kind: 'static> UserData for LuaPoint<N, Kind> {
         methods.add_typed_operator(MetaMethod::Mul, ["mul(factor: number): Point", "mul(other: Point): Point"], |lua, (a, b): (mlua::Value, mlua::Value)| {
             let scaled = |point: mlua::Value, factor: f64| -> mlua::Result<mlua::Value> {
                 let point = Self::from_lua(point, lua)?.0;
-                LuaPoint::<f64, Kind>(Point::new(point.x.to_f64() * factor, point.y.to_f64() * factor)).into_lua(lua)
+                LuaPoint(Point::new(point.x * factor, point.y * factor)).into_lua(lua)
             };
             match (number_of(&a), number_of(&b)) {
                 (Some(factor), _) => scaled(b, factor),
@@ -150,33 +140,24 @@ impl<N: Unit, Kind: 'static> UserData for LuaPoint<N, Kind> {
     }
 }
 
-impl<N: Display, Kind> Display for LuaPoint<N, Kind> {
+impl Display for LuaPoint {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "Point {{ x: {}, y: {} }}", self.0.x, self.0.y)
     }
 }
 
-impl<N: FromLua + Coordinate + 'static, Kind: 'static> FromLua for LuaPoint<N, Kind> {
+impl FromLua for LuaPoint {
     fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
-        if let mlua::Value::UserData(ud) = &value {
-            if let Ok(point) = ud.borrow::<LuaPoint<N, Kind>>() {
-                return Ok(LuaPoint(point.0));
-            }
-            if let Ok(point) = ud.borrow::<LuaPoint<f64, Kind>>() {
-                return Ok(LuaPoint(Point::new(N::from_f64(point.0.x), N::from_f64(point.0.y))));
-            }
-            if let Ok(point) = ud.borrow::<LuaPoint<i32, Kind>>() {
-                return Ok(LuaPoint(Point::new(
-                    N::from_f64(point.0.x.to_f64()),
-                    N::from_f64(point.0.y.to_f64()),
-                )));
-            }
+        if let mlua::Value::UserData(ud) = &value
+            && let Ok(point) = ud.borrow::<LuaPoint>()
+        {
+            return Ok(LuaPoint(point.0));
         }
         let mlua::Value::Table(table) = value else {
             return Err(mlua::Error::FromLuaConversionError {
                 from: value.type_name(),
                 to: "Point".to_owned(),
-                message: Some("expected a table for Point".to_string()),
+                message: Some("expected a Point or a table".to_string()),
             });
         };
 
@@ -187,9 +168,9 @@ impl<N: FromLua + Coordinate + 'static, Kind: 'static> FromLua for LuaPoint<N, K
     }
 }
 
-impl<N, Kind> From<Point<N, Kind>> for LuaPoint<N, Kind> {
+impl<N: Coordinate, Kind> From<Point<N, Kind>> for LuaPoint {
     fn from(point: Point<N, Kind>) -> Self {
-        LuaPoint(point)
+        LuaPoint::of(point)
     }
 }
 
@@ -311,8 +292,8 @@ impl LuaRect {
             4 => LuaRect::from_table(&lua.create_sequence_from(args)?),
             2 => {
                 let mut args = args.into_iter();
-                let position = LuaPoint::<f64, Logical>::from_lua(args.next().unwrap_or(mlua::Nil), lua)?.0;
-                let size = LuaSize::<f64, Logical>::from_lua(args.next().unwrap_or(mlua::Nil), lua)?.0;
+                let position = LuaPoint::from_lua(args.next().unwrap_or(mlua::Nil), lua)?.0;
+                let size = LuaSize::from_lua(args.next().unwrap_or(mlua::Nil), lua)?.0;
                 LuaRect::from_extents(position.x, position.y, size.w, size.h)
             }
             1 => LuaRect::from_lua(args.into_iter().next().unwrap_or(mlua::Nil), lua),
@@ -355,17 +336,17 @@ impl Display for LuaRect {
 
 impl UserData for LuaRect {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("x: number", |_, this| Ok(this.0.loc.x));
-        fields.add_typed_field("y: number", |_, this| Ok(this.0.loc.y));
-        fields.add_typed_field("width: number", |_, this| Ok(this.0.size.w));
-        fields.add_typed_field("height: number", |_, this| Ok(this.0.size.h));
+        fields.add_typed_field("x: number", |_, this| Ok(lua_number(this.0.loc.x)));
+        fields.add_typed_field("y: number", |_, this| Ok(lua_number(this.0.loc.y)));
+        fields.add_typed_field("width: number", |_, this| Ok(lua_number(this.0.size.w)));
+        fields.add_typed_field("height: number", |_, this| Ok(lua_number(this.0.size.h)));
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Rect");
         add_display_as_text(methods);
 
-        methods.add_typed_method("contains(point: Point): boolean", |_, this, point: LuaPoint<f64, Logical>| Ok(this.contains(point.0)));
+        methods.add_typed_method("contains(point: Point): boolean", |_, this, point: LuaPoint| Ok(this.contains(point.0)));
         methods.add_typed_method("intersects(other: Rect): boolean", |_, this, other: LuaRect| Ok(this.intersects(&other)));
         methods.add_typed_method("intersection(other: Rect): Rect?", |_, this, other: LuaRect| Ok(this.intersection(&other)));
         methods.add_typed_method("merge(other: Rect): Rect", |_, this, other: LuaRect| Ok(this.merge(&other)));
@@ -385,7 +366,7 @@ impl UserData for LuaRect {
             if is_rect(&other)? {
                 this.constrain_rect(&LuaRect::from_lua(other, lua)?).into_lua(lua)
             } else {
-                LuaPoint(this.constrain_point(LuaPoint::<f64, Logical>::from_lua(other, lua)?.0)).into_lua(lua)
+                LuaPoint(this.constrain_point(LuaPoint::from_lua(other, lua)?.0)).into_lua(lua)
             }
         });
         methods.add_typed_method("split(axis: SplitAxis, ratio: number, gap: number?): Rect, Rect", |_, this, (axis, ratio, gap): (String, f64, Option<f64>)| {
@@ -394,7 +375,7 @@ impl UserData for LuaRect {
 
         methods.add_typed_operator(MetaMethod::Add, "add(offset: Point): Rect", |lua, (a, b): (mlua::Value, mlua::Value)| {
             let (rect, point) = if is_rect(&a)? { (a, b) } else { (b, a) };
-            LuaRect::from_lua(rect, lua)?.moved_by(LuaPoint::<f64, Logical>::from_lua(point, lua)?.0)
+            LuaRect::from_lua(rect, lua)?.moved_by(LuaPoint::from_lua(point, lua)?.0)
         });
         methods.add_typed_operator(MetaMethod::Mul, "mul(factor: number): Rect", |lua, (a, b): (mlua::Value, mlua::Value)| {
             let (rect, factor) = match (number_of(&a), number_of(&b)) {

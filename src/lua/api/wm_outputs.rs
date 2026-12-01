@@ -40,7 +40,7 @@ impl UserData for OutputList {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.space.outputs().map(|o| Output(o.downgrade())).collect()))
         });
 
-        methods.add_typed_method("under(point: Point): Output[]", |_, _, point: LuaPoint<f64, _>| {
+        methods.add_typed_method("under(point: Point): Output[]", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| {
                 let outputs: Vec<_> = hazel
                     .compositor
@@ -52,8 +52,8 @@ impl UserData for OutputList {
             })
         });
 
-        methods.add_typed_method("add_virtual(name: string, size: Size): Output", |_, _, (name, size): (String, LuaSize<i32, Logical>)| {
-            GlobalHazel::try_with(|hazel| hazel.add_virtual_output(&name, size.0).map(|output| Output::new(&output)))
+        methods.add_typed_method("add_virtual(name: string, size: Size): Output", |_, _, (name, size): (String, LuaSize)| {
+            GlobalHazel::try_with(|hazel| hazel.add_virtual_output(&name, size.rounded()).map(|output| Output::new(&output)))
         });
 
         methods.add_typed_method("name(name: string): Output?", |_, _, name: String| {
@@ -154,8 +154,8 @@ impl Output {
         Ok(())
     }
 
-    pub fn position(&self) -> Option<LuaPoint<i32, Logical>> {
-        self.0.upgrade().map(|o| LuaPoint(o.current_location()))
+    pub fn position(&self) -> Option<LuaPoint> {
+        self.0.upgrade().map(|o| LuaPoint::of(o.current_location()))
     }
 
     pub fn usable_area(&self) -> mlua::Result<Option<LuaRect>> {
@@ -213,11 +213,11 @@ impl UserData for Output {
         fields.add_typed_field("area: Rect # nil once the output is gone", |_, this| this.area());
         fields.add_typed_field("modes: OutputMode[]", |lua, this| mode_list(lua, this.modes()));
         fields.add_typed_field("size: Size # nil once the output is gone", |_, this| {
-            Ok(this.current_mode().map(|mode| LuaSize(mode.mode.size)))
+            Ok(this.current_mode().map(|mode| LuaSize::of(mode.mode.size)))
         });
         fields.add_typed_field("name: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
         fields.add_typed_field("position: Point # nil once the output is gone", |_, this| Ok(this.position()));
-        add_field_setter(fields, "position", |_, this, point: LuaPoint<f64, Logical>| this.set_position(point.0));
+        add_field_setter(fields, "position", |_, this, point: LuaPoint| this.set_position(point.0));
         fields.add_typed_field("scale: number # nil once the output is gone", |_, this| Ok(this.scale()));
         add_field_setter(fields, "scale", |_, this, scale: f64| this.set_scale(scale));
         fields.add_typed_field("mode: OutputMode?", |_, this| Ok(this.current_mode()));
@@ -239,7 +239,7 @@ impl UserData for Output {
                     HashMap::from([
                         ("make".to_string(), phys.make.into_lua(lua)?),
                         ("model".to_string(), phys.model.into_lua(lua)?),
-                        ("size".to_string(), LuaSize(phys.size).into_lua(lua)?),
+                        ("size".to_string(), LuaSize::of(phys.size).into_lua(lua)?),
                         (
                             "subpixel".to_string(),
                             format!("{:?}", phys.subpixel).into_lua(lua)?,

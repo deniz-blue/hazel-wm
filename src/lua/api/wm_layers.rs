@@ -107,7 +107,7 @@ impl UserData for LayerList {
             })
         });
 
-        methods.add_typed_method("under(point: Point): Layer?", |_, _, point: LuaPoint<f64, _>| {
+        methods.add_typed_method("under(point: Point): Layer?", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| {
                 for output in hazel.compositor.space.outputs() {
                     let geo = hazel.compositor.space.output_geometry(output);
@@ -179,24 +179,24 @@ impl Layer {
         }
     }
 
-    pub fn position(&self) -> mlua::Result<LuaPoint<i32, Logical>> {
+    pub fn position(&self) -> mlua::Result<LuaPoint> {
         with_hazel!(hazel => {
             for output in hazel.compositor.space.outputs() {
                 let map = layer_map_for_output(output);
                 if let Some(geo) = map.layer_geometry(&self.0) {
-                    return LuaPoint(geo.loc);
+                    return LuaPoint::of(geo.loc);
                 }
             }
             LuaPoint(Point::default())
         })
     }
 
-    pub fn size(&self) -> mlua::Result<LuaSize<i32, Logical>> {
+    pub fn size(&self) -> mlua::Result<LuaSize> {
         with_hazel!(hazel => {
             for output in hazel.compositor.space.outputs() {
                 let map = layer_map_for_output(output);
                 if let Some(geo) = map.layer_geometry(&self.0) {
-                    return LuaSize(geo.size);
+                    return LuaSize::of(geo.size);
                 }
             }
             LuaSize(Size::default())
@@ -268,7 +268,7 @@ impl UserData for Layer {
         fields.add_typed_field("size: Size", |_, this| this.size());
         fields.add_typed_field("requested_size: Size", |_, this| {
             let properties = LayerProperties::of(&this.0);
-            Ok(LuaSize::<i32, Logical>((properties.requested_width, properties.requested_height).into()))
+            Ok(LuaSize::of(Size::<i32, Logical>::from((properties.requested_width, properties.requested_height))))
         });
         fields.add_typed_field("anchor: LayerAnchor", |lua, this| this.anchor(lua));
         fields.add_typed_field("margin: LayerMargin", |lua, this| this.margin(lua));

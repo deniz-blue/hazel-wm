@@ -2,10 +2,7 @@ use crate::lua::api::named_values::{name_of, names, value_named};
 use crate::lua::api::wm_input_events::{InputEvent, PreventableDefault, add_input_event_fields, add_input_event_methods};
 
 use mlua::{Table, UserData};
-use smithay::{
-    input::{keyboard::ModifiersState, pointer::PointerHandle},
-    utils::Logical,
-};
+use smithay::input::{keyboard::ModifiersState, pointer::PointerHandle};
 
 use crate::{
     core::{
@@ -34,7 +31,7 @@ pub fn parse_gesture(kind: &str, phase: &str, options: Option<Table>) -> mlua::R
     let mut gesture = Gesture::new(parse(&GESTURE_KINDS, "kind", kind)?, parse(&GESTURE_PHASES, "phase", phase)?);
     if let Some(options) = options {
         gesture.fingers = options.get::<Option<u32>>("fingers")?.unwrap_or(gesture.fingers);
-        if let Some(delta) = options.get::<Option<LuaPoint<f64, Logical>>>("delta")? {
+        if let Some(delta) = options.get::<Option<LuaPoint>>("delta")? {
             gesture.delta = delta.0;
         }
         gesture.scale = options.get::<Option<f64>>("scale")?.unwrap_or(gesture.scale);
