@@ -16,9 +16,9 @@ use smithay::{
 };
 
 use super::{
-    drawable::DrawablePlacement,
     elements::DrawableParentArea,
     image::{ImageFit, fit_image},
+    placement::DrawablePlacement,
     store::ListedDrawable,
 };
 use crate::core::{

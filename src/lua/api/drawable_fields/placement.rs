@@ -2,7 +2,10 @@ use mlua::Value;
 use smithay::wayland::shell::wlr_layer::Layer;
 
 use super::field_values::{absent, integer_within, named_field_value, number_or_animated};
-use crate::core::drawing::drawable::{AxisAnchors, DrawablePlacement, MAXIMUM_OFFSET, MAXIMUM_SIZE, PlainOrAnimated};
+use crate::core::drawing::{
+    placement::{AxisAnchors, DrawablePlacement, MAXIMUM_OFFSET, MAXIMUM_SIZE},
+    plain_or_animated::PlainOrAnimated,
+};
 
 pub const DRAWABLE_LAYERS: [(&str, Layer); 4] =
     [("background", Layer::Background), ("bottom", Layer::Bottom), ("top", Layer::Top), ("overlay", Layer::Overlay)];

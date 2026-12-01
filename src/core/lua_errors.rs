@@ -14,7 +14,8 @@ use smithay::{
 use crate::core::{
     compositor::HazelCompositor,
     drawing::{
-        drawable::{RectangleStyle, TextAlignX, TextAlignY, TextStyle},
+        drawable::RectangleStyle,
+        drawable_text::{TextAlignX, TextAlignY, TextStyle},
         elements::physical_area,
         pixels::Color,
         prepared::PreparedByScale,

@@ -1,6 +1,8 @@
 use super::{placement::layer_from_value, *};
 use crate::core::drawing::{
-    drawable::{DrawableImage, DrawableRect, DrawableText, MAXIMUM_OFFSET},
+    drawable::{DrawableImage, DrawableRect},
+    drawable_text::DrawableText,
+    placement::MAXIMUM_OFFSET,
     window_picture::DrawableWindow,
 };
 

@@ -3,7 +3,7 @@ use std::{collections::HashMap, path::PathBuf};
 use cosmic_text::{Align, Attrs, Buffer, Color as TextColor, FamilyOwned, FontSystem, Metrics, Shaping, SwashCache, Weight, Wrap, fontdb};
 
 use super::{
-    drawable::TextAlignX,
+    drawable_text::TextAlignX,
     pixels::{BYTES_PER_PIXEL, Color, blend_over, premultiplied_argb},
 };
 

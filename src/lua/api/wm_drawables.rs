@@ -6,7 +6,8 @@ use crate::{
     core::{
         GlobalHazel,
         drawing::{
-            drawable::{Drawable, DrawableImage, DrawableParent, DrawableRect, DrawableText},
+            drawable::{Drawable, DrawableImage, DrawableParent, DrawableRect},
+            drawable_text::DrawableText,
             store::SharedDrawable,
             window_picture::DrawableWindow,
         },

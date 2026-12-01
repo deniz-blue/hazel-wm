@@ -18,7 +18,8 @@ use smithay::{
 use tracing::warn;
 
 use super::{
-    drawable::{RectangleStyle, TextStyle},
+    drawable::RectangleStyle,
+    drawable_text::TextStyle,
     image::DecodedImage,
     pixels::{MAXIMUM_PIXELS, RoundedRectangle, logical_length_holding},
     text::TextEngine,

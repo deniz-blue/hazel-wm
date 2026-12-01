@@ -209,7 +209,7 @@ mod tests {
     use smithay::output::{PhysicalProperties, Subpixel};
 
     use super::*;
-    use crate::core::drawing::{drawable::DrawableRect, window_picture::DrawableWindow};
+    use crate::core::drawing::{drawable::DrawableRect, plain_or_animated::PlainOrAnimated, window_picture::DrawableWindow};
 
     fn output(name: &str) -> Output {
         Output::new(
@@ -298,7 +298,7 @@ mod tests {
     fn the_desktop_takes_right_and_bottom_anchors() {
         let mut drawing = Drawing::default();
         let drawable = rectangle(0, None);
-        drawable.borrow_mut().placement_mut().horizontal.end = Some(crate::core::drawing::drawable::PlainOrAnimated::Plain(0.0));
+        drawable.borrow_mut().placement_mut().horizontal.end = Some(PlainOrAnimated::Plain(0.0));
         drawing.add(&DrawableParent::Desktop, drawable).unwrap();
     }
 

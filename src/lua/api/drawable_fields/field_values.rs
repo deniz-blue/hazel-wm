@@ -4,8 +4,8 @@ use crate::{
     core::{
         animation::value::ValueKind,
         drawing::{
-            drawable::{Animatable, PlainOrAnimated},
             pixels::Color,
+            plain_or_animated::{Animatable, PlainOrAnimated},
         },
     },
     lua::api::{

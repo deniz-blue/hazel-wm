@@ -1,7 +1,10 @@
 pub mod drawable;
+pub mod drawable_text;
 pub mod elements;
 pub mod image;
 pub mod pixels;
+pub mod placement;
+pub mod plain_or_animated;
 pub mod prepared;
 pub mod store;
 pub mod text;
