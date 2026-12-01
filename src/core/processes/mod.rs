@@ -1,3 +1,4 @@
+mod child_environment;
 mod lines;
 mod run;
 mod session_environment;
@@ -14,6 +15,7 @@ use rustix::{
     process::{Pid, Signal, kill_process_group},
 };
 
+pub use child_environment::set_child_environment_defaults;
 pub use lines::LineBuffer;
 pub use run::{Completed, run_to_completion};
 pub use session_environment::{PublishedSessionEnvironment, import_environment, is_valid_name};

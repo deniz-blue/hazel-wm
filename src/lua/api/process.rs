@@ -35,7 +35,7 @@ pub const PROCESS_OPTIONS: TableShape = TableShape {
     name: "ProcessOptions",
     description: None,
     fields: &[
-        "env: table<string, string>?",
+        "env: table<string, string|false>? # false removes the variable",
         "cwd: string?",
         "timeout: number? # milliseconds before the process gets SIGTERM, and SIGKILL a second later",
         "on_stdout: fun(line: string)?",
@@ -47,7 +47,7 @@ pub const PROCESS_OPTIONS: TableShape = TableShape {
 
 #[derive(Default)]
 pub struct ProcessOptions {
-    pub env: Vec<(Vec<u8>, Vec<u8>)>,
+    pub env: Vec<(Vec<u8>, Option<Vec<u8>>)>,
     pub cwd: Option<PathBuf>,
     pub timeout: Option<Duration>,
     pub on_stdout: Option<Function>,
@@ -71,9 +71,20 @@ impl FromLua for ProcessOptions {
         };
         let mut env = Vec::new();
         if let Some(vars) = table.get::<Option<Table>>("env")? {
-            for pair in vars.pairs::<mlua::String, mlua::String>() {
+            for pair in vars.pairs::<mlua::String, Value>() {
                 let (name, value) = pair?;
-                env.push((name.as_bytes().to_vec(), value.as_bytes().to_vec()));
+                let value = match value {
+                    Value::String(value) => Some(value.as_bytes().to_vec()),
+                    Value::Boolean(false) => None,
+                    other => {
+                        return Err(mlua::Error::external(format!(
+                            "env.{} must be a string, or false to remove it, not {}",
+                            name.to_string_lossy(),
+                            other.type_name()
+                        )));
+                    }
+                };
+                env.push((name.as_bytes().to_vec(), value));
             }
         }
         let cwd = table
@@ -123,12 +134,12 @@ impl ProcessOptions {
 pub fn command(program: &mlua::String, args: &[mlua::String], options: &ProcessOptions) -> Command {
     let mut command = Command::new(OsStr::from_bytes(&program.as_bytes()));
     command.args(args.iter().map(|arg| OsStr::from_bytes(&arg.as_bytes()).to_owned()));
-    command.envs(
-        options
-            .env
-            .iter()
-            .map(|(name, value)| (OsStr::from_bytes(name), OsStr::from_bytes(value))),
-    );
+    for (name, value) in &options.env {
+        match value {
+            Some(value) => command.env(OsStr::from_bytes(name), OsStr::from_bytes(value)),
+            None => command.env_remove(OsStr::from_bytes(name)),
+        };
+    }
     if let Some(cwd) = &options.cwd {
         command.current_dir(cwd);
     }
@@ -193,6 +204,20 @@ mod tests {
         let lua = Lua::new();
         let completed = run(&lua, "sh", &["-c", "echo $GREETING; pwd"], r#"return { env = { GREETING = "hi" }, cwd = "/tmp" }"#);
         assert_eq!(completed.stdout, b"hi\n/tmp\n");
+    }
+
+    #[test]
+    fn false_in_env_removes_an_inherited_variable() {
+        let lua = Lua::new();
+        let completed = run(&lua, "sh", &["-c", "echo ${HOME-removed}"], "return { env = { HOME = false } }");
+        assert_eq!(completed.stdout, b"removed\n");
+    }
+
+    #[test]
+    fn an_env_value_that_is_not_a_string_or_false_is_an_error() {
+        let lua = Lua::new();
+        let error = lua.load("return { env = { DEPTH = 3 } }").eval::<ProcessOptions>().err().unwrap().to_string();
+        assert!(error.contains("env.DEPTH must be a string, or false to remove it, not integer"), "{error}");
     }
 
     #[test]

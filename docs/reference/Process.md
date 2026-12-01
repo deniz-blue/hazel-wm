@@ -17,7 +17,7 @@ Starts `program` without waiting for it to exit.
 
 - A name without a slash is looked up in `PATH`.
 - There is no shell. For a command line, start `sh` with `{ "-c", line }`.
-- The process gets Hazel's environment, `WAYLAND_DISPLAY` included, plus [`options.env`](#env).
+- The process gets Hazel's environment, `WAYLAND_DISPLAY` included, plus [`options.env`](#env). Hazel adds `ELECTRON_OZONE_PLATFORM_HINT=auto` to its environment at start unless it was already set.
 - Its standard input is empty. Its output is thrown away unless [`on_stdout`](#on_stdout) or [`on_stderr`](#on_stderr) is set.
 - It gets a process group of its own, so [`Process.kill`](#kill) and [`timeout`](#timeout) reach the programs it starts too.
 - At a reload, a process with any `on_*` callback gets SIGTERM unless [`survives_reload`](#survives_reload) is set. One started without callbacks keeps running.
@@ -47,9 +47,17 @@ Timer.after(1000, function() Process.kill(sleeper, "int") end)
 
 ## Options
 
-### `options.env: table<string, string>?` {#env}
+### `options.env: table<string, string | false>?` {#env}
 
 Variables added to the environment the process gets. They replace ones with the same name.
+
+- `false` removes the variable.
+
+**Errors** for any other value.
+
+```lua
+Process.spawn("code", nil, { env = { ELECTRON_OZONE_PLATFORM_HINT = false } })
+```
 
 ### `options.cwd: string?` {#cwd}
 

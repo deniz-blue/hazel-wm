@@ -1102,7 +1102,7 @@ function DrawableList:clear() end
 ---@field timed_out boolean
 
 ---@class ProcessOptions
----@field env table<string, string>?
+---@field env table<string, string|false>? false removes the variable
 ---@field cwd string?
 ---@field timeout number? milliseconds before the process gets SIGTERM, and SIGKILL a second later
 ---@field on_stdout fun(line: string)?

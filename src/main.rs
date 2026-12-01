@@ -10,7 +10,7 @@ use smithay::reexports::calloop::EventLoop;
 use tracing::{error, info, debug, warn};
 
 use crate::backend::Backend;
-use crate::core::{GlobalHazel, Hazel, HazelEventLoop, processes::PublishedSessionEnvironment};
+use crate::core::{GlobalHazel, Hazel, HazelEventLoop, processes::{PublishedSessionEnvironment, set_child_environment_defaults}};
 use crate::lua::typedefs::lua_typedefs;
 
 const LOOP_INTERVAL: Duration = Duration::from_millis(20);
@@ -58,6 +58,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     // Safety: single threaded
     unsafe { std::env::set_var("WAYLAND_DISPLAY", &state.compositor.socket_name) };
     debug!("WAYLAND_DISPLAY set to {}", state.compositor.socket_name.display());
+    set_child_environment_defaults();
 
     let _chunk_socket = match ipc::socket_path_from_environment() {
         Ok(path) => ipc::server::listen(&event_loop.handle(), &path).map_err(|e| warn!("No Lua chunk socket: {e}")).ok(),

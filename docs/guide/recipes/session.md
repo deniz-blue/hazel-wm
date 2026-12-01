@@ -13,22 +13,24 @@ local x_display = ":12"
 
 if not wm.is_reload then spawn("xwayland-satellite", { x_display }) end
 spawn_env.DISPLAY = x_display
+spawn_env._JAVA_AWT_WM_NONREPARENTING = "1"
 ```
 
 - Everything started with `spawn` from here on gets `DISPLAY`, and so does everything started from those, like apps you run in the terminal.
 - Pick another number if `:12` is in use, for example by a second Hazel.
 - Apps that systemd or D-Bus start don't see `spawn_env`. On a tty, also call `wm:import_environment({ DISPLAY = x_display })`. Leave it out while nested, because it changes the environment of the session around Hazel.
 - X windows arrive through `new_window` like any other, so the rest of your config treats them the same.
+- `_JAVA_AWT_WM_NONREPARENTING` stops Java apps from drawing blank grey windows.
 
 ## Environment for apps
 
-Variables that make toolkits pick Wayland, and anything else every app should see.
+GTK, Qt and SDL apps pick Wayland by themselves. Electron apps need `ELECTRON_OZONE_PLATFORM_HINT=auto`, which Hazel sets for everything it starts unless your environment already has it.
+
+`spawn_env` adds to that, replaces it, or removes a variable with `false`:
 
 ```lua
-spawn_env.QT_QPA_PLATFORM = "wayland;xcb"
-spawn_env.SDL_VIDEODRIVER = "wayland,x11"
-spawn_env.ELECTRON_OZONE_PLATFORM_HINT = "auto"
-spawn_env._JAVA_AWT_WM_NONREPARENTING = "1"
+spawn_env.GTK_THEME = "Adwaita:dark"
+spawn_env.ELECTRON_OZONE_PLATFORM_HINT = false
 ```
 
 Programs started by systemd or D-Bus, rather than by Hazel, don't see `spawn_env`. See below for what they get.
@@ -88,10 +90,6 @@ local x_display = ":12"
 
 if not wm.is_reload then spawn("xwayland-satellite", { x_display }) end
 spawn_env.DISPLAY = x_display
-
-spawn_env.QT_QPA_PLATFORM = "wayland;xcb"
-spawn_env.SDL_VIDEODRIVER = "wayland,x11"
-spawn_env.ELECTRON_OZONE_PLATFORM_HINT = "auto"
 spawn_env._JAVA_AWT_WM_NONREPARENTING = "1"
 
 local autostart = {

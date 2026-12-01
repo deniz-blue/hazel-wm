@@ -8,7 +8,7 @@ In Hyprland and niri you set options and the compositor does the rest. In Hazel 
 | `bindm = SUPER, mouse:272, movewindow` | drag with Mod held | a `pointer_button` handler: [Dragging windows](./recipes/windows#dragging-windows) |
 | `exec-once = waybar` | `spawn-at-startup "waybar"` | `if not wm.is_reload then spawn("waybar") end` |
 | `exec = ...` | | `spawn(...)` at the top level, which runs on every reload |
-| `env = QT_QPA_PLATFORM,wayland` | `environment { }` | `spawn_env.QT_QPA_PLATFORM = "wayland"`: [Session](./recipes/session#environment-for-apps) |
+| `env = GTK_THEME,Adwaita:dark` | `environment { }` | `spawn_env.GTK_THEME = "Adwaita:dark"`: [Session](./recipes/session#environment-for-apps) |
 | `windowrule = float, class:pavucontrol` | `window-rule { match app-id=...; open-floating true; }` | a check on `window.app_id` when the window first draws: [Window rules](./recipes/windows#window-rules) |
 | `monitor = DP-1, 2560x1440@144, 0x0, 1` | `output "DP-1" { mode ...; position ...; }` | an `added` handler on `wm.outputs`: [Monitor layout](./recipes/outputs#monitor-layout) |
 | `input { kb_layout = us }` | `input { keyboard { xkb { layout "us"; } } }` | `keyboard.layout = "us"`: [Keyboard layout](./recipes/input#keyboard-layout-and-repeat) |
