@@ -24,6 +24,10 @@ impl CompositorHandler for Hazel {
         surface_created(surface);
     }
 
+    fn destroyed(&mut self, surface: &WlSurface) {
+        self.forget_idle_inhibitors_of(surface);
+    }
+
     fn commit(&mut self, surface: &WlSurface) {
         self.compositor.remember_imported_frame_before_commit(surface);
         self.compositor.remember_frame_if_unmapping(surface);
