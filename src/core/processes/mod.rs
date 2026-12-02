@@ -148,9 +148,7 @@ impl Running {
             return true;
         };
         self.read_pipes(events);
-        if self.watch.is_observed() {
-            events.push(ProcessEvent::Exited(self.pid, report_of(status, self.terminated_at.is_some())));
-        }
+        events.push(ProcessEvent::Exited(self.pid, report_of(status, self.terminated_at.is_some())));
         false
     }
 }
@@ -286,11 +284,11 @@ mod tests {
     }
 
     #[test]
-    fn an_unobserved_process_reports_nothing() {
+    fn an_unobserved_process_reports_only_its_exit() {
         let mut processes = Processes::default();
-        processes.spawn(shell("echo hidden"), Watch::default()).unwrap();
+        let pid = processes.spawn(shell("echo hidden"), Watch::default()).unwrap();
         std::thread::sleep(Duration::from_millis(100));
-        assert_eq!(processes.poll(Instant::now()), [] as [ProcessEvent; 0]);
+        assert_eq!(processes.poll(Instant::now()), [ProcessEvent::Exited(pid, ExitReport { code: Some(0), ..ExitReport::default() })]);
         assert!(processes.running.is_empty());
     }
 
