@@ -1,12 +1,9 @@
-use std::{
-    cell::{Cell, RefCell},
-    time::Duration,
-};
+use std::cell::{Cell, RefCell};
 
 use smithay::{
-    input::pointer::{MotionEvent, PointerHandle},
+    input::pointer::PointerHandle,
     output::Output,
-    utils::{Logical, Point, Rectangle, SERIAL_COUNTER},
+    utils::{Logical, Point, Rectangle},
 };
 
 use crate::core::{
@@ -83,11 +80,7 @@ impl Hazel {
 
     pub fn slide_pointers_with_their_outputs(&mut self) {
         for (pointer, delta) in self.compositor.pointer_slides() {
-            let location = pointer.current_location() + delta;
-            let under = self.compositor.input_under(location);
-            let time = Duration::from(self.compositor.presentation_clock.now()).as_millis() as u32;
-            pointer.motion(self, under, &MotionEvent { location, serial: SERIAL_COUNTER.next_serial(), time });
-            pointer.frame(self);
+            self.focus_pointer_on_what_is_at(&pointer, pointer.current_location() + delta);
         }
     }
 }

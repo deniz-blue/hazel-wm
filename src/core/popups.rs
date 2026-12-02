@@ -90,3 +90,101 @@ impl Hazel {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use smithay::{backend::input::ButtonState, input::pointer::PointerHandle};
+    use wayland_client::protocol::{wl_compositor::WlCompositor, wl_seat::WlSeat, wl_surface::WlSurface};
+    use wayland_protocols::xdg::shell::client::{
+        xdg_popup::XdgPopup,
+        xdg_positioner::{Anchor, Gravity},
+        xdg_surface::XdgSurface,
+        xdg_wm_base::XdgWmBase,
+    };
+
+    use crate::core::{
+        Hazel,
+        headless_session::{HeadlessHazel, Recorded, TestConnection},
+    };
+
+    const LEFT_BUTTON: u32 = 0x110;
+
+    struct OpenMenu {
+        server: HeadlessHazel,
+        client: TestConnection,
+        pointer: PointerHandle<Hazel>,
+        popup: XdgPopup,
+        shell_surface: XdgSurface,
+        surface: WlSurface,
+    }
+
+    impl OpenMenu {
+        fn over_a_window() -> Self {
+            let mut server = HeadlessHazel::start();
+            server.add_output("A", 800, 600);
+            server.add_pointer_seat("seat0");
+            let pointer = server.hazel.compositor.seats["seat0"].get_pointer().unwrap();
+            let mut client = server.connect();
+            let seat: WlSeat = client.bind();
+            seat.get_pointer(&client.handle(), Recorded);
+            let (_, window_shell_surface) = client.map_toplevel(&mut server, (200, 200));
+            server.execute(|hazel| hazel.move_pointer(&pointer, (10.0, 10.0).into(), 0).unwrap());
+            for state in [ButtonState::Pressed, ButtonState::Released] {
+                server.execute(|hazel| hazel.press_pointer_button(&pointer, None, LEFT_BUTTON, state, 0).unwrap());
+            }
+            client.roundtrip(&mut server).unwrap();
+
+            let compositor: WlCompositor = client.bind();
+            let shell: XdgWmBase = client.bind();
+            let positioner = shell.create_positioner(&client.handle(), Recorded);
+            positioner.set_size(30, 30);
+            positioner.set_anchor_rect(40, 40, 1, 1);
+            positioner.set_anchor(Anchor::BottomRight);
+            positioner.set_gravity(Gravity::BottomRight);
+            let surface = compositor.create_surface(&client.handle(), Recorded);
+            let shell_surface = shell.get_xdg_surface(&surface, &client.handle(), Recorded);
+            let popup = shell_surface.get_popup(Some(&window_shell_surface), &positioner, &client.handle(), Recorded);
+            popup.grab(&seat, client.latest_serial("wl_pointer.Button"));
+            surface.commit();
+            client.roundtrip(&mut server).unwrap();
+            shell_surface.ack_configure(client.latest_serial("xdg_surface.Configure"));
+            let buffer = client.shm_buffer((30, 30), 120);
+            surface.attach(Some(&buffer), 0, 0);
+            surface.commit();
+            client.roundtrip(&mut server).unwrap();
+            Self { server, client, pointer, popup, shell_surface, surface }
+        }
+
+        fn point_at(&mut self, position: (f64, f64)) {
+            let pointer = self.pointer.clone();
+            self.server.execute(|hazel| hazel.move_pointer(&pointer, position.into(), 0).unwrap());
+            self.client.roundtrip(&mut self.server).unwrap();
+        }
+
+        fn close(&mut self) {
+            self.client.client.received.clear();
+            self.popup.destroy();
+            self.shell_surface.destroy();
+            self.surface.destroy();
+            self.client.roundtrip(&mut self.server).unwrap();
+        }
+    }
+
+    #[test]
+    fn closing_the_menu_under_the_pointer_puts_the_pointer_back_on_the_window() {
+        let mut menu = OpenMenu::over_a_window();
+        menu.point_at((50.0, 50.0));
+        menu.close();
+        assert!(menu.client.has_received("wl_pointer.Enter"), "{:?}", menu.client.client.received);
+        menu.point_at((120.0, 130.0));
+        assert!(menu.client.has_received("surface_x: 120.0, surface_y: 130.0"), "{:?}", menu.client.client.received);
+    }
+
+    #[test]
+    fn the_first_pointer_motion_after_a_menu_closes_arrives() {
+        let mut menu = OpenMenu::over_a_window();
+        menu.close();
+        menu.point_at((120.0, 130.0));
+        assert!(menu.client.has_received("surface_x: 120.0, surface_y: 130.0"), "{:?}", menu.client.client.received);
+    }
+}

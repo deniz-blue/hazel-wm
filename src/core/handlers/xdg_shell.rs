@@ -114,6 +114,9 @@ impl XdgShellHandler for Hazel {
         self.compositor.protocols.popups.cleanup();
         let seats: Vec<_> = self.compositor.seats.values().cloned().collect();
         for seat in seats {
+            if let Some(pointer) = seat.get_pointer() {
+                self.focus_pointer_on_what_is_at(&pointer, pointer.current_location());
+            }
             let Some(keyboard) = seat.get_keyboard() else { continue };
             if keyboard.current_focus().as_ref() == Some(surface.wl_surface()) {
                 keyboard.set_focus(self, Some(root.clone()), SERIAL_COUNTER.next_serial());

@@ -166,6 +166,10 @@ impl TestConnection {
     }
 
     pub fn map_window(&mut self, server: &mut HeadlessHazel, size: (i32, i32)) -> WlSurface {
+        self.map_toplevel(server, size).0
+    }
+
+    pub fn map_toplevel(&mut self, server: &mut HeadlessHazel, size: (i32, i32)) -> (WlSurface, XdgSurface) {
         let compositor: WlCompositor = self.bind();
         let shell: XdgWmBase = self.bind();
         let surface = compositor.create_surface(&self.queue.handle(), Recorded);
@@ -179,7 +183,7 @@ impl TestConnection {
         surface.attach(Some(&buffer), 0, 0);
         surface.commit();
         self.roundtrip(server).expect("map");
-        surface
+        (surface, shell_surface)
     }
 
     pub fn latest_serial(&self, event: &str) -> u32 {
