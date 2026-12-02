@@ -14,6 +14,7 @@ use crate::core::{
     input::{
         cursor::{CursorShape, default_cursor_size, default_cursor_theme},
         pointer::PointerState,
+        pointer_surfaces::cursor_hotspot,
     },
     render::{HazelElement, HazelRenderer},
 };
@@ -35,14 +36,7 @@ impl HazelCompositor {
             (Some(CursorShape::Named(icon)), _) => icon,
             (None, CursorImageStatus::Named(icon)) => *icon,
             (None, CursorImageStatus::Surface(surface)) if surface.alive() => {
-                let hotspot = smithay::wayland::compositor::with_states(surface, |states| {
-                    states
-                        .data_map
-                        .get::<smithay::input::pointer::CursorImageSurfaceData>()
-                        .map(|d| crate::core::locking::LockRecovering::lock_recovering(d).hotspot)
-                })
-                .unwrap_or_default();
-                let location = (cursor_physical - hotspot.to_f64().to_physical(output_scale)).to_i32_round();
+                let location = (cursor_physical - cursor_hotspot(surface).to_f64().to_physical(output_scale)).to_i32_round();
                 return SurfaceTree::from_surface(surface).render_elements::<HazelElement<_>>(renderer, location, output_scale, 1.0);
             }
             (None, CursorImageStatus::Surface(_)) => CursorIcon::Default,
@@ -62,6 +56,24 @@ impl HazelCompositor {
             .map(HazelElement::Memory)
             .into_iter()
             .collect()
+    }
+
+    fn drag_icon_elements<R>(
+        &self,
+        renderer: &mut R,
+        state: &PointerState,
+        cursor_physical: Point<f64, Physical>,
+        output_scale: Scale<f64>,
+    ) -> Vec<HazelElement<R>>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let Some(icon) = state.live_drag_icon().filter(|_| !self.session_lock.is_active()) else {
+            return Vec::new();
+        };
+        let location = (cursor_physical + icon.offset_from_pointer.to_f64().to_physical(output_scale)).to_i32_round();
+        SurfaceTree::from_surface(&icon.surface).render_elements(renderer, location, output_scale, 1.0)
     }
 
     pub(super) fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
@@ -89,6 +101,7 @@ impl HazelCompositor {
             }
             let cursor_physical = (cursor_global - output_geometry.loc.to_f64()).to_physical(output_scale).to_i32_round::<i32>().to_f64();
             elements.extend(self.pointer_image_elements(renderer, state, cursor_physical, output_scale));
+            elements.extend(self.drag_icon_elements(renderer, state, cursor_physical, output_scale));
         }
 
         elements

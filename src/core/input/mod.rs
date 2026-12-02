@@ -16,6 +16,7 @@ pub mod pointer;
 pub mod pointer_constraints;
 pub mod pointer_events;
 pub mod pointer_grab;
+pub mod pointer_surfaces;
 pub mod scroll;
 pub mod seats;
 pub mod surface_under;

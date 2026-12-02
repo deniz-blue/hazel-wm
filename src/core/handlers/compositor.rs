@@ -32,6 +32,7 @@ impl CompositorHandler for Hazel {
         self.compositor.remember_imported_frame_before_commit(surface);
         self.compositor.remember_frame_if_unmapping(surface);
         on_commit_buffer_handler::<Self>(surface);
+        self.compositor.follow_buffer_offset_of_pointer_surface(surface);
         self.lock_surface_committed(surface);
         if !is_sync_subsurface(surface) {
             let mut root = surface.clone();

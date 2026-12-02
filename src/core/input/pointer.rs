@@ -7,7 +7,7 @@ use smithay::{
 };
 
 use crate::core::{
-    input::{cursor::CursorSettings, gestures::ActiveGesture},
+    input::{cursor::CursorSettings, gestures::ActiveGesture, pointer_surfaces::DragIcon},
     window::drag::WindowDrag,
 };
 
@@ -16,6 +16,7 @@ pub struct PointerState {
     pub absolute_mapping: PointerAbsoluteMapping,
     pub previous_absolute_position: Point<f64, Logical>,
     pub app_cursor_image: CursorImageStatus,
+    pub drag_icon: Option<DragIcon>,
     pub cursor: CursorSettings,
     pub gesture: Option<ActiveGesture>,
     pub window_drag: Option<WindowDrag>,
@@ -35,6 +36,7 @@ impl PointerState {
             absolute_mapping: PointerAbsoluteMapping::FirstContainingOutput,
             previous_absolute_position: (0.0, 0.0).into(),
             app_cursor_image: CursorImageStatus::default_named(),
+            drag_icon: None,
             cursor: CursorSettings::default(),
             gesture: None,
             window_drag: None,

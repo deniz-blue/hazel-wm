@@ -12,13 +12,14 @@ use smithay::{
 use crate::core::Hazel;
 
 impl WaylandDndGrabHandler for Hazel {
-    fn dnd_requested<S: Source>(&mut self, source: S, _icon: Option<WlSurface>, seat: Seat<Self>, serial: Serial, type_: GrabType) {
+    fn dnd_requested<S: Source>(&mut self, source: S, icon: Option<WlSurface>, seat: Seat<Self>, serial: Serial, type_: GrabType) {
         match type_ {
             GrabType::Pointer => {
                 let Some(pointer) = seat.get_pointer() else { return };
                 let Some(start_data) = pointer.grab_start_data() else { return };
-                let grab = DnDGrab::new_pointer(&self.display_handle, start_data, source, seat);
+                let grab = DnDGrab::new_pointer(&self.display_handle, start_data, source, seat.clone());
                 pointer.set_grab(self, grab, serial, Focus::Keep);
+                self.compositor.set_drag_icon(&seat, icon);
             }
             GrabType::Touch => {
                 let Some(touch) = seat.get_touch() else { return };
@@ -31,5 +32,11 @@ impl WaylandDndGrabHandler for Hazel {
 }
 
 impl DndGrabHandler for Hazel {
-    fn dropped(&mut self, _target: Option<DndTarget<'_, Self>>, _validated: bool, _seat: Seat<Self>, _location: Point<f64, Logical>) {}
+    fn dropped(&mut self, _target: Option<DndTarget<'_, Self>>, _validated: bool, seat: Seat<Self>, _location: Point<f64, Logical>) {
+        self.compositor.set_drag_icon(&seat, None);
+    }
+
+    fn cancelled(&mut self, seat: Seat<Self>, _location: Point<f64, Logical>) {
+        self.compositor.set_drag_icon(&seat, None);
+    }
 }

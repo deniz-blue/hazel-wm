@@ -81,6 +81,7 @@ impl HazelCompositor {
 
     pub fn send_frame_callbacks(&self, output: &smithay::output::Output) {
         let time = Duration::from(self.presentation_clock.now());
+        self.send_pointer_surface_frame_callbacks(output);
         if self.session_lock.is_active() {
             if let Some(lock_surface) = self.session_lock.surface_on(output) {
                 send_frames_surface_tree(lock_surface.wl_surface(), output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
