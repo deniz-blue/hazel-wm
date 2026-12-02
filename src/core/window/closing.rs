@@ -4,7 +4,7 @@ use smithay::{
     backend::renderer::{
         ContextId, Texture,
         element::{Id, Kind, texture::TextureRenderElement},
-        utils::RendererSurfaceStateUserData,
+        utils::{RendererSurfaceStateUserData, with_renderer_surface_state},
     },
     desktop::Window,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
@@ -153,17 +153,30 @@ struct LastFrame {
     snapshot: Option<Box<dyn Any>>,
 }
 
-fn last_frame(window: &Window) -> &RefCell<Option<LastFrame>> {
-    window.user_data().get_or_insert(|| RefCell::new(None::<LastFrame>))
+#[derive(Default)]
+struct FrameBeforeUnmap(RefCell<Option<LastFrame>>);
+
+#[derive(Default)]
+struct FrameBeforeCommit(RefCell<Option<LastFrame>>);
+
+fn frame_before_unmap(window: &Window) -> &FrameBeforeUnmap {
+    window.user_data().get_or_insert(FrameBeforeUnmap::default)
 }
 
-struct LastImportedFrame(RefCell<Option<Box<dyn Any>>>);
+fn frame_before_commit(window: &Window) -> &FrameBeforeCommit {
+    window.user_data().get_or_insert(FrameBeforeCommit::default)
+}
 
-fn last_imported_frame(window: &Window) -> &LastImportedFrame {
-    window.user_data().get_or_insert(|| LastImportedFrame(RefCell::new(None)))
+fn shows_a_buffer(surface: &WlSurface) -> bool {
+    with_renderer_surface_state(surface, |state| state.view().is_some()).unwrap_or(false)
 }
 
 impl ClosingWindows {
+    #[cfg(test)]
+    pub fn capture_with(&self, capture: impl Fn(&WlSurface) -> Option<Box<dyn Any>> + 'static) {
+        *self.capture.borrow_mut() = Some(Box::new(capture));
+    }
+
     pub fn learn_renderer<T: Texture + Clone + 'static>(&self, context: ContextId<T>) {
         let mut capture = self.capture.borrow_mut();
         if capture.is_none() {
@@ -171,34 +184,33 @@ impl ClosingWindows {
         }
     }
 
-    fn fully_imported_snapshot(&self, window: &Window) -> Option<Box<dyn Any>> {
-        let root = window.root_surface()?;
-        self.capture.borrow().as_ref().and_then(|capture| capture(&root))
-    }
-
-    fn snapshot(&self, window: &Window) -> Option<Box<dyn Any>> {
-        self.fully_imported_snapshot(window).or_else(|| last_imported_frame(window).0.borrow_mut().take())
+    fn frame_shown_now(&self, window: &Window) -> Option<LastFrame> {
+        let root = window.root_surface().filter(shows_a_buffer)?;
+        let snapshot = self.capture.borrow().as_ref().and_then(|capture| capture(&root))?;
+        Some(LastFrame { geometry: window.geometry(), snapshot: Some(snapshot) })
     }
 
     fn remember_imported_frame(&self, window: &Window) {
-        if let Some(snapshot) = self.fully_imported_snapshot(window) {
-            *last_imported_frame(window).0.borrow_mut() = Some(snapshot);
+        if let Some(frame) = self.frame_shown_now(window) {
+            *frame_before_commit(window).0.borrow_mut() = Some(frame);
         }
     }
 
-    fn remember_last_frame(&self, window: &Window) {
-        let frame = LastFrame { geometry: window.geometry(), snapshot: self.snapshot(window) };
-        *last_frame(window).borrow_mut() = Some(frame);
+    fn remember_frame_before_unmap(&self, window: &Window) {
+        let frame = self
+            .frame_shown_now(window)
+            .or_else(|| frame_before_commit(window).0.borrow_mut().take())
+            .unwrap_or_else(|| LastFrame { geometry: window.geometry(), snapshot: None });
+        *frame_before_unmap(window).0.borrow_mut() = Some(frame);
     }
 
     pub fn take_last_frame(&self, window: &Window) -> (Rectangle<i32, Logical>, Option<Rc<dyn Any>>) {
-        let geometry = window.geometry();
-        let remembered = last_frame(window).borrow_mut().take();
-        let (geometry, snapshot) = match remembered {
-            Some(frame) if geometry.size.is_empty() => (frame.geometry, frame.snapshot),
-            _ => (geometry, self.snapshot(window)),
-        };
-        (geometry, snapshot.map(Rc::from))
+        let before_unmap = frame_before_unmap(window).0.borrow_mut().take();
+        let before_commit = frame_before_commit(window).0.borrow_mut().take();
+        match self.frame_shown_now(window).or(before_unmap).or(before_commit) {
+            Some(frame) => (frame.geometry, frame.snapshot.map(Rc::from)),
+            None => (window.geometry(), None),
+        }
     }
 }
 
@@ -207,7 +219,7 @@ impl HazelCompositor {
         let unmapping =
             with_states(surface, |states| matches!(states.cached_state.get::<SurfaceAttributes>().current().buffer, Some(BufferAssignment::Removed)));
         if let Some(window) = self.window_with_root_surface(surface).filter(|_| unmapping) {
-            self.closing_windows.remember_last_frame(window);
+            self.closing_windows.remember_frame_before_unmap(window);
         }
     }
 
@@ -236,7 +248,16 @@ impl HazelCompositor {
 
 #[cfg(test)]
 mod tests {
-    use super::{StackEntry::*, interleave_closing_windows};
+    use std::{cell::RefCell, rc::Rc};
+
+    use super::{StackEntry::*, interleave_closing_windows, shows_a_buffer};
+    use crate::core::{
+        drawing::{
+            drawable::{Drawable, DrawableParent},
+            window_picture::DrawableWindow,
+        },
+        headless_session::HeadlessHazel,
+    };
 
     #[test]
     fn a_closing_window_is_drawn_right_below_the_window_that_was_above_it() {
@@ -264,5 +285,28 @@ mod tests {
     #[test]
     fn a_closing_window_whose_window_above_is_gone_is_drawn_on_top() {
         assert_eq!(interleave_closing_windows(&["a"], &[("b", Some("gone"))]), [Closing(0), Live(0)]);
+    }
+
+    #[test]
+    fn a_client_that_vanishes_leaves_its_last_frame_behind() {
+        let mut server = HeadlessHazel::start();
+        let output = server.add_output("A", 800, 600);
+        server.hazel.compositor.closing_windows.capture_with(|root| Some(Box::new(shows_a_buffer(root))));
+        let mut client = server.connect();
+        let surface = client.map_window(&mut server, (100, 100));
+        surface.commit();
+        client.roundtrip(&mut server).unwrap();
+        let window = server.hazel.compositor.all_windows()[0].clone();
+        let picture = Rc::new(RefCell::new(Drawable::Window(DrawableWindow::new(Some(window)))));
+        server.hazel.compositor.drawing.add(&DrawableParent::Output(output.downgrade()), picture.clone()).unwrap();
+
+        drop(client);
+        server.turn();
+        server.turn();
+
+        let Drawable::Window(picture) = &*picture.borrow() else { unreachable!() };
+        let frame = picture.closed_frame.as_ref().expect("a last frame");
+        assert_eq!(frame.snapshot.downcast_ref::<bool>(), Some(&true), "the frame was taken after the surfaces were gone");
+        assert_eq!(frame.geometry.size, (100, 100).into());
     }
 }
