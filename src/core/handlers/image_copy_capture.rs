@@ -276,8 +276,13 @@ impl Dispatch<ExtImageCopyCaptureFrameV1, FrameData> for Hazel {
         }
     }
 
-    fn destroyed(state: &mut Self, _: ClientId, frame: &ExtImageCopyCaptureFrameV1, _: &FrameData) {
-        state.compositor.protocols.image_capture.pending.retain(|pending| &pending.frame != frame);
+    fn destroyed(state: &mut Self, _: ClientId, frame: &ExtImageCopyCaptureFrameV1, data: &FrameData) {
+        let pending = &mut state.compositor.protocols.image_capture.pending;
+        let waiting_before = pending.len();
+        pending.retain(|pending| &pending.frame != frame);
+        if pending.len() < waiting_before || !*data.captured.lock_recovering() {
+            finish_session_frame(&data.session);
+        }
     }
 }
 
@@ -379,6 +384,35 @@ mod protocol_tests {
 
         client.roundtrip(&mut server).unwrap();
         assert!(client.has_received("ext_image_copy_capture_session_v1.Stopped"));
+    }
+
+    #[test]
+    fn a_frame_destroyed_before_capture_makes_room_for_the_next_one() {
+        let mut server = HeadlessHazel::start();
+        server.add_output("test", 640, 480);
+        let mut client = server.connect();
+        let session = output_session(&mut client);
+        let abandoned: ExtImageCopyCaptureFrameV1 = session.create_frame(&client.handle(), Recorded);
+        abandoned.destroy();
+        let _next: ExtImageCopyCaptureFrameV1 = session.create_frame(&client.handle(), Recorded);
+
+        client.roundtrip(&mut server).unwrap();
+    }
+
+    #[test]
+    fn a_frame_destroyed_while_waiting_for_the_output_makes_room_for_the_next_one() {
+        let mut server = HeadlessHazel::start();
+        server.add_output("test", 640, 480);
+        let mut client = server.connect();
+        let session = output_session(&mut client);
+        let buffer = client.shm_buffer((640, 480), 640 * 4);
+        let abandoned: ExtImageCopyCaptureFrameV1 = session.create_frame(&client.handle(), Recorded);
+        abandoned.attach_buffer(&buffer);
+        abandoned.capture();
+        abandoned.destroy();
+        let _next: ExtImageCopyCaptureFrameV1 = session.create_frame(&client.handle(), Recorded);
+
+        client.roundtrip(&mut server).unwrap();
     }
 
     #[test]
