@@ -19,6 +19,8 @@ impl Hazel {
                     self.register_output(output, None);
                 }
             }
+            #[cfg(test)]
+            Backend::Headless => {}
         }
 
         Ok(())

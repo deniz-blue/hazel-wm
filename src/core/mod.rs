@@ -27,10 +27,13 @@ pub mod compositor;
 pub mod corner_cutout;
 mod cursor_rendering;
 pub mod drawing;
+pub mod event_loop_turn;
 pub mod fd_transfer;
 pub mod focus;
 pub mod gles_backed;
 pub mod handlers;
+#[cfg(test)]
+pub mod headless_session;
 pub mod input;
 pub mod layer_properties;
 pub mod locking;
@@ -62,12 +65,10 @@ pub type HazelEventLoop = EventLoop<'static, Hazel>;
 
 impl Hazel {
     pub fn new(event_loop: &mut HazelEventLoop, backend_kind: BackendKind) -> std::result::Result<Self, Box<dyn StdError>> {
-        let start_time = std::time::Instant::now();
         let display = Display::new().map_err(|e| Box::new(e) as Box<dyn StdError>)?;
         let display_handle = display.handle();
-        let mut compositor = HazelCompositor::new(event_loop, &display_handle)?;
-        let lua = HazelLua::new_uninit();
-        let loop_signal = event_loop.get_signal();
+        let mut compositor = HazelCompositor::new(event_loop, &display_handle);
+        compositor.listen_for_clients(event_loop)?;
 
         debug!("Creating backend...");
 
@@ -78,6 +79,24 @@ impl Hazel {
 
         debug!("Backend created: {:?}", backend);
 
+        compositor_dir()?;
+
+        let mut this = Self::assemble(event_loop, display, compositor, backend)?;
+
+        this.backend_post_init()?;
+
+        debug!("Backend post-init completed");
+
+        Ok(this)
+    }
+
+    fn assemble(
+        event_loop: &mut HazelEventLoop,
+        display: Display<Hazel>,
+        compositor: HazelCompositor,
+        backend: Backend,
+    ) -> std::result::Result<Self, Box<dyn StdError>> {
+        let display_handle = display.handle();
         event_loop
             .handle()
             .insert_source(Generic::new(display, Interest::READ, Mode::Level), |_, display, state| {
@@ -92,25 +111,17 @@ impl Hazel {
 
         debug!("Display source inserted into event loop");
 
-        compositor_dir()?;
-
-        let mut this = Self {
-            start_time,
+        Ok(Self {
+            start_time: Instant::now(),
             display_handle,
-            loop_signal,
+            loop_signal: event_loop.get_signal(),
             compositor,
-            lua,
+            lua: HazelLua::new_uninit(),
             backend,
             processes: processes::Processes::default(),
             reload_requested: false,
             compositor_dir_watch: None,
-        };
-
-        this.backend_post_init()?;
-
-        debug!("Backend post-init completed");
-
-        Ok(this)
+        })
     }
 
     pub fn wm(&self) -> Rc<Wm> {

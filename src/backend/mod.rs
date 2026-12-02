@@ -26,6 +26,8 @@ impl BackendKind {
 pub enum Backend {
     Winit(HazelWinitBackend),
     Udev(Box<HazelTtyBackend>),
+    #[cfg(test)]
+    Headless,
 }
 
 pub mod tty;
@@ -63,6 +65,11 @@ impl Backend {
         match self {
             Self::Winit(backend) => backend.request_mode(mode),
             Self::Udev(backend) => backend.use_mode(output, mode),
+            #[cfg(test)]
+            Self::Headless => {
+                output.change_current_state(Some(mode), None, None, None);
+                Ok(ModeChange::Applied)
+            }
         }
     }
 
@@ -76,6 +83,8 @@ impl Backend {
         match self {
             Self::Winit(_) => winit::check_window_size(mode.size),
             Self::Udev(backend) => backend.drm_mode_for(output, mode).map(|_| ()),
+            #[cfg(test)]
+            Self::Headless => Ok(()),
         }
     }
 
@@ -83,19 +92,28 @@ impl Backend {
         match self {
             Self::Udev(backend) => Some(backend),
             Self::Winit(_) => None,
+            #[cfg(test)]
+            Self::Headless => None,
         }
     }
 }
 
 impl Backend {
     pub fn supports_screencopy(&self) -> bool {
-        matches!(self, Self::Winit(_))
+        match self {
+            Self::Winit(_) => true,
+            Self::Udev(_) => false,
+            #[cfg(test)]
+            Self::Headless => true,
+        }
     }
 
     pub fn dmabuf_capture_support(&self) -> Option<&DmabufCaptureSupport> {
         match self {
             Self::Winit(backend) => backend.dmabuf_capture.as_ref(),
             Self::Udev(_) => None,
+            #[cfg(test)]
+            Self::Headless => None,
         }
     }
 }

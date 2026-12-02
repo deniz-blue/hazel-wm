@@ -171,7 +171,7 @@ impl Hazel {
     }
 
     pub fn add_virtual_output(&mut self, name: &str, size: Size<i32, Logical>) -> mlua::Result<Output> {
-        if !matches!(self.backend, Backend::Winit(_)) {
+        if matches!(self.backend, Backend::Udev(_)) {
             return Err(mlua::Error::external("virtual outputs exist only on the nested backend"));
         }
         if !(1..=MAXIMUM_VIRTUAL_OUTPUT_SIZE).contains(&size.w) || !(1..=MAXIMUM_VIRTUAL_OUTPUT_SIZE).contains(&size.h) {

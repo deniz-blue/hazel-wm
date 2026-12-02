@@ -16,7 +16,6 @@ use crate::{
     core::{
         GlobalHazel, Hazel, HazelEventLoop,
         processes::{PublishedSessionEnvironment, set_child_environment_defaults},
-        window::shell_window::ShellWindow,
     },
     lua::{compositor_dir::search_compositor_dir, typedefs::lua_typedefs},
 };
@@ -170,31 +169,7 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
 
     info!("Starting event loop...");
 
-    event_loop
-        .run(Some(LOOP_INTERVAL), &mut state, move |hazel| {
-            GlobalHazel::execute(hazel, |hazel| {
-                hazel.emit_pending_focus_changes();
-                hazel.emit_pending_cursor_shape_changes();
-                let _ = hazel.wm().events.emit("tick", ());
-                hazel.run_scheduled_work();
-            });
-
-            hazel.compositor.restack();
-            hazel.sync_foreign_toplevels();
-            hazel.sync_output_management();
-            hazel.sync_output_power();
-            hazel.sync_foreign_toplevel_list();
-            hazel.compositor.space.refresh();
-            hazel.compositor.protocols.popups.cleanup();
-            let _ = hazel.display_handle.flush_clients();
-
-            hazel.compositor.send_animated_client_sizes();
-            hazel.compositor.drop_settled_closing_windows();
-            for window in hazel.compositor.all_windows() {
-                window.send_pending_configure();
-            }
-        })
-        .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
+    event_loop.run(Some(LOOP_INTERVAL), &mut state, core::Hazel::finish_event_loop_turn).map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 
     info!("Event loop exited, shutting down...");
     if let Some(published) = session_environment {

@@ -69,15 +69,13 @@ pub struct HazelCompositor {
 }
 
 impl HazelCompositor {
-    pub fn new(event_loop: &mut HazelEventLoop, dh: &DisplayHandle) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new(event_loop: &HazelEventLoop, dh: &DisplayHandle) -> Self {
         let space = Space::default();
 
-        let socket_name = Self::init_wayland_listener(event_loop)?;
-
-        Ok(Self {
+        Self {
             loop_handle: event_loop.handle(),
             space,
-            socket_name,
+            socket_name: OsString::new(),
             protocols: ProtocolStates::new(dh, event_loop),
             seats: HashMap::new(),
             input_devices: Vec::new(),
@@ -104,10 +102,10 @@ impl HazelCompositor {
             lua_errors: SharedLuaErrors::default(),
             all_outputs: Vec::new(),
             lua_error_boxes: LuaErrorBoxes::default(),
-        })
+        }
     }
 
-    fn init_wayland_listener(event_loop: &mut HazelEventLoop) -> Result<OsString, Box<dyn std::error::Error>> {
+    pub fn listen_for_clients(&mut self, event_loop: &HazelEventLoop) -> Result<(), Box<dyn std::error::Error>> {
         let listening_socket = ListeningSocketSource::new_auto()?;
         let socket_name = listening_socket.socket_name().to_os_string();
         let loop_handle = event_loop.handle();
@@ -122,6 +120,7 @@ impl HazelCompositor {
             })
             .map_err(|error| error.to_string())?;
 
-        Ok(socket_name)
+        self.socket_name = socket_name;
+        Ok(())
     }
 }
