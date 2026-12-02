@@ -1,15 +1,19 @@
 use std::{
     fmt::Debug,
     os::{fd::AsFd, unix::net::UnixStream},
+    path::PathBuf,
     sync::{
         Arc,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::{Duration, Instant},
 };
 
 use rustix::fs::{MemfdFlags, ftruncate, memfd_create};
-use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
+use smithay::{
+    backend::input::{Device, DeviceCapability},
+    reexports::{calloop::EventLoop, wayland_server::Display},
+};
 use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle,
     protocol::{
@@ -21,11 +25,14 @@ use wayland_client::{
         wl_surface::WlSurface,
     },
 };
-use wayland_protocols::xdg::shell::client::xdg_wm_base::XdgWmBase;
+use wayland_protocols::xdg::shell::client::{
+    xdg_surface::{self, XdgSurface},
+    xdg_wm_base::XdgWmBase,
+};
 
 use crate::{
     backend::Backend,
-    core::{GlobalHazel, Hazel, HazelEventLoop, client_state::ClientState, compositor::HazelCompositor},
+    core::{GlobalHazel, Hazel, HazelEventLoop, client_state::ClientState, compositor::HazelCompositor, input::devices::LibinputHandle},
 };
 
 const ROUNDTRIP_TURNS: usize = 500;
@@ -72,6 +79,10 @@ impl HeadlessHazel {
         self.hazel.compositor.seats.insert(name.to_owned(), seat);
     }
 
+    pub fn plug_in_keyboard_and_pointer(&mut self) {
+        self.execute(|hazel| hazel.on_device_added(&KeyboardAndPointer)).expect("input device");
+    }
+
     pub fn connect(&mut self) -> TestConnection {
         let (client_end, server_end) = UnixStream::pair().expect("socket pair");
         self.hazel.display_handle.insert_client(server_end, Arc::new(ClientState::default())).expect("client");
@@ -81,6 +92,37 @@ impl HeadlessHazel {
         let mut connected = TestConnection { connection, queue, registry, client: TestClient::default() };
         connected.roundtrip(self).expect("globals");
         connected
+    }
+}
+
+#[derive(Debug, PartialEq, Eq, Hash)]
+struct KeyboardAndPointer;
+
+impl Device for KeyboardAndPointer {
+    fn id(&self) -> String {
+        "headless".to_owned()
+    }
+
+    fn name(&self) -> String {
+        "headless keyboard and pointer".to_owned()
+    }
+
+    fn has_capability(&self, capability: DeviceCapability) -> bool {
+        matches!(capability, DeviceCapability::Keyboard | DeviceCapability::Pointer)
+    }
+
+    fn usb_id(&self) -> Option<(u32, u32)> {
+        None
+    }
+
+    fn syspath(&self) -> Option<PathBuf> {
+        None
+    }
+}
+
+impl LibinputHandle for KeyboardAndPointer {
+    fn libinput_device(&self) -> Option<smithay::reexports::input::Device> {
+        None
     }
 }
 
@@ -127,11 +169,12 @@ impl TestConnection {
         let compositor: WlCompositor = self.bind();
         let shell: XdgWmBase = self.bind();
         let surface = compositor.create_surface(&self.queue.handle(), Recorded);
-        let shell_surface = shell.get_xdg_surface(&surface, &self.queue.handle(), Recorded);
+        let configured = Arc::new(AtomicU32::new(0));
+        let shell_surface = shell.get_xdg_surface(&surface, &self.queue.handle(), configured.clone());
         shell_surface.get_toplevel(&self.queue.handle(), Recorded);
         surface.commit();
         self.roundtrip(server).expect("configure");
-        shell_surface.ack_configure(self.latest_serial("xdg_surface.Configure"));
+        shell_surface.ack_configure(configured.load(Ordering::SeqCst));
         let buffer = self.shm_buffer(size, size.0 * 4);
         surface.attach(Some(&buffer), 0, 0);
         surface.commit();
@@ -182,6 +225,15 @@ impl Dispatch<wl_registry::WlRegistry, ()> for TestClient {
 impl Dispatch<wl_callback::WlCallback, Arc<AtomicBool>> for TestClient {
     fn event(_: &mut Self, _: &wl_callback::WlCallback, _: wl_callback::Event, done: &Arc<AtomicBool>, _: &Connection, _: &QueueHandle<Self>) {
         done.store(true, Ordering::SeqCst);
+    }
+}
+
+impl Dispatch<XdgSurface, Arc<AtomicU32>> for TestClient {
+    fn event(state: &mut Self, _: &XdgSurface, event: xdg_surface::Event, configured: &Arc<AtomicU32>, _: &Connection, _: &QueueHandle<Self>) {
+        if let xdg_surface::Event::Configure { serial } = event {
+            configured.store(serial, Ordering::SeqCst);
+        }
+        state.received.push(format!("xdg_surface.{event:?}"));
     }
 }
 

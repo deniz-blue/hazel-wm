@@ -37,7 +37,7 @@ local pinch_base
 local grabbed
 local stop_tick
 
-local function seat() return wm.input.seats:get(1) end
+local function seat() return wm.input.seats:default() end
 local function key(window) return tostring(window.id) end
 
 local function set(drawable, field, value)
@@ -60,7 +60,7 @@ local function measure(text, font, max_width)
 	local key = font.size .. " " .. font.weight .. " " .. (max_width or "-") .. " " .. text
 	local metrics = measured[key]
 	if not metrics then
-		metrics = Text.measure(text, font, max_width, { wrap = true })
+		metrics = DrawableText.measure(text, font, max_width, { wrap = true })
 		measured[key] = metrics
 	end
 	return metrics
@@ -86,7 +86,7 @@ local function label_layout(text, font, smallest, width, height)
 			local metrics = measure(text, sized, width)
 			local _, breaks = metrics.text:gsub("\n", "")
 			if breaks < LINES_PER_LABEL and metrics.height <= height and (may_break_words or breaks_between_words(text, metrics.text)) then
-				return { font = sized, width = math.ceil(metrics.width), height = metrics.height, max_width = width }
+				return { font = sized, width = math.ceil(metrics.width), height = metrics.height, wrap_width = width }
 			end
 		end
 	end
@@ -95,7 +95,7 @@ end
 
 local function new_label(font, smallest, color)
 	local label = { font = font, smallest = smallest }
-	label.drawable = make(Drawable.text, { left = 0, top = 0, z = 0, layer = "overlay", text = "", font = font, color = color, wrap = true })
+	label.drawable = make(DrawableText, { left = 0, top = 0, z = 0, layer = "overlay", text = "", font = font, color = color, wrap = true })
 	return label
 end
 
@@ -115,7 +115,7 @@ local function show_label(label, left, top, z)
 	if layout then
 		set(label.drawable, "text", label.text)
 		set(label.drawable, "font", layout.font)
-		set(label.drawable, "max_width", layout.max_width)
+		set(label.drawable, "width", layout.wrap_width)
 		set(label.drawable, "left", left)
 		set(label.drawable, "top", top)
 		set(label.drawable, "z", z)
@@ -149,7 +149,7 @@ end
 
 local function local_point(point)
 	local output = wm.outputs:under(point)[1] or wm.outputs:get(1)
-	local area = output:area()
+	local area = output.area
 	return point - Point(area.x, area.y)
 end
 
@@ -159,7 +159,7 @@ end
 
 local function output_rect(output)
 	if drag and drag.kind == "output" and drag.output == output then return drag.rect end
-	return output:area()
+	return output.area
 end
 
 local function window_rect(window)
@@ -167,7 +167,7 @@ local function window_rect(window)
 	local rect = arrange.drawn_rect(window)
 	if not rect then return nil end
 	if drag and drag.kind == "output" and arrange.output_of(window) == drag.output then
-		local area = drag.output:area()
+		local area = drag.output.area
 		rect = rect + Point(drag.rect.x - area.x, drag.rect.y - area.y)
 	end
 	return rect
@@ -210,12 +210,12 @@ local function build_windows()
 	items.window_ids = {}
 	for index, window in ipairs(shown_windows()) do
 		local color = colors.windows[(window.id - 1) % #colors.windows + 1]
-		local picture = make(Drawable.window, { window = window, left = 0, top = 0, width = 1, height = 1, z = 0, layer = "overlay" })
-		local rect = make(Drawable.rect, {
+		local picture = make(DrawableWindow, { window = window, left = 0, top = 0, width = 1, height = 1, z = 0, layer = "overlay" })
+		local rect = make(DrawableRect, {
 			left = 0, top = 0, width = 1, height = 1, z = 0, layer = "overlay",
 			border_width = 1, border_color = colors.window_border, radius = 3,
 		})
-		local title_backing = make(Drawable.rect, { left = 0, top = 0, width = 1, height = 1, z = 0, layer = "overlay", fill = color, radius = 3 })
+		local title_backing = make(DrawableRect, { left = 0, top = 0, width = 1, height = 1, z = 0, layer = "overlay", color = color, radius = 3 })
 		local title = new_label(WINDOW_LABEL_FONT, WINDOW_LABEL_SMALLEST, colors.window_title)
 		for _, drawable in ipairs({ picture, rect, title_backing, title.drawable }) do
 			drawable.window_part, drawable.attached_to = true, {}
@@ -228,19 +228,19 @@ end
 local function build()
 	items = { all = {}, outputs = {} }
 	measured = {}
-	items.backdrop = make(Drawable.rect, { left = 0, right = 0, top = 0, bottom = 0, z = 0, layer = "overlay", fill = colors.backdrop })
-	items.hint = make(Drawable.text, {
+	items.backdrop = make(DrawableRect, { left = 0, right = 0, top = 0, bottom = 0, z = 0, layer = "overlay", color = colors.backdrop })
+	items.hint = make(DrawableText, {
 		left = 16, bottom = 14, z = 1, layer = "overlay", text = hint_text(), font = { size = 12 }, color = colors.hint,
 	})
 	for _, output in ipairs(wm.outputs:all()) do
 		items.outputs[output.name] = {
 			output = output,
-			rect = make(Drawable.rect, {
+			rect = make(DrawableRect, {
 				left = 0, top = 0, width = 1, height = 1, z = 2, layer = "overlay",
-				fill = colors.output, border_width = 2, border_color = colors.output_border, radius = 4,
+				color = colors.output, border_width = 2, border_color = colors.output_border, radius = 4,
 			}),
-			label_backing = make(Drawable.rect, {
-				left = 0, top = 0, width = 1, height = 1, z = 900, layer = "overlay", fill = colors.label_backing, radius = 3,
+			label_backing = make(DrawableRect, {
+				left = 0, top = 0, width = 1, height = 1, z = 900, layer = "overlay", color = colors.label_backing, radius = 3,
 			}),
 			label = new_label(OUTPUT_LABEL_FONT, OUTPUT_LABEL_SMALLEST, colors.label),
 		}
@@ -329,7 +329,7 @@ end
 local function layout_bounds()
 	local bounds
 	for _, output in ipairs(wm.outputs:all()) do
-		local area = output:area()
+		local area = output.area
 		bounds = bounds and bounds:merge(area) or area
 	end
 	return bounds
@@ -339,7 +339,7 @@ function map.fit()
 	local bounds = layout_bounds()
 	local view
 	for _, output in ipairs(wm.outputs:all()) do
-		local area = output:area()
+		local area = output.area
 		if not view or area.width * area.height < view.width * view.height then view = area end
 	end
 	local scale = math.min((view.width - 2 * MARGIN) / bounds.width, (view.height - 3 * MARGIN) / bounds.height)
@@ -349,7 +349,7 @@ function map.fit()
 end
 
 function map.zoom(factor, around)
-	around = around or local_point(seat():pointer():position())
+	around = around or local_point(seat().pointer.position)
 	local anchor = { x = (around.x - goal.x) / goal.scale, y = (around.y - goal.y) / goal.scale }
 	goal.scale = math.max(MINIMUM_SCALE, math.min(MAXIMUM_SCALE, goal.scale * factor))
 	goal.x = around.x - anchor.x * goal.scale
@@ -375,7 +375,7 @@ function map.open()
 	camera.x, camera.y, camera.scale = goal.x, goal.y, goal.scale * 0.85
 	build()
 	sync()
-	grabbed = seat():pointer()
+	grabbed = seat().pointer
 	if grabbed then grabbed:grab() end
 	stop_tick = wm:on("tick", sync)
 end
@@ -415,7 +415,7 @@ local function snapped_output_rect(output, rect)
 	local best_x, best_y
 	for _, other in ipairs(wm.outputs:all()) do
 		if other ~= output then
-			local area = other:area()
+			local area = other.area
 			for _, x in ipairs({ area.x - rect.width, area.x + area.width, area.x, area.x + area.width - rect.width }) do
 				local distance = math.abs(x - rect.x)
 				if distance <= threshold and (not best_x or distance < math.abs(best_x - rect.x)) then best_x = x end
@@ -431,7 +431,7 @@ end
 
 local function output_at_map_point(point)
 	for _, output in ipairs(wm.outputs:all()) do
-		if output:area():contains(point) then return output end
+		if output.area:contains(point) then return output end
 	end
 end
 
@@ -439,7 +439,7 @@ local function finish_drag()
 	local finished = drag
 	drag = nil
 	if finished.kind == "output" then
-		local area = finished.output:area()
+		local area = finished.output.area
 		if finished.rect.x ~= area.x or finished.rect.y ~= area.y then
 			finished.output.position = Point(finished.rect.x, finished.rect.y)
 		end
@@ -455,8 +455,8 @@ wm.input:on("pointer_button", function(event)
 	if not opened then return end
 	event:prevent_default()
 	if event.button ~= Button.Left then return end
-	local screen = local_point(event.pointer:position())
-	if event.state ~= "Pressed" then
+	local screen = local_point(event.pointer.position)
+	if event.state ~= "pressed" then
 		if drag then finish_drag() end
 		return
 	end
@@ -508,7 +508,7 @@ end)
 wm.input:on("key", function(event)
 	if not opened then return end
 	event:prevent_default()
-	if event.state ~= "Pressed" then return end
+	if event.state ~= "pressed" then return end
 	local key_pressed = event.raw_key
 	if key_pressed == Key.Escape then
 		map.close()

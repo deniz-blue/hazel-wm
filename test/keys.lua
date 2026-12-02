@@ -26,7 +26,7 @@ wm.input:on("key", function(event)
 	for _, binding in ipairs(bindings) do
 		if matches(binding, event) and (binding.works_over_map or not map_open) then
 			event:prevent_default()
-			if event.state == "Pressed" then binding.action() end
+			if event.state == "pressed" then binding.action() end
 			return
 		end
 	end

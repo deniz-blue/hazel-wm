@@ -30,7 +30,7 @@ local mode_listeners = {}
 local ready = false
 
 local function key(window) return tostring(window.id) end
-local function seat() return wm.input.seats:get(1) end
+local function seat() return wm.input.seats:default() end
 
 local function offset_between(from, to)
 	return Point(to.x - from.x, to.y - from.y)
@@ -143,8 +143,8 @@ function arrange.move_window(window, content, animated)
 		window.box.position = position
 		window.box.size = size
 	else
-		window.box.position = Anim.spring(position, arrange.settings.spring)
-		window.box.size = Anim.spring(size, arrange.settings.spring)
+		window.box.position = Animated.spring(position, arrange.settings.spring)
+		window.box.size = Animated.spring(size, arrange.settings.spring)
 	end
 	window:request_size(size)
 end
@@ -270,7 +270,7 @@ function arrange.refresh(output, animated)
 		local entry = saved.windows[id]
 		if entry and entry.output == output.name and not entry.minimized then
 			if entry.fullscreen then
-				place(window, "fullscreen", output:area(), animated)
+				place(window, "fullscreen", output.area, animated)
 			elseif entry.transient then
 				place_transient(window, animated)
 			end
@@ -312,8 +312,8 @@ function arrange.focused_output()
 	local window = arrange.focused_window()
 	local output = window and arrange.output_of(window)
 	if output then return output end
-	local pointer = seat():pointer()
-	local under = pointer and wm.outputs:under(pointer:position())[1]
+	local pointer = seat().pointer
+	local under = pointer and wm.outputs:under(pointer.position)[1]
 	return under or wm.outputs:get(1)
 end
 
@@ -339,8 +339,8 @@ end
 arrange.focus_fallback = focus_fallback
 
 function arrange.target_rect(window)
-	local size = window.box.size and window.box.size:target() or window.size
-	return size and Rect(window.box.position:target(), size)
+	local size = window.box.size and window.box.size.target or window.size
+	return size and Rect(window.box.position.target, size)
 end
 
 function arrange.drawn_rect(window)
@@ -424,7 +424,7 @@ function arrange.move_to_output(window, output, position)
 	if from ~= output then
 		if from then
 			remove_value(arrange.output_state(from).order, key(window))
-			if entry.floating then entry.floating = entry.floating + offset_between(from:area(), output:area()) end
+			if entry.floating then entry.floating = entry.floating + offset_between(from.area, output.area) end
 		end
 		if not entry.transient then table.insert(arrange.output_state(output).order, key(window)) end
 		entry.output = output.name
@@ -454,7 +454,7 @@ function arrange.follow_committed_size(window)
 	local entry = arrange.entry(window)
 	local size = window.size
 	if not entry or not size or entry.style ~= "floating" or window.states:has("resizing") then return end
-	window.box.size = Anim.spring({ width = size.width, height = size.height }, arrange.settings.spring)
+	window.box.size = Animated.spring({ width = size.width, height = size.height }, arrange.settings.spring)
 end
 
 function arrange.set_snap(window, zone, animated)
@@ -546,7 +546,7 @@ local function adopt(window)
 		saved.windows[id] = nil
 		live[id] = nil
 		remove_value(focus_history, id)
-		window.box.opacity = Anim.tween(0, 160)
+		window.box.opacity = Animated.tween(0, 160)
 		arrange.refresh(output)
 		if not arrange.focused_window() then focus_fallback() end
 	end)
@@ -579,13 +579,13 @@ wm.windows:on("new_window", adopt)
 
 wm.outputs:on("added", function(output)
 	local state = arrange.output_state(output)
-	state.area = output:area()
+	state.area = output.area
 	arrange.refresh(output)
 end)
 
 wm.outputs:on("changed", function(output)
 	local state = arrange.output_state(output)
-	local area = output:area()
+	local area = output.area
 	if state.area then
 		local offset = offset_between(state.area, area)
 		for id, entry in pairs(saved.windows) do

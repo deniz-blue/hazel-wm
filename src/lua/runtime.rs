@@ -1,4 +1,4 @@
-use std::rc::Rc;
+use std::{path::Path, rc::Rc};
 
 use mlua::{IntoLua, Lua, LuaOptions, Result as LuaResult, StdLib, Table};
 use tracing::info;
@@ -22,7 +22,6 @@ use crate::{
             wm::{STORE_REGISTRY_KEY, Wm},
         },
         callback_errors::LuaErrorReporter,
-        compositor_dir::compositor_dir,
         instruction_budget::{InstructionBudget, run_lua_entry},
         store::{StoreValue, snapshot},
         typedefs::typed_registration::{set_constructor, set_typed_global},
@@ -40,15 +39,14 @@ impl HazelLua {
         Self { lua: Lua::new(), wm: Rc::default(), loaded: false }
     }
 
-    pub fn load(store: Option<Vec<(StoreValue, StoreValue)>>, is_reload: bool, errors: SharedLuaErrors) -> LuaResult<Self> {
-        let dir = compositor_dir().map_err(mlua::Error::external)?;
+    pub fn load(dir: &Path, store: Option<Vec<(StoreValue, StoreValue)>>, is_reload: bool, errors: SharedLuaErrors) -> LuaResult<Self> {
         let this = Self {
             lua: Lua::new_with(StdLib::ALL_SAFE, LuaOptions::new().catch_rust_panics(false))?,
-            wm: Rc::new(Wm::new(is_reload, dir.clone())),
+            wm: Rc::new(Wm::new(is_reload, dir.to_path_buf())),
             loaded: true,
         };
         InstructionBudget::install(&this.lua, this.wm.events.clone())?;
-        LuaErrorReporter::install(&this.lua, errors, dir.clone());
+        LuaErrorReporter::install(&this.lua, errors, dir.to_path_buf());
         this.init_globals()?;
 
         let store = StoreValue::table_from(store.unwrap_or_default(), &this.lua)?;

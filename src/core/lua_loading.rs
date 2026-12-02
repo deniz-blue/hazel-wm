@@ -1,4 +1,4 @@
-use std::time::Instant;
+use std::{path::PathBuf, time::Instant};
 
 use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
@@ -7,7 +7,7 @@ use crate::{
     core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error, window::mapping::is_mapped},
     lua::{
         api::{layers::Layer as LuaLayer, output::Output as LuaOutput, window::Window as LuaWindow},
-        compositor_dir::{CompositorDirWatch, compositor_dir},
+        compositor_dir::{CompositorDirWatch, ConfigNotFound, compositor_dir},
         runtime::HazelLua,
     },
 };
@@ -15,6 +15,10 @@ use crate::{
 impl Hazel {
     pub fn load_lua(&mut self) {
         self.watch_compositor_dir();
+        self.load_lua_from(compositor_dir());
+    }
+
+    pub fn load_lua_from(&mut self, dir: Result<PathBuf, ConfigNotFound>) {
         let is_reload = self.lua.loaded;
         if is_reload {
             let _ = self.wm().events.emit("unload", ());
@@ -31,7 +35,8 @@ impl Hazel {
         let previous_drawables = self.compositor.drawing.take_all();
         let previous_cursors = self.take_cursor_settings();
         self.compositor.drawing.images.clear();
-        let next = match HazelLua::load(store, is_reload, self.compositor.lua_errors.clone()) {
+        let loaded = dir.map_err(mlua::Error::external).and_then(|dir| HazelLua::load(&dir, store, is_reload, self.compositor.lua_errors.clone()));
+        let next = match loaded {
             Ok(next) => next,
             Err(e) => {
                 error!("Error loading Lua, keeping the current one: {e}");

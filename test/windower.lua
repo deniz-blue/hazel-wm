@@ -61,13 +61,13 @@ local function decoration(window)
 	local focused = arrange.focused_window() == window
 	local made = {
 		style = style,
-		frame = Drawable.rect({
+		frame = DrawableRect({
 			left = -border, right = -border, top = frame_top(style), bottom = -border,
 			z = -1, radius = settings.corner_radius,
-			fill = focused and colors.frame_focused or colors.frame,
+			color = focused and colors.frame_focused or colors.frame,
 			visible = style ~= "fullscreen",
 		}),
-		title = Drawable.text({
+		title = DrawableText({
 			left = 10, top = -settings.titlebar + 5, width = 100,
 			text = title_of(window), font = { size = 13, weight = 600 },
 			color = floating and colors.title or colors.hidden,
@@ -77,10 +77,10 @@ local function decoration(window)
 	window.drawables:add(made.frame)
 	window.drawables:add(made.title)
 	for index, name in ipairs(BUTTON_ORDER) do
-		local button = Drawable.rect({
+		local button = DrawableRect({
 			right = button_right(index), top = button_top(), width = BUTTON, height = BUTTON,
 			radius = BUTTON // 2, z = 1,
-			fill = floating and colors.buttons[name][1] or (colors.buttons[name][1]:sub(1, 7) .. "00"),
+			color = floating and colors.buttons[name][1] or (colors.buttons[name][1]:sub(1, 7) .. "00"),
 		})
 		made.buttons[name] = button
 		window.drawables:add(button)
@@ -90,7 +90,7 @@ local function decoration(window)
 end
 
 local function fade(color, shown)
-	return Anim.tween(shown and color or (color:sub(1, 7) .. "00"), 220)
+	return Animated.tween(shown and color or (color:sub(1, 7) .. "00"), 220)
 end
 
 local function apply_style(window, style, content)
@@ -98,23 +98,22 @@ local function apply_style(window, style, content)
 	local floating = style == "floating"
 	local border = style == "fullscreen" and 0 or settings.border
 	if made.style ~= style then
-		made.frame.top = Anim.spring(frame_top(style), settings.spring)
+		made.frame.top = Animated.spring(frame_top(style), settings.spring)
 		made.frame.left, made.frame.right, made.frame.bottom = -border, -border, -border
 		made.frame.visible = style ~= "fullscreen"
 		made.title.color = fade(colors.title, floating)
-		for name, button in pairs(made.buttons) do button.fill = fade(colors.buttons[name][1], floating) end
+		for name, button in pairs(made.buttons) do button.color = fade(colors.buttons[name][1], floating) end
 		made.style = style
 	end
 	local title_width = math.max(0, content.width - 20 - #BUTTON_ORDER * (BUTTON + BUTTON_GAP))
 	made.title.width = title_width
-	made.title.max_width = title_width
 end
 
 arrange.on_placed(apply_style)
 
 local function set_focus_color(window, focused)
 	local made = decorations[key(window)]
-	if made then made.frame.fill = Anim.tween(focused and colors.frame_focused or colors.frame, 150) end
+	if made then made.frame.color = Animated.tween(focused and colors.frame_focused or colors.frame, 150) end
 end
 
 local function floating_hit(window, point)
@@ -157,9 +156,9 @@ function windower.part_at(point)
 	end
 end
 
-local snap_preview = Drawable.rect({
+local snap_preview = DrawableRect({
 	left = 0, top = 0, width = 0, height = 0, z = 50, visible = false,
-	fill = colors.snap_fill, border_width = 2, border_color = colors.snap_border, radius = 8,
+	color = colors.snap_fill, border_width = 2, border_color = colors.snap_border, radius = 8,
 })
 wm.drawables:add(snap_preview)
 
@@ -173,16 +172,16 @@ local function show_snap_preview(frame, from)
 		snap_preview.width, snap_preview.height = from.width, from.height
 		snap_preview.visible = true
 	end
-	snap_preview.left = Anim.spring(frame.x, settings.spring)
-	snap_preview.top = Anim.spring(frame.y, settings.spring)
-	snap_preview.width = Anim.spring(frame.width, settings.spring)
-	snap_preview.height = Anim.spring(frame.height, settings.spring)
+	snap_preview.left = Animated.spring(frame.x, settings.spring)
+	snap_preview.top = Animated.spring(frame.y, settings.spring)
+	snap_preview.width = Animated.spring(frame.width, settings.spring)
+	snap_preview.height = Animated.spring(frame.height, settings.spring)
 end
 
 function windower.snap_zone(point)
 	local output = wm.outputs:under(point)[1]
 	if not output then return nil end
-	local area = output:area()
+	local area = output.area
 	local right, bottom = area.x + area.width - 1, area.y + area.height - 1
 	local high, low = point.y < area.y + SNAP_CORNER, point.y > bottom - SNAP_CORNER
 	local zone
@@ -359,14 +358,14 @@ local function set_hovered(window, name)
 	if hovered then
 		local made = decorations[key(hovered.window)]
 		if made and made.style == "floating" then
-			made.buttons[hovered.name].fill = Anim.tween(colors.buttons[hovered.name][1], 120)
+			made.buttons[hovered.name].color = Animated.tween(colors.buttons[hovered.name][1], 120)
 		end
 	end
 	hovered = nil
 	if window and name then
 		local made = decorations[key(window)]
 		if made and made.style == "floating" then
-			made.buttons[name].fill = Anim.tween(colors.buttons[name][2], 120)
+			made.buttons[name].color = Animated.tween(colors.buttons[name][2], 120)
 			hovered = { window = window, name = name }
 		end
 	end
@@ -396,8 +395,8 @@ end
 wm.input:on("pointer_button", function(event)
 	if arrange.overlay_open then return end
 	local pointer = event.pointer
-	local point = pointer:position()
-	if event.state ~= "Pressed" then
+	local point = pointer.position
+	if event.state ~= "pressed" then
 		if drag then
 			event:prevent_default()
 			finish_drag(point)
@@ -474,11 +473,11 @@ wm.windows:on("new_window", function(window)
 	window:on("unminimize_request", function() arrange.set_minimized(window, false) end)
 	window:on("move_request", function(request)
 		if drag or not arrange.is_floating(window) then return end
-		start_move(window, request.pointer, request.pointer:position())
+		start_move(window, request.pointer, request.pointer.position)
 	end)
 	window:on("resize_request", function(request)
 		if drag or not arrange.is_floating(window) or not request.edges or request.edges == "none" then return end
-		start_resize(window, request.pointer, request.pointer:position(), request.edges)
+		start_resize(window, request.pointer, request.pointer.position, request.edges)
 	end)
 end)
 
