@@ -15,8 +15,8 @@ local gap = 8
 local float_app_ids = { ["org.pulseaudio.pavucontrol"] = true }
 local spring = { stiffness = 300, damping_ratio = 0.85 }
 
-wm.store.tiling = wm.store.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
-local tiling = wm.store.tiling
+wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
+local tiling = wm.data.tiling
 
 local layouts = {}
 
@@ -132,7 +132,7 @@ bind(Modifiers(mod, "shift"), "space", function()
 end)
 ```
 
-- `wm.store` keeps the order and the floating windows through a reload, so saving the config doesn't reshuffle anything.
+- `wm.data` keeps the order and the floating windows through a reload, so saving the config doesn't reshuffle anything.
 - The layout gets the usable area, which leaves out the space bars like waybar reserve. Layer events re-tile when a bar appears or changes size.
 - `box.size` scales the window while the spring runs. Once the app has drawn at its new size, `resized` makes the box follow it, so text stays sharp.
 - Dragging a tiled window by its own title bar or edge does nothing, so it keeps its tile. Floating windows drag as usual.
@@ -259,8 +259,8 @@ Nine workspaces shared by every output. `mod` + 1 to 9 switches, `mod` + Shift +
 Works with or without **Tiling**: a window on another workspace is hidden, and tiling skips hidden windows.
 
 ```lua
-wm.store.workspaces = wm.store.workspaces or { current = 1, of_window = {} }
-local workspaces = wm.store.workspaces
+wm.data.workspaces = wm.data.workspaces or { current = 1, of_window = {} }
+local workspaces = wm.data.workspaces
 
 local function show_workspace(number)
 	workspaces.current = number
@@ -308,8 +308,8 @@ local gap = 8
 local float_app_ids = { ["org.pulseaudio.pavucontrol"] = true }
 local spring = { stiffness = 300, damping_ratio = 0.85 }
 
-wm.store.tiling = wm.store.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
-local tiling = wm.store.tiling
+wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
+local tiling = wm.data.tiling
 
 local layouts = {}
 
@@ -511,8 +511,8 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-wm.store.workspaces = wm.store.workspaces or { current = 1, of_window = {} }
-local workspaces = wm.store.workspaces
+wm.data.workspaces = wm.data.workspaces or { current = 1, of_window = {} }
+local workspaces = wm.data.workspaces
 
 local function show_workspace(number)
 	workspaces.current = number

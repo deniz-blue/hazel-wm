@@ -74,7 +74,7 @@ Saving any file in the directory, or in a directory under it, reloads the config
 The old config gets [`unload`](/reference/Wm#unload) first. The new one starts in a fresh Lua state with a new `wm`, and these carry over:
 
 - windows, layers and outputs. The new config hears about each one through its usual event (`new_window`, `new_layer`, `added`), then gets [`ready`](/reference/Wm#ready).
-- [`wm.store`](/reference/Wm#store).
+- [`wm.data`](/reference/Wm#data), and the `data` of each object that is still there.
 - processes started without callbacks.
 
 Everything else of the old config is gone: its listeners, timers, drawables and local variables. Processes it started with callbacks get SIGTERM, unless they were started with `survives_reload`.
@@ -83,20 +83,28 @@ A config that fails to load leaves the previous one running. If the first load a
 
 `wm.is_reload` is false for the first load and true after. Check it before starting programs that should run once per session.
 
-## Keeping state with `wm.store`
+## Keeping state with `data`
 
-Locals start over on every reload. `wm.store` is a table that survives: the [Tiling](./recipes/layouts#tiling) recipe keeps its window order there, so saving the config doesn't reshuffle your windows.
+Locals start over on every reload. [`wm.data`](/reference/Wm#data) is a table that survives: the [Tiling](./recipes/layouts#tiling) recipe keeps its window order there, so saving the config doesn't reshuffle your windows.
 
 ```lua
-wm.store.reloads = wm.store.reloads and wm.store.reloads + 1 or 0
-print("reloads this session:", wm.store.reloads)
+wm.data.reloads = wm.data.reloads and wm.data.reloads + 1 or 0
+print("reloads this session:", wm.data.reloads)
 ```
 
-- Start from what's already there (`wm.store.x = wm.store.x or ...`), or each reload resets it.
+Windows, layers, outputs, seats, input devices and processes each have a `data` table of their own. It survives reloads too, and goes when the object does, so there is nothing to clean up when a window closes.
+
+```lua
+wm.windows:on("new_window", function(window)
+	window.data.opened_at = window.data.opened_at or Timer.now()
+end)
+```
+
+- Start from what's already there (`wm.data.x = wm.data.x or ...`), or each reload resets it.
 - After a reload, `new_window` fires again for every open window. Don't count windows there.
 - `first_content` fires again right after it for windows and layers that have drawn, so what you do there runs again too. A floating window from [your first config](./first-config) is centred again on every save.
-- It holds booleans, numbers, strings, Points, Sizes, Rects and tables of those. A function or a window in it stops the reload, and the error is logged.
-- Windows can't be stored, but `window.id` can. It stays the same across reloads.
+- Data holds booleans, numbers, strings, Points, Sizes, Rects, those objects, and tables of them. A function or a drawable in it stops the reload, and the error is logged.
+- A window kept in a list is still that window after a reload. One that has closed reads nil.
 
 ## Your own events
 

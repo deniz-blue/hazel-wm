@@ -48,6 +48,14 @@ Process.shell("echo session started >> /tmp/hazel-session.log")
 
 The process id.
 
+- Two `Process` values for the same process are equal with `==`.
+
+### `process.data: table` <Badge type="info" text="read only" /> {#data}
+
+A table that belongs to this process. It [survives reloads](./Wm#data) as long as the process does: one that the reload stops reads as nil to the next config.
+
+- It goes when the process exits. `on_exit` and the last output lines can still read it, and afterwards it reads nil.
+
 ## Methods
 
 ### `process:kill(signal: "term" | "kill" | "int" | "hup"?) -> boolean` {#kill}

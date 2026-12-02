@@ -8,6 +8,7 @@ mod drawables;
 mod example_compositor;
 mod geometry;
 mod layouts;
+mod object_data;
 mod odd_arguments;
 mod points;
 

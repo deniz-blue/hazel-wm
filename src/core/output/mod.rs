@@ -13,7 +13,7 @@ use tracing::info;
 use crate::{
     backend::{Backend, ModeChange},
     core::{Hazel, compositor::HazelCompositor},
-    lua::api::output::Output as LuaOutput,
+    lua::{api::output::Output as LuaOutput, object_data::DataOwner},
 };
 
 const MAXIMUM_VIRTUAL_OUTPUT_SIZE: i32 = 16384;
@@ -119,6 +119,7 @@ impl Hazel {
             self.take_output_out_of_layout(output);
         }
         self.compositor.all_outputs.retain(|known| known != output);
+        self.drop_object_data(&DataOwner::Output(output.downgrade()));
     }
 
     fn take_output_out_of_layout(&mut self, output: &Output) {

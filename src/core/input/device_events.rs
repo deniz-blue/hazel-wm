@@ -11,7 +11,10 @@ use crate::{
             pointer::PointerState,
         },
     },
-    lua::api::input::{devices::LuaInputDevice, pointer::Pointer as LuaPointer},
+    lua::{
+        api::input::{devices::LuaInputDevice, pointer::Pointer as LuaPointer},
+        object_data::DataOwner,
+    },
 };
 
 impl Hazel {
@@ -38,6 +41,7 @@ impl Hazel {
         if let Some(seat) = removed.applied_seat() {
             self.leave_seat(&removed.capabilities, seat);
         }
+        self.drop_object_data(&DataOwner::InputDevice(id));
         Ok(())
     }
 
@@ -178,10 +182,11 @@ impl Hazel {
         }
         if !seat_stays {
             info!("Removing empty seat: {seat_name}");
-            if let Some(seat) = self.compositor.seats.remove(seat_name)
-                && let Some(global) = seat.global()
-            {
-                self.display_handle.remove_global::<Hazel>(global);
+            if let Some(seat) = self.compositor.seats.remove(seat_name) {
+                if let Some(global) = seat.global() {
+                    self.display_handle.remove_global::<Hazel>(global);
+                }
+                self.drop_object_data(&DataOwner::Seat(seat));
             }
             self.compositor.seat_keyboard_settings.remove(seat_name);
         }

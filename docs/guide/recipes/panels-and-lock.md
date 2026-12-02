@@ -22,10 +22,10 @@ waybar's `hyprland/workspaces` and `niri/workspaces` modules don't work with Haz
 
 ```json
 "custom/workspace": {
-	"exec": "hazel eval 'wm.store.workspaces and wm.store.workspaces.current or 1'",
+	"exec": "hazel eval 'wm.data.workspaces and wm.data.workspaces.current or 1'",
 	"interval": 1,
 	"format": "{}",
-	"on-scroll-up": "hazel eval 'wm:emit(\"show_workspace\", wm.store.workspaces.current % 9 + 1)'"
+	"on-scroll-up": "hazel eval 'wm:emit(\"show_workspace\", wm.data.workspaces.current % 9 + 1)'"
 }
 ```
 

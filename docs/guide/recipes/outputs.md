@@ -90,7 +90,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		local target = output_after(source, step)
 		local from, to = source.area, target.area
 		window.box.position = window.box.position.target - from.position + to.position
-		if wm.store.tiling then wm.store.tiling.outputs[tostring(window.id)] = target.name end
+		if wm.data.tiling then wm.data.tiling.outputs[tostring(window.id)] = target.name end
 		wm:emit("arrange")
 	end)
 end
@@ -166,7 +166,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		local target = output_after(source, step)
 		local from, to = source.area, target.area
 		window.box.position = window.box.position.target - from.position + to.position
-		if wm.store.tiling then wm.store.tiling.outputs[tostring(window.id)] = target.name end
+		if wm.data.tiling then wm.data.tiling.outputs[tostring(window.id)] = target.name end
 		wm:emit("arrange")
 	end)
 end

@@ -8,6 +8,7 @@ use crate::{
     lua::{
         api::{layers::Layer as LuaLayer, output::Output as LuaOutput, window::Window as LuaWindow},
         compositor_dir::{CompositorDirWatch, ConfigNotFound, compositor_dir},
+        reload_snapshot::ReloadSnapshot,
         runtime::HazelLua,
     },
 };
@@ -23,11 +24,11 @@ impl Hazel {
         if is_reload {
             let _ = self.wm().events.emit("unload", ());
         }
-        let store = match self.lua.snapshot_store() {
-            Ok(store) => store,
+        let carried = match ReloadSnapshot::take(&self.lua.lua, &|owner| self.object_outlives_reload(owner)) {
+            Ok(carried) => carried,
             Err(e) => {
-                error!("Not reloading, the store cannot be carried over: {e}");
-                self.record_failed_load("Not reloading, the store cannot be carried over: ", &e);
+                error!("Not reloading, the data cannot be carried over: {e}");
+                self.record_failed_load("Not reloading, the data cannot be carried over: ", &e);
                 return;
             }
         };
@@ -35,7 +36,7 @@ impl Hazel {
         let previous_drawables = self.compositor.drawing.take_all();
         let previous_cursors = self.take_cursor_settings();
         self.compositor.drawing.images.clear();
-        let loaded = dir.map_err(mlua::Error::external).and_then(|dir| HazelLua::load(&dir, store, is_reload, self.compositor.lua_errors.clone()));
+        let loaded = dir.map_err(mlua::Error::external).and_then(|dir| HazelLua::load(&dir, carried, is_reload, self.compositor.lua_errors.clone()));
         let next = match loaded {
             Ok(next) => next,
             Err(e) => {

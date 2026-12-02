@@ -6,6 +6,12 @@ Devices start on `seat0`. [`device:set_seat`](./InputDevice#set_seat) moves one 
 
 ## Properties
 
+### `seat.data: table` <Badge type="info" text="read only" /> {#data}
+
+A table that belongs to this seat. It [survives reloads](./Wm#data).
+
+- It goes when the seat does, which is when its last device leaves it. After that it reads nil.
+
 ### `seat.name: string` <Badge type="info" text="read only" /> {#name}
 
 The seat's name, such as `"seat0"`.

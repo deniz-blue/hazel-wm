@@ -36,7 +36,7 @@ use crate::{
     },
 };
 
-pub const STORE_REGISTRY_KEY: &str = "hazel.store";
+pub const DATA_REGISTRY_KEY: &str = "hazel.data";
 
 const WM_EVENTS: EventList = EventList::and_any_name(&[
     "ready(wm: Wm)",
@@ -116,7 +116,7 @@ impl UserData for Wm {
         fields
             .add_typed_field("wayland_display: string", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.socket_name.to_string_lossy().into_owned())));
         fields.add_typed_field("is_session_locked: boolean", |_, _| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.session_lock.is_active())));
-        fields.add_typed_field("store: table", |lua, _| lua.named_registry_value::<Table>(STORE_REGISTRY_KEY));
+        fields.add_typed_field("data: table # kept through reloads", |lua, _| lua.named_registry_value::<Table>(DATA_REGISTRY_KEY));
         fields.add_typed_field("instruction_budget: integer", |lua, _| Ok(instruction_budget(lua)?.limit()));
         add_field_setter(fields, "instruction_budget", |lua, _, limit: u64| instruction_budget(lua)?.set_limit(limit).map_err(mlua::Error::external));
     }

@@ -13,11 +13,18 @@ Once the output is gone:
 
 ## Properties
 
+### `output.data: table` <Badge type="info" text="read only" /> {#data}
+
+A table that belongs to this output. It [survives reloads](./Wm#data).
+
+- It goes when the output is unplugged or a virtual output is removed. A [`removed`](./OutputList#removed) handler can still read it. An [ignored](#ignored) output keeps it.
+- A monitor plugged in again starts empty. Keep what should outlive that in [`wm.data`](./Wm#data), under the output's name.
+
 ### `output.name: string` <Badge type="info" text="read only" /> {#name}
 
 The connector name, such as `"eDP-1"` or `"HDMI-A-1"`. Nested Hazel's window is `"winit"`, and a virtual output has the name it was given.
 
-- It doesn't change while the output exists, so save per-output settings under it.
+- It doesn't change while the output exists.
 
 ### `output.description: string` <Badge type="info" text="read only" /> {#description}
 

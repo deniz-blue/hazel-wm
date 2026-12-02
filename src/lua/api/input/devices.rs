@@ -14,6 +14,7 @@ use crate::{
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::add_unknown_field_errors,
         },
+        object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };
@@ -55,6 +56,7 @@ impl LuaInputDevice {
 
 impl UserData for LuaInputDevice {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        add_data_field(fields, "data: table # kept through reloads; nil once the device is gone", |this: &Self| DataOwner::InputDevice(this.0.clone()));
         fields.add_typed_field("seat: Seat?", |_, this| {
             let seat_name = this.settings()?.seat;
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seats.get(&seat_name).cloned().map(LuaSeat)))

@@ -19,11 +19,12 @@ use crate::{
             name_set::{NameSet, SET_CONSTRUCTORS},
             process, timers,
             window::events::WindowListeners,
-            wm::{STORE_REGISTRY_KEY, Wm},
+            wm::Wm,
         },
         callback_errors::LuaErrorReporter,
         instruction_budget::{InstructionBudget, run_lua_entry},
-        store::{StoreValue, snapshot},
+        object_data::ObjectTables,
+        reload_snapshot::ReloadSnapshot,
         typedefs::typed_registration::{set_constructor, set_typed_global},
     },
 };
@@ -39,7 +40,7 @@ impl HazelLua {
         Self { lua: Lua::new(), wm: Rc::default(), loaded: false }
     }
 
-    pub fn load(dir: &Path, store: Option<Vec<(StoreValue, StoreValue)>>, is_reload: bool, errors: SharedLuaErrors) -> LuaResult<Self> {
+    pub fn load(dir: &Path, carried: ReloadSnapshot, is_reload: bool, errors: SharedLuaErrors) -> LuaResult<Self> {
         let this = Self {
             lua: Lua::new_with(StdLib::ALL_SAFE, LuaOptions::new().catch_rust_panics(false))?,
             wm: Rc::new(Wm::new(is_reload, dir.to_path_buf())),
@@ -49,21 +50,13 @@ impl HazelLua {
         LuaErrorReporter::install(&this.lua, errors, dir.to_path_buf());
         this.init_globals()?;
 
-        let store = StoreValue::table_from(store.unwrap_or_default(), &this.lua)?;
-        this.lua.set_named_registry_value(STORE_REGISTRY_KEY, store)?;
+        carried.restore_into(&this.lua)?;
 
         let package: Table = this.lua.globals().get("package")?;
         let search_path: String = package.get("path")?;
         package.set("path", format!("{}/?.lua;{search_path}", dir.display()))?;
         run_lua_entry(&this.lua, "config", || this.lua.load(r#"require("main")"#).exec())?;
         Ok(this)
-    }
-
-    pub fn snapshot_store(&self) -> LuaResult<Option<Vec<(StoreValue, StoreValue)>>> {
-        match self.lua.named_registry_value::<Table>(STORE_REGISTRY_KEY) {
-            Ok(table) => snapshot(&table).map(Some),
-            Err(_) => Ok(None),
-        }
     }
 
     pub fn init_globals(&self) -> LuaResult<()> {
@@ -91,6 +84,7 @@ impl HazelLua {
         WindowListeners::register(&self.lua);
         CursorListeners::register(&self.lua);
         LayerListeners::register(&self.lua);
+        ObjectTables::register(&self.lua);
 
         let tostring: mlua::Function = globals.get("tostring")?;
         globals.set(

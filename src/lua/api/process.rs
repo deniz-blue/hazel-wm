@@ -10,10 +10,11 @@ use crate::{
     },
     lua::{
         api::{
-            metamethods::add_text_metamethods,
+            metamethods::{add_equality_by_value, add_text_metamethods},
             process_observers::{ProcessCallbacks, ProcessObservers},
             unknown_fields::add_unknown_field_errors,
         },
+        object_data::{DataOwner, add_data_field},
         typedefs::{
             TableShape,
             typed_registration::{GlobalClass, TypedFields, TypedMethods},
@@ -137,13 +138,15 @@ fn command(program: &mlua::String, args: &[mlua::String], options: &ProcessOptio
     command
 }
 
+#[derive(PartialEq, Eq)]
 pub struct LuaProcess {
-    pid: u32,
+    pub pid: u32,
 }
 
 impl UserData for LuaProcess {
     fn add_fields<F: UserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("pid: integer", |_, this| Ok(this.pid));
+        add_data_field(fields, "data: table # kept through reloads if the process is; nil once it has exited", |this: &Self| DataOwner::Process(this.pid));
     }
 
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
@@ -153,6 +156,7 @@ impl UserData for LuaProcess {
             |_, this, signal: Option<String>| kill(this.pid, signal.as_deref()),
         );
         add_text_metamethods(methods, |_, this| Ok(format!("Process {}", this.pid)));
+        add_equality_by_value(methods);
     }
 }
 

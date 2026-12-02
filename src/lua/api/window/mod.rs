@@ -34,6 +34,7 @@ use crate::{
         event_handler::LuaEventHandler,
         event_list::EventList,
         ext::clone_from_userdata,
+        object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
     with_hazel,
@@ -132,6 +133,7 @@ impl Window {
 
 impl UserData for Window {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        add_data_field(fields, "data: table # kept through reloads; nil once the window is gone", |this: &Self| DataOwner::Window(this.0.clone()));
         fields
             .add_typed_field("box: WindowBox # the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled", |_, this| {
                 Ok(WindowBox(this.0.clone()))

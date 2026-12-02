@@ -1,12 +1,18 @@
 use mlua::{AnyUserData, IntoLua, Lua, Table, Value};
 use smithay::utils::{Logical, Point, Rectangle, Size};
 
-use crate::lua::api::geometry::{LuaPoint, LuaRect, LuaSize};
+use crate::lua::{
+    api::{
+        geometry::{LuaPoint, LuaRect, LuaSize},
+        wm::DATA_REGISTRY_KEY,
+    },
+    object_data::{DataOwner, ObjectTables},
+};
 
 const MAX_DEPTH: usize = 32;
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum StoreValue {
+pub enum SnapshotValue {
     Boolean(bool),
     Integer(i64),
     Number(f64),
@@ -14,19 +20,64 @@ pub enum StoreValue {
     Point(Point<f64, Logical>),
     Size(Size<f64, Logical>),
     Rect(Rectangle<f64, Logical>),
-    Table(Vec<(StoreValue, StoreValue)>),
+    Object(DataOwner),
+    Table(SnapshotEntries),
 }
 
-impl StoreValue {
-    fn from_lua(value: &Value, path: &str, depth: usize) -> mlua::Result<Option<Self>> {
+pub type SnapshotEntries = Vec<(SnapshotValue, SnapshotValue)>;
+
+#[derive(Debug, Default)]
+pub struct ReloadSnapshot {
+    global: SnapshotEntries,
+    objects: Vec<(DataOwner, SnapshotEntries)>,
+}
+
+impl ReloadSnapshot {
+    pub fn take(lua: &Lua, outlives_reload: &dyn Fn(&DataOwner) -> bool) -> mlua::Result<Self> {
+        let reader = Reader { outlives_reload };
+        let global = match lua.named_registry_value::<Table>(DATA_REGISTRY_KEY) {
+            Ok(table) => reader.entries(&table, "wm.data", 0)?,
+            Err(_) => Vec::new(),
+        };
+        let owned = ObjectTables::of(lua).map_or_else(|_| Ok(Vec::new()), |tables| tables.all(lua))?;
+        let objects = owned
+            .into_iter()
+            .filter(|(owner, _)| outlives_reload(owner))
+            .map(|(owner, table)| {
+                let entries = reader.entries(&table, &format!("{}.data", owner.kind()), 0)?;
+                Ok((owner, entries))
+            })
+            .collect::<mlua::Result<_>>()?;
+        Ok(Self { global, objects })
+    }
+
+    pub fn restore_into(self, lua: &Lua) -> mlua::Result<()> {
+        lua.set_named_registry_value(DATA_REGISTRY_KEY, table_from(self.global, lua)?)?;
+        let tables = ObjectTables::of(lua)?;
+        for (owner, entries) in self.objects {
+            tables.insert(lua, owner, &table_from(entries, lua)?)?;
+        }
+        Ok(())
+    }
+}
+
+struct Reader<'a> {
+    outlives_reload: &'a dyn Fn(&DataOwner) -> bool,
+}
+
+impl Reader<'_> {
+    fn value(&self, value: &Value, path: &str, depth: usize) -> mlua::Result<Option<SnapshotValue>> {
         Ok(Some(match value {
             Value::Nil => return Ok(None),
-            Value::Boolean(value) => Self::Boolean(*value),
-            Value::Integer(value) => Self::Integer(*value),
-            Value::Number(value) => Self::Number(*value),
-            Value::String(value) => Self::String(value.as_bytes().to_vec()),
-            Value::UserData(data) => Self::geometry_of(data).ok_or_else(|| unsupported(path, &userdata_name(data)))?,
-            Value::Table(table) if depth < MAX_DEPTH => Self::Table(Self::entries_of(table, path, depth)?),
+            Value::Boolean(value) => SnapshotValue::Boolean(*value),
+            Value::Integer(value) => SnapshotValue::Integer(*value),
+            Value::Number(value) => SnapshotValue::Number(*value),
+            Value::String(value) => SnapshotValue::String(value.as_bytes().to_vec()),
+            Value::UserData(data) => match DataOwner::behind(data) {
+                Some(owner) => return Ok((self.outlives_reload)(&owner).then_some(SnapshotValue::Object(owner))),
+                None => geometry_of(data).ok_or_else(|| unsupported(path, &userdata_name(data)))?,
+            },
+            Value::Table(table) if depth < MAX_DEPTH => SnapshotValue::Table(self.entries(table, path, depth)?),
             Value::Table(_) => {
                 return Err(unsupported(path, "a table nested more than 32 levels deep"));
             }
@@ -34,31 +85,24 @@ impl StoreValue {
         }))
     }
 
-    fn geometry_of(data: &AnyUserData) -> Option<Self> {
-        if let Ok(point) = data.borrow::<LuaPoint>() {
-            return Some(Self::Point(point.0));
-        }
-        if let Ok(size) = data.borrow::<LuaSize>() {
-            return Some(Self::Size(size.0));
-        }
-        data.borrow::<LuaRect>().ok().map(|rect| Self::Rect(rect.0))
-    }
-
-    fn entries_of(table: &Table, path: &str, depth: usize) -> mlua::Result<Vec<(StoreValue, StoreValue)>> {
+    fn entries(&self, table: &Table, path: &str, depth: usize) -> mlua::Result<SnapshotEntries> {
         let mut entries = Vec::new();
         for pair in table.pairs::<Value, Value>() {
             let (key, value) = pair?;
+            reject_object_key(&key, path)?;
             let child_path = format!("{path}.{}", describe_key(&key));
-            let Some(key) = Self::from_lua(&key, &child_path, depth + 1)? else {
+            let Some(key) = self.value(&key, &child_path, depth + 1)? else {
                 continue;
             };
-            if let Some(value) = Self::from_lua(&value, &child_path, depth + 1)? {
+            if let Some(value) = self.value(&value, &child_path, depth + 1)? {
                 entries.push((key, value));
             }
         }
         Ok(entries)
     }
+}
 
+impl SnapshotValue {
     fn into_lua(self, lua: &Lua) -> mlua::Result<Value> {
         Ok(match self {
             Self::Boolean(value) => Value::Boolean(value),
@@ -68,21 +112,35 @@ impl StoreValue {
             Self::Point(point) => LuaPoint(point).into_lua(lua)?,
             Self::Size(size) => LuaSize(size).into_lua(lua)?,
             Self::Rect(rect) => LuaRect(rect).into_lua(lua)?,
-            Self::Table(entries) => Value::Table(Self::table_from(entries, lua)?),
+            Self::Object(owner) => owner.new_handle(lua)?,
+            Self::Table(entries) => Value::Table(table_from(entries, lua)?),
         })
-    }
-
-    pub fn table_from(entries: Vec<(StoreValue, StoreValue)>, lua: &Lua) -> mlua::Result<Table> {
-        let table = lua.create_table()?;
-        for (key, value) in entries {
-            table.set(key.into_lua(lua)?, value.into_lua(lua)?)?;
-        }
-        Ok(table)
     }
 }
 
-pub fn snapshot(table: &Table) -> mlua::Result<Vec<(StoreValue, StoreValue)>> {
-    StoreValue::entries_of(table, "wm.store", 0)
+fn table_from(entries: SnapshotEntries, lua: &Lua) -> mlua::Result<Table> {
+    let table = lua.create_table()?;
+    for (key, value) in entries {
+        table.set(key.into_lua(lua)?, value.into_lua(lua)?)?;
+    }
+    Ok(table)
+}
+
+fn geometry_of(data: &AnyUserData) -> Option<SnapshotValue> {
+    if let Ok(point) = data.borrow::<LuaPoint>() {
+        return Some(SnapshotValue::Point(point.0));
+    }
+    if let Ok(size) = data.borrow::<LuaSize>() {
+        return Some(SnapshotValue::Size(size.0));
+    }
+    data.borrow::<LuaRect>().ok().map(|rect| SnapshotValue::Rect(rect.0))
+}
+
+fn reject_object_key(key: &Value, path: &str) -> mlua::Result<()> {
+    let Value::UserData(data) = key else { return Ok(()) };
+    let Some(owner) = DataOwner::behind(data) else { return Ok(()) };
+    let kind = owner.kind();
+    Err(mlua::Error::external(format!("{path} has a {kind} as a key; keep it as a value, or use {kind}.data")))
 }
 
 fn describe_key(key: &Value) -> String {
@@ -99,17 +157,23 @@ fn userdata_name(data: &AnyUserData) -> String {
 }
 
 fn unsupported(path: &str, found: &str) -> mlua::Error {
-    mlua::Error::external(format!("{path} is {found}; wm.store keeps booleans, numbers, strings, Points, Sizes, Rects and tables of those"))
+    mlua::Error::external(format!(
+        "{path} is {found}; data keeps booleans, numbers, strings, Points, Sizes, Rects, objects that have .data and tables of those"
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn snapshot(table: &Table) -> mlua::Result<SnapshotEntries> {
+        Reader { outlives_reload: &|_| true }.entries(table, "wm.data", 0)
+    }
+
     fn roundtrip(lua: &Lua, code: &str) -> Table {
         let table: Table = lua.load(code).eval().unwrap();
         let entries = snapshot(&table).unwrap();
-        StoreValue::table_from(entries, lua).unwrap()
+        table_from(entries, lua).unwrap()
     }
 
     #[test]
@@ -119,7 +183,7 @@ mod tests {
         let entries = snapshot(&table).unwrap();
 
         let target = Lua::new();
-        let copy = StoreValue::table_from(entries, &target).unwrap();
+        let copy = table_from(entries, &target).unwrap();
         target.globals().set("copy", copy).unwrap();
         let ok: bool = target.load(r#"return copy.current == "2" and copy.order[2] == "2" and copy.windows[7] == true and copy.ratio == 0.5"#).eval().unwrap();
         assert!(ok);
@@ -138,7 +202,7 @@ mod tests {
         let lua = Lua::new();
         let table: Table = lua.load("return { tiling = { hook = print } }").eval().unwrap();
         let message = snapshot(&table).unwrap_err().to_string();
-        assert!(message.contains("wm.store.tiling.hook"), "{message}");
+        assert!(message.contains("wm.data.tiling.hook"), "{message}");
         assert!(message.contains("function"), "{message}");
     }
 
@@ -152,7 +216,7 @@ mod tests {
         let entries = snapshot(&table).unwrap();
 
         let target = crate::lua::tests::lua_with_points_and_rects();
-        let copy = StoreValue::table_from(entries, &target).unwrap();
+        let copy = table_from(entries, &target).unwrap();
         target.globals().set("copy", copy).unwrap();
         let text: String =
             target.load("return tostring(copy.at) .. tostring(copy.whole) .. tostring(copy.committed) .. tostring(copy.floating[1])").eval().unwrap();
@@ -167,7 +231,7 @@ mod tests {
         lua.globals().set("thing", Unstorable).unwrap();
         let table: Table = lua.load("return { label = thing }").eval().unwrap();
         let message = snapshot(&table).unwrap_err().to_string();
-        assert!(message.contains("wm.store.label is a Unstorable"), "{message}");
+        assert!(message.contains("wm.data.label is a Unstorable"), "{message}");
     }
 
     struct Unstorable;

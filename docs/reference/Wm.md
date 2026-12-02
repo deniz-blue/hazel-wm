@@ -1,9 +1,9 @@
 # Class `Wm`
 
-The compositor, in the global `wm`. The lists, input, session lock, store and the config's own events all hang off it.
+The compositor, in the global `wm`. The lists, input, session lock, data and the config's own events all hang off it.
 
 ```lua
-wm.store.launches = wm.store.launches or 0
+wm.data.launches = wm.data.launches or 0
 
 wm.input:on("key", function(event)
 	if event.state ~= "pressed" or not event.modifiers.super then return end
@@ -12,13 +12,13 @@ wm.input:on("key", function(event)
 		wm:reload()
 	elseif event.raw_key == Key.t then
 		event:prevent_default()
-		wm.store.launches = wm.store.launches + 1
+		wm.data.launches = wm.data.launches + 1
 		Process.spawn("foot")
 	end
 end)
 
 wm:on("ready", function()
-	print("reloaded:", wm.is_reload, "terminals started:", wm.store.launches)
+	print("reloaded:", wm.is_reload, "terminals started:", wm.data.launches)
 end)
 ```
 
@@ -98,7 +98,7 @@ Use it for things that should happen once per session, like starting a panel.
 
 ```lua
 if not wm.is_reload then
-	wm.store.session_started_ms = Timer.now()
+	wm.data.session_started_ms = Timer.now()
 end
 ```
 
@@ -126,21 +126,30 @@ True from the moment a lock client asks to lock until it unlocks. That includes 
 
 - Key handlers still run while it is true. A binding that shouldn't work on the lock screen checks it first.
 
-### `wm.store: table` {#store}
+### `wm.data: table` {#data}
 
-A table that survives reloads. Keep state the next config needs here, such as which output a window was on.
+A table that survives reloads. Keep state the next config needs here. What belongs to one window, output or other object goes in that object's own `data`: [`window.data`](./Window#data), [`output.data`](./Output#data), [`layer.data`](./Layer#data), [`seat.data`](./Seat#data), [`device.data`](./InputDevice#data) and [`process.data`](./Process#data).
 
-- It holds booleans, numbers, strings, Points, Sizes, Rects and tables of those, up to 32 levels deep.
-- The new config gets a copy: equal values, not the same tables.
+All of these carry over the same way:
+
+- They hold booleans, numbers, strings, Points, Sizes, Rects, windows, layers, outputs, seats, input devices, processes, and tables of those up to 32 levels deep.
+- The new config gets copies: equal values, not the same tables. A table reached twice comes back as two.
+- A window or other object comes back as the same object, equal to any other handle to it with `==`. If it is gone by then, its entry reads nil, which leaves a hole in a list.
+- An object can be a value but not a key, because two handles to it are two different keys.
 
 ::: warning
-A store holding anything else, such as a function or a Window, stops the reload. The error is logged and the current config keeps running.
+Anything else, such as a function or a drawable, stops the reload, and so does an object used as a key. The error is logged and the current config keeps running.
 :::
 
 ```lua
-wm.store.arrange = wm.store.arrange or {}
-local saved = wm.store.arrange
-saved.outputs = saved.outputs or {}
+wm.data.recent = wm.data.recent or {}
+
+wm.windows:on("new_window", function(window)
+	window.data.seen = (window.data.seen or 0) + 1
+	window:on("focus", function(_, focused)
+		if focused then wm.data.recent.window = window end
+	end)
+end)
 ```
 
 ### `wm.instruction_budget: integer` {#instruction_budget}
@@ -242,7 +251,7 @@ end)
 
 ### `"unload" (wm: Wm)` {#unload}
 
-A reload is about to replace this config. Anything the handler puts in [`wm.store`](#store) reaches the new one.
+A reload is about to replace this config. Anything the handler puts in [`wm.data`](#data) reaches the new one.
 
 ### `"session_locked" (wm: Wm)` {#session_locked}
 

@@ -121,7 +121,13 @@ if target and target.kind == "window" then target.box:raise() end
 
 A number unique to the window for the whole session, never reused.
 
-- It survives reloads. Use it as a key in [`wm.store`](./Wm#store), which can't hold windows.
+- It survives reloads.
+
+### `window.data: table` <Badge type="info" text="read only" /> {#data}
+
+A table that belongs to this window, for whatever your config wants to remember about it. It [survives reloads](./Wm#data).
+
+- It goes with the window: a [`closed`](#closed) handler can still read it, and afterwards it reads nil.
 
 ### `window.parent: Window?` <Badge type="info" text="read only" /> {#parent}
 

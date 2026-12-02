@@ -5,9 +5,10 @@ pub mod event_handler;
 pub mod event_list;
 pub mod ext;
 pub mod instruction_budget;
+pub mod object_data;
+pub mod reload_snapshot;
 pub mod remote_chunk;
 pub mod runtime;
-pub mod store;
 pub mod timers;
 pub mod typedefs;
 

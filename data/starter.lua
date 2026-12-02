@@ -112,8 +112,8 @@ local gap = 8
 local float_app_ids = { ["org.pulseaudio.pavucontrol"] = true }
 local spring = { stiffness = 300, damping_ratio = 0.85 }
 
-wm.store.tiling = wm.store.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
-local tiling = wm.store.tiling
+wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
+local tiling = wm.data.tiling
 
 local layouts = {}
 
@@ -260,8 +260,8 @@ for key, step in pairs({ j = 1, k = -1 }) do
 	end)
 end
 
-wm.store.workspaces = wm.store.workspaces or { current = 1, of_window = {} }
-local workspaces = wm.store.workspaces
+wm.data.workspaces = wm.data.workspaces or { current = 1, of_window = {} }
+local workspaces = wm.data.workspaces
 
 local function show_workspace(number)
 	workspaces.current = number

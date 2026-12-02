@@ -62,10 +62,10 @@ hazel eval 'wm.windows:count()'
 hazel eval 'local ids = {} for _, window in ipairs(wm.windows:all()) do ids[#ids + 1] = window.app_id end return ids'
 ```
 
-It sees the same `wm` the config does, so it is the quickest way to find an app id for a window rule, an output's name, or what's in `wm.store`:
+It sees the same `wm` the config does, so it is the quickest way to find an app id for a window rule, an output's name, or what's in `wm.data`:
 
 ```sh
-hazel eval 'wm.store'
+hazel eval 'wm.data'
 ```
 
 `hazel repl` is a prompt for the same, one chunk per line. A line that leaves a block open, like `for i = 1, 3 do`, waits for the rest.

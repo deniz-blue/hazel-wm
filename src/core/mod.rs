@@ -8,10 +8,11 @@ use tracing::{debug, error};
 
 use crate::{
     backend::{Backend, BackendKind},
-    core::compositor::HazelCompositor,
+    core::{compositor::HazelCompositor, processes::ProcessEvent},
     lua::{
         api::wm::Wm,
         compositor_dir::{CompositorDirWatch, compositor_dir},
+        object_data::DataOwner,
         runtime::HazelLua,
     },
 };
@@ -136,14 +137,26 @@ impl Hazel {
         clipboard.deliver_reads(&self.lua.lua, reads);
     }
 
+    fn deliver_process_events(&mut self) {
+        let wm = self.wm();
+        let events = self.processes.poll(Instant::now());
+        let exited: Vec<DataOwner> = events.iter().filter_map(ProcessEvent::exited_pid).map(DataOwner::Process).collect();
+        for owner in &exited {
+            self.ensure_object_data(owner);
+        }
+        for event in events {
+            wm.processes.dispatch(&self.lua.lua, event);
+        }
+        for owner in &exited {
+            self.drop_object_data(owner);
+        }
+    }
+
     pub fn run_scheduled_work(&mut self) {
         let now = self.start_time.elapsed().as_millis() as u64;
         self.wm().timers.fire_due(&self.lua.lua, now);
-        let wm = self.wm();
         self.deliver_clipboard_events();
-        for event in self.processes.poll(std::time::Instant::now()) {
-            wm.processes.dispatch(&self.lua.lua, event);
-        }
+        self.deliver_process_events();
         if std::mem::take(&mut self.reload_requested) {
             self.load_lua();
         }

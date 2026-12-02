@@ -41,6 +41,10 @@ impl Watch {
     fn is_observed(&self) -> bool {
         self.stdout || self.stderr || self.exit
     }
+
+    fn ends_on_reload(&self) -> bool {
+        self.is_observed() && self.on_reload == OnReload::Terminate
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
@@ -60,6 +64,15 @@ pub enum ProcessStream {
 pub enum ProcessEvent {
     Output(u32, ProcessStream, Vec<u8>),
     Exited(u32, ExitReport),
+}
+
+impl ProcessEvent {
+    pub fn exited_pid(&self) -> Option<u32> {
+        match self {
+            Self::Exited(pid, _) => Some(*pid),
+            Self::Output(..) => None,
+        }
+    }
 }
 
 struct Running {
@@ -179,11 +192,19 @@ impl Processes {
     }
 
     pub fn signal(&self, pid: u32, signal: Signal) -> bool {
-        let known = self.running.iter().any(|running| running.pid == pid);
+        let known = self.is_running(pid);
         if known {
             signal_group(pid, signal);
         }
         known
+    }
+
+    pub fn is_running(&self, pid: u32) -> bool {
+        self.running.iter().any(|running| running.pid == pid)
+    }
+
+    pub fn outlives_reload(&self, pid: u32) -> bool {
+        self.running.iter().any(|running| running.pid == pid && !running.watch.ends_on_reload())
     }
 
     pub fn observed_pids(&self) -> Vec<u32> {
@@ -192,7 +213,7 @@ impl Processes {
 
     pub fn drop_observers_on_reload(&mut self, pids: &[u32]) {
         for running in self.running.iter_mut().filter(|running| pids.contains(&running.pid)) {
-            if running.watch.on_reload == OnReload::Terminate {
+            if running.watch.ends_on_reload() {
                 signal_group(running.pid, Signal::TERM);
             }
             running.watch = Watch::default();

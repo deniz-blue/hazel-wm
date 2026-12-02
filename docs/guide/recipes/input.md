@@ -105,9 +105,9 @@ wm.input:on("pointer_gesture", function(event)
 		swiped = 0
 	elseif event.phase == "update" then
 		swiped = swiped + event.delta.x
-	elseif not event.cancelled and math.abs(swiped) > 100 and wm.store.workspaces then
+	elseif not event.cancelled and math.abs(swiped) > 100 and wm.data.workspaces then
 		local step = swiped < 0 and 1 or -1
-		wm:emit("show_workspace", (wm.store.workspaces.current - 1 + step) % 9 + 1)
+		wm:emit("show_workspace", (wm.data.workspaces.current - 1 + step) % 9 + 1)
 	end
 end)
 ```
@@ -170,9 +170,9 @@ wm.input:on("pointer_gesture", function(event)
 		swiped = 0
 	elseif event.phase == "update" then
 		swiped = swiped + event.delta.x
-	elseif not event.cancelled and math.abs(swiped) > 100 and wm.store.workspaces then
+	elseif not event.cancelled and math.abs(swiped) > 100 and wm.data.workspaces then
 		local step = swiped < 0 and 1 or -1
-		wm:emit("show_workspace", (wm.store.workspaces.current - 1 + step) % 9 + 1)
+		wm:emit("show_workspace", (wm.data.workspaces.current - 1 + step) % 9 + 1)
 	end
 end)
 ```

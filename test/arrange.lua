@@ -16,20 +16,13 @@ arrange.settings = {
 }
 arrange.overlay_open = false
 
-wm.store.arrange = wm.store.arrange or {}
-local saved = wm.store.arrange
-saved.outputs = saved.outputs or {}
-saved.windows = saved.windows or {}
-
 local GRAB_STRIP = 100
 
-local live = {}
 local focus_history = {}
 local placed_listeners = {}
 local mode_listeners = {}
 local ready = false
 
-local function key(window) return tostring(window.id) end
 local function seat() return wm.input.seats:default() end
 
 local function offset_between(from, to)
@@ -49,17 +42,17 @@ local function remove_value(list, value)
 end
 
 function arrange.entry(window)
-	return saved.windows[key(window)]
+	return window.data and window.data.arrange
 end
 
 function arrange.on_placed(listener) placed_listeners[#placed_listeners + 1] = listener end
 function arrange.on_mode_changed(listener) mode_listeners[#mode_listeners + 1] = listener end
 
 function arrange.output_state(output)
-	local state = saved.outputs[output.name]
+	local state = output.data.arrange
 	if not state then
 		state = { mode = arrange.settings.default_mode, order = {}, layouts = {} }
-		saved.outputs[output.name] = state
+		output.data.arrange = state
 	end
 	for name, layout in pairs(arrange.layouts) do
 		state.layouts[name] = state.layouts[name] or layout.new_state()
@@ -73,7 +66,8 @@ end
 
 function arrange.output_of(window)
 	local entry = arrange.entry(window)
-	return entry and entry.output and wm.outputs:name(entry.output)
+	local output = entry and entry.output
+	if output and output.data then return output end
 end
 
 function arrange.work_area(output)
@@ -175,10 +169,9 @@ end
 
 function arrange.ordered_windows(output)
 	local result = {}
-	for _, id in ipairs(arrange.output_state(output).order) do
-		local window = live[id]
-		local entry = saved.windows[id]
-		if window and entry and not entry.minimized and not entry.fullscreen then
+	for _, window in ipairs(arrange.output_state(output).order) do
+		local entry = arrange.entry(window)
+		if entry and not entry.minimized and not entry.fullscreen then
 			result[#result + 1] = window
 		end
 	end
@@ -266,9 +259,9 @@ function arrange.refresh(output, animated)
 			place(window, "tiled", arrange.content_for_frame(rects[index], "tiled"), animated)
 		end
 	end
-	for id, window in pairs(live) do
-		local entry = saved.windows[id]
-		if entry and entry.output == output.name and not entry.minimized then
+	for _, window in ipairs(wm.windows:all()) do
+		local entry = arrange.entry(window)
+		if entry and entry.output == output and not entry.minimized then
 			if entry.fullscreen then
 				place(window, "fullscreen", output.area, animated)
 			elseif entry.transient then
@@ -328,8 +321,8 @@ end
 
 local function focus_fallback()
 	for index = #focus_history, 1, -1 do
-		local window = live[focus_history[index]]
-		if window and window.box.visible then
+		local window = focus_history[index]
+		if window.box.visible then
 			arrange.focus(window)
 			return
 		end
@@ -356,7 +349,7 @@ function arrange.neighbor(window, direction)
 	local dx, dy = directions[direction][1], directions[direction][2]
 	local best, best_score
 	for _, other in ipairs(wm.windows:all()) do
-		local to = other ~= window and live[key(other)] and other.box.visible and arrange.target_rect(other)
+		local to = other ~= window and arrange.entry(other) and other.box.visible and arrange.target_rect(other)
 		if to then
 			local offset = to:center() - from:center()
 			local x, y = offset.x, offset.y
@@ -384,16 +377,16 @@ function arrange.swap_direction(direction)
 	if not other then return nil end
 	local first, second = arrange.entry(window), arrange.entry(other)
 	if first.transient or second.transient or first.fullscreen or second.fullscreen then return nil end
-	local first_order = saved.outputs[first.output].order
-	local second_order = saved.outputs[second.output].order
-	local i, j = index_of(first_order, key(window)), index_of(second_order, key(other))
+	local first_order = arrange.output_state(first.output).order
+	local second_order = arrange.output_state(second.output).order
+	local i, j = index_of(first_order, window), index_of(second_order, other)
 	if not i or not j then return nil end
-	first_order[i], second_order[j] = key(other), key(window)
+	first_order[i], second_order[j] = other, window
 	first.output, second.output = second.output, first.output
 	first.floating, second.floating = second.floating, first.floating
 	first.snap, second.snap = second.snap, first.snap
-	arrange.refresh(wm.outputs:name(first.output))
-	if second.output ~= first.output then arrange.refresh(wm.outputs:name(second.output)) end
+	arrange.refresh(first.output)
+	if second.output ~= first.output then arrange.refresh(second.output) end
 	return other
 end
 
@@ -423,11 +416,11 @@ function arrange.move_to_output(window, output, position)
 	local from = arrange.output_of(window)
 	if from ~= output then
 		if from then
-			remove_value(arrange.output_state(from).order, key(window))
+			remove_value(arrange.output_state(from).order, window)
 			if entry.floating then entry.floating = entry.floating + offset_between(from.area, output.area) end
 		end
-		if not entry.transient then table.insert(arrange.output_state(output).order, key(window)) end
-		entry.output = output.name
+		if not entry.transient then table.insert(arrange.output_state(output).order, window) end
+		entry.output = output
 	end
 	local size = entry.floating or window.size
 	if position and size then
@@ -485,7 +478,7 @@ end
 function arrange.minimized_windows()
 	local result = {}
 	for _, window in ipairs(wm.windows:all()) do
-		local entry = live[key(window)] and arrange.entry(window)
+		local entry = arrange.entry(window)
 		if entry and entry.minimized then result[#result + 1] = window end
 	end
 	return result
@@ -500,7 +493,7 @@ end
 function arrange.windows()
 	local result = {}
 	for _, window in ipairs(wm.windows:all()) do
-		if live[key(window)] then result[#result + 1] = window end
+		if arrange.entry(window) then result[#result + 1] = window end
 	end
 	return result
 end
@@ -512,21 +505,17 @@ local function initial_output()
 end
 
 local function adopt(window)
-	local id = key(window)
-	live[id] = window
 	window.decoration = "server"
-	local entry = saved.windows[id]
+	local entry = arrange.entry(window)
 	if not entry then
-		entry = {}
-		saved.windows[id] = entry
 		local output = initial_output()
-		entry.output = output and output.name
-		entry.transient = window.parent ~= nil or nil
+		entry = { output = output, transient = window.parent ~= nil or nil }
+		window.data.arrange = entry
 		if output and not entry.transient then
 			local order = arrange.output_state(output).order
 			local focused = arrange.focused_window()
-			local after = focused and index_of(order, key(focused))
-			table.insert(order, after and after + 1 or #order + 1, id)
+			local after = focused and index_of(order, focused)
+			table.insert(order, after and after + 1 or #order + 1, window)
 		end
 	end
 	if not entry.minimized then window.box.visible = true end
@@ -537,15 +526,13 @@ local function adopt(window)
 	end)
 	window:on("focus", function(_, focused)
 		if not focused then return end
-		remove_value(focus_history, id)
-		focus_history[#focus_history + 1] = id
+		remove_value(focus_history, window)
+		focus_history[#focus_history + 1] = window
 	end)
 	window:on("closed", function()
 		local output = arrange.output_of(window)
-		if output then remove_value(arrange.output_state(output).order, id) end
-		saved.windows[id] = nil
-		live[id] = nil
-		remove_value(focus_history, id)
+		if output then remove_value(arrange.output_state(output).order, window) end
+		remove_value(focus_history, window)
 		window.box.opacity = Animated.tween(0, 160)
 		arrange.refresh(output)
 		if not arrange.focused_window() then focus_fallback() end
@@ -559,9 +546,9 @@ local function adopt(window)
 		if output then
 			local order = arrange.output_state(output).order
 			if transient then
-				remove_value(order, id)
-			elseif not index_of(order, id) then
-				order[#order + 1] = id
+				remove_value(order, window)
+			elseif not index_of(order, window) then
+				order[#order + 1] = window
 			end
 		end
 		arrange.refresh(output)
@@ -577,9 +564,16 @@ end
 
 wm.windows:on("new_window", adopt)
 
+local function adopt_homeless_windows(output)
+	for _, window in ipairs(wm.windows:all()) do
+		if arrange.entry(window) and not arrange.output_of(window) then arrange.move_to_output(window, output) end
+	end
+end
+
 wm.outputs:on("added", function(output)
 	local state = arrange.output_state(output)
 	state.area = output.area
+	if ready then adopt_homeless_windows(output) end
 	arrange.refresh(output)
 end)
 
@@ -588,8 +582,9 @@ wm.outputs:on("changed", function(output)
 	local area = output.area
 	if state.area then
 		local offset = offset_between(state.area, area)
-		for id, entry in pairs(saved.windows) do
-			if entry.output == output.name and live[id] and entry.floating then
+		for _, window in ipairs(wm.windows:all()) do
+			local entry = arrange.entry(window)
+			if entry and entry.output == output and entry.floating then
 				entry.floating = entry.floating + offset
 			end
 		end
@@ -604,11 +599,10 @@ wm.outputs:on("removed", function(output)
 		if other ~= output then target = other break end
 	end
 	if not target then return end
-	for id, entry in pairs(saved.windows) do
-		local window = live[id]
-		if window and entry.output == output.name then arrange.move_to_output(window, target) end
+	for _, window in ipairs(wm.windows:all()) do
+		local entry = arrange.entry(window)
+		if entry and entry.output == output then arrange.move_to_output(window, target) end
 	end
-	saved.outputs[output.name] = nil
 end)
 
 wm.layers:on("new_layer", function(layer)
@@ -620,14 +614,6 @@ end)
 
 wm:on("ready", function()
 	ready = true
-	for _, state in pairs(saved.outputs) do
-		for index = #state.order, 1, -1 do
-			if not live[state.order[index]] then table.remove(state.order, index) end
-		end
-	end
-	for id in pairs(saved.windows) do
-		if not live[id] then saved.windows[id] = nil end
-	end
 	arrange.refresh_all()
 end)
 

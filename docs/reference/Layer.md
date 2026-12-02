@@ -19,6 +19,12 @@ end)
 
 ## Properties
 
+### `layer.data: table` <Badge type="info" text="read only" /> {#data}
+
+A table that belongs to this layer. It [survives reloads](./Wm#data).
+
+- It goes with the layer: a [`closed`](#closed) handler can still read it, and afterwards it reads nil.
+
 ### `layer.kind: "layer"` <Badge type="info" text="read only" /> {#kind}
 
 Always `"layer"`. A window reads `"window"`, which tells the two apart where either can come back, such as [`seat:focused()`](./Seat#focused).

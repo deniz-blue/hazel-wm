@@ -61,10 +61,10 @@ wm.windows:on("new_window", function(window)
 			if rule_matches(rule, window) then
 				if rule.z then window.box.z = rule.z end
 				if rule.opacity then window.box.opacity = rule.opacity end
-				if rule.float and wm.store.tiling then wm.store.tiling.floating[id] = true end
-				if rule.workspace and wm.store.workspaces then
-					wm.store.workspaces.of_window[id] = rule.workspace
-					window.box.visible = rule.workspace == wm.store.workspaces.current
+				if rule.float and wm.data.tiling then wm.data.tiling.floating[id] = true end
+				if rule.workspace and wm.data.workspaces then
+					wm.data.workspaces.of_window[id] = rule.workspace
+					window.box.visible = rule.workspace == wm.data.workspaces.current
 				end
 			end
 		end
@@ -251,10 +251,10 @@ wm.windows:on("new_window", function(window)
 			if rule_matches(rule, window) then
 				if rule.z then window.box.z = rule.z end
 				if rule.opacity then window.box.opacity = rule.opacity end
-				if rule.float and wm.store.tiling then wm.store.tiling.floating[id] = true end
-				if rule.workspace and wm.store.workspaces then
-					wm.store.workspaces.of_window[id] = rule.workspace
-					window.box.visible = rule.workspace == wm.store.workspaces.current
+				if rule.float and wm.data.tiling then wm.data.tiling.floating[id] = true end
+				if rule.workspace and wm.data.workspaces then
+					wm.data.workspaces.of_window[id] = rule.workspace
+					window.box.visible = rule.workspace == wm.data.workspaces.current
 				end
 			end
 		end

@@ -25,6 +25,7 @@ use crate::{
         event_handler::{ListenersById, LuaEventHandler},
         event_list::EventList,
         ext::clone_from_userdata,
+        object_data::{DataOwner, add_data_field},
         typedefs::{
             TableShape,
             typed_registration::{TypedFields, TypedMethods},
@@ -246,7 +247,7 @@ impl Hazel {
     }
 
     pub fn close_layer_in_lua(&self, layer: &DesktopLayerSurface) {
-        self.emit_layer_event(layer, "closed", ());
+        self.drop_object_data_after(&DataOwner::Layer(layer.clone()), || self.emit_layer_event(layer, "closed", ()));
         if let Ok(listeners) = LayerListeners::of(&self.lua.lua) {
             listeners.0.forget(Layer(layer.clone()).id());
         }
@@ -255,6 +256,7 @@ impl Hazel {
 
 impl UserData for Layer {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
+        add_data_field(fields, "data: table # kept through reloads; nil once the layer is gone", |this: &Self| DataOwner::Layer(this.0.clone()));
         fields.add_typed_field("namespace: string", |_, this| Ok(this.0.namespace().to_owned()));
         fields.add_typed_field("kind: \"layer\"", |_, _| Ok("layer"));
         fields.add_typed_field("depth: LayerDepth", |_, this| Ok(this.depth_name()));

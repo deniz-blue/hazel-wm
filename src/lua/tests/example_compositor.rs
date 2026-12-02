@@ -66,6 +66,11 @@ fn start_example(name: &str) -> HeadlessHazel {
     let mut server = HeadlessHazel::start();
     server.plug_in_keyboard_and_pointer();
     server.add_output("virt-1", 1280, 720);
+    load_example(&mut server, name);
+    server
+}
+
+fn load_example(server: &mut HeadlessHazel, name: &str) {
     let dir = std::env::temp_dir().join(format!("hazel-example-test-{}-{name}", std::process::id()));
     fs::create_dir_all(&dir).expect("config dir");
     let main = format!(
@@ -80,8 +85,7 @@ fn start_example(name: &str) -> HeadlessHazel {
     server.execute(|hazel| hazel.load_lua_from(Ok(dir.clone())));
     server.turn();
     fs::remove_dir_all(dir).expect("remove config dir");
-    assert_no_lua_errors(&server);
-    server
+    assert_no_lua_errors(server);
 }
 
 fn assert_no_lua_errors(server: &HeadlessHazel) {
@@ -101,7 +105,7 @@ fn the_example_key_bindings_do_what_they_say() {
     example.run(r#"tap("Super_L", "space"); assert(desktop.arrange.mode_of(output()) == "master", "mode")"#);
     example.run(r#"local before = focused(); tap("Super_L", "h"); assert(focused() ~= before, "focus left")"#);
     example.run(r#"tap("Super_L", "Control_L", "l"); tap("Super_L", "minus"); tap("Super_L", "equal")"#);
-    example.run(r#"local before = content(); tap("Super_L", "Shift_L", "l"); assert(content() ~= before, "swap")"#);
+    example.run(r#"local before = content(); tap("Super_L", "Shift_L", "l"); assert(content().x ~= before.x or content().y ~= before.y, "swap")"#);
     example.run(r#"tap("Super_L", "space"); assert(desktop.arrange.mode_of(output()) == "floating", "floating")"#);
     example.run(r#"tap("Super_L", "f"); assert(entry().snap == "maximized", "maximize")"#);
     example.run(r#"tap("Super_L", "f"); assert(entry().snap == nil, "unmaximize")"#);
@@ -173,4 +177,45 @@ fn the_example_map_moves_windows_between_outputs() {
     example.run(r"wm.outputs:name('virt-2'):remove()");
     example.settle();
     example.run(r"assert(desktop.arrange.output_of(moved).name ~= 'virt-2', 'moved off'); tap('Escape')");
+}
+
+#[test]
+fn the_example_keeps_its_windows_through_a_reload_and_a_replugged_output() {
+    let mut example = Example::with_windows("reload", 3);
+    let mut other = example.server.connect();
+    other.map_window(&mut example.server, (400, 300));
+    example.run(r#"tap("Super_L", "space"); tap("Super_L", "space"); tap("Super_L", "n")"#);
+    example.run(
+        r"
+        wm.data.expected = { mode = desktop.arrange.mode_of(output()), order = {}, minimized = desktop.arrange.minimized_windows()[1] }
+        for index, window in ipairs(desktop.arrange.output_state(output()).order) do wm.data.expected.order[index] = window end
+    ",
+    );
+    load_example(&mut example.server, "reload");
+    example.run(HELPERS);
+    example.run(
+        r"
+        local expected = wm.data.expected
+        assert(desktop.arrange.mode_of(output()) == expected.mode, 'mode')
+        assert(desktop.arrange.minimized_windows()[1] == expected.minimized, 'minimized')
+        local order = desktop.arrange.output_state(output()).order
+        assert(#order == 4 and #expected.order == 4, #order)
+        for index, window in ipairs(order) do assert(window == expected.order[index], 'order') end
+    ",
+    );
+    drop(other);
+    example.server.turn();
+    example.settle();
+    example.run(r"assert(#desktop.arrange.windows() == 3 and #desktop.arrange.output_state(output()).order == 3, 'closed')");
+    example.run(r"output():remove()");
+    example.server.add_output("virt-2", 800, 600);
+    example.server.turn();
+    example.settle();
+    example.run(
+        r"
+        local virt = wm.outputs:name('virt-2')
+        for _, window in ipairs(desktop.arrange.windows()) do assert(desktop.arrange.output_of(window) == virt, 'adopted') end
+        assert(#desktop.arrange.output_state(virt).order == 3, 'ordered')
+    ",
+    );
 }

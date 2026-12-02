@@ -38,7 +38,6 @@ local grabbed
 local stop_tick
 
 local function seat() return wm.input.seats:default() end
-local function key(window) return tostring(window.id) end
 
 local function set(drawable, field, value)
 	local last = drawable.last
@@ -196,7 +195,7 @@ end
 local function build_windows()
 	if items.windows then
 		local old = {}
-		for _, item in pairs(items.windows) do
+		for _, item in ipairs(items.windows) do
 			for _, drawable in ipairs({ item.picture, item.rect, item.title_backing, item.title.drawable }) do old[#old + 1] = drawable end
 		end
 		detach_everywhere(old)
@@ -207,7 +206,6 @@ local function build_windows()
 		items.all = kept
 	end
 	items.windows = {}
-	items.window_ids = {}
 	for index, window in ipairs(shown_windows()) do
 		local color = colors.windows[(window.id - 1) % #colors.windows + 1]
 		local picture = make(DrawableWindow, { window = window, left = 0, top = 0, width = 1, height = 1, z = 0, layer = "overlay" })
@@ -220,8 +218,7 @@ local function build_windows()
 		for _, drawable in ipairs({ picture, rect, title_backing, title.drawable }) do
 			drawable.window_part, drawable.attached_to = true, {}
 		end
-		items.windows[key(window)] = { window = window, picture = picture, rect = rect, title_backing = title_backing, title = title }
-		items.window_ids[#items.window_ids + 1] = key(window)
+		items.windows[index] = { window = window, picture = picture, rect = rect, title_backing = title_backing, title = title }
 	end
 end
 
@@ -252,9 +249,9 @@ end
 
 local function windows_changed()
 	local shown = shown_windows()
-	if #shown ~= #items.window_ids then return true end
+	if #shown ~= #items.windows then return true end
 	for index, window in ipairs(shown) do
-		if items.window_ids[index] ~= key(window) then return true end
+		if items.windows[index].window ~= window then return true end
 	end
 	return false
 end
@@ -294,8 +291,7 @@ local function sync()
 			show_label(item.label, 0, 0, 0)
 		end
 	end
-	for index, id in ipairs(items.window_ids) do
-		local item = items.windows[id]
+	for index, item in ipairs(items.windows) do
 		local rect = window_rect(item.window)
 		if rect then
 			local screen = to_screen(rect)
@@ -398,8 +394,8 @@ end
 
 function map.item_at(screen)
 	local point = to_map(screen)
-	for index = #items.window_ids, 1, -1 do
-		local item = items.windows[items.window_ids[index]]
+	for index = #items.windows, 1, -1 do
+		local item = items.windows[index]
 		local rect = window_rect(item.window)
 		if rect and rect:contains(point) then return "window", item.window, rect, point end
 	end

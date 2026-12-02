@@ -30,6 +30,7 @@ use crate::{
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,
         ext::clone_from_userdata,
+        object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };
@@ -195,6 +196,7 @@ impl mlua::FromLua for Output {
 
 impl UserData for Output {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        add_data_field(fields, "data: table # kept through reloads; nil once the output is gone", |this: &Self| DataOwner::Output(this.0.clone()));
         fields.add_typed_field("area: Rect # nil once the output is gone", |_, this| this.area());
         fields.add_typed_field("modes: OutputMode[]", |lua, this| mode_list(lua, this.modes()));
         fields.add_typed_field("size: Size # nil once the output is gone", |_, this| Ok(this.current_mode().map(|mode| LuaSize::of(mode.mode.size))));

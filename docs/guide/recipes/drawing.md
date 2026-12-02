@@ -111,7 +111,7 @@ wm.outputs:on("added", function(output)
 		output.drawables:add(dots[number])
 	end
 	indicators[output.name] = dots
-	light_dots(wm.store.workspaces and wm.store.workspaces.current or 1)
+	light_dots(wm.data.workspaces and wm.data.workspaces.current or 1)
 end)
 
 wm.outputs:on("removed", function(output) indicators[output.name] = nil end)
@@ -197,7 +197,7 @@ wm.outputs:on("added", function(output)
 		output.drawables:add(dots[number])
 	end
 	indicators[output.name] = dots
-	light_dots(wm.store.workspaces and wm.store.workspaces.current or 1)
+	light_dots(wm.data.workspaces and wm.data.workspaces.current or 1)
 end)
 
 wm.outputs:on("removed", function(output) indicators[output.name] = nil end)

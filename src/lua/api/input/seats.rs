@@ -10,6 +10,7 @@ use crate::{
             metamethods::{add_equality_by_value, add_text_metamethods},
             unknown_fields::add_unknown_field_errors,
         },
+        object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };
@@ -47,6 +48,7 @@ pub struct Seat(pub smithay::input::Seat<Hazel>);
 
 impl UserData for Seat {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        add_data_field(fields, "data: table # kept through reloads; nil once the seat is gone", |this: &Self| DataOwner::Seat(this.0.clone()));
         fields.add_typed_field("pointer: Pointer?", |_, this| Ok(this.0.get_pointer().map(LuaPointer)));
         fields.add_typed_field("keyboard: Keyboard?", |_, this| Ok(this.0.get_keyboard().map(LuaKeyboard)));
         fields.add_typed_field("name: string", |_, this| Ok(this.0.name().to_string()));

@@ -166,7 +166,7 @@ function Color:hsv() end
 ---@field config_dir string
 ---@field wayland_display string
 ---@field is_session_locked boolean
----@field store table
+---@field data table kept through reloads
 ---@field instruction_budget integer
 ---@operator concat(any): string
 local Wm = {}
@@ -431,6 +431,7 @@ function InputDeviceList:all() end
 function InputDeviceList:count() end
 
 ---@class InputDevice
+---@field data table kept through reloads; nil once the device is gone
 ---@field seat Seat?
 ---@field name string
 ---@field capabilities InputCapabilities
@@ -561,6 +562,7 @@ function ClipboardOffer:is_current() end
 function ClipboardOffer:read(mime_type, max_bytes, callback) end
 
 ---@class Seat
+---@field data table kept through reloads; nil once the seat is gone
 ---@field pointer Pointer?
 ---@field keyboard Keyboard?
 ---@field name string
@@ -805,6 +807,7 @@ function MouseButtonSet:list() end
 ---@field preferred boolean
 
 ---@class Output
+---@field data table kept through reloads; nil once the output is gone
 ---@field area Rect nil once the output is gone
 ---@field modes OutputMode[]
 ---@field size Size nil once the output is gone
@@ -853,6 +856,7 @@ function WindowList:under(point) end
 function WindowList:on(event, callback) end
 
 ---@class Window
+---@field data table kept through reloads; nil once the window is gone
 ---@field box WindowBox the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled
 ---@field size Size?
 ---@field min_size Size
@@ -1053,6 +1057,7 @@ function LayerList:under(point) end
 function LayerList:on(event, callback) end
 
 ---@class Layer
+---@field data table kept through reloads; nil once the layer is gone
 ---@field namespace string
 ---@field kind "layer"
 ---@field depth LayerDepth
@@ -1264,6 +1269,7 @@ function DrawableList:clear() end
 
 ---@class Process
 ---@field pid integer
+---@field data table kept through reloads if the process is; nil once it has exited
 ---@operator concat(any): string
 Process = {}
 

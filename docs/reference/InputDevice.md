@@ -23,9 +23,15 @@ Each time the config loads, every device starts from the defaults on `seat0` and
 
 A setting the device doesn't have reads as nil.
 
-**Errors** when setting one the device doesn't have, and when reading or setting anything once the device is unplugged.
+**Errors** when setting one the device doesn't have, and when reading or setting anything but [`data`](#data) once the device is unplugged.
 
 ## Properties
+
+### `device.data: table` <Badge type="info" text="read only" /> {#data}
+
+A table that belongs to this device. It [survives reloads](./Wm#data).
+
+- It goes when the device is unplugged. After that it reads nil, without the error the other properties raise.
 
 ### `device.name: string` <Badge type="info" text="read only" /> {#name}
 
