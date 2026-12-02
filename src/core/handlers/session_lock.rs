@@ -1,11 +1,16 @@
 use smithay::{
     output::Output,
-    reexports::wayland_server::protocol::{wl_output::WlOutput, wl_surface::WlSurface},
+    reexports::{
+        calloop::timer::{TimeoutAction, Timer},
+        wayland_server::protocol::{wl_output::WlOutput, wl_surface::WlSurface},
+    },
     utils::SERIAL_COUNTER,
     wayland::session_lock::{LockSurface, SessionLockHandler, SessionLockManagerState, SessionLocker},
 };
 
-use crate::core::Hazel;
+use tracing::error;
+
+use crate::core::{Hazel, session_lock::LOCK_SURFACE_WAIT};
 
 impl SessionLockHandler for Hazel {
     fn lock_state(&mut self) -> &mut SessionLockManagerState {
@@ -19,6 +24,7 @@ impl SessionLockHandler for Hazel {
         }
         session_lock.begin(locker);
         self.focus_lock_surface();
+        self.stop_waiting_for_lock_surfaces_later();
         self.confirm_lock_when_covered();
     }
 
@@ -51,11 +57,23 @@ impl Hazel {
     }
 
     pub fn confirm_lock_when_covered(&mut self) {
-        if !self.compositor.session_lock.is_waiting_for_surfaces() || !self.every_output_shows_a_lock_surface() {
+        let session_lock = &self.compositor.session_lock;
+        if !session_lock.is_waiting_for_surfaces() || !(session_lock.has_waited_long_enough_for_surfaces() || self.every_output_shows_a_lock_surface()) {
             return;
         }
         if self.compositor.session_lock.confirm() {
             self.emit_session_event("session_locked");
+        }
+    }
+
+    fn stop_waiting_for_lock_surfaces_later(&mut self) {
+        let timer = Timer::from_duration(LOCK_SURFACE_WAIT);
+        let inserted = self.compositor.loop_handle.insert_source(timer, |_, (), hazel| {
+            hazel.confirm_lock_when_covered();
+            TimeoutAction::Drop
+        });
+        if let Err(e) = inserted {
+            error!("The session lock will wait for a surface on every output: {e}");
         }
     }
 
@@ -122,6 +140,19 @@ mod tests {
         lock(&mut client);
         client.roundtrip(&mut server).unwrap();
         assert!(!client.has_received("ext_session_lock_v1.Finished"));
+    }
+
+    #[test]
+    fn a_lock_that_leaves_an_output_without_a_surface_is_confirmed_after_a_wait() {
+        let mut server = server_with_an_output();
+        let mut client = server.connect();
+        lock(&mut client);
+        client.roundtrip(&mut server).unwrap();
+        assert!(!client.has_received("ext_session_lock_v1.Locked"));
+
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        client.roundtrip(&mut server).unwrap();
+        assert!(client.has_received("ext_session_lock_v1.Locked"));
     }
 
     #[test]

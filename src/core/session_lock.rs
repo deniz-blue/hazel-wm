@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use smithay::{
     output::Output,
     reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
@@ -7,6 +9,9 @@ use smithay::{
 
 use crate::core::backdrop::Backdrop;
 
+// ext-session-lock-v1 requires a time limit on waiting for lock surfaces before `locked` is sent.
+pub const LOCK_SURFACE_WAIT: Duration = Duration::from_secs(1);
+
 fn request_size(surface: &LockSurface, size: Size<i32, Logical>) {
     surface.with_pending_state(|state| state.size = Some((size.w.unsigned_abs(), size.h.unsigned_abs()).into()));
 }
@@ -15,7 +20,10 @@ fn request_size(surface: &LockSurface, size: Size<i32, Logical>) {
 enum LockPhase {
     #[default]
     Unlocked,
-    Locking(SessionLocker),
+    Locking {
+        locker: SessionLocker,
+        since: Instant,
+    },
     Locked,
 }
 
@@ -35,7 +43,7 @@ impl SessionLock {
     pub fn phase_name(&self) -> &'static str {
         match self.phase {
             LockPhase::Unlocked => "unlocked",
-            LockPhase::Locking(_) => "locking",
+            LockPhase::Locking { .. } => "locking",
             LockPhase::Locked => "locked",
         }
     }
@@ -51,14 +59,14 @@ impl SessionLock {
     pub fn is_orphaned(&self) -> bool {
         match &self.phase {
             LockPhase::Unlocked => false,
-            LockPhase::Locking(locker) => !locker.ext_session_lock().is_alive(),
+            LockPhase::Locking { locker, .. } => !locker.ext_session_lock().is_alive(),
             LockPhase::Locked => self.live_surfaces().next().is_none(),
         }
     }
 
     pub fn begin(&mut self, locker: SessionLocker) {
         self.surfaces.clear();
-        self.phase = LockPhase::Locking(locker);
+        self.phase = LockPhase::Locking { locker, since: Instant::now() };
     }
 
     pub fn add_surface(&mut self, surface: LockSurface, output: Output, size: Option<Size<i32, Logical>>) {
@@ -77,7 +85,7 @@ impl SessionLock {
 
     pub fn confirm(&mut self) -> bool {
         match std::mem::take(&mut self.phase) {
-            LockPhase::Locking(locker) => {
+            LockPhase::Locking { locker, .. } => {
                 locker.lock();
                 self.phase = LockPhase::Locked;
                 true
@@ -96,7 +104,11 @@ impl SessionLock {
     }
 
     pub fn is_waiting_for_surfaces(&self) -> bool {
-        matches!(self.phase, LockPhase::Locking(_)) && !self.is_orphaned()
+        matches!(self.phase, LockPhase::Locking { .. }) && !self.is_orphaned()
+    }
+
+    pub fn has_waited_long_enough_for_surfaces(&self) -> bool {
+        matches!(self.phase, LockPhase::Locking { since, .. } if since.elapsed() >= LOCK_SURFACE_WAIT)
     }
 
     pub fn surface_on(&self, output: &Output) -> Option<&LockSurface> {
