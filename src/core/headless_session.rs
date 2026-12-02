@@ -5,7 +5,7 @@ use std::{
         Arc,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use rustix::fs::{MemfdFlags, ftruncate, memfd_create};
@@ -14,10 +14,14 @@ use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle,
     protocol::{
         wl_buffer::WlBuffer,
-        wl_callback, wl_registry,
+        wl_callback,
+        wl_compositor::WlCompositor,
+        wl_registry,
         wl_shm::{Format, WlShm},
+        wl_surface::WlSurface,
     },
 };
+use wayland_protocols::xdg::shell::client::xdg_wm_base::XdgWmBase;
 
 use crate::{
     backend::Backend,
@@ -45,6 +49,13 @@ impl HeadlessHazel {
         self.event_loop.dispatch(Some(Duration::ZERO), &mut self.hazel).expect("dispatch");
         self.hazel.finish_event_loop_turn();
         self.hazel.display_handle.flush_clients().expect("flush");
+    }
+
+    pub fn dispatch_events_for(&mut self, duration: Duration) {
+        let end = Instant::now() + duration;
+        while let Some(left) = end.checked_duration_since(Instant::now()) {
+            self.event_loop.dispatch(Some(left), &mut self.hazel).expect("dispatch");
+        }
     }
 
     pub fn execute<R>(&mut self, f: impl FnOnce(&mut Hazel) -> R) -> R {
@@ -110,6 +121,28 @@ impl TestConnection {
         let shm: WlShm = self.bind();
         let pool = shm.create_pool(memory.as_fd(), length, &self.queue.handle(), Recorded);
         pool.create_buffer(0, size.0, size.1, stride, Format::Argb8888, &self.queue.handle(), Recorded)
+    }
+
+    pub fn map_window(&mut self, server: &mut HeadlessHazel, size: (i32, i32)) -> WlSurface {
+        let compositor: WlCompositor = self.bind();
+        let shell: XdgWmBase = self.bind();
+        let surface = compositor.create_surface(&self.queue.handle(), Recorded);
+        let shell_surface = shell.get_xdg_surface(&surface, &self.queue.handle(), Recorded);
+        shell_surface.get_toplevel(&self.queue.handle(), Recorded);
+        surface.commit();
+        self.roundtrip(server).expect("configure");
+        shell_surface.ack_configure(self.latest_serial("xdg_surface.Configure"));
+        let buffer = self.shm_buffer(size, size.0 * 4);
+        surface.attach(Some(&buffer), 0, 0);
+        surface.commit();
+        self.roundtrip(server).expect("map");
+        surface
+    }
+
+    pub fn latest_serial(&self, event: &str) -> u32 {
+        let received = self.client.received.iter().rev().find(|received| received.starts_with(event)).expect("the event arrived");
+        let digits = received.split_once("serial: ").expect("a serial").1;
+        digits.chars().take_while(char::is_ascii_digit).collect::<String>().parse().expect("a number")
     }
 
     pub fn roundtrip(&mut self, server: &mut HeadlessHazel) -> Result<(), String> {

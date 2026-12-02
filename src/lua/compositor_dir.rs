@@ -1,9 +1,15 @@
-use std::{ffi::OsString, fmt, path::PathBuf};
+use std::{ffi::OsString, fmt, path::PathBuf, time::Duration};
 
 use calloop_notify::notify::{RecursiveMode, Watcher};
-use smithay::reexports::calloop::{LoopHandle, RegistrationToken};
+use smithay::reexports::calloop::{
+    LoopHandle, RegistrationToken,
+    timer::{TimeoutAction, Timer},
+};
+use tracing::error;
 
 use crate::core::Hazel;
+
+const QUIET_BEFORE_RELOAD: Duration = Duration::from_millis(150);
 
 #[derive(Debug, PartialEq)]
 pub enum ConfigNotFound {
@@ -86,6 +92,14 @@ fn search_compositor_dir_from(variable: impl Fn(&str) -> Option<OsString>) -> Co
     CompositorDirSearch { looked_in, found: Err(ConfigNotFound::NoMainLua { config_main: config_dir.join("main.lua"), shipped }) }
 }
 
+fn request_reload_after(handle: &LoopHandle<'static, Hazel>, delay: Duration) -> Option<RegistrationToken> {
+    let timer = handle.insert_source(Timer::from_duration(delay), |_, (), state| {
+        state.reload_requested = true;
+        TimeoutAction::Drop
+    });
+    timer.inspect_err(|e| error!("Could not schedule a reload: {e}")).ok()
+}
+
 pub struct CompositorDirWatch {
     pub dir: PathBuf,
     pub token: RegistrationToken,
@@ -95,11 +109,17 @@ impl CompositorDirWatch {
     pub fn start(handle: &LoopHandle<'static, Hazel>, dir: PathBuf) -> Result<Self, Box<dyn std::error::Error>> {
         let mut notify_source = calloop_notify::NotifySource::new()?;
         notify_source.watch(&dir, RecursiveMode::Recursive)?;
+        let loop_handle = handle.clone();
+        let mut pending_reload = None;
         let token = handle
-            .insert_source(notify_source, move |event, (), state| {
-                if event.kind.is_modify() {
-                    state.reload_requested = true;
+            .insert_source(notify_source, move |event, (), _| {
+                if !event.kind.is_modify() {
+                    return;
                 }
+                if let Some(superseded) = pending_reload.take() {
+                    loop_handle.remove(superseded);
+                }
+                pending_reload = request_reload_after(&loop_handle, QUIET_BEFORE_RELOAD);
             })
             .map_err(|e| e.error)?;
         Ok(Self { dir, token })
@@ -111,6 +131,7 @@ mod tests {
     use std::{fs, path::Path};
 
     use super::*;
+    use crate::core::headless_session::HeadlessHazel;
 
     struct Variables<'a> {
         home: &'a Path,
@@ -220,5 +241,21 @@ mod tests {
     fn without_a_home_or_an_override_there_is_no_config() {
         let missing = search_compositor_dir_from(|_| None).found.unwrap_err().to_string();
         assert!(missing.contains("neither HAZEL_COMPOSITOR_DIR nor HOME"), "{missing}");
+    }
+
+    #[test]
+    fn a_config_is_reloaded_only_once_its_files_stop_changing() {
+        let dir = scratch_home("settle");
+        write_main(&dir);
+        let mut server = HeadlessHazel::start();
+        let _watch = CompositorDirWatch::start(&server.hazel.compositor.loop_handle, dir.clone()).unwrap();
+        for written in ["local half =", "local half = 1"] {
+            fs::write(dir.join("main.lua"), written).unwrap();
+            server.dispatch_events_for(Duration::from_millis(20));
+            assert!(!server.hazel.reload_requested);
+        }
+        server.dispatch_events_for(QUIET_BEFORE_RELOAD * 2);
+        assert!(server.hazel.reload_requested);
+        fs::remove_dir_all(&dir).unwrap();
     }
 }
