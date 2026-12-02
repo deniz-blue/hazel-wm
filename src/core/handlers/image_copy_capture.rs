@@ -184,7 +184,7 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
 
 impl SessionData {
     fn stopped() -> Self {
-        Self { output: None, size: Mutex::new(Size::default()), has_unfinished_frame: Mutex::new(true) }
+        Self { output: None, size: Mutex::new(Size::default()), has_unfinished_frame: Mutex::new(false) }
     }
 }
 
@@ -193,11 +193,14 @@ impl Dispatch<ExtImageCopyCaptureCursorSessionV1, ()> for Hazel {
         _: &mut Self,
         _: &Client,
         _: &ExtImageCopyCaptureCursorSessionV1,
-        _: ext_image_copy_capture_cursor_session_v1::Request,
+        request: ext_image_copy_capture_cursor_session_v1::Request,
         (): &(),
         _: &DisplayHandle,
-        _: &mut DataInit<'_, Self>,
+        data_init: &mut DataInit<'_, Self>,
     ) {
+        if let ext_image_copy_capture_cursor_session_v1::Request::GetCaptureSession { session } = request {
+            data_init.init(session, SessionData::stopped()).stopped();
+        }
     }
 }
 
@@ -321,5 +324,44 @@ fn fail(frame: &ExtImageCopyCaptureFrameV1, session: &ExtImageCopyCaptureSession
 fn finish_session_frame(session: &ExtImageCopyCaptureSessionV1) {
     if let Some(data) = session.data::<SessionData>() {
         *data.has_unfinished_frame.lock_recovering() = false;
+    }
+}
+
+#[cfg(test)]
+mod protocol_tests {
+    use wayland_client::protocol::{wl_output::WlOutput, wl_pointer::WlPointer, wl_seat::WlSeat};
+    use wayland_protocols::ext::{
+        image_capture_source::v1::client::{
+            ext_image_capture_source_v1::ExtImageCaptureSourceV1, ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
+        },
+        image_copy_capture::v1::client::{
+            ext_image_copy_capture_cursor_session_v1::ExtImageCopyCaptureCursorSessionV1,
+            ext_image_copy_capture_manager_v1::ExtImageCopyCaptureManagerV1, ext_image_copy_capture_session_v1::ExtImageCopyCaptureSessionV1,
+        },
+    };
+
+    use crate::core::headless_session::{HeadlessHazel, Recorded, TestConnection};
+
+    fn output_source(client: &mut TestConnection) -> ExtImageCaptureSourceV1 {
+        let output: WlOutput = client.bind();
+        let sources: ExtOutputImageCaptureSourceManagerV1 = client.bind();
+        sources.create_source(&output, &client.handle(), Recorded)
+    }
+
+    #[test]
+    fn asking_a_cursor_session_for_its_capture_session_gets_a_stopped_one() {
+        let mut server = HeadlessHazel::start();
+        server.add_output("test", 640, 480);
+        server.add_pointer_seat("seat0");
+        let mut client = server.connect();
+        let source = output_source(&mut client);
+        let seat: WlSeat = client.bind();
+        let pointer: WlPointer = seat.get_pointer(&client.handle(), Recorded);
+        let manager: ExtImageCopyCaptureManagerV1 = client.bind();
+        let cursor: ExtImageCopyCaptureCursorSessionV1 = manager.create_pointer_cursor_session(&source, &pointer, &client.handle(), Recorded);
+        let _session: ExtImageCopyCaptureSessionV1 = cursor.get_capture_session(&client.handle(), Recorded);
+
+        client.roundtrip(&mut server).unwrap();
+        assert!(client.has_received("ext_image_copy_capture_session_v1.Stopped"));
     }
 }

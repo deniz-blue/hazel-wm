@@ -50,6 +50,12 @@ impl HeadlessHazel {
         self.execute(|hazel| hazel.add_virtual_output(name, (width, height).into())).expect("output")
     }
 
+    pub fn add_pointer_seat(&mut self, name: &str) {
+        let mut seat = self.hazel.compositor.protocols.seat_state.new_wl_seat(&self.hazel.display_handle, name.to_owned());
+        seat.add_pointer();
+        self.hazel.compositor.seats.insert(name.to_owned(), seat);
+    }
+
     pub fn connect(&mut self) -> TestConnection {
         let (client_end, server_end) = UnixStream::pair().expect("socket pair");
         self.hazel.display_handle.insert_client(server_end, Arc::new(ClientState::default())).expect("client");
@@ -103,7 +109,7 @@ impl TestConnection {
             }
             let dispatched = self.queue.dispatch_pending(&mut self.client);
             if let Some(error) = self.connection.protocol_error() {
-                return Err(format!("protocol error on {}: {}", error.object_interface, error.message));
+                return Err(format!("protocol error {} on {}", error.code, error.object_interface));
             }
             dispatched.map_err(|error| error.to_string())?;
             if done.load(Ordering::SeqCst) {
