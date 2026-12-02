@@ -23,6 +23,22 @@ pub struct CaptureRequest {
     requester: Requester,
 }
 
+impl CaptureRequest {
+    fn still_matches_output_size(&self, size: Size<i32, Physical>) -> bool {
+        match self.requester {
+            Requester::Screencopy(_) => Rectangle::from_size(size).contains_rect(self.region),
+            Requester::ImageCopy(_) => self.region.size == size,
+        }
+    }
+
+    fn fail_for_outdated_size(self) {
+        match self.requester {
+            Requester::Screencopy(pending) => pending.fail(),
+            Requester::ImageCopy(pending) => pending.fail_for_outdated_size(),
+        }
+    }
+}
+
 impl Hazel {
     pub fn has_pending_captures(&self) -> bool {
         self.compositor.protocols.screencopy.has_pending() || self.compositor.protocols.image_capture.has_pending()
@@ -35,12 +51,14 @@ impl Hazel {
             region: request.pending.region(),
             requester: Requester::Screencopy(request.pending),
         });
-        let image_copies = self.compositor.protocols.image_capture.take_for_output(output).into_iter().map(move |pending| CaptureRequest {
+        let image_copies = self.compositor.protocols.image_capture.take_for_output(output).into_iter().map(|pending| CaptureRequest {
             target: pending.target().clone(),
-            region: Rectangle::from_size(size),
+            region: Rectangle::from_size(pending.size()),
             requester: Requester::ImageCopy(pending),
         });
-        screencopies.chain(image_copies).collect()
+        let (current, outdated): (Vec<_>, Vec<_>) = screencopies.chain(image_copies).partition(|request| request.still_matches_output_size(size));
+        outdated.into_iter().for_each(CaptureRequest::fail_for_outdated_size);
+        current
     }
 
     pub fn finish_capture(&mut self, request: CaptureRequest, output: &Output, size: Size<i32, Physical>) {

@@ -1,6 +1,6 @@
 use std::{
     fmt::Debug,
-    os::unix::net::UnixStream,
+    os::{fd::AsFd, unix::net::UnixStream},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -8,10 +8,15 @@ use std::{
     time::Duration,
 };
 
+use rustix::fs::{MemfdFlags, ftruncate, memfd_create};
 use smithay::reexports::{calloop::EventLoop, wayland_server::Display};
 use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle,
-    protocol::{wl_callback, wl_registry},
+    protocol::{
+        wl_buffer::WlBuffer,
+        wl_callback, wl_registry,
+        wl_shm::{Format, WlShm},
+    },
 };
 
 use crate::{
@@ -96,6 +101,15 @@ impl TestConnection {
         let wanted = I::interface();
         let (name, _, version) = self.client.globals.iter().find(|(_, interface, _)| interface == wanted.name).expect("the global is advertised");
         self.registry.bind(*name, (*version).min(wanted.version), &self.queue.handle(), Recorded)
+    }
+
+    pub fn shm_buffer(&mut self, size: (i32, i32), stride: i32) -> WlBuffer {
+        let length = stride * size.1;
+        let memory = memfd_create("hazel-test-buffer", MemfdFlags::CLOEXEC).expect("memfd");
+        ftruncate(&memory, u64::try_from(length).expect("length")).expect("ftruncate");
+        let shm: WlShm = self.bind();
+        let pool = shm.create_pool(memory.as_fd(), length, &self.queue.handle(), Recorded);
+        pool.create_buffer(0, size.0, size.1, stride, Format::Argb8888, &self.queue.handle(), Recorded)
     }
 
     pub fn roundtrip(&mut self, server: &mut HeadlessHazel) -> Result<(), String> {

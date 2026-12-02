@@ -8,9 +8,12 @@ pub const BYTES_PER_PIXEL: usize = 4;
 
 pub fn check_shm_buffer(buffer: &WlBuffer, size: Size<i32, Physical>, formats: &[wl_shm::Format]) -> Result<(), &'static str> {
     let result = with_buffer_contents_mut(buffer, |_, len, data| {
-        let stride_ok = data.stride == size.w * BYTES_PER_PIXEL as i32;
-        let fits = len >= (data.offset + data.stride * size.h) as usize;
-        data.width == size.w && data.height == size.h && stride_ok && fits && formats.contains(&data.format)
+        let end = i64::from(data.offset) + i64::from(data.stride) * i64::from(data.height);
+        data.width == size.w
+            && data.height == size.h
+            && i64::from(data.stride) == i64::from(size.w) * BYTES_PER_PIXEL as i64
+            && usize::try_from(end).is_ok_and(|end| end <= len)
+            && formats.contains(&data.format)
     });
     match result {
         Ok(true) => Ok(()),

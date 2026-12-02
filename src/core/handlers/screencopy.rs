@@ -183,11 +183,14 @@ fn unavailable() -> FrameRequest {
 fn physical_region(output: &Output, (x, y, width, height): (i32, i32, i32, i32), size: Size<i32, Physical>) -> Option<Rectangle<i32, Physical>> {
     let scale = output.current_scale().fractional_scale();
     let to_physical = |value: i32| (f64::from(value) * scale).round() as i32;
+    if width <= 0 || height <= 0 {
+        return None;
+    }
     let wanted = Rectangle::<i32, Physical>::new((to_physical(x), to_physical(y)).into(), (to_physical(width), to_physical(height)).into());
     let transform = output.current_transform();
-    let wanted = transform.invert().transform_rect_in(wanted, &transform.transform_size(size));
-    let clipped = wanted.intersection(Rectangle::from_size(size))?;
-    (width > 0 && height > 0 && !clipped.is_empty()).then_some(clipped)
+    let shown = transform.transform_size(size);
+    let clipped = wanted.intersection(Rectangle::from_size(shown)).filter(|clipped| !clipped.is_empty())?;
+    Some(transform.invert().transform_rect_in(clipped, &shown))
 }
 
 #[cfg(test)]
@@ -245,5 +248,63 @@ mod tests {
         let output = output(1.0, Transform::Normal);
         assert_eq!(physical_region(&output, (900, 0, 10, 10), (800, 600).into()), None);
         assert_eq!(physical_region(&output, (0, 0, 0, 10), (800, 600).into()), None);
+    }
+}
+
+#[cfg(test)]
+mod protocol_tests {
+    use wayland_client::protocol::wl_output::WlOutput;
+    use wayland_protocols_wlr::screencopy::v1::client::{zwlr_screencopy_frame_v1::ZwlrScreencopyFrameV1, zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1};
+
+    use crate::core::headless_session::{HeadlessHazel, Recorded, TestConnection};
+
+    fn region_frame(client: &mut TestConnection, (x, y, width, height): (i32, i32, i32, i32)) -> ZwlrScreencopyFrameV1 {
+        let output: WlOutput = client.bind();
+        let manager: ZwlrScreencopyManagerV1 = client.bind();
+        manager.capture_output_region(0, &output, x, y, width, height, &client.handle(), Recorded)
+    }
+
+    #[test]
+    fn a_buffer_with_a_huge_stride_is_refused() {
+        let mut server = HeadlessHazel::start();
+        server.add_output("test", 640, 480);
+        let mut client = server.connect();
+        let frame = region_frame(&mut client, (0, 0, 640, 480));
+        let buffer = client.shm_buffer((1, 1), 1 << 23);
+        frame.copy(&buffer);
+
+        let error = client.roundtrip(&mut server).unwrap_err();
+        assert!(error.contains("zwlr_screencopy_frame_v1"), "{error}");
+    }
+
+    #[test]
+    fn a_region_far_outside_a_rotated_output_is_refused() {
+        let mut server = HeadlessHazel::start();
+        let output = server.add_output("test", 640, 480);
+        server.execute(|hazel| hazel.set_output_transform(&output, smithay::utils::Transform::_90));
+        let mut client = server.connect();
+        region_frame(&mut client, (i32::MIN, i32::MIN, i32::MAX, i32::MAX));
+
+        client.roundtrip(&mut server).unwrap();
+        assert!(client.has_received("zwlr_screencopy_frame_v1.Failed"));
+    }
+
+    #[test]
+    fn a_copy_queued_before_the_output_shrank_is_failed_instead_of_filled() {
+        let mut server = HeadlessHazel::start();
+        let output = server.add_output("test", 640, 480);
+        let mut client = server.connect();
+        let frame = region_frame(&mut client, (0, 0, 640, 480));
+        let buffer = client.shm_buffer((640, 480), 640 * 4);
+        frame.copy(&buffer);
+        client.roundtrip(&mut server).unwrap();
+
+        server.execute(|hazel| {
+            let mode = smithay::output::Mode { size: (320, 240).into(), refresh: 60_000 };
+            hazel.set_output_mode(&output, mode).unwrap();
+            assert!(hazel.take_capture_requests(&output).is_empty());
+        });
+        client.roundtrip(&mut server).unwrap();
+        assert!(client.has_received("zwlr_screencopy_frame_v1.Failed"));
     }
 }

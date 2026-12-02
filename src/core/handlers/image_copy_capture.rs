@@ -50,6 +50,7 @@ pub struct PendingFrame {
     frame: ExtImageCopyCaptureFrameV1,
     session: ExtImageCopyCaptureSessionV1,
     target: CaptureTarget,
+    size: Size<i32, Physical>,
 }
 
 impl PendingFrame {
@@ -64,6 +65,14 @@ impl PendingFrame {
 
     pub fn fail(&self) {
         fail(&self.frame, &self.session, FailureReason::Unknown);
+    }
+
+    pub fn fail_for_outdated_size(&self) {
+        fail(&self.frame, &self.session, FailureReason::BufferConstraints);
+    }
+
+    pub fn size(&self) -> Size<i32, Physical> {
+        self.size
     }
 
     pub fn target(&self) -> &CaptureTarget {
@@ -297,7 +306,7 @@ impl Hazel {
             fail(frame, &session, FailureReason::BufferConstraints);
             return;
         };
-        self.compositor.protocols.image_capture.pending.push(PendingFrame { frame: frame.clone(), session, target });
+        self.compositor.protocols.image_capture.pending.push(PendingFrame { frame: frame.clone(), session, target, size: announced });
     }
 }
 
@@ -335,7 +344,7 @@ mod protocol_tests {
             ext_image_capture_source_v1::ExtImageCaptureSourceV1, ext_output_image_capture_source_manager_v1::ExtOutputImageCaptureSourceManagerV1,
         },
         image_copy_capture::v1::client::{
-            ext_image_copy_capture_cursor_session_v1::ExtImageCopyCaptureCursorSessionV1,
+            ext_image_copy_capture_cursor_session_v1::ExtImageCopyCaptureCursorSessionV1, ext_image_copy_capture_frame_v1::ExtImageCopyCaptureFrameV1,
             ext_image_copy_capture_manager_v1::ExtImageCopyCaptureManagerV1, ext_image_copy_capture_session_v1::ExtImageCopyCaptureSessionV1,
         },
     };
@@ -346,6 +355,13 @@ mod protocol_tests {
         let output: WlOutput = client.bind();
         let sources: ExtOutputImageCaptureSourceManagerV1 = client.bind();
         sources.create_source(&output, &client.handle(), Recorded)
+    }
+
+    fn output_session(client: &mut TestConnection) -> ExtImageCopyCaptureSessionV1 {
+        use wayland_protocols::ext::image_copy_capture::v1::client::ext_image_copy_capture_manager_v1::Options;
+        let source = output_source(client);
+        let manager: ExtImageCopyCaptureManagerV1 = client.bind();
+        manager.create_session(&source, Options::empty(), &client.handle(), Recorded)
     }
 
     #[test]
@@ -363,5 +379,26 @@ mod protocol_tests {
 
         client.roundtrip(&mut server).unwrap();
         assert!(client.has_received("ext_image_copy_capture_session_v1.Stopped"));
+    }
+
+    #[test]
+    fn a_frame_queued_before_the_output_was_resized_is_failed_instead_of_filled() {
+        let mut server = HeadlessHazel::start();
+        let output = server.add_output("test", 640, 480);
+        let mut client = server.connect();
+        let session = output_session(&mut client);
+        let buffer = client.shm_buffer((640, 480), 640 * 4);
+        let frame: ExtImageCopyCaptureFrameV1 = session.create_frame(&client.handle(), Recorded);
+        frame.attach_buffer(&buffer);
+        frame.capture();
+        client.roundtrip(&mut server).unwrap();
+
+        server.execute(|hazel| {
+            let mode = smithay::output::Mode { size: (800, 600).into(), refresh: 60_000 };
+            hazel.set_output_mode(&output, mode).unwrap();
+            assert!(hazel.take_capture_requests(&output).is_empty());
+        });
+        client.roundtrip(&mut server).unwrap();
+        assert!(client.has_received("ext_image_copy_capture_frame_v1.Failed"));
     }
 }
