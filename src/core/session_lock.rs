@@ -1,11 +1,15 @@
 use smithay::{
     output::Output,
-    reexports::wayland_server::protocol::wl_surface::WlSurface,
-    utils::{Logical, Point, Rectangle},
+    reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
+    utils::{Logical, Point, Rectangle, Size},
     wayland::session_lock::{LockSurface, SessionLocker},
 };
 
 use crate::core::backdrop::Backdrop;
+
+fn request_size(surface: &LockSurface, size: Size<i32, Logical>) {
+    surface.with_pending_state(|state| state.size = Some((size.w.unsigned_abs(), size.h.unsigned_abs()).into()));
+}
 
 #[derive(Default)]
 enum LockPhase {
@@ -44,12 +48,12 @@ impl SessionLock {
         !matches!(self.phase, LockPhase::Unlocked)
     }
 
-    fn is_locked(&self) -> bool {
-        matches!(self.phase, LockPhase::Locked)
-    }
-
     pub fn is_orphaned(&self) -> bool {
-        self.is_locked() && !self.surfaces.iter().any(|(surface, _)| surface.alive())
+        match &self.phase {
+            LockPhase::Unlocked => false,
+            LockPhase::Locking(locker) => !locker.ext_session_lock().is_alive(),
+            LockPhase::Locked => self.live_surfaces().next().is_none(),
+        }
     }
 
     pub fn begin(&mut self, locker: SessionLocker) {
@@ -57,8 +61,18 @@ impl SessionLock {
         self.phase = LockPhase::Locking(locker);
     }
 
-    pub fn add_surface(&mut self, surface: LockSurface, output: Output) {
+    pub fn add_surface(&mut self, surface: LockSurface, output: Output, size: Option<Size<i32, Logical>>) {
+        if let Some(size) = size {
+            request_size(&surface, size);
+        }
         self.surfaces.push((surface, output));
+    }
+
+    pub fn resize_surfaces_on(&self, output: &Output, size: Size<i32, Logical>) {
+        for (surface, _) in self.live_surfaces().filter(|(_, on)| on == output) {
+            request_size(surface, size);
+            surface.send_configure();
+        }
     }
 
     pub fn confirm(&mut self) -> bool {
@@ -82,7 +96,7 @@ impl SessionLock {
     }
 
     pub fn is_waiting_for_surfaces(&self) -> bool {
-        matches!(self.phase, LockPhase::Locking(_))
+        matches!(self.phase, LockPhase::Locking(_)) && !self.is_orphaned()
     }
 
     pub fn surface_on(&self, output: &Output) -> Option<&LockSurface> {

@@ -137,6 +137,7 @@ impl Hazel {
             self.display_handle.remove_global::<Hazel>(global);
         }
         self.compositor.refresh_fractional_scales();
+        self.confirm_lock_when_covered();
     }
 
     pub fn set_output_ignored(&mut self, output: &Output, ignored: bool) {
@@ -238,6 +239,9 @@ impl Hazel {
         }
         layer_map_for_output(output).arrange();
         self.compositor.refresh_fractional_scales();
+        if let Some(geometry) = self.compositor.space.output_geometry(output) {
+            self.compositor.session_lock.resize_surfaces_on(output, geometry.size);
+        }
         let _ = self.wm().outputs.events.emit("changed", LuaOutput::new(output));
         self.emit_layers_changed(output);
     }
