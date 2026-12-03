@@ -76,10 +76,7 @@ impl Hazel {
     }
 
     fn focus_clicked_target(&mut self, pointer: &PointerHandle<Hazel>) {
-        let Some(seat) = self.compositor.seat_of_pointer(pointer) else {
-            return;
-        };
-        let Some(target) = self.compositor.target_under(pointer.current_location()) else {
+        let (Some(seat), Some(target)) = (self.compositor.seat_of_pointer(pointer), self.compositor.target_under(pointer.current_location())) else {
             return;
         };
         if let FocusTarget::Layer(layer) = &target

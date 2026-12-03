@@ -240,10 +240,7 @@ impl HazelCompositor {
             return popups.into_iter().chain(content).collect();
         }
         let Some(frame) = &picture.closed_frame else { return vec![] };
-        let Some(snapshot) = frame.snapshot.downcast_ref::<WindowSnapshot<R::TextureId>>() else {
-            return vec![];
-        };
-        let Some(placement) = PicturePlacement::new(area_for(frame.geometry), picture.fit, frame.geometry, parent) else {
+        let (Some(snapshot), Some(placement)) = (frame.snapshot.downcast_ref::<WindowSnapshot<R::TextureId>>(), PicturePlacement::new(area_for(frame.geometry), picture.fit, frame.geometry, parent)) else {
             return vec![];
         };
         snapshot
