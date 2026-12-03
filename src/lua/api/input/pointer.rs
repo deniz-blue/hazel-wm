@@ -225,7 +225,7 @@ impl PointerMoveEvent {
         (self.utime / 1000) as u32
     }
 
-    pub fn motion(&self) -> MotionEvent {
+    pub const fn motion(&self) -> MotionEvent {
         MotionEvent { location: self.position, serial: self.serial, time: self.time_msec() }
     }
 
