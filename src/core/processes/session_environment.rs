@@ -9,6 +9,8 @@ const TIMEOUT: Duration = Duration::from_secs(2);
 const SYSTEMD_COMMAND: [&str; 3] = ["systemctl", "--user", "set-environment"];
 const SYSTEMD_UNSET_COMMAND: [&str; 3] = ["systemctl", "--user", "unset-environment"];
 const DBUS_COMMAND: [&str; 1] = ["dbus-update-activation-environment"];
+// xdg-desktop-portal reads XDG_CURRENT_DESKTOP once at start to pick its backends, and outlives the session.
+const PORTAL_STOP_COMMAND: [&str; 4] = ["systemctl", "--user", "stop", "xdg-desktop-portal.service"];
 const DEFAULT_DESKTOP_NAME: &str = "hazel";
 
 pub fn is_valid_name(name: &str) -> bool {
@@ -49,12 +51,15 @@ pub fn import_environment(variables: &[(String, String)]) -> Vec<String> {
     import_environment_with(&SYSTEMD_COMMAND, &DBUS_COMMAND, variables)
 }
 
-fn withdraw_environment_with(systemd_unset: &[&str], dbus: &[&str], names: &[String]) -> Vec<String> {
+fn withdraw_environment_with(systemd_unset: &[&str], dbus: &[&str], portal_stop: &[&str], names: &[String]) -> Vec<String> {
     if names.is_empty() {
         return Vec::new();
     }
     let emptied: Vec<(String, String)> = names.iter().map(|name| (name.clone(), String::new())).collect();
-    [run_with_arguments(systemd_unset, names), run_with_arguments(dbus, &assignments(&emptied))].into_iter().filter_map(Result::err).collect()
+    [run_with_arguments(systemd_unset, names), run_with_arguments(dbus, &assignments(&emptied)), run_with_arguments(portal_stop, &[])]
+        .into_iter()
+        .filter_map(Result::err)
+        .collect()
 }
 
 fn session_variables(socket_name: &str, current_desktop: Option<String>) -> Vec<(String, String)> {
@@ -88,7 +93,7 @@ impl PublishedSessionEnvironment {
     }
 
     pub fn withdraw(self) {
-        for failure in withdraw_environment_with(&SYSTEMD_UNSET_COMMAND, &DBUS_COMMAND, &self.names) {
+        for failure in withdraw_environment_with(&SYSTEMD_UNSET_COMMAND, &DBUS_COMMAND, &PORTAL_STOP_COMMAND, &self.names) {
             warn!("Could not withdraw the session environment: {failure}");
         }
     }
@@ -149,17 +154,17 @@ mod tests {
     }
 
     #[test]
-    fn withdrawing_unsets_in_systemd_and_empties_in_dbus() {
+    fn withdrawing_unsets_in_systemd_empties_in_dbus_then_stops_the_portal() {
         let dir = std::env::temp_dir().join(format!("hazel-session-withdraw-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let log = dir.join("log");
         let script = format!("echo \"$0 $*\" >> {}", log.display());
         let logging = |name: &str| ["sh".to_owned(), "-c".to_owned(), script.clone(), name.to_owned()];
-        let (systemd, dbus) = (logging("unset"), logging("dbus"));
+        let (systemd, dbus, portal) = (logging("unset"), logging("dbus"), logging("portal"));
         let names = ["WAYLAND_DISPLAY".to_owned(), "XDG_SESSION_TYPE".to_owned()];
-        assert_eq!(withdraw_environment_with(&borrowed(&systemd), &borrowed(&dbus), &names), [] as [String; 0]);
+        assert_eq!(withdraw_environment_with(&borrowed(&systemd), &borrowed(&dbus), &borrowed(&portal), &names), [] as [String; 0]);
         let logged = std::fs::read_to_string(&log).unwrap();
-        assert_eq!(logged, "unset WAYLAND_DISPLAY XDG_SESSION_TYPE\ndbus WAYLAND_DISPLAY= XDG_SESSION_TYPE=\n");
+        assert_eq!(logged, "unset WAYLAND_DISPLAY XDG_SESSION_TYPE\ndbus WAYLAND_DISPLAY= XDG_SESSION_TYPE=\nportal \n");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
