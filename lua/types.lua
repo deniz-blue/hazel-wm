@@ -446,6 +446,11 @@ local InputDevice = {}
 ---@param name string
 function InputDevice:set_seat(name) end
 
+---@param event "removed"
+---@param callback fun(device: InputDevice)
+---@return fun() unlisten
+function InputDevice:on(event, callback) end
+
 ---@class InputCapabilities : Set<InputCapability>
 ---@field keyboard boolean
 ---@field pointer boolean

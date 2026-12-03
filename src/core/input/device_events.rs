@@ -41,7 +41,7 @@ impl Hazel {
         if let Some(seat) = removed.applied_seat() {
             self.leave_seat(&removed.capabilities, seat);
         }
-        self.drop_object_data(&DataOwner::InputDevice(id));
+        self.close_input_device_in_lua(removed);
         Ok(())
     }
 

@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+
 use smithay::{
     backend::{
         input::{Device, DeviceCapability},
@@ -126,6 +128,7 @@ impl SettingsChanges {
 
 pub struct InputDevice {
     pub id: String,
+    pub listener_id: u64,
     pub name: String,
     pub capabilities: InputCapabilities,
     pub libinput: Option<libinput::Device>,
@@ -135,8 +138,17 @@ pub struct InputDevice {
 
 impl InputDevice {
     pub fn new(device: &(impl Device + LibinputHandle)) -> Self {
+        static NEXT_LISTENER_ID: AtomicU64 = AtomicU64::new(1);
         let libinput = device.libinput_device();
-        Self { id: device.id(), name: device.name(), capabilities: InputCapabilities::of(device, libinput.as_ref()), libinput, applied: None, staged: None }
+        Self {
+            id: device.id(),
+            listener_id: NEXT_LISTENER_ID.fetch_add(1, Ordering::Relaxed),
+            name: device.name(),
+            capabilities: InputCapabilities::of(device, libinput.as_ref()),
+            libinput,
+            applied: None,
+            staged: None,
+        }
     }
 
     pub fn default_settings(&self) -> DeviceSettings {

@@ -1,8 +1,8 @@
-use mlua::UserData;
+use mlua::{AppDataRef, Lua, UserData};
 
 use crate::{
     core::{
-        GlobalHazel,
+        GlobalHazel, Hazel,
         input::devices::{CAPABILITY_NAMES, DeviceSettings, InputCapabilities, InputDevice, KeyboardSettings, check_key_repeat, check_keyboard_layout},
     },
     lua::{
@@ -14,10 +14,42 @@ use crate::{
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::add_unknown_field_errors,
         },
+        event_handler::ListenersById,
+        event_list::EventList,
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };
+
+pub const INPUT_DEVICE_EVENTS: EventList = EventList::only(&["removed(device: InputDevice)"]);
+
+pub struct InputDeviceListeners(pub ListenersById);
+
+impl InputDeviceListeners {
+    pub fn register(lua: &Lua) {
+        lua.set_app_data(Self(ListenersById::new("input device", INPUT_DEVICE_EVENTS)));
+    }
+
+    fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
+        lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("input device listeners are not registered in this Lua state"))
+    }
+}
+
+impl Hazel {
+    pub fn close_input_device_in_lua(&mut self, device: InputDevice) {
+        let id = device.id.clone();
+        let listener_id = device.listener_id;
+        self.compositor.just_removed_input_device = Some(device);
+        self.drop_object_data_after(&DataOwner::InputDevice(id.clone()), || {
+            let lua = &self.lua.lua;
+            if let Ok(listeners) = InputDeviceListeners::of(lua) {
+                let _ = listeners.0.emit(lua, listener_id, "removed", (), LuaInputDevice(id.clone()));
+                listeners.0.forget(listener_id);
+            }
+        });
+        self.compositor.just_removed_input_device = None;
+    }
+}
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct LuaInputDevice(pub String);
@@ -25,7 +57,7 @@ pub struct LuaInputDevice(pub String);
 impl LuaInputDevice {
     fn read<R>(&self, read: impl FnOnce(&InputDevice) -> R) -> mlua::Result<R> {
         GlobalHazel::try_with(|hazel| {
-            hazel.compositor.input_device(&self.0).map(read).ok_or_else(|| mlua::Error::external(format!("the input device {} was unplugged", self.0)))
+            hazel.compositor.readable_input_device(&self.0).map(read).ok_or_else(|| mlua::Error::external(format!("the input device {} was unplugged", self.0)))
         })
     }
 
@@ -94,6 +126,10 @@ impl UserData for LuaInputDevice {
         add_unknown_field_errors(methods, "InputDevice");
         add_text_metamethods(methods, |_, this| Ok(format!("InputDevice({})", this.read(|device| device.name.clone()).unwrap_or_else(|_| "gone".to_owned()))));
         add_equality_by_value(methods);
+        methods.add_events(INPUT_DEVICE_EVENTS, |lua, this, event_name, handler| {
+            let listener_id = this.read(|device| device.listener_id)?;
+            InputDeviceListeners::of(lua)?.0.listen(lua, listener_id, event_name, handler)
+        });
         methods.add_typed_method("set_seat(name: string)", |_, this, name: String| {
             if name.is_empty() {
                 return Err(mlua::Error::external("a seat name cannot be empty"));

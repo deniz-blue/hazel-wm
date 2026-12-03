@@ -14,6 +14,10 @@ impl HazelCompositor {
         self.input_devices.iter().find(|device| device.id == id)
     }
 
+    pub fn readable_input_device(&self, id: &str) -> Option<&InputDevice> {
+        self.input_device(id).or_else(|| self.just_removed_input_device.as_ref().filter(|device| device.id == id))
+    }
+
     pub fn input_device_mut(&mut self, id: &str) -> Option<&mut InputDevice> {
         self.input_devices.iter_mut().find(|device| device.id == id)
     }

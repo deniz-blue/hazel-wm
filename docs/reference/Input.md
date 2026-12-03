@@ -99,7 +99,7 @@ A touchpad swipe, pinch or hold, once for each step.
 
 ### `"new_device" (device: InputDevice)` {#new_device}
 
-A device was plugged in. Set its layout, touchpad settings and seat here.
+A device was plugged in. Set its layout, touchpad settings and seat here. To hear it being unplugged, listen for its [`removed`](./InputDevice#removed) event.
 
 - Fires for the devices found at startup, just after the config has run.
 - After a reload it fires once for every device, so the handler sets up all of them.

@@ -83,6 +83,10 @@ impl HeadlessHazel {
         self.execute(|hazel| hazel.on_device_added(&KeyboardAndPointer)).expect("input device");
     }
 
+    pub fn unplug_keyboard_and_pointer(&mut self) {
+        self.execute(|hazel| hazel.on_device_removed(&KeyboardAndPointer)).expect("input device");
+    }
+
     pub fn connect(&mut self) -> TestConnection {
         let (client_end, server_end) = UnixStream::pair().expect("socket pair");
         self.hazel.display_handle.insert_client(server_end, Arc::new(ClientState::default())).expect("client");

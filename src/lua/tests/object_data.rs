@@ -157,6 +157,60 @@ fn data_dies_with_its_window_and_layer_after_their_closed_handlers() {
 }
 
 #[test]
+fn a_removed_handler_can_still_read_its_unplugged_device() {
+    let mut session = Session::start("device-removed");
+    session.run(HANDLES);
+    session.run(
+        r#"
+        held = device()
+        held.data.mark = "mine"
+        held:on("removed", function(gone)
+            wm.data.heard = {
+                mark = gone.data.mark,
+                name = gone.name,
+                listed = #wm.input.devices,
+                same = gone == held,
+                changed = pcall(gone.set_seat, gone, "other"),
+            }
+        end)
+        held:on("removed", function() wm.data.unlistened = true end)()
+        "#,
+    );
+    session.server.unplug_keyboard_and_pointer();
+    session.run(
+        r#"
+        local heard = wm.data.heard
+        assert(heard.mark == "mine" and heard.name == "headless keyboard and pointer")
+        assert(heard.listed == 0 and heard.same and not heard.changed)
+        assert(wm.data.unlistened == nil)
+        assert(held.data == nil)
+        assert(not pcall(function() return held.name end))
+        assert(not pcall(held.on, held, "removed", function() end))
+        wm.data.heard = nil
+        "#,
+    );
+    session.server.plug_in_keyboard_and_pointer();
+    session.server.unplug_keyboard_and_pointer();
+    session.run("assert(wm.data.heard == nil)");
+}
+
+#[test]
+fn a_removed_handler_added_in_new_device_is_heard_once_after_reloads() {
+    let mut session = Session::start("device-removed-reload");
+    fs::write(
+        session.dir.join("main.lua"),
+        r#"wm.input:on("new_device", function(device)
+            device:on("removed", function() wm.data.removals = (wm.data.removals or 0) + 1 end)
+        end)"#,
+    )
+    .expect("main.lua");
+    session.reload();
+    session.reload();
+    session.server.unplug_keyboard_and_pointer();
+    session.run("assert(wm.data.removals == 1)");
+}
+
+#[test]
 fn an_unplugged_output_loses_its_data() {
     let mut session = Session::start("unplug");
     session.server.add_output("virt-2", 800, 600);

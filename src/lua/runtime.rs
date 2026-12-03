@@ -11,6 +11,7 @@ use crate::{
             geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS},
             input::{
                 cursor::CursorListeners,
+                devices::InputDeviceListeners,
                 keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
                 sym::{LuaKeys, LuaMouseButtons},
             },
@@ -84,6 +85,7 @@ impl HazelLua {
         WindowListeners::register(&self.lua);
         CursorListeners::register(&self.lua);
         LayerListeners::register(&self.lua);
+        InputDeviceListeners::register(&self.lua);
         ObjectTables::register(&self.lua);
 
         let tostring: mlua::Function = globals.get("tostring")?;

@@ -23,7 +23,7 @@ Each time the config loads, every device starts from the defaults on `seat0` and
 
 A setting the device doesn't have reads as nil.
 
-**Errors** when setting one the device doesn't have, and when reading or setting anything but [`data`](#data) once the device is unplugged.
+**Errors** when setting one the device doesn't have, and when reading or setting anything but [`data`](#data) once the device is unplugged. [`removed`](#removed) handlers can still read it.
 
 ## Properties
 
@@ -31,7 +31,7 @@ A setting the device doesn't have reads as nil.
 
 A table that belongs to this device. It [survives reloads](./Wm#data).
 
-- It goes when the device is unplugged. After that it reads nil, without the error the other properties raise.
+- It goes when the device is unplugged, after the [`removed`](#removed) handlers have run. From then on it reads nil, without the error the other properties raise.
 
 ### `device.name: string` <Badge type="info" text="read only" /> {#name}
 
@@ -104,6 +104,32 @@ Moves the device to the seat called `name`, making the seat if there is none.
 ```lua
 wm.input:on("new_device", function(device)
 	if device.name == "macro pad" then device:set_seat("macros") end
+end)
+```
+
+### `device:on(event: "removed", fn: function) -> function` {#on}
+
+Listens for this device's [event](#events), and returns a function that stops listening.
+
+- Listeners are dropped after [`removed`](#removed).
+
+**Errors** for any other event name, and once the device is unplugged.
+
+## Events
+
+### `"removed" (device: InputDevice)` {#removed}
+
+The device was unplugged. It is already gone from [`wm.input.devices`](./Input#devices).
+
+- In the handler the device's properties and [`data`](#data) still read. Setting one is an error.
+- A seat that only this device was on is already removed.
+- Switching to another virtual terminal removes every device. Coming back adds them again, with [`new_device`](./Input#new_device).
+
+```lua
+wm.input:on("new_device", function(device)
+	device:on("removed", function(device)
+		print(device.name, "unplugged")
+	end)
 end)
 ```
 
