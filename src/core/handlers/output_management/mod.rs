@@ -37,12 +37,7 @@ pub struct OutputManagementState {
 
 impl OutputManagementState {
     pub fn new(display: &DisplayHandle) -> Self {
-        Self {
-            _global: display.create_global::<Hazel, ZwlrOutputManagerV1, ()>(MANAGER_VERSION, ()),
-            managers: vec![],
-            serial: 0,
-            advertised_states: vec![],
-        }
+        Self { _global: display.create_global::<Hazel, ZwlrOutputManagerV1, ()>(MANAGER_VERSION, ()), managers: vec![], serial: 0, advertised_states: vec![] }
     }
 }
 
