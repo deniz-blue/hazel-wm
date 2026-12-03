@@ -11,7 +11,7 @@ use smithay::{
 
 use crate::core::Hazel;
 
-#[derive(Debug, Eq, PartialEq)]
+#[derive(Debug, PartialEq)]
 pub enum ConstraintEffect {
     Free,
     Locked,
