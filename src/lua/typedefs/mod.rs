@@ -37,7 +37,7 @@ fn global_descriptions() -> GlobalDescriptions {
     if let Err(error) = initialised {
         panic!("the Lua globals could not be set up to describe them: {error}");
     }
-    let mut described = GlobalDescriptions { globals: Vec::new(), class_functions: HashMap::new(), constructors: HashMap::new() };
+    let mut described = GlobalDescriptions { globals: vec![], class_functions: HashMap::new(), constructors: HashMap::new() };
     for description in descriptions {
         match description {
             Description::Global { name, lua_type } => described.globals.push(GlobalTypedef { name, lua_type }),

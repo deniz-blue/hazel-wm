@@ -176,9 +176,9 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let lines = self.lua_errors.borrow().shown_lines(Instant::now());
-        let Some(geometry) = self.space.output_geometry(output) else { return Vec::new() };
+        let Some(geometry) = self.space.output_geometry(output) else { return vec![] };
         if lines.is_empty() {
-            return Vec::new();
+            return vec![];
         }
         let scale = output.current_scale().fractional_scale();
         let text_width = (f64::from(geometry.size.w) - 2.0 * (BOX_MARGIN + BOX_PADDING_X)).max(1.0) as i32;
@@ -187,7 +187,7 @@ impl HazelCompositor {
             prepared.resize_with(lines.len(), PreparedByScale::default);
         }
         let mut engine = self.drawing.text.borrow_mut();
-        let mut elements = Vec::new();
+        let mut elements = vec![];
         let mut top = BOX_MARGIN;
         for (line, prepared) in lines.into_iter().zip(prepared.iter_mut()) {
             let text = prepared.text(scale, &box_text_style(line, text_width), &mut engine);

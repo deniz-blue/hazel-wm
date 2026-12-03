@@ -32,7 +32,7 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let icon = match (state.cursor.shape, &state.app_cursor_image) {
-            (Some(CursorShape::Hidden), _) | (None, CursorImageStatus::Hidden) => return Vec::new(),
+            (Some(CursorShape::Hidden), _) | (None, CursorImageStatus::Hidden) => return vec![],
             (Some(CursorShape::Named(icon)), _) => icon,
             (None, CursorImageStatus::Named(icon)) => *icon,
             (None, CursorImageStatus::Surface(surface)) if surface.alive() => {
@@ -70,7 +70,7 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let Some(icon) = state.live_drag_icon().filter(|_| !self.session_lock.is_active()) else {
-            return Vec::new();
+            return vec![];
         };
         let location = (cursor_physical + icon.offset_from_pointer.to_f64().to_physical(output_scale)).to_i32_round();
         SurfaceTree::from_surface(&icon.surface).render_elements(renderer, location, output_scale, 1.0)
@@ -81,7 +81,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let mut elements = Vec::new();
+        let mut elements = vec![];
         let Some(output_geometry) = self.drawn_output_area(output) else {
             return elements;
         };

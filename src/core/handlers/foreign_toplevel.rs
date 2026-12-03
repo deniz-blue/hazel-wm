@@ -54,7 +54,7 @@ pub struct ForeignToplevelState {
 
 impl ForeignToplevelState {
     pub fn new(display: &DisplayHandle) -> Self {
-        Self { _global: display.create_global::<Hazel, ZwlrForeignToplevelManagerV1, ()>(VERSION, ()), managers: Vec::new(), entries: Vec::new() }
+        Self { _global: display.create_global::<Hazel, ZwlrForeignToplevelManagerV1, ()>(VERSION, ()), managers: vec![], entries: vec![] }
     }
 }
 
@@ -165,7 +165,7 @@ impl Hazel {
         });
         for window in &windows {
             if !state.entries.iter().any(|entry| &entry.window == window) {
-                state.entries.push(Entry { window: window.clone(), instances: Vec::new() });
+                state.entries.push(Entry { window: window.clone(), instances: vec![] });
             }
         }
         let managers = state.managers.clone();

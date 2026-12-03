@@ -28,7 +28,7 @@ pub(super) enum ConnectorChange {
 
 impl HazelTtyBackend {
     pub(super) fn scan_device_connectors(&mut self, node: DrmNode) -> Vec<ConnectorChange> {
-        let mut changes = Vec::new();
+        let mut changes = vec![];
         let Some(device) = self.output_devices.get_mut(&node) else {
             error!("scan_device_connectors: device not found");
             return changes;

@@ -256,7 +256,7 @@ fn check_parent_alive(parent: &DrawableParent) -> mlua::Result<()> {
 
 fn drawables_in(value: Value) -> mlua::Result<Vec<SharedDrawable>> {
     match value {
-        Value::Nil => Ok(Vec::new()),
+        Value::Nil => Ok(vec![]),
         Value::Table(table) => table
             .sequence_values::<Value>()
             .enumerate()

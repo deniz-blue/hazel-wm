@@ -73,7 +73,7 @@ pub struct NameSet(Vec<String>);
 
 impl NameSet {
     fn new(names: impl IntoIterator<Item = String>) -> Self {
-        let mut held = Vec::new();
+        let mut held = vec![];
         for name in names {
             if !held.contains(&name) {
                 held.push(name);

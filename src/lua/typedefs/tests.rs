@@ -50,7 +50,7 @@ fn is_drawable(typedef: &ClassTypedef) -> bool {
 fn every_registered_method_is_described_and_every_described_method_is_registered() {
     for class in userdata_classes() {
         let (registered, _) = (class.members)();
-        let typedef = userdata_class_typedef(&class, Vec::new());
+        let typedef = userdata_class_typedef(&class, vec![]);
         let registered: BTreeSet<String> = registered.methods.into_iter().collect();
         assert_eq!(registered, described_methods(&typedef), "methods of {}", class.name);
     }
@@ -60,7 +60,7 @@ fn every_registered_method_is_described_and_every_described_method_is_registered
 fn every_registered_field_is_described_and_every_described_field_is_registered() {
     for class in userdata_classes() {
         let (registered, _) = (class.members)();
-        let typedef = userdata_class_typedef(&class, Vec::new());
+        let typedef = userdata_class_typedef(&class, vec![]);
         let described = names(typedef.fields.iter().map(String::as_str));
         let getters: BTreeSet<String> = registered.fields.into_iter().collect();
         if !is_drawable(&typedef) {
@@ -77,7 +77,7 @@ fn every_arithmetic_metamethod_is_described_as_an_operator() {
     let arithmetic = ["__add", "__sub", "__mul", "__div", "__unm", "__mod", "__pow", "__idiv", "__concat"];
     for class in userdata_classes() {
         let (registered, _) = (class.members)();
-        let typedef = userdata_class_typedef(&class, Vec::new());
+        let typedef = userdata_class_typedef(&class, vec![]);
         let registered: BTreeSet<String> =
             registered.meta.into_iter().filter(|meta| arithmetic.contains(&meta.as_str())).map(|meta| meta.trim_start_matches("__").to_owned()).collect();
         let described = names(typedef.operators.iter().copied());
@@ -133,7 +133,7 @@ fn every_described_drawable_field_can_be_read() {
     register_drawables(&lua).unwrap();
     for class in ["DrawableRect", "DrawableText"] {
         let class = userdata_classes().into_iter().find(|userdata| userdata.name == class).unwrap();
-        let typedef = userdata_class_typedef(&class, Vec::new());
+        let typedef = userdata_class_typedef(&class, vec![]);
         let read_field: mlua::Function = lua.load(format!("local drawable = {}() return function(name) return drawable[name] end", class.name)).eval().unwrap();
         for field in names(typedef.fields.iter().map(String::as_str)) {
             if let Err(error) = read_field.call::<mlua::Value>(field.as_str()) {
@@ -165,7 +165,7 @@ fn type_names_used_and_defined() -> (Vec<String>, BTreeSet<String>) {
         let (name, types) = match typedef {
             Typedef::Alias(alias) => (alias.name.to_owned(), vec![alias.lua_type]),
             Typedef::Class(class) => (class.name.clone(), class_types(&class)),
-            Typedef::Userdata(class) => (class.name.to_owned(), class_types(&userdata_class_typedef(&class, Vec::new()))),
+            Typedef::Userdata(class) => (class.name.to_owned(), class_types(&userdata_class_typedef(&class, vec![]))),
         };
         defined.insert(name.split('<').next().unwrap_or(&name).to_owned());
         used.extend(types);

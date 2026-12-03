@@ -42,9 +42,9 @@ impl ReloadSnapshot {
         let reader = Reader { outlives_reload };
         let global = match lua.named_registry_value::<Table>(DATA_REGISTRY_KEY) {
             Ok(table) => reader.entries(&table, "wm.data", 0)?,
-            Err(_) => Vec::new(),
+            Err(_) => vec![],
         };
-        let owned = ObjectTables::of(lua).map_or_else(|_| Ok(Vec::new()), |tables| tables.all(lua))?;
+        let owned = ObjectTables::of(lua).map_or_else(|_| Ok(vec![]), |tables| tables.all(lua))?;
         let objects = owned
             .into_iter()
             .filter(|(owner, _)| outlives_reload(owner))
@@ -57,7 +57,7 @@ impl ReloadSnapshot {
     }
 
     pub fn drawables(&self) -> Vec<SharedDrawable> {
-        let mut found = Vec::new();
+        let mut found = vec![];
         for entries in std::iter::once(&self.global).chain(self.objects.iter().map(|(_, entries)| entries)) {
             add_drawables_in(entries, &mut found);
         }
@@ -112,7 +112,7 @@ impl Reader<'_> {
     }
 
     fn entries(&self, table: &Table, path: &str, depth: usize) -> mlua::Result<SnapshotEntries> {
-        let mut entries = Vec::new();
+        let mut entries = vec![];
         for pair in table.pairs::<Value, Value>() {
             let (key, value) = pair?;
             reject_handle_key(&key, path)?;

@@ -38,7 +38,7 @@ impl HazelCompositor {
     }
 
     fn pointer_slides(&self) -> Vec<(PointerHandle<Hazel>, Point<f64, Logical>)> {
-        let mut slides = Vec::new();
+        let mut slides = vec![];
         for output in self.space.outputs() {
             let drawn = self.drawn_output_location(output);
             let Some(before) = output_position_animation(output).last_drawn_location.replace(Some(drawn)) else { continue };

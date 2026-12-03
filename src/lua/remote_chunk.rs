@@ -65,11 +65,11 @@ fn show_table(tostring: &Function, table: &Table, depth: usize, seen: &mut HashS
         return Ok(());
     }
     let length = table.raw_len();
-    let mut items = Vec::new();
+    let mut items = vec![];
     for index in 1..=length.min(SHOWN_TABLE_ITEMS) {
         items.push(show_nested(tostring, &table.raw_get(index)?, depth, seen)?);
     }
-    let mut named = Vec::new();
+    let mut named = vec![];
     for pair in table.pairs::<Value, Value>() {
         let (key, value) = pair?;
         if let Value::Integer(index) = key

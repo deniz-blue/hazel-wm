@@ -79,7 +79,7 @@ pub(super) fn advertise_head(dh: &DisplayHandle, manager: &ZwlrOutputManagerV1, 
         head.model(state.model.clone());
         head.serial_number(state.serial_number.clone());
     }
-    let mut advertised = AdvertisedHead { output: output.clone(), head, modes: Vec::new(), sent: state.clone() };
+    let mut advertised = AdvertisedHead { output: output.clone(), head, modes: vec![], sent: state.clone() };
     advertise_new_modes(dh, &client, &mut advertised, state);
     send_placement(&advertised, state);
     Some(advertised)

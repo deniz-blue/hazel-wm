@@ -39,7 +39,7 @@ fn run_with_arguments(base: &[&str], arguments: &[String]) -> Result<(), String>
 
 fn import_environment_with(systemd: &[&str], dbus: &[&str], variables: &[(String, String)]) -> Vec<String> {
     if variables.is_empty() {
-        return Vec::new();
+        return vec![];
     }
     let arguments = assignments(variables);
     [systemd, dbus].into_iter().filter_map(|base| run_with_arguments(base, &arguments).err()).collect()
@@ -51,7 +51,7 @@ pub fn import_environment(variables: &[(String, String)]) -> Vec<String> {
 
 fn withdraw_environment_with(systemd_unset: &[&str], dbus: &[&str], names: &[String]) -> Vec<String> {
     if names.is_empty() {
-        return Vec::new();
+        return vec![];
     }
     let emptied: Vec<(String, String)> = names.iter().map(|name| (name.clone(), String::new())).collect();
     [run_with_arguments(systemd_unset, names), run_with_arguments(dbus, &assignments(&emptied))].into_iter().filter_map(Result::err).collect()

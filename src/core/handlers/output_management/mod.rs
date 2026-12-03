@@ -39,9 +39,9 @@ impl OutputManagementState {
     pub fn new(display: &DisplayHandle) -> Self {
         Self {
             _global: display.create_global::<Hazel, ZwlrOutputManagerV1, ()>(MANAGER_VERSION, ()),
-            managers: Vec::new(),
+            managers: vec![],
             serial: 0,
-            advertised_states: Vec::new(),
+            advertised_states: vec![],
         }
     }
 }
@@ -51,7 +51,7 @@ impl GlobalDispatch<ZwlrOutputManagerV1, ()> for Hazel {
         let manager = data_init.init(resource, ());
         state.sync_output_management();
         let management = &mut state.compositor.protocols.output_management;
-        let mut bound = BoundManager { manager, heads: Vec::new() };
+        let mut bound = BoundManager { manager, heads: vec![] };
         for (output, head_state) in &management.advertised_states {
             if let Some(head) = advertise_head(dh, &bound.manager, output, head_state) {
                 bound.heads.push(head);

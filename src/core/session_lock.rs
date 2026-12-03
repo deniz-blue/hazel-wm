@@ -35,7 +35,7 @@ pub struct SessionLock {
 
 impl Default for SessionLock {
     fn default() -> Self {
-        Self { phase: LockPhase::default(), surfaces: Vec::new(), backdrop: Backdrop::new([0.0, 0.0, 0.0, 1.0]) }
+        Self { phase: LockPhase::default(), surfaces: vec![], backdrop: Backdrop::new([0.0, 0.0, 0.0, 1.0]) }
     }
 }
 

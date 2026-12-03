@@ -186,7 +186,7 @@ impl Processes {
     }
 
     pub fn poll(&mut self, now: Instant) -> Vec<ProcessEvent> {
-        let mut events = Vec::new();
+        let mut events = vec![];
         self.running.retain_mut(|running| running.poll(now, &mut events));
         events
     }
@@ -249,7 +249,7 @@ mod tests {
     }
 
     fn collect_until_exit(processes: &mut Processes) -> Vec<ProcessEvent> {
-        let mut events = Vec::new();
+        let mut events = vec![];
         for _ in 0..1000 {
             events.extend(processes.poll(Instant::now()));
             if events.iter().any(|event| matches!(event, ProcessEvent::Exited(..))) {
@@ -293,7 +293,7 @@ mod tests {
     fn a_process_watched_only_for_output_still_reports_its_exit() {
         let mut processes = Processes::default();
         let pid = processes.spawn(shell("printf 'no newline'"), Watch { stdout: true, ..Watch::default() }).unwrap();
-        let mut events = Vec::new();
+        let mut events = vec![];
         for _ in 0..100 {
             events.extend(processes.poll(Instant::now()));
             if events.iter().any(|event| matches!(event, ProcessEvent::Exited(..))) {

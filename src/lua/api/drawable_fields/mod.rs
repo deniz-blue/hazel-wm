@@ -183,7 +183,7 @@ fn shorthand_sides(table: &Table, shorthand: &str) -> mlua::Result<Vec<f64>> {
 }
 
 pub fn drawable_from_table(mut drawable: Drawable, table: &Table, now_ms: f64, images: &mut ImageCache) -> mlua::Result<Drawable> {
-    let mut spread: Vec<(&'static str, &'static str, f64)> = Vec::new();
+    let mut spread: Vec<(&'static str, &'static str, f64)> = vec![];
     for (shorthand, fields) in &SHORTHAND_FIELDS {
         if table.contains_key(shorthand.name)? {
             let sides = shorthand_sides(table, shorthand.name)?;

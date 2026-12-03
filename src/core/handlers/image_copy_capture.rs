@@ -92,7 +92,7 @@ impl ImageCaptureState {
                 display.create_global::<Hazel, ExtOutputImageCaptureSourceManagerV1, ()>(1, ()),
                 display.create_global::<Hazel, ExtImageCopyCaptureManagerV1, ()>(1, ()),
             ],
-            pending: Vec::new(),
+            pending: vec![],
         }
     }
 

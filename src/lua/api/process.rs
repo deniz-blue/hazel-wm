@@ -70,7 +70,7 @@ impl FromLua for ProcessOptions {
                 });
             }
         };
-        let mut env = Vec::new();
+        let mut env = vec![];
         if let Some(vars) = table.get::<Option<Table>>("env")? {
             for pair in vars.pairs::<mlua::String, Value>() {
                 let (name, value) = pair?;

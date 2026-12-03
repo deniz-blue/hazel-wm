@@ -67,7 +67,7 @@ fn a_throttled_value_moves_in_steps_and_lands_on_the_target() {
     let throttled = Animated::new(Motion::Throttle { inner: tween_to(100.0, 1000.0), interval_ms: 250.0, start_ms: None });
     let mut property = AnimatedProperty::default();
     property.assign(throttled, Value::number(0.0), 0.0);
-    let mut distinct: Vec<f64> = Vec::new();
+    let mut distinct: Vec<f64> = vec![];
     for frame in 0..=70 {
         let value = number_at(&property, f64::from(frame) * 16.0);
         if distinct.last() != Some(&value) {

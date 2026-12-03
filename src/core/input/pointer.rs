@@ -32,7 +32,7 @@ impl Default for PointerState {
 impl PointerState {
     pub fn new() -> Self {
         Self {
-            pressed_buttons: Vec::new(),
+            pressed_buttons: vec![],
             absolute_mapping: PointerAbsoluteMapping::FirstContainingOutput,
             previous_absolute_position: (0.0, 0.0).into(),
             app_cursor_image: CursorImageStatus::default_named(),

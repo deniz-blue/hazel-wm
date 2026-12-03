@@ -103,7 +103,7 @@ impl UserData for LayerList {
             GlobalHazel::try_with(|hazel| {
                 let out = hazel.compositor.space.outputs().find(|o| o.name() == name).cloned();
                 let Some(out) = out else {
-                    return Ok(Vec::new());
+                    return Ok(vec![]);
                 };
                 let map = layer_map_for_output(&out);
                 Ok(map.layers().cloned().map(Layer).collect::<Vec<_>>())

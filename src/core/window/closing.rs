@@ -34,7 +34,7 @@ pub struct WindowSnapshot<T: Texture> {
 
 impl<T: Texture + Clone + 'static> WindowSnapshot<T> {
     fn capture(context: &ContextId<T>, root: &WlSurface) -> Option<Self> {
-        let mut surfaces = Vec::new();
+        let mut surfaces = vec![];
         let mut every_surface_imported = true;
         let view_offset = |states: &smithay::wayland::compositor::SurfaceData| {
             let data = states.data_map.get::<RendererSurfaceStateUserData>()?;

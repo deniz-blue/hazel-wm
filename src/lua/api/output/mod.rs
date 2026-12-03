@@ -115,7 +115,7 @@ impl Output {
 
     fn modes(&self) -> Vec<LuaOutputMode> {
         let Some(output) = self.0.upgrade() else {
-            return Vec::new();
+            return vec![];
         };
         output.modes().into_iter().map(|mode| Self::describe(&output, mode)).collect()
     }

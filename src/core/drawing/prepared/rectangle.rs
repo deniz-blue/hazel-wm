@@ -29,7 +29,7 @@ struct Run {
 }
 
 fn runs(pixels: impl Iterator<Item = [u8; 4]>) -> Vec<Run> {
-    let mut runs: Vec<Run> = Vec::new();
+    let mut runs: Vec<Run> = vec![];
     for (offset, pixel) in pixels.enumerate() {
         match runs.last_mut() {
             Some(run) if run.pixel == pixel && run.offset + run.thickness == offset as i32 => run.thickness += 1,
@@ -108,7 +108,7 @@ impl PreparedRectangle {
     fn pieces(&mut self, size: Size<i32, Physical>) -> Vec<RectanglePiece<'_>> {
         let (width, height) = (size.w.max(0) as u32, size.h.max(0) as u32);
         if width == 0 || height == 0 {
-            return Vec::new();
+            return vec![];
         }
         let border_width = self.border_width();
         let radius = (self.style.radius as f32 * self.scale as f32).clamp(0.0, width.min(height) as f32 / 2.0);
@@ -120,7 +120,7 @@ impl PreparedRectangle {
         }
         if too_many_pixels(2 * corner, 2 * corner) {
             warn!("not drawing a rectangle with {corner}px corners at scale {}: too many pixels", self.scale);
-            return Vec::new();
+            return vec![];
         }
         let key = SliceKey { radius_bits: radius.to_bits(), corner };
         if self.slices.as_ref().is_some_and(|slices| slices.key.radius_bits != key.radius_bits || slices.key.corner != key.corner) {
@@ -137,7 +137,7 @@ impl PreparedRectangle {
         let (width, height) = (size.w as u32, size.h as u32);
         if too_many_pixels(width, height) {
             warn!("not drawing a {width}x{height} rectangle at scale {}: too many pixels", self.scale);
-            return Vec::new();
+            return vec![];
         }
         if self.whole.as_ref().is_some_and(|(drawn, _)| *drawn != size) {
             self.whole = None;
@@ -174,7 +174,7 @@ fn sliced_pieces(slices: &Slices, size: Size<i32, Physical>) -> Vec<RectanglePie
     let (width, height, corner) = (size.w, size.h, slices.corner);
     let (across, down) = (width - 2 * corner, height - 2 * corner);
     let area = |x: i32, y: i32, w: i32, h: i32| Rectangle::<i32, Physical>::new((x, y).into(), (w, h).into());
-    let mut pieces = Vec::new();
+    let mut pieces = vec![];
     if corner > 0 {
         let places = [(0, 0), (width - corner, 0), (0, height - corner), (width - corner, height - corner)];
         for (bitmap, (x, y)) in slices.corners.iter().zip(places) {
