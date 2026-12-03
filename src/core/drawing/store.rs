@@ -165,8 +165,28 @@ impl Drawing {
         self.clear(&DrawableParent::Output(output.downgrade()));
     }
 
-    pub fn take_all(&mut self) -> Vec<ParentDrawables> {
-        std::mem::take(&mut self.parents)
+    pub fn parents(&self) -> impl Iterator<Item = &DrawableParent> {
+        self.parents.iter().map(|entry| &entry.parent)
+    }
+
+    pub fn keep_only(&mut self, keeps: impl Fn(&DrawableParent, &SharedDrawable) -> bool) -> Vec<ParentDrawables> {
+        let mut as_they_were = Vec::new();
+        for ParentDrawables { parent, listed } in std::mem::take(&mut self.parents) {
+            let (mut kept, mut before) = (Vec::new(), Vec::new());
+            for listed in listed {
+                if keeps(&parent, &listed.drawable) {
+                    before.push(ListedDrawable::new(listed.drawable.clone()));
+                    kept.push(listed);
+                } else {
+                    before.push(listed);
+                }
+            }
+            if !kept.is_empty() {
+                self.parents.push(ParentDrawables { parent: parent.clone(), listed: kept });
+            }
+            as_they_were.push(ParentDrawables { parent, listed: before });
+        }
+        as_they_were
     }
 
     pub fn restore_all(&mut self, saved: Vec<ParentDrawables>) {
@@ -303,13 +323,15 @@ mod tests {
     }
 
     #[test]
-    fn taken_lists_come_back_when_restored() {
+    fn only_the_kept_drawables_stay_listed_and_the_lists_come_back_when_restored() {
         let (mut drawing, output) = (Drawing::default(), output("a"));
-        let kept = add_on(&mut drawing, &output, 0, Layer::Top);
-        let saved = drawing.take_all();
-        assert!(drawing.on_output(&output, Layer::Top).is_empty());
+        let below = add_on(&mut drawing, &output, 0, Layer::Top);
+        let dropped = add_on(&mut drawing, &output, 0, Layer::Top);
+        let above = add_on(&mut drawing, &output, 0, Layer::Top);
+        let saved = drawing.keep_only(|_, drawable| !Rc::ptr_eq(drawable, &dropped));
+        assert!(same(&drawing.on_output(&output, Layer::Top), &[&above, &below]));
         drawing.restore_all(saved);
-        assert!(same(&drawing.on_output(&output, Layer::Top), &[&kept]));
+        assert!(same(&drawing.on_output(&output, Layer::Top), &[&above, &dropped, &below]));
     }
 
     fn closed_window_picture() -> SharedDrawable {

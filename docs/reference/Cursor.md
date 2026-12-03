@@ -3,7 +3,7 @@
 What a pointer shows on screen, from [`pointer.cursor`](./Pointer#cursor). Each pointer has its own.
 
 - By default the cursor is whatever the app under the pointer asked for. Setting [`shape`](#shape) overrides that.
-- A reload sets every field back to its default and empties [`drawables`](#drawables). If the new config fails to load, the old settings come back.
+- A reload sets every field back to its default and empties [`drawables`](#drawables), except for [drawables kept in data](./Drawable#reloading). If the new config fails to load, the old settings come back.
 
 A larger cursor with a ring around the hotspot, on every pointer:
 

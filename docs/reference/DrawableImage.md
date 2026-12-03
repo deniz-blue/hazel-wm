@@ -26,7 +26,7 @@ output.drawables:add(logo)
 The PNG file to show. A relative path is from the config directory.
 
 - Setting it reads the file straight away.
-- Changes to the file on disk show after the next reload.
+- Changes to the file on disk show after the next reload. A drawable [kept in data](./Drawable#reloading) holds on to its picture until you set `path` again.
 
 **Errors** when the file is missing or isn't a readable PNG, naming the path. The drawable keeps its old image.
 

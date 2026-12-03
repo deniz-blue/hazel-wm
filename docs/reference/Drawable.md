@@ -24,6 +24,27 @@ window:on("focus", function(_, focused)
 end)
 ```
 
+## Reloading
+
+A drawable kept in [`wm.data`](./Wm#data), or in the `data` of an object that is still there, survives a reload. The new config gets the same drawable, still in its lists. Every other drawable goes.
+
+- It stays as the old config left it, so set again whatever you changed in the code.
+- Adding it to a list it is already in is an error. Make and add it together, only when `data` doesn't have it yet.
+- A list still goes with its window or output. A drawable kept in `wm.data` outlives it, in no list.
+
+```lua
+local function name_tag(window)
+	local tag = DrawableText({ left = 8, top = -20, text = window.title or "", color = "#eceff4" })
+	window.drawables:add(tag)
+	return tag
+end
+
+wm.windows:on("new_window", function(window)
+	window.data.tag = window.data.tag or name_tag(window)
+	window:on("title_changed", function(changed) changed.data.tag.text = changed.title or "" end)
+end)
+```
+
 ## Constructors
 
 Each kind is a class, and calling it makes one. The spec table sets fields by name, as if assigned one by one after making the drawable: the kind's own fields and the shared [properties](#properties). With a table and no other argument, `DrawableRect{ ... }` works without the parentheses.

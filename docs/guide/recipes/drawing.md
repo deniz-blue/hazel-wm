@@ -12,8 +12,7 @@ A bar above each window with its title, darker when the window isn't focused.
 local title_bar_height = 26
 local title_bar_colors = { focused = "#5e81ac", unfocused = "#3b4252", text = "#eceff4" }
 
-wm.windows:on("new_window", function(window)
-	window.decoration = "server"
+local function new_title_bar(window)
 	local bar = DrawableRect({
 		left = 0, right = 0, top = -title_bar_height, height = title_bar_height + 8,
 		z = -1, radius = 8, color = title_bar_colors.unfocused,
@@ -23,6 +22,13 @@ wm.windows:on("new_window", function(window)
 		text = window.title or "", font = { size = 13, weight = 600 }, color = title_bar_colors.text,
 	})
 	window.drawables = { bar, title }
+	return { bar = bar, title = title }
+end
+
+wm.windows:on("new_window", function(window)
+	window.decoration = "server"
+	window.data.title_bar = window.data.title_bar or new_title_bar(window)
+	local bar, title = window.data.title_bar.bar, window.data.title_bar.title
 	window:on("title_changed", function(window) title.text = window.title or "" end)
 	window:on("resized", function(window)
 		bar.visible = not window.states:has("fullscreen")
@@ -35,6 +41,7 @@ wm.windows:on("new_window", function(window)
 end)
 ```
 
+- The bar is kept in [`window.data`](/reference/Drawable#reloading), so it stays on screen through a reload. It also keeps its looks: after changing a colour or size here, restart Hazel to see it on windows that are already open.
 - The bar reaches 8 pixels down behind the window (`z = -1` is behind it), so its rounded bottom corners are hidden.
 - `left` and `right` give the title a box 20 pixels narrower than the window, and a longer title is cut with "…".
 - With [Tiling](./layouts#tiling), raise `gap` to at least `title_bar_height` plus a few pixels, or the bar covers the window above it.
@@ -126,8 +133,7 @@ The dots are placed when the output is added. If you change an output's scale or
 local title_bar_height = 26
 local title_bar_colors = { focused = "#5e81ac", unfocused = "#3b4252", text = "#eceff4" }
 
-wm.windows:on("new_window", function(window)
-	window.decoration = "server"
+local function new_title_bar(window)
 	local bar = DrawableRect({
 		left = 0, right = 0, top = -title_bar_height, height = title_bar_height + 8,
 		z = -1, radius = 8, color = title_bar_colors.unfocused,
@@ -137,6 +143,13 @@ wm.windows:on("new_window", function(window)
 		text = window.title or "", font = { size = 13, weight = 600 }, color = title_bar_colors.text,
 	})
 	window.drawables = { bar, title }
+	return { bar = bar, title = title }
+end
+
+wm.windows:on("new_window", function(window)
+	window.decoration = "server"
+	window.data.title_bar = window.data.title_bar or new_title_bar(window)
+	local bar, title = window.data.title_bar.bar, window.data.title_bar.title
 	window:on("title_changed", function(window) title.text = window.title or "" end)
 	window:on("resized", function(window)
 		bar.visible = not window.states:has("fullscreen")

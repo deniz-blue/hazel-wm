@@ -53,7 +53,7 @@ The monitors, or Hazel's own window when it runs nested. See [`OutputList`](./Ou
 Drawables in global coordinates, the ones windows use. Each is drawn on every output it overlaps.
 
 - Assigning a table replaces the whole list.
-- A reload empties it.
+- A reload empties it, except for drawables kept in [data](#data).
 
 ```lua
 wm.drawables = {
@@ -132,13 +132,14 @@ A table that survives reloads. Keep state the next config needs here. What belon
 
 All of these carry over the same way:
 
-- They hold booleans, numbers, strings, Points, Sizes, Rects, windows, layers, outputs, seats, input devices, processes, and tables of those up to 32 levels deep.
+- They hold booleans, numbers, strings, Points, Sizes, Rects, windows, layers, outputs, seats, input devices, processes, [drawables](./Drawable), and tables of those up to 32 levels deep.
 - The new config gets copies: equal values, not the same tables. A table reached twice comes back as two.
+- A drawable isn't copied. The new config gets the same one, and it stays in the lists it was in, so it never leaves the screen. See [Reloading](./Drawable#reloading).
 - A window or other object comes back as the same object, equal to any other handle to it with `==`. If it is gone by then, its entry reads nil, which leaves a hole in a list.
 - An object can be a value but not a key, because two handles to it are two different keys.
 
 ::: warning
-Anything else, such as a function or a drawable, stops the reload, and so does an object used as a key. The error is logged and the current config keeps running.
+Anything else, such as a function, stops the reload, and so does an object or a drawable used as a key. The error is logged and the current config keeps running.
 :::
 
 ```lua

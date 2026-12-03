@@ -1,17 +1,21 @@
 use mlua::{AnyUserData, IntoLua, Lua, Table, Value};
 use smithay::utils::{Logical, Point, Rectangle, Size};
 
-use crate::lua::{
-    api::{
-        geometry::{LuaPoint, LuaRect, LuaSize},
-        wm::DATA_REGISTRY_KEY,
+use crate::{
+    core::drawing::store::SharedDrawable,
+    lua::{
+        api::{
+            drawables::AnyDrawable,
+            geometry::{LuaPoint, LuaRect, LuaSize},
+            wm::DATA_REGISTRY_KEY,
+        },
+        object_data::{DataOwner, ObjectTables},
     },
-    object_data::{DataOwner, ObjectTables},
 };
 
 const MAX_DEPTH: usize = 32;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum SnapshotValue {
     Boolean(bool),
     Integer(i64),
@@ -21,6 +25,7 @@ pub enum SnapshotValue {
     Size(Size<f64, Logical>),
     Rect(Rectangle<f64, Logical>),
     Object(DataOwner),
+    Drawable(SharedDrawable),
     Table(SnapshotEntries),
 }
 
@@ -51,6 +56,14 @@ impl ReloadSnapshot {
         Ok(Self { global, objects })
     }
 
+    pub fn drawables(&self) -> Vec<SharedDrawable> {
+        let mut found = Vec::new();
+        for entries in std::iter::once(&self.global).chain(self.objects.iter().map(|(_, entries)| entries)) {
+            add_drawables_in(entries, &mut found);
+        }
+        found
+    }
+
     pub fn restore_into(self, lua: &Lua) -> mlua::Result<()> {
         lua.set_named_registry_value(DATA_REGISTRY_KEY, table_from(self.global, lua)?)?;
         let tables = ObjectTables::of(lua)?;
@@ -58,6 +71,16 @@ impl ReloadSnapshot {
             tables.insert(lua, owner, &table_from(entries, lua)?)?;
         }
         Ok(())
+    }
+}
+
+fn add_drawables_in(entries: &SnapshotEntries, found: &mut Vec<SharedDrawable>) {
+    for (_, value) in entries {
+        match value {
+            SnapshotValue::Drawable(drawable) => found.push(drawable.clone()),
+            SnapshotValue::Table(entries) => add_drawables_in(entries, found),
+            _ => {}
+        }
     }
 }
 
@@ -75,7 +98,10 @@ impl Reader<'_> {
             Value::String(value) => SnapshotValue::String(value.as_bytes().to_vec()),
             Value::UserData(data) => match DataOwner::behind(data) {
                 Some(owner) => return Ok((self.outlives_reload)(&owner).then_some(SnapshotValue::Object(owner))),
-                None => geometry_of(data).ok_or_else(|| unsupported(path, &userdata_name(data)))?,
+                None => match AnyDrawable::from_userdata(data) {
+                    Some(drawable) => SnapshotValue::Drawable(drawable.0),
+                    None => geometry_of(data).ok_or_else(|| unsupported(path, &userdata_name(data)))?,
+                },
             },
             Value::Table(table) if depth < MAX_DEPTH => SnapshotValue::Table(self.entries(table, path, depth)?),
             Value::Table(_) => {
@@ -89,7 +115,7 @@ impl Reader<'_> {
         let mut entries = Vec::new();
         for pair in table.pairs::<Value, Value>() {
             let (key, value) = pair?;
-            reject_object_key(&key, path)?;
+            reject_handle_key(&key, path)?;
             let child_path = format!("{path}.{}", describe_key(&key));
             let Some(key) = self.value(&key, &child_path, depth + 1)? else {
                 continue;
@@ -113,6 +139,7 @@ impl SnapshotValue {
             Self::Size(size) => LuaSize(size).into_lua(lua)?,
             Self::Rect(rect) => LuaRect(rect).into_lua(lua)?,
             Self::Object(owner) => owner.new_handle(lua)?,
+            Self::Drawable(drawable) => AnyDrawable(drawable).into_lua(lua)?,
             Self::Table(entries) => Value::Table(table_from(entries, lua)?),
         })
     }
@@ -136,11 +163,16 @@ fn geometry_of(data: &AnyUserData) -> Option<SnapshotValue> {
     data.borrow::<LuaRect>().ok().map(|rect| SnapshotValue::Rect(rect.0))
 }
 
-fn reject_object_key(key: &Value, path: &str) -> mlua::Result<()> {
+fn reject_handle_key(key: &Value, path: &str) -> mlua::Result<()> {
     let Value::UserData(data) = key else { return Ok(()) };
-    let Some(owner) = DataOwner::behind(data) else { return Ok(()) };
-    let kind = owner.kind();
-    Err(mlua::Error::external(format!("{path} has a {kind} as a key; keep it as a value, or use {kind}.data")))
+    if let Some(owner) = DataOwner::behind(data) {
+        let kind = owner.kind();
+        return Err(mlua::Error::external(format!("{path} has a {kind} as a key; keep it as a value, or use {kind}.data")));
+    }
+    if AnyDrawable::from_userdata(data).is_some() {
+        return Err(mlua::Error::external(format!("{path} has a drawable as a key; keep it as a value")));
+    }
+    Ok(())
 }
 
 fn describe_key(key: &Value) -> String {
@@ -158,7 +190,7 @@ fn userdata_name(data: &AnyUserData) -> String {
 
 fn unsupported(path: &str, found: &str) -> mlua::Error {
     mlua::Error::external(format!(
-        "{path} is {found}; data keeps booleans, numbers, strings, Points, Sizes, Rects, objects that have .data and tables of those"
+        "{path} is {found}; data keeps booleans, numbers, strings, Points, Sizes, Rects, drawables, objects that have .data and tables of those"
     ))
 }
 

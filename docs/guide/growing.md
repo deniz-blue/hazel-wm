@@ -79,7 +79,7 @@ The old config gets [`unload`](/reference/Wm#unload) first. The new one starts i
 - [`wm.data`](/reference/Wm#data), and the `data` of each object that is still there.
 - processes started without callbacks.
 
-Everything else of the old config is gone: its listeners, timers, drawables and local variables. Processes it started with callbacks get SIGTERM, unless they were started with `survives_reload`.
+Everything else of the old config is gone: its listeners, timers, local variables, and every drawable that isn't kept in one of those `data` tables. Processes it started with callbacks get SIGTERM, unless they were started with `survives_reload`.
 
 A config that fails to load leaves the previous one running. If the first load at start fails, Hazel runs with no config. Saving a fixed file loads it.
 
@@ -105,7 +105,7 @@ end)
 - Start from what's already there (`wm.data.x = wm.data.x or ...`), or each reload resets it.
 - After a reload, `new_window` fires again for every open window. Don't count windows there.
 - `first_content` fires again right after it for windows and layers that have drawn, so what you do there runs again too. A floating window from [your first config](./first-config) is centred again on every save.
-- Data holds booleans, numbers, strings, Points, Sizes, Rects, those objects, and tables of them. A function, a drawable, or a window used as a key stops the reload, and the error is logged.
+- Data holds booleans, numbers, strings, Points, Sizes, Rects, those objects, and tables of them. [Drawables](/reference/Drawable#reloading) go in too, and stay on screen through the reload. A function, or a window or drawable used as a key, stops the reload, and the error is logged.
 - A window kept in a list is still that window after a reload. One that has closed reads nil.
 
 ## Your own events

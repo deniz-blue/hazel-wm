@@ -1,17 +1,32 @@
-use std::{path::PathBuf, time::Instant};
+use std::{path::PathBuf, rc::Rc, time::Instant};
 
 use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
-    core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error, window::mapping::is_mapped},
+    core::{
+        Hazel,
+        drawing::{
+            drawable::{Drawable, DrawableParent},
+            store::{ParentDrawables, SharedDrawable},
+        },
+        handlers::layer_shell::layer_has_content,
+        lua_errors::first_line_of_lua_error,
+        window::mapping::is_mapped,
+    },
     lua::{
         api::{layers::Layer as LuaLayer, output::Output as LuaOutput, window::Window as LuaWindow},
         compositor_dir::{CompositorDirWatch, ConfigNotFound, compositor_dir},
+        object_data::DataOwner,
         reload_snapshot::ReloadSnapshot,
         runtime::HazelLua,
     },
 };
+
+struct DrawablesBeforeReload {
+    lists: Vec<ParentDrawables>,
+    carried_contents: Vec<(SharedDrawable, Drawable)>,
+}
 
 impl Hazel {
     pub fn load_lua(&mut self) {
@@ -33,7 +48,7 @@ impl Hazel {
             }
         };
         let stale_processes = self.processes.observed_pids();
-        let previous_drawables = self.compositor.drawing.take_all();
+        let previous_drawables = self.unlist_drawables_except(&carried.drawables());
         let previous_cursors = self.take_cursor_settings();
         self.compositor.drawing.images.clear();
         let loaded = dir.map_err(mlua::Error::external).and_then(|dir| HazelLua::load(&dir, carried, is_reload, self.compositor.lua_errors.clone()));
@@ -42,7 +57,7 @@ impl Hazel {
             Err(e) => {
                 error!("Error loading Lua, keeping the current one: {e}");
                 self.record_failed_load("", &e);
-                self.compositor.drawing.restore_all(previous_drawables);
+                self.restore_drawables(previous_drawables);
                 self.restore_cursor_settings(previous_cursors);
                 return;
             }
@@ -57,6 +72,32 @@ impl Hazel {
         self.announce_existing_devices();
         let _ = self.wm().events.emit("ready", ());
         info!("{} Lua", if is_reload { "Reloaded" } else { "Loaded" });
+    }
+
+    fn unlist_drawables_except(&mut self, carried: &[SharedDrawable]) -> DrawablesBeforeReload {
+        let carried_contents = carried.iter().map(|drawable| (drawable.clone(), drawable.borrow().clone())).collect();
+        let remaining: Vec<DrawableParent> = self.compositor.drawing.parents().filter(|parent| self.has_drawable_parent(parent)).cloned().collect();
+        let lists =
+            self.compositor.drawing.keep_only(|parent, drawable| remaining.contains(parent) && carried.iter().any(|carried| Rc::ptr_eq(carried, drawable)));
+        DrawablesBeforeReload { lists, carried_contents }
+    }
+
+    fn restore_drawables(&mut self, before: DrawablesBeforeReload) {
+        for (drawable, contents) in before.carried_contents {
+            *drawable.borrow_mut() = contents;
+        }
+        self.compositor.drawing.restore_all(before.lists);
+    }
+
+    fn has_drawable_parent(&self, parent: &DrawableParent) -> bool {
+        match parent {
+            DrawableParent::Desktop => true,
+            DrawableParent::Output(output) => self.has_object(&DataOwner::Output(output.clone())),
+            DrawableParent::Window(window) => {
+                self.has_object(&DataOwner::Window(window.clone())) || self.compositor.closing_windows.windows.iter().any(|closing| closing.window == *window)
+            }
+            DrawableParent::Cursor(pointer) => self.compositor.pointers.contains_key(pointer),
+        }
     }
 
     fn record_failed_load(&self, heading: &str, error: &mlua::Error) {

@@ -14,7 +14,7 @@ What each list's drawables are placed against:
 In the two boxes of size 0, `right` and `bottom` measure from the point, so `right = 0, width = 40` ends at the point.
 
 - A window's list goes when the window does, after its close animation. An output's list goes with the output.
-- A reload empties every list for the new config to fill. If the new config fails to load, the old lists come back.
+- A reload empties every list for the new config to fill, except for [drawables kept in data](./Drawable#reloading), which stay where they were. If the new config fails to load, the old lists come back.
 
 ## Properties
 

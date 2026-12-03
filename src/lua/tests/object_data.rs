@@ -234,3 +234,124 @@ fn an_object_used_as_a_key_stops_the_reload_and_says_why() {
     assert!(report.contains("wm.data.by_window has a window as a key; keep it as a value, or use window.data"), "{report}");
     assert!(session.evaluate("return marker").unwrap());
 }
+
+#[test]
+fn drawables_kept_in_data_stay_in_their_lists_through_a_reload_and_the_others_go() {
+    let mut session = Session::start("drawables");
+    let _window = session.client_with_window();
+    session.run(HANDLES);
+    session.run(
+        r#"
+        local below = DrawableRect({ width = 10, height = 10 })
+        local title = DrawableText({ text = "kept" })
+        local forgotten = DrawableRect({ width = 5, height = 5 })
+        local panel = DrawableRect({ width = 20, height = 20 })
+        window().drawables = { below, forgotten, title }
+        output().drawables:add(panel)
+        wm.drawables:add(panel)
+        seat().pointer.cursor.drawables:add(title)
+        window().data.parts = { below = below, title = title }
+        wm.data.panel = panel
+        wm.data.again = panel
+        "#,
+    );
+    session.reload();
+    session.run(HANDLES);
+    session.run(
+        r#"
+        local parts, panel = window().data.parts, wm.data.panel
+        assert(panel == wm.data.again and parts.title.text == "kept")
+        local listed = window().drawables:all()
+        assert(#listed == 2 and listed[1] == parts.below and listed[2] == parts.title)
+        assert(#output().drawables:all() == 1 and output().drawables:get(1) == panel)
+        assert(#wm.drawables:all() == 1 and wm.drawables:get(1) == panel)
+        assert(seat().pointer.cursor.drawables:get(1) == parts.title)
+        window().data.parts, wm.data.panel, wm.data.again = nil, nil, nil
+        "#,
+    );
+    session.reload();
+    session.run(HANDLES);
+    session.run("assert(#window().drawables:all() == 0 and #output().drawables:all() == 0 and #wm.drawables:all() == 0)");
+}
+
+#[test]
+fn a_config_that_fails_to_load_leaves_carried_drawables_as_they_were() {
+    let mut session = Session::start("failed-drawables");
+    session.run(r"wm.data.panel = DrawableRect({ width = 20, height = 20 }); wm.drawables:add(wm.data.panel); wm.drawables:add(DrawableRect())");
+    let broken = "wm.data.panel.width = 99\nwm.drawables:clear()\nerror('broken')";
+    fs::write(session.dir.join("main.lua"), broken).expect("main.lua");
+    session.reload();
+    session.server.hazel.compositor.lua_errors.borrow().report(Instant::now()).unwrap_err();
+    assert!(session.evaluate("return #wm.drawables:all() == 2 and wm.drawables:get(1) == wm.data.panel and wm.data.panel.width.target == 20").unwrap());
+}
+
+#[test]
+fn a_carried_drawable_outlives_its_window_without_a_list_and_a_picture_of_a_gone_window_reads_nil() {
+    let mut session = Session::start("gone-parent");
+    let window = session.client_with_window();
+    session.run(HANDLES);
+    session.run(
+        r"
+        held = window()
+        wm.data.badge = DrawableRect({ width = 8, height = 8 })
+        wm.data.picture = DrawableWindow({ window = held, width = 40, height = 30 })
+        held.drawables:add(wm.data.badge)
+        wm.drawables:add(wm.data.picture)
+        ",
+    );
+    drop(window);
+    session.turn_until("held.data == nil");
+    session.run("held.drawables:add(wm.data.badge)");
+    session.reload();
+    session.run(
+        r"
+        assert(#wm.drawables:all() == 1 and wm.drawables:get(1) == wm.data.picture)
+        assert(wm.data.picture.window == nil)
+        assert(not wm.data.badge:contains(Point(0, 0)))
+        wm.drawables:add(wm.data.badge)
+        ",
+    );
+    assert_eq!(session.server.hazel.compositor.drawing.parents().count(), 1);
+}
+
+#[test]
+fn a_carried_image_keeps_its_picture_when_the_file_is_gone() {
+    let mut session = Session::start("image");
+    let file = session.dir.join("dot.png");
+    let mut encoder = png::Encoder::new(fs::File::create(&file).expect("png"), 2, 2);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.write_header().expect("header").write_image_data(&[255; 16]).expect("pixels");
+    session.run(&format!(r#"wm.data.dot = DrawableImage({{ path = "{}" }}); wm.drawables:add(wm.data.dot)"#, file.display()));
+    fs::remove_file(&file).expect("remove");
+    session.reload();
+    session.run(r#"assert(wm.drawables:get(1) == wm.data.dot and wm.data.dot.kind == "image")"#);
+}
+
+#[test]
+fn a_drawable_used_as_a_key_stops_the_reload_and_says_why() {
+    let mut session = Session::start("drawable-keys");
+    session.run("wm.data.by_drawable = { [DrawableRect()] = true }");
+    session.reload();
+    let report = session.server.hazel.compositor.lua_errors.borrow().report(Instant::now()).unwrap_err();
+    assert!(report.contains("wm.data.by_drawable has a drawable as a key; keep it as a value"), "{report}");
+}
+
+#[test]
+fn a_carried_drawable_stays_on_a_window_that_is_still_animating_closed() {
+    let mut session = Session::start("closing-drawables");
+    let window = session.client_with_window();
+    session.run(HANDLES);
+    session.run(
+        r#"
+        held = window()
+        wm.data.badge = DrawableRect({ width = 8, height = 8 })
+        held.drawables:add(wm.data.badge)
+        held:on("closed", function(closing) closing.box.opacity = Animated.tween(0, 60000) end)
+        "#,
+    );
+    drop(window);
+    session.turn_until("held.data == nil");
+    session.reload();
+    assert_eq!(session.server.hazel.compositor.closing_windows.windows.len(), 1);
+    assert_eq!(session.server.hazel.compositor.drawing.parents().count(), 1);
+}

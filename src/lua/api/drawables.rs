@@ -112,10 +112,10 @@ drawable_handles!(
 const DRAWABLE_KINDS: [DrawableKind; 4] = [LuaDrawableRect::KIND, LuaDrawableText::KIND, LuaDrawableImage::KIND, LuaDrawableWindow::KIND];
 
 #[derive(Clone)]
-struct AnyDrawable(pub SharedDrawable);
+pub struct AnyDrawable(pub SharedDrawable);
 
 impl AnyDrawable {
-    fn from_userdata(data: &AnyUserData) -> Option<Self> {
+    pub fn from_userdata(data: &AnyUserData) -> Option<Self> {
         let shared = if let Ok(handle) = data.borrow::<LuaDrawableRect>() {
             handle.0.clone()
         } else if let Ok(handle) = data.borrow::<LuaDrawableText>() {

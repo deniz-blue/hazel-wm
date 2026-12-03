@@ -25,13 +25,10 @@ local MINIMUM_WIDTH, MINIMUM_HEIGHT = 120, 60
 local DOUBLE_CLICK_MS = 400
 local DRAG_THRESHOLD = 4
 
-local decorations = {}
 local drag
 local pressed_button
 local hovered
 local last_titlebar_click
-
-local function key(window) return tostring(window.id) end
 
 local function title_of(window)
 	return window.title or window.app_id or ""
@@ -51,9 +48,12 @@ local function button_right(index)
 	return BUTTON_MARGIN + (index - 1) * (BUTTON + BUTTON_GAP)
 end
 
+local function existing_decoration(window)
+	return window.data and window.data.decoration
+end
+
 local function decoration(window)
-	local id = key(window)
-	if decorations[id] then return decorations[id] end
+	if window.data.decoration then return window.data.decoration end
 	local entry = arrange.entry(window)
 	local style = entry and entry.style or "tiled"
 	local floating = style == "floating"
@@ -85,7 +85,7 @@ local function decoration(window)
 		made.buttons[name] = button
 		window.drawables:add(button)
 	end
-	decorations[id] = made
+	window.data.decoration = made
 	return made
 end
 
@@ -112,7 +112,7 @@ end
 arrange.on_placed(apply_style)
 
 local function set_focus_color(window, focused)
-	local made = decorations[key(window)]
+	local made = existing_decoration(window)
 	if made then made.frame.color = Animated.tween(focused and colors.frame_focused or colors.frame, 150) end
 end
 
@@ -356,14 +356,14 @@ local function set_hovered(window, name)
 	local same = hovered and window and hovered.window == window and hovered.name == name
 	if same or (not hovered and not name) then return end
 	if hovered then
-		local made = decorations[key(hovered.window)]
+		local made = existing_decoration(hovered.window)
 		if made and made.style == "floating" then
 			made.buttons[hovered.name].color = Animated.tween(colors.buttons[hovered.name][1], 120)
 		end
 	end
 	hovered = nil
 	if window and name then
-		local made = decorations[key(window)]
+		local made = existing_decoration(window)
 		if made and made.style == "floating" then
 			made.buttons[name].color = Animated.tween(colors.buttons[name][2], 120)
 			hovered = { window = window, name = name }
@@ -450,12 +450,11 @@ end)
 
 wm.windows:on("new_window", function(window)
 	window:on("title_changed", function()
-		local made = decorations[key(window)]
+		local made = existing_decoration(window)
 		if made then made.title.text = title_of(window) end
 	end)
 	window:on("focus", function(_, focused) set_focus_color(window, focused) end)
 	window:on("closed", function()
-		decorations[key(window)] = nil
 		if drag and drag.window == window then
 			drag.pointer:ungrab()
 			drag.pointer.cursor.shape = nil
@@ -482,7 +481,7 @@ wm.windows:on("new_window", function(window)
 end)
 
 function windower.decoration(window)
-	return decorations[key(window)]
+	return existing_decoration(window)
 end
 
 function windower.dragging()

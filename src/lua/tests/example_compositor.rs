@@ -219,3 +219,20 @@ fn the_example_keeps_its_windows_through_a_reload_and_a_replugged_output() {
     ",
     );
 }
+
+#[test]
+fn the_example_decorations_are_carried_through_a_reload() {
+    let mut example = Example::with_windows("carry", 2);
+    let decorated = r#"
+        for _, window in ipairs(wm.windows:all()) do
+            local made = require("windower").decoration(window)
+            assert(#window.drawables:all() == 5 and window.drawables:get(1) == made.frame, #window.drawables:all())
+        end
+    "#;
+    example.run(decorated);
+    example.run(r#"wm.data.frame = require("windower").decoration(focused()).frame"#);
+    load_example(&mut example.server, "carry");
+    example.run(HELPERS);
+    example.run(decorated);
+    example.run(r#"assert(require("windower").decoration(focused()).frame == wm.data.frame)"#);
+}
