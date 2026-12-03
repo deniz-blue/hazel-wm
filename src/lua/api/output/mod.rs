@@ -1,8 +1,7 @@
 pub mod modes;
+pub mod properties;
 
-use std::collections::HashMap;
-
-use mlua::{IntoLua, MetaMethod, UserData, Value};
+use mlua::{MetaMethod, UserData, Value};
 use smithay::output::{Mode, WeakOutput};
 
 use crate::{
@@ -24,7 +23,10 @@ use crate::{
             geometry::{LuaPoint, LuaRect, LuaSize},
             list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
-            output::modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
+            output::{
+                modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
+                properties::properties_table,
+            },
             unknown_fields::add_unknown_field_errors,
         },
         event_handler::{LuaEventHandler, add_checked_events},
@@ -222,21 +224,10 @@ impl UserData for Output {
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Output(this.0.clone()))));
         add_field_setter(fields, "drawables", |_, this, value: mlua::Value| replace_drawables(&DrawableParent::Output(this.0.clone()), value));
         fields.add_typed_field("description: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.description())));
-        fields.add_typed_field("properties: { make: string, model: string, size: Size, subpixel: string } # nil once the output is gone", |lua, this| {
-            this.0
-                .upgrade()
-                .map(|o| -> Result<_, mlua::Error> {
-                    let phys = o.physical_properties();
-                    HashMap::from([
-                        ("make".to_string(), phys.make.into_lua(lua)?),
-                        ("model".to_string(), phys.model.into_lua(lua)?),
-                        ("size".to_string(), LuaSize::of(phys.size).into_lua(lua)?),
-                        ("subpixel".to_string(), format!("{:?}", phys.subpixel).into_lua(lua)?),
-                    ])
-                    .into_lua(lua)
-                })
-                .transpose()
-        });
+        fields.add_typed_field(
+            "properties: { make: string?, model: string?, serial_number: string?, manufacture_year: integer?, size: Size?, subpixel: string?, refresh_range: { min: integer, max: integer }?, hdr: { pq: boolean, hlg: boolean, max_luminance: number?, max_frame_average_luminance: number?, min_luminance: number? }? } # what the monitor says about itself; nil once the output is gone",
+            |lua, this| this.0.upgrade().map(|output| properties_table(lua, &output)).transpose(),
+        );
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {

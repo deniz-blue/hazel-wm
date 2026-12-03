@@ -3,18 +3,21 @@ use smithay::{
         allocator::{Format, Fourcc, Modifier},
         drm::{DrmNode, compositor::DrmCompositor, exporter::gbm::GbmFramebufferExporter},
     },
-    output::{Mode as OutputMode, Output, OutputModeSource, PhysicalProperties},
-    reexports::drm::control::{Mode as DrmMode, ModeTypeFlags, connector, crtc},
+    output::{Mode as OutputMode, Output, OutputModeSource},
+    reexports::drm::control::{Device as ControlDevice, Mode as DrmMode, ModeTypeFlags, connector, crtc},
 };
 use smithay_drm_extras::drm_scanner::DrmScanEvent;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
 use super::{
     HazelTtyBackend,
     output_device::{FIRST_RENDER_GENERATION, OutputDevice, Surface},
     start_rendering,
 };
-use crate::{backend::Backend, core::Hazel};
+use crate::{
+    backend::Backend,
+    core::{Hazel, output::edid::MonitorEdid},
+};
 
 const SUPPORTED_COLOR_FORMATS: [Fourcc; 4] = [Fourcc::Xrgb8888, Fourcc::Xbgr8888, Fourcc::Argb8888, Fourcc::Abgr8888];
 
@@ -98,17 +101,14 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
 
     info!("Picked mode: {}x{}@{}", drm_mode.size().0, drm_mode.size().1, drm_mode.vrefresh());
 
+    let edid = read_edid(&device.drm, connector.handle()).and_then(|blob| MonitorEdid::parse(&blob)).unwrap_or_else(|| {
+        warn!("{connector_name} has no readable EDID");
+        MonitorEdid::default()
+    });
     let (physical_width, physical_height) = connector.size().unwrap_or((0, 0));
-    let output = Output::new(
-        connector_name.clone(),
-        PhysicalProperties {
-            size: (physical_width as i32, physical_height as i32).into(),
-            subpixel: connector.subpixel().into(),
-            make: "Unknown".to_owned(),
-            model: "Unknown".to_owned(),
-            serial_number: "Unknown".to_owned(),
-        },
-    );
+    let physical_size = (physical_width as i32, physical_height as i32).into();
+    let output = Output::new(connector_name.clone(), edid.physical_properties(physical_size, connector.subpixel().into()));
+    edid.remember_on(&output);
 
     let wl_mode = OutputMode::from(drm_mode);
     output.change_current_state(Some(wl_mode), None, None, None);
@@ -157,6 +157,17 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
     device.surfaces.insert(crtc, surface);
     info!("Output created for connector {connector_name}");
     Some(output)
+}
+
+fn read_edid(device: &impl ControlDevice, connector: connector::Handle) -> Option<Vec<u8>> {
+    device.get_properties(connector).ok()?.into_iter().find_map(|(handle, value)| {
+        let property = device.get_property(handle).ok()?;
+        if property.name().to_str() != Ok("EDID") {
+            return None;
+        }
+        let blob = property.value_type().convert_value(value).as_blob()?;
+        device.get_property_blob(blob).ok()
+    })
 }
 
 fn pick_mode(connector: &connector::Info) -> Option<DrmMode> {

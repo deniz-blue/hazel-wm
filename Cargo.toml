@@ -17,6 +17,7 @@ mlua-pkg = "0.3.0"
 calloop-notify = "0.2.0"
 tracing = "0.1.44"
 smithay-drm-extras = { version = "0.1.0", default-features = false }
+piaf = "=0.8.0"
 png = "0.17"
 cosmic-text = "0.17"
 xcursor = "0.3"

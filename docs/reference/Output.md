@@ -32,11 +32,26 @@ A longer name for people, such as `"Hazel - Virtual - preview"`.
 
 ### `output.properties: table` <Badge type="info" text="read only" /> {#output_properties}
 
-What the monitor says about itself.
+What the monitor says about itself, in a new table each read. On a tty it comes from the monitor's EDID. Anything the monitor leaves out is nil.
 
-- `make` and `model`: strings. A virtual output has `"Hazel"` and `"Virtual"`.
-- `size`: a Size in millimetres, 0x0 when unknown.
-- `subpixel`: the subpixel layout, such as `"Unknown"` or `"HorizontalRgb"`.
+- `make`: the maker, such as `"Samsung Electric Company"`, or its three-letter code when the system has no name for it.
+- `model`: the product name, or a product code such as `"0x1614"` when the monitor has no name.
+- `serial_number`: a string. Many laptop panels have none.
+- `manufacture_year`: an integer.
+- `size`: a Size in millimetres.
+- `subpixel`: the subpixel layout, such as `"HorizontalRgb"`.
+- `refresh_range`: `min` and `max`, the vertical rates the monitor accepts, in millihertz like [`mode.refresh`](./OutputMode#refresh). It doesn't say that the monitor does variable refresh.
+- `hdr`: only on a monitor that takes HDR. `pq` and `hlg` say which transfer functions it takes. `max_luminance`, `max_frame_average_luminance` and `min_luminance` are in cd/m², each nil when not given. Hazel itself doesn't draw in HDR.
+
+Nested Hazel's window has make `"Smithay"` and model `"Winit"`, a virtual output `"Hazel"` and `"Virtual"`. Neither has any of the others.
+
+```lua
+wm.outputs:on("added", function(output)
+	local monitor = output.properties
+	local identity = monitor.serial_number and (monitor.model .. " " .. monitor.serial_number) or output.name
+	print(output.name, "is", identity)
+end)
+```
 
 ### `output.mode: OutputMode?` {#mode}
 

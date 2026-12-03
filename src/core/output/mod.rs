@@ -1,3 +1,4 @@
+pub mod edid;
 pub mod position;
 
 use std::cell::{Cell, RefCell};

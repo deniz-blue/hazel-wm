@@ -10,6 +10,7 @@ mod geometry;
 mod layouts;
 mod object_data;
 mod odd_arguments;
+mod output_properties;
 mod points;
 
 pub fn lua_with_points_and_rects() -> Lua {

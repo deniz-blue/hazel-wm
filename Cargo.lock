@@ -461,6 +461,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "display-types"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12c013a8c3b1c5f04e67fbfdd292844ffaf7904335942a173bd333cb9843c620"
+dependencies = [
+ "bitflags 2.11.1",
+]
+
+[[package]]
 name = "dlib"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -812,6 +821,7 @@ dependencies = [
  "libc",
  "mlua",
  "mlua-pkg",
+ "piaf",
  "png",
  "rustix 1.1.4",
  "smithay",
@@ -1546,6 +1556,17 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
+
+[[package]]
+name = "piaf"
+version = "0.8.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c4fb8bad95a555a97769ca0b4a88f1c265543f5f30b2f507be02fe224e748de1"
+dependencies = [
+ "bitflags 2.11.1",
+ "display-types",
+ "thiserror 2.0.18",
+]
 
 [[package]]
 name = "pin-project"
