@@ -67,24 +67,28 @@ end)
 The time in the top-right corner of every output. The timer checks it every second, so the minute turns over on time.
 
 ```lua
-local clocks = {}
-
-wm.outputs:on("added", function(output)
-	local clock = DrawableText({
+local function new_clock()
+	return DrawableText({
 		right = 16, width = 200, top = 10, align_x = "right",
 		text = os.date("%H:%M"), font = { family = "monospace", size = 15 }, color = "#eceff4",
 	})
-	output.drawables:add(clock)
-	clocks[output.name] = clock
-end)
+end
 
-wm.outputs:on("removed", function(output) clocks[output.name] = nil end)
+wm.outputs:on("added", function(output)
+	output.data.clock = output.data.clock or new_clock()
+	output.drawables:remove(output.data.clock)
+	output.drawables:add(output.data.clock)
+end)
 
 Timer.every(1000, function()
 	local now = os.date("%H:%M")
-	for _, clock in pairs(clocks) do clock.text = now end
+	for _, output in ipairs(wm.outputs:all()) do
+		if output.data.clock then output.data.clock.text = now end
+	end
 end)
 ```
+
+The clock is kept in [`output.data`](/reference/Output#data), so it stays on screen through a reload. As with the title bars, a changed font or colour shows after a restart. An [ignored](/reference/Output#ignored) output keeps its data but drops its drawables, so `added` puts the clock back each time. The `remove` first is for after a reload, when it is still there.
 
 Drawables on an output sit in front of windows by default (`layer = "top"`), the same depth as most bars. A bar at the top of the screen, such as waybar from [Panels and lock screens](./panels-and-lock), covers the clock. Use `bottom = 10` instead of `top = 10` then, or leave the clock out.
 
@@ -96,36 +100,39 @@ Needs [Workspaces](./layouts#workspaces).
 
 ```lua
 local dot_size, dot_gap = 8, 6
-local indicators = {}
+
+local function new_dots()
+	local dots = {}
+	for number = 1, 9 do
+		dots[number] = DrawableRect({ bottom = 12, width = dot_size, height = dot_size, radius = dot_size / 2 })
+	end
+	return dots
+end
 
 local function light_dots(current)
-	for _, dots in pairs(indicators) do
-		for number, dot in ipairs(dots) do
+	for _, output in ipairs(wm.outputs:all()) do
+		for number, dot in ipairs(output.data.workspace_dots or {}) do
 			dot.color = Animated.tween(number == current and "#eceff4" or "#eceff440", 150)
 		end
 	end
 end
 
 wm.outputs:on("added", function(output)
-	local dots = {}
+	output.data.workspace_dots = output.data.workspace_dots or new_dots()
 	local row_width = 9 * dot_size + 8 * dot_gap
 	local area = output.area
-	for number = 1, 9 do
-		dots[number] = DrawableRect({
-			left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap),
-			bottom = 12, width = dot_size, height = dot_size, radius = dot_size / 2,
-		})
-		output.drawables:add(dots[number])
+	for number, dot in ipairs(output.data.workspace_dots) do
+		dot.left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap)
+		output.drawables:remove(dot)
+		output.drawables:add(dot)
 	end
-	indicators[output.name] = dots
 	light_dots(wm.data.workspaces and wm.data.workspaces.current or 1)
 end)
 
-wm.outputs:on("removed", function(output) indicators[output.name] = nil end)
 wm:on("workspace_changed", light_dots)
 ```
 
-The dots are placed when the output is added. If you change an output's scale or mode, the next reload centres them again.
+The dots are kept in `output.data` like the clock. They are centred when the output is added, so after changing an output's scale or mode, the next reload centres them again.
 
 ## All of them
 
@@ -169,50 +176,55 @@ wm.outputs:on("added", function(output)
 	}))
 end)
 
-local clocks = {}
-
-wm.outputs:on("added", function(output)
-	local clock = DrawableText({
+local function new_clock()
+	return DrawableText({
 		right = 16, width = 200, top = 10, align_x = "right",
 		text = os.date("%H:%M"), font = { family = "monospace", size = 15 }, color = "#eceff4",
 	})
-	output.drawables:add(clock)
-	clocks[output.name] = clock
-end)
+end
 
-wm.outputs:on("removed", function(output) clocks[output.name] = nil end)
+wm.outputs:on("added", function(output)
+	output.data.clock = output.data.clock or new_clock()
+	output.drawables:remove(output.data.clock)
+	output.drawables:add(output.data.clock)
+end)
 
 Timer.every(1000, function()
 	local now = os.date("%H:%M")
-	for _, clock in pairs(clocks) do clock.text = now end
+	for _, output in ipairs(wm.outputs:all()) do
+		if output.data.clock then output.data.clock.text = now end
+	end
 end)
 
 local dot_size, dot_gap = 8, 6
-local indicators = {}
+
+local function new_dots()
+	local dots = {}
+	for number = 1, 9 do
+		dots[number] = DrawableRect({ bottom = 12, width = dot_size, height = dot_size, radius = dot_size / 2 })
+	end
+	return dots
+end
 
 local function light_dots(current)
-	for _, dots in pairs(indicators) do
-		for number, dot in ipairs(dots) do
+	for _, output in ipairs(wm.outputs:all()) do
+		for number, dot in ipairs(output.data.workspace_dots or {}) do
 			dot.color = Animated.tween(number == current and "#eceff4" or "#eceff440", 150)
 		end
 	end
 end
 
 wm.outputs:on("added", function(output)
-	local dots = {}
+	output.data.workspace_dots = output.data.workspace_dots or new_dots()
 	local row_width = 9 * dot_size + 8 * dot_gap
 	local area = output.area
-	for number = 1, 9 do
-		dots[number] = DrawableRect({
-			left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap),
-			bottom = 12, width = dot_size, height = dot_size, radius = dot_size / 2,
-		})
-		output.drawables:add(dots[number])
+	for number, dot in ipairs(output.data.workspace_dots) do
+		dot.left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap)
+		output.drawables:remove(dot)
+		output.drawables:add(dot)
 	end
-	indicators[output.name] = dots
 	light_dots(wm.data.workspaces and wm.data.workspaces.current or 1)
 end)
 
-wm.outputs:on("removed", function(output) indicators[output.name] = nil end)
 wm:on("workspace_changed", light_dots)
 ```

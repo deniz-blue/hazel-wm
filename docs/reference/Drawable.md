@@ -31,6 +31,7 @@ A drawable kept in [`wm.data`](./Wm#data), or in the `data` of an object that is
 - It stays as the old config left it, so set again whatever you changed in the code.
 - Adding it to a list it is already in is an error. Make and add it together, only when `data` doesn't have it yet.
 - A list still goes with its window or output. A drawable kept in `wm.data` outlives it, in no list.
+- An [ignored](./Output#ignored) output drops its list but keeps its `data`, so add a drawable kept there again in [`added`](./OutputList#added).
 
 ```lua
 local function name_tag(window)
