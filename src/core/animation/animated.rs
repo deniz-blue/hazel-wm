@@ -38,11 +38,11 @@ impl Animated {
         Self::new(Motion::Fixed(value))
     }
 
-    pub fn is_same(&self, other: &Animated) -> bool {
+    pub fn is_same(&self, other: &Self) -> bool {
         Rc::ptr_eq(&self.0, &other.0)
     }
 
-    pub fn containing_rect(&self) -> Option<Animated> {
+    pub fn containing_rect(&self) -> Option<Self> {
         match &*self.0.borrow() {
             Motion::PartOfRect { rect, .. } => Some(rect.clone()),
             _ => None,

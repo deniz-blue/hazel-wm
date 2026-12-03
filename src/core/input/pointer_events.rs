@@ -39,7 +39,7 @@ impl Hazel {
 
     pub fn press_pointer_button(
         &mut self,
-        pointer: &PointerHandle<Hazel>,
+        pointer: &PointerHandle<Self>,
         device: Option<String>,
         button: u32,
         state: ButtonState,
@@ -75,7 +75,7 @@ impl Hazel {
         Ok(())
     }
 
-    fn focus_clicked_target(&mut self, pointer: &PointerHandle<Hazel>) {
+    fn focus_clicked_target(&mut self, pointer: &PointerHandle<Self>) {
         let (Some(seat), Some(target)) = (self.compositor.seat_of_pointer(pointer), self.compositor.target_under(pointer.current_location())) else {
             return;
         };
@@ -109,7 +109,7 @@ impl Hazel {
         self.send_pointer_motion(event)
     }
 
-    pub fn move_pointer(&mut self, pointer: &PointerHandle<Hazel>, position: Point<f64, Logical>, utime: u64) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn move_pointer(&mut self, pointer: &PointerHandle<Self>, position: Point<f64, Logical>, utime: u64) -> std::result::Result<(), Box<dyn StdError>> {
         let delta = position - pointer.current_location();
         self.compositor.pointers.entry(pointer.clone()).or_default().previous_absolute_position = position;
         self.send_pointer_motion(PointerMoveEvent {
@@ -223,7 +223,7 @@ impl Hazel {
 
     pub fn send_scroll(
         &mut self,
-        pointer: &PointerHandle<Hazel>,
+        pointer: &PointerHandle<Self>,
         device: Option<String>,
         scroll: Scroll,
         time: u32,

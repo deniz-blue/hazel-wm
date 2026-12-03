@@ -81,7 +81,7 @@ impl LuaMouseButton {
         self.name().unwrap_or_else(|| format!("Unknown({})", self.0))
     }
 
-    fn same_button(&self, other: &LuaMouseButton) -> bool {
+    fn same_button(&self, other: &Self) -> bool {
         self.0 == other.0 || self.name().is_some_and(|name| other.name().as_ref() == Some(&name))
     }
 }

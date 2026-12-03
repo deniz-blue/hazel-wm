@@ -21,7 +21,7 @@ pub struct LuaEventHandler {
 
 impl LuaEventHandler {
     pub fn new() -> Self {
-        LuaEventHandler::default()
+        Self::default()
     }
 
     pub fn set_source(&self, lua: &Lua, source: impl IntoLua) -> mlua::Result<()> {

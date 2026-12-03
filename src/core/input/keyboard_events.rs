@@ -30,7 +30,7 @@ impl Hazel {
 
     pub fn press_key(
         &mut self,
-        keyboard: &KeyboardHandle<Hazel>,
+        keyboard: &KeyboardHandle<Self>,
         device: Option<String>,
         keycode: Keycode,
         state: KeyState,

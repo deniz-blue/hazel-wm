@@ -80,7 +80,7 @@ impl DragStart {
 }
 
 impl Hazel {
-    pub fn emit_window_drag_request(&mut self, window: &Window, pointer: &PointerHandle<Hazel>, edges: Option<ResizeEdge>) {
+    pub fn emit_window_drag_request(&mut self, window: &Window, pointer: &PointerHandle<Self>, edges: Option<ResizeEdge>) {
         let name = if edges.is_some() { "resize_request" } else { "move_request" };
         let request = WindowDragRequest::new(LuaWindow(window.clone()), pointer.clone(), edges);
         self.emit_window_event(window, name, request.clone());
@@ -89,7 +89,7 @@ impl Hazel {
         }
     }
 
-    fn start_window_drag(&mut self, window: &Window, pointer: &PointerHandle<Hazel>, edges: Option<ResizeEdge>) {
+    fn start_window_drag(&mut self, window: &Window, pointer: &PointerHandle<Self>, edges: Option<ResizeEdge>) {
         if edges == Some(ResizeEdge::None)
             || self.compositor.window_has_state(window, State::Maximized)
             || self.compositor.window_has_state(window, State::Fullscreen)
@@ -121,7 +121,7 @@ impl Hazel {
         }
     }
 
-    pub fn continue_window_drag(&mut self, pointer: &PointerHandle<Hazel>, position: Point<f64, Logical>) {
+    pub fn continue_window_drag(&mut self, pointer: &PointerHandle<Self>, position: Point<f64, Logical>) {
         let Some(state) = self.compositor.pointers.get_mut(pointer) else {
             return;
         };
@@ -141,7 +141,7 @@ impl Hazel {
         }
     }
 
-    pub fn end_window_drag_on_release(&mut self, pointer: &PointerHandle<Hazel>) {
+    pub fn end_window_drag_on_release(&mut self, pointer: &PointerHandle<Self>) {
         let Some(state) = self.compositor.pointers.get_mut(pointer) else {
             return;
         };

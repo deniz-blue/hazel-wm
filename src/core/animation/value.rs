@@ -66,12 +66,12 @@ impl Value {
         Self { kind: ValueKind::Rect, components: [rect.loc.x, rect.loc.y, rect.size.w, rect.size.h] }
     }
 
-    pub const fn rect_of(position: &Value, size: &Value) -> Self {
+    pub const fn rect_of(position: &Self, size: &Self) -> Self {
         let ([x, y, ..], [width, height, ..]) = (position.components, size.components);
         Self { kind: ValueKind::Rect, components: [x, y, width, height] }
     }
 
-    pub const fn part_of_rect(&self, part: RectPart) -> Value {
+    pub const fn part_of_rect(&self, part: RectPart) -> Self {
         let [x, y, width, height] = self.components;
         match part {
             RectPart::Position => Self { kind: ValueKind::Point, components: [x, y, 0.0, 0.0] },
@@ -119,15 +119,15 @@ impl Value {
         [red, green, blue, alpha.clamp(0.0, 1.0)]
     }
 
-    pub fn map(&self, other: &Value, combine: impl Fn(f64, f64) -> f64) -> Value {
+    pub fn map(&self, other: &Self, combine: impl Fn(f64, f64) -> f64) -> Self {
         let mut components = [0.0; 4];
         for (index, slot) in components.iter_mut().enumerate().take(self.kind.component_count()) {
             *slot = combine(self.components[index], other.components[index]);
         }
-        Value { kind: self.kind, components }
+        Self { kind: self.kind, components }
     }
 
-    pub fn lerp(&self, other: &Value, amount: f64) -> Value {
+    pub fn lerp(&self, other: &Self, amount: f64) -> Self {
         self.map(other, |from, to| from + (to - from) * amount)
     }
 

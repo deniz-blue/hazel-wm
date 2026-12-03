@@ -7,19 +7,19 @@ impl LuaRect {
         self.0.contains(point)
     }
 
-    pub(super) fn intersects(&self, other: &LuaRect) -> bool {
+    pub(super) fn intersects(&self, other: &Self) -> bool {
         self.0.overlaps(other.0)
     }
 
-    pub(super) fn intersection(&self, other: &LuaRect) -> Option<LuaRect> {
+    pub(super) fn intersection(&self, other: &Self) -> Option<Self> {
         self.0.intersection(other.0).map(LuaRect)
     }
 
-    pub(super) fn merge(&self, other: &LuaRect) -> LuaRect {
-        LuaRect(self.0.merge(other.0))
+    pub(super) fn merge(&self, other: &Self) -> Self {
+        Self(self.0.merge(other.0))
     }
 
-    pub(super) fn inset(&self, top: f64, right: f64, bottom: f64, left: f64) -> mlua::Result<LuaRect> {
+    pub(super) fn inset(&self, top: f64, right: f64, bottom: f64, left: f64) -> mlua::Result<Self> {
         let rect = &self.0;
         Self::from_extents(rect.loc.x + left, rect.loc.y + top, (rect.size.w - left - right).max(0.0), (rect.size.h - top - bottom).max(0.0))
     }
@@ -35,7 +35,7 @@ impl LuaRect {
         Point::new(along(point.x, rect.loc.x, rect.size.w), along(point.y, rect.loc.y, rect.size.h))
     }
 
-    pub(super) fn constrain_rect(&self, other: &LuaRect) -> LuaRect {
+    pub(super) fn constrain_rect(&self, other: &Self) -> Self {
         let (outer, inner) = (&self.0, &other.0);
         let along = |position: f64, length: f64, start: f64, room: f64| {
             let length = length.min(room);
@@ -43,10 +43,10 @@ impl LuaRect {
         };
         let (x, width) = along(inner.loc.x, inner.size.w, outer.loc.x, outer.size.w);
         let (y, height) = along(inner.loc.y, inner.size.h, outer.loc.y, outer.size.h);
-        LuaRect(Rectangle::new((x, y).into(), (width, height).into()))
+        Self(Rectangle::new((x, y).into(), (width, height).into()))
     }
 
-    pub(super) fn split(&self, axis: SplitAxis, ratio: f64, gap: f64) -> mlua::Result<(LuaRect, LuaRect)> {
+    pub(super) fn split(&self, axis: SplitAxis, ratio: f64, gap: f64) -> mlua::Result<(Self, Self)> {
         if !(0.0..=1.0).contains(&ratio) {
             return Err(mlua::Error::external(format!("rect:split takes a ratio from 0 to 1, got {ratio}")));
         }
@@ -64,29 +64,29 @@ impl LuaRect {
         let second_start = (first + gap).min(length);
         Ok(match axis {
             SplitAxis::Horizontal => (
-                LuaRect(Rectangle::new(rect.loc, (first, rect.size.h).into())),
-                LuaRect(Rectangle::new((rect.loc.x + second_start, rect.loc.y).into(), (second, rect.size.h).into())),
+                Self(Rectangle::new(rect.loc, (first, rect.size.h).into())),
+                Self(Rectangle::new((rect.loc.x + second_start, rect.loc.y).into(), (second, rect.size.h).into())),
             ),
             SplitAxis::Vertical => (
-                LuaRect(Rectangle::new(rect.loc, (rect.size.w, first).into())),
-                LuaRect(Rectangle::new((rect.loc.x, rect.loc.y + second_start).into(), (rect.size.w, second).into())),
+                Self(Rectangle::new(rect.loc, (rect.size.w, first).into())),
+                Self(Rectangle::new((rect.loc.x, rect.loc.y + second_start).into(), (rect.size.w, second).into())),
             ),
         })
     }
 
-    pub(super) fn moved_by(&self, offset: Point<f64, Logical>) -> mlua::Result<LuaRect> {
+    pub(super) fn moved_by(&self, offset: Point<f64, Logical>) -> mlua::Result<Self> {
         let rect = &self.0;
         Self::from_extents(rect.loc.x + offset.x, rect.loc.y + offset.y, rect.size.w, rect.size.h)
     }
 
-    pub(super) fn scaled_by(&self, factor: f64) -> mlua::Result<LuaRect> {
+    pub(super) fn scaled_by(&self, factor: f64) -> mlua::Result<Self> {
         let rect = &self.0;
         let (left, right) = (rect.loc.x * factor, (rect.loc.x + rect.size.w) * factor);
         let (top, bottom) = (rect.loc.y * factor, (rect.loc.y + rect.size.h) * factor);
         Self::from_extents(left.min(right), top.min(bottom), (right - left).abs(), (bottom - top).abs())
     }
 
-    pub(super) fn from_extents(x: f64, y: f64, width: f64, height: f64) -> mlua::Result<LuaRect> {
+    pub(super) fn from_extents(x: f64, y: f64, width: f64, height: f64) -> mlua::Result<Self> {
         for value in [x, y, width, height] {
             if !value.is_finite() {
                 return Err(mlua::Error::external(format!("a rect cannot have a coordinate of {value}")));
@@ -95,10 +95,10 @@ impl LuaRect {
         if width < 0.0 || height < 0.0 {
             return Err(mlua::Error::external("a rect cannot have a negative size"));
         }
-        Ok(LuaRect(Rectangle::new((x, y).into(), (width, height).into())))
+        Ok(Self(Rectangle::new((x, y).into(), (width, height).into())))
     }
 
-    pub(super) fn from_table(table: &mlua::Table) -> mlua::Result<LuaRect> {
+    pub(super) fn from_table(table: &mlua::Table) -> mlua::Result<Self> {
         let x: f64 = table.get("x").or(table.get(1))?;
         let y: f64 = table.get("y").or(table.get(2))?;
         let width: f64 = table.get("width").or(table.get(3))?;

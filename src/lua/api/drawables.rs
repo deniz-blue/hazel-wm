@@ -285,7 +285,7 @@ pub fn replace_drawables(parent: &DrawableParent, value: Value) -> mlua::Result<
 impl UserData for DrawableList {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "DrawableList");
-        add_list_methods(methods, "Drawable", |this: &DrawableList| {
+        add_list_methods(methods, "Drawable", |this: &Self| {
             GlobalHazel::with(|hazel| hazel.compositor.drawing.drawables_of(&this.0).into_iter().map(AnyDrawable).collect())
         });
         methods.add_typed_method("add(drawable: Drawable)", |_, this, drawable: AnyDrawable| {

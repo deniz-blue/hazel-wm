@@ -58,7 +58,7 @@ impl HazelCompositor {
 
 impl Hazel {
     pub fn grab_popup(&mut self, popup: PopupSurface, seat: &WlSeat, serial: Serial) {
-        let Some(seat) = Seat::<Hazel>::from_resource(seat) else {
+        let Some(seat) = Seat::<Self>::from_resource(seat) else {
             return;
         };
         let kind = PopupKind::Xdg(popup);

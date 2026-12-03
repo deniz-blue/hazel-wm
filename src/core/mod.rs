@@ -93,7 +93,7 @@ impl Hazel {
 
     fn assemble(
         event_loop: &mut HazelEventLoop,
-        display: Display<Hazel>,
+        display: Display<Self>,
         compositor: HazelCompositor,
         backend: Backend,
     ) -> std::result::Result<Self, Box<dyn StdError>> {

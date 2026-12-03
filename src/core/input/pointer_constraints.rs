@@ -50,7 +50,7 @@ fn active_constraint(surface: &WlSurface, pointer: &PointerHandle<Hazel>) -> Opt
 }
 
 impl Hazel {
-    pub fn constraint_effect(&self, pointer: &PointerHandle<Hazel>, held: Option<&(WlSurface, Point<f64, Logical>)>) -> ConstraintEffect {
+    pub fn constraint_effect(&self, pointer: &PointerHandle<Self>, held: Option<&(WlSurface, Point<f64, Logical>)>) -> ConstraintEffect {
         let Some((surface, origin)) = held else {
             return ConstraintEffect::Free;
         };

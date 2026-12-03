@@ -178,7 +178,7 @@ impl Hazel {
                 }
                 let Some(client) = manager.client() else { continue };
                 let id = LuaWindow(entry.window.clone()).id();
-                let Ok(handle) = client.create_resource::<ZwlrForeignToplevelHandleV1, u64, Hazel>(&dh, manager.version(), id) else {
+                let Ok(handle) = client.create_resource::<ZwlrForeignToplevelHandleV1, u64, Self>(&dh, manager.version(), id) else {
                     continue;
                 };
                 manager.toplevel(&handle);

@@ -13,11 +13,11 @@ pub struct LuaPoint(pub Point<f64, Logical>);
 
 impl LuaPoint {
     pub fn of<N: Coordinate, Kind>(point: Point<N, Kind>) -> Self {
-        LuaPoint(Point::new(point.x.to_f64(), point.y.to_f64()))
+        Self(Point::new(point.x.to_f64(), point.y.to_f64()))
     }
 
     fn scaled_by(&self, factor: f64) -> Self {
-        LuaPoint(Point::new(self.0.x * factor, self.0.y * factor))
+        Self(Point::new(self.0.x * factor, self.0.y * factor))
     }
 
     pub fn create_ctor(lua: &mlua::Lua) -> mlua::Result<mlua::Function> {
@@ -26,7 +26,7 @@ impl LuaPoint {
             let first = args.next();
             let second = args.next();
             match (first.as_ref().and_then(number_of), second.as_ref().and_then(number_of)) {
-                (Some(x), Some(y)) => Ok(LuaPoint(Point::new(x, y))),
+                (Some(x), Some(y)) => Ok(Self(Point::new(x, y))),
                 _ => Self::from_lua(first.unwrap_or(mlua::Nil), lua),
             }
         })
@@ -49,7 +49,7 @@ impl UserData for LuaPoint {
 
         methods.add_typed_operator(MetaMethod::Add, ["add(other: Point): Point", "add(rect: Rect): Rect"], |lua, (a, b): (mlua::Value, mlua::Value)| {
             if is_rect(&b)? {
-                let offset = LuaPoint::from_lua(a, lua)?.0;
+                let offset = Self::from_lua(a, lua)?.0;
                 return LuaRect::from_lua(b, lua)?.moved_by(offset)?.into_lua(lua);
             }
             Self(Self::from_lua(a, lua)?.0 + Self::from_lua(b, lua)?.0).into_lua(lua)
@@ -79,9 +79,9 @@ impl Display for LuaPoint {
 impl FromLua for LuaPoint {
     fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
         if let mlua::Value::UserData(ud) = &value
-            && let Ok(point) = ud.borrow::<LuaPoint>()
+            && let Ok(point) = ud.borrow::<Self>()
         {
-            return Ok(LuaPoint(point.0));
+            return Ok(Self(point.0));
         }
         let mlua::Value::Table(table) = value else {
             return Err(mlua::Error::FromLuaConversionError {
@@ -91,12 +91,12 @@ impl FromLua for LuaPoint {
             });
         };
 
-        Ok(LuaPoint(Point::new(table.get("x").or(table.get(1))?, table.get("y").or(table.get(2))?)))
+        Ok(Self(Point::new(table.get("x").or(table.get(1))?, table.get("y").or(table.get(2))?)))
     }
 }
 
 impl<N: Coordinate, Kind> From<Point<N, Kind>> for LuaPoint {
     fn from(point: Point<N, Kind>) -> Self {
-        LuaPoint::of(point)
+        Self::of(point)
     }
 }

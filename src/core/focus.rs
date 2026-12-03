@@ -91,7 +91,7 @@ impl Hazel {
         self.compositor.window_of_surface(toplevel.wl_surface())
     }
 
-    pub fn set_keyboard_focus(&mut self, seat: &Seat<Hazel>, target: Option<&FocusTarget>) {
+    pub fn set_keyboard_focus(&mut self, seat: &Seat<Self>, target: Option<&FocusTarget>) {
         if self.compositor.session_lock.is_active() {
             return;
         }

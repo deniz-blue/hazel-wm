@@ -144,7 +144,7 @@ impl UserData for LuaInputDevice {
 
 impl UserData for InputCapabilities {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        add_set_fields(fields, CAPABILITY_NAMES, InputCapabilities::has);
+        add_set_fields(fields, CAPABILITY_NAMES, Self::has);
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {

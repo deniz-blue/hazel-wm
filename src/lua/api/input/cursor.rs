@@ -130,11 +130,11 @@ impl Hazel {
         }
     }
 
-    pub fn take_cursor_settings(&mut self) -> Vec<(PointerHandle<Hazel>, CursorSettings)> {
+    pub fn take_cursor_settings(&mut self) -> Vec<(PointerHandle<Self>, CursorSettings)> {
         self.compositor.pointers.iter_mut().map(|(pointer, state)| (pointer.clone(), std::mem::take(&mut state.cursor))).collect()
     }
 
-    pub fn restore_cursor_settings(&mut self, saved: Vec<(PointerHandle<Hazel>, CursorSettings)>) {
+    pub fn restore_cursor_settings(&mut self, saved: Vec<(PointerHandle<Self>, CursorSettings)>) {
         for (pointer, settings) in saved {
             if let Some(state) = self.compositor.pointers.get_mut(&pointer) {
                 state.cursor = settings;

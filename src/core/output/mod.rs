@@ -104,7 +104,7 @@ impl Hazel {
     }
 
     fn put_output_in_layout(&mut self, output: &Output, position: Option<Point<i32, Logical>>) {
-        let global = output.create_global::<Hazel>(&self.display_handle);
+        let global = output.create_global::<Self>(&self.display_handle);
         *output_global(output).0.borrow_mut() = Some(global);
         let position = position.unwrap_or_else(|| self.compositor.position_after_last_output());
         output.change_current_state(None, None, None, Some(position));
@@ -136,7 +136,7 @@ impl Hazel {
         self.compositor.drawing.forget_output(output);
         self.compositor.space.unmap_output(output);
         if let Some(global) = output_global(output).0.borrow_mut().take() {
-            self.display_handle.remove_global::<Hazel>(global);
+            self.display_handle.remove_global::<Self>(global);
         }
         self.compositor.refresh_fractional_scales();
         self.confirm_lock_when_covered();

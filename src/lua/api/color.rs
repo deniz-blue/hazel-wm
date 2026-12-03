@@ -115,7 +115,7 @@ impl UserData for LuaColor {
         methods.add_typed_method("hsv(): number, number, number # hue in degrees from 0 to 360, then saturation and value from 0 to 1", |_, this, ()| {
             Ok(this.hsv())
         });
-        methods.add_meta_function(MetaMethod::Eq, |_, (a, b): (LuaColor, LuaColor)| Ok(a == b));
+        methods.add_meta_function(MetaMethod::Eq, |_, (a, b): (Self, Self)| Ok(a == b));
         add_text_metamethods(methods, |_, this| Ok(this.hex()));
     }
 }

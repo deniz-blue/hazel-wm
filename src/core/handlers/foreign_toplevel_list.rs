@@ -40,7 +40,7 @@ impl Hazel {
                     handle.send_done();
                 }
             } else {
-                let handle = list.new_toplevel::<Hazel>(title, app_id);
+                let handle = list.new_toplevel::<Self>(title, app_id);
                 listed.push((window.clone(), handle));
             }
         }

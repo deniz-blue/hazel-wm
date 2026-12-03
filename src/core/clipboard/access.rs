@@ -53,7 +53,7 @@ impl Hazel {
         request_from_wayland_client(&seat, mime_type, writer.into())
     }
 
-    pub fn set_clipboard_contents(&mut self, seat: &Seat<Hazel>, entries: Vec<(String, Vec<u8>)>) {
+    pub fn set_clipboard_contents(&mut self, seat: &Seat<Self>, entries: Vec<(String, Vec<u8>)>) {
         let name = seat.name().to_owned();
         let contents = (!entries.is_empty()).then(|| Arc::new(StoredContents::new(entries)));
         self.compositor.clipboard.set_publishing(&name, true);
