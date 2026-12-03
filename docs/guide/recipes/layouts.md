@@ -15,7 +15,7 @@ local gap = 8
 local float_app_ids = { ["org.pulseaudio.pavucontrol"] = true }
 local spring = { stiffness = 300, damping_ratio = 0.85 }
 
-wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
+wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {} }
 local tiling = wm.data.tiling
 
 local layouts = {}
@@ -31,32 +31,26 @@ function layouts.dwindle(area, windows, gap)
 end
 
 local function is_tiled(window)
-	local id = tostring(window.id)
 	return window.has_content and window.box.visible and window.parent == nil
 		and not window.states:has("fullscreen") and not window.states:has("maximized")
-		and not tiling.floating[id] and not float_app_ids[window.app_id or ""]
+		and not window.data.floating and not float_app_ids[window.app_id or ""]
 end
 
 local function tiled_output(window)
-	local name = tiling.outputs[tostring(window.id)]
+	local name = window.data.output_name
 	local saved = name and wm.outputs:name(name)
 	return saved and saved.area and saved or output_of(window)
 end
 
 local function tiled_windows(output)
-	local by_id = {}
-	for _, window in ipairs(wm.windows:all()) do by_id[tostring(window.id)] = window end
 	local windows = {}
-	for _, id in ipairs(tiling.order) do
-		local window = by_id[id]
-		if window and is_tiled(window) and tiled_output(window) == output then
+	for _, window in ipairs(tiling.order) do
+		if is_tiled(window) and tiled_output(window) == output then
 			windows[#windows + 1] = window
 		end
 	end
 	return windows
 end
-
-local offscreen = {}
 
 local function place(window, rect, output)
 	local x, y = math.floor(rect.x), math.floor(rect.y)
@@ -65,8 +59,8 @@ local function place(window, rect, output)
 	window.box.size = Animated.spring(size, spring)
 	window:request_size(size)
 	local outside = not output.area:contains(Point(x + size.width / 2, y + size.height / 2))
-	if outside ~= (offscreen[window.id] or false) then
-		offscreen[window.id] = outside
+	if outside ~= (window.data.offscreen or false) then
+		window.data.offscreen = outside
 		window.box.opacity = Animated.tween(outside and 0 or 1, 150)
 		window.box.input = not outside
 	end
@@ -94,19 +88,17 @@ wm.layers:on("new_layer", function(layer)
 end)
 
 wm.windows:on("new_window", function(window)
-	local id = tostring(window.id)
 	window:on("first_content", function(window)
-		if not tiling.outputs[id] then
-			tiling.order[#tiling.order + 1] = id
-			tiling.outputs[id] = output_of(window).name
+		if not window.data.output_name then
+			tiling.order[#tiling.order + 1] = window
+			window.data.output_name = output_of(window).name
 		end
 		arrange()
 	end)
 	window:on("closed", function(window)
 		for index, other in ipairs(tiling.order) do
-			if other == id then table.remove(tiling.order, index) break end
+			if other == window then table.remove(tiling.order, index) break end
 		end
-		tiling.outputs[id], tiling.floating[id], offscreen[window.id] = nil, nil, nil
 		arrange()
 	end)
 	window:on("resized", function(window)
@@ -122,9 +114,8 @@ end)
 bind(Modifiers(mod, "shift"), "space", function()
 	local window = seat() and seat():focused("window")
 	if not window then return end
-	local id = tostring(window.id)
-	tiling.floating[id] = not tiling.floating[id] or nil
-	if tiling.floating[id] then
+	window.data.floating = not window.data.floating or nil
+	if window.data.floating then
 		window.box.size = nil
 		window.box:raise()
 	end
@@ -132,7 +123,7 @@ bind(Modifiers(mod, "shift"), "space", function()
 end)
 ```
 
-- `wm.data` keeps the order and the floating windows through a reload, so saving the config doesn't reshuffle anything.
+- `wm.data` keeps the order through a reload, and `window.data` which windows float, so saving the config doesn't reshuffle anything.
 - The layout gets the usable area, which leaves out the space bars like waybar reserve. Layer events re-tile when a bar appears or changes size.
 - `box.size` scales the window while the spring runs. Once the app has drawn at its new size, `resized` makes the box follow it, so text stays sharp.
 - Dragging a tiled window by its own title bar or edge does nothing, so it keeps its tile. Floating windows drag as usual.
@@ -155,9 +146,9 @@ end
 
 local function swap_in_order(a, b)
 	local first, second
-	for index, id in ipairs(tiling.order) do
-		if id == tostring(a.id) then first = index end
-		if id == tostring(b.id) then second = index end
+	for index, window in ipairs(tiling.order) do
+		if window == a then first = index end
+		if window == b then second = index end
 	end
 	tiling.order[first], tiling.order[second] = tiling.order[second], tiling.order[first]
 end
@@ -222,12 +213,11 @@ Needs **Tiling**. To try it, set `tiling.layout = "scrolling"`, or add it to `la
 
 ```lua
 local column_width = 0.5
-local scroll_offsets = {}
 
 function layouts.scrolling(area, windows, gap, output)
 	local width = math.floor(area.width * column_width - gap / 2)
 	local focused = seat() and seat():focused("window")
-	local offset = scroll_offsets[output.name] or 0
+	local offset = output.data.scroll_offset or 0
 	for index, window in ipairs(windows) do
 		if window == focused then
 			local left = (index - 1) * (width + gap)
@@ -235,7 +225,7 @@ function layouts.scrolling(area, windows, gap, output)
 			if left + width > offset + area.width then offset = left + width - area.width end
 		end
 	end
-	scroll_offsets[output.name] = offset
+	output.data.scroll_offset = offset
 	local rects = {}
 	for index = 1, #windows do
 		rects[index] = Rect(area.x + (index - 1) * (width + gap) - offset, area.y, width, area.height)
@@ -259,14 +249,13 @@ Nine workspaces shared by every output. `mod` + 1 to 9 switches, `mod` + Shift +
 Works with or without **Tiling**: a window on another workspace is hidden, and tiling skips hidden windows.
 
 ```lua
-wm.data.workspaces = wm.data.workspaces or { current = 1, of_window = {} }
+wm.data.workspaces = wm.data.workspaces or { current = 1 }
 local workspaces = wm.data.workspaces
 
 local function show_workspace(number)
 	workspaces.current = number
 	for _, window in ipairs(wm.windows:all()) do
-		local home = workspaces.of_window[tostring(window.id)] or 1
-		window.box.visible = home == number
+		window.box.visible = (window.data.workspace or 1) == number
 	end
 	wm:emit("arrange")
 	wm:emit("workspace_changed", number)
@@ -276,10 +265,8 @@ end
 wm:on("show_workspace", show_workspace)
 
 wm.windows:on("new_window", function(window)
-	local id = tostring(window.id)
-	workspaces.of_window[id] = workspaces.of_window[id] or workspaces.current
-	window.box.visible = workspaces.of_window[id] == workspaces.current
-	window:on("closed", function() workspaces.of_window[id] = nil end)
+	window.data.workspace = window.data.workspace or workspaces.current
+	window.box.visible = window.data.workspace == workspaces.current
 end)
 
 for number = 1, 9 do
@@ -287,7 +274,7 @@ for number = 1, 9 do
 	bind(Modifiers(mod, "shift"), tostring(number), function()
 		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
-		workspaces.of_window[tostring(window.id)] = number
+		window.data.workspace = number
 		window.box.visible = false
 		wm:emit("arrange")
 		focus_topmost()
@@ -308,7 +295,7 @@ local gap = 8
 local float_app_ids = { ["org.pulseaudio.pavucontrol"] = true }
 local spring = { stiffness = 300, damping_ratio = 0.85 }
 
-wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
+wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {} }
 local tiling = wm.data.tiling
 
 local layouts = {}
@@ -324,32 +311,26 @@ function layouts.dwindle(area, windows, gap)
 end
 
 local function is_tiled(window)
-	local id = tostring(window.id)
 	return window.has_content and window.box.visible and window.parent == nil
 		and not window.states:has("fullscreen") and not window.states:has("maximized")
-		and not tiling.floating[id] and not float_app_ids[window.app_id or ""]
+		and not window.data.floating and not float_app_ids[window.app_id or ""]
 end
 
 local function tiled_output(window)
-	local name = tiling.outputs[tostring(window.id)]
+	local name = window.data.output_name
 	local saved = name and wm.outputs:name(name)
 	return saved and saved.area and saved or output_of(window)
 end
 
 local function tiled_windows(output)
-	local by_id = {}
-	for _, window in ipairs(wm.windows:all()) do by_id[tostring(window.id)] = window end
 	local windows = {}
-	for _, id in ipairs(tiling.order) do
-		local window = by_id[id]
-		if window and is_tiled(window) and tiled_output(window) == output then
+	for _, window in ipairs(tiling.order) do
+		if is_tiled(window) and tiled_output(window) == output then
 			windows[#windows + 1] = window
 		end
 	end
 	return windows
 end
-
-local offscreen = {}
 
 local function place(window, rect, output)
 	local x, y = math.floor(rect.x), math.floor(rect.y)
@@ -358,8 +339,8 @@ local function place(window, rect, output)
 	window.box.size = Animated.spring(size, spring)
 	window:request_size(size)
 	local outside = not output.area:contains(Point(x + size.width / 2, y + size.height / 2))
-	if outside ~= (offscreen[window.id] or false) then
-		offscreen[window.id] = outside
+	if outside ~= (window.data.offscreen or false) then
+		window.data.offscreen = outside
 		window.box.opacity = Animated.tween(outside and 0 or 1, 150)
 		window.box.input = not outside
 	end
@@ -387,19 +368,17 @@ wm.layers:on("new_layer", function(layer)
 end)
 
 wm.windows:on("new_window", function(window)
-	local id = tostring(window.id)
 	window:on("first_content", function(window)
-		if not tiling.outputs[id] then
-			tiling.order[#tiling.order + 1] = id
-			tiling.outputs[id] = output_of(window).name
+		if not window.data.output_name then
+			tiling.order[#tiling.order + 1] = window
+			window.data.output_name = output_of(window).name
 		end
 		arrange()
 	end)
 	window:on("closed", function(window)
 		for index, other in ipairs(tiling.order) do
-			if other == id then table.remove(tiling.order, index) break end
+			if other == window then table.remove(tiling.order, index) break end
 		end
-		tiling.outputs[id], tiling.floating[id], offscreen[window.id] = nil, nil, nil
 		arrange()
 	end)
 	window:on("resized", function(window)
@@ -415,9 +394,8 @@ end)
 bind(Modifiers(mod, "shift"), "space", function()
 	local window = seat() and seat():focused("window")
 	if not window then return end
-	local id = tostring(window.id)
-	tiling.floating[id] = not tiling.floating[id] or nil
-	if tiling.floating[id] then
+	window.data.floating = not window.data.floating or nil
+	if window.data.floating then
 		window.box.size = nil
 		window.box:raise()
 	end
@@ -433,9 +411,9 @@ end
 
 local function swap_in_order(a, b)
 	local first, second
-	for index, id in ipairs(tiling.order) do
-		if id == tostring(a.id) then first = index end
-		if id == tostring(b.id) then second = index end
+	for index, window in ipairs(tiling.order) do
+		if window == a then first = index end
+		if window == b then second = index end
 	end
 	tiling.order[first], tiling.order[second] = tiling.order[second], tiling.order[first]
 end
@@ -484,12 +462,11 @@ bind(Modifiers(mod), "space", function()
 end)
 
 local column_width = 0.5
-local scroll_offsets = {}
 
 function layouts.scrolling(area, windows, gap, output)
 	local width = math.floor(area.width * column_width - gap / 2)
 	local focused = seat() and seat():focused("window")
-	local offset = scroll_offsets[output.name] or 0
+	local offset = output.data.scroll_offset or 0
 	for index, window in ipairs(windows) do
 		if window == focused then
 			local left = (index - 1) * (width + gap)
@@ -497,7 +474,7 @@ function layouts.scrolling(area, windows, gap, output)
 			if left + width > offset + area.width then offset = left + width - area.width end
 		end
 	end
-	scroll_offsets[output.name] = offset
+	output.data.scroll_offset = offset
 	local rects = {}
 	for index = 1, #windows do
 		rects[index] = Rect(area.x + (index - 1) * (width + gap) - offset, area.y, width, area.height)
@@ -511,14 +488,13 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-wm.data.workspaces = wm.data.workspaces or { current = 1, of_window = {} }
+wm.data.workspaces = wm.data.workspaces or { current = 1 }
 local workspaces = wm.data.workspaces
 
 local function show_workspace(number)
 	workspaces.current = number
 	for _, window in ipairs(wm.windows:all()) do
-		local home = workspaces.of_window[tostring(window.id)] or 1
-		window.box.visible = home == number
+		window.box.visible = (window.data.workspace or 1) == number
 	end
 	wm:emit("arrange")
 	wm:emit("workspace_changed", number)
@@ -528,10 +504,8 @@ end
 wm:on("show_workspace", show_workspace)
 
 wm.windows:on("new_window", function(window)
-	local id = tostring(window.id)
-	workspaces.of_window[id] = workspaces.of_window[id] or workspaces.current
-	window.box.visible = workspaces.of_window[id] == workspaces.current
-	window:on("closed", function() workspaces.of_window[id] = nil end)
+	window.data.workspace = window.data.workspace or workspaces.current
+	window.box.visible = window.data.workspace == workspaces.current
 end)
 
 for number = 1, 9 do
@@ -539,7 +513,7 @@ for number = 1, 9 do
 	bind(Modifiers(mod, "shift"), tostring(number), function()
 		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
-		workspaces.of_window[tostring(window.id)] = number
+		window.data.workspace = number
 		window.box.visible = false
 		wm:emit("arrange")
 		focus_topmost()

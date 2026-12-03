@@ -56,14 +56,13 @@ end
 
 wm.windows:on("new_window", function(window)
 	window:on("first_content", function(window)
-		local id = tostring(window.id)
 		for _, rule in ipairs(rules) do
 			if rule_matches(rule, window) then
 				if rule.z then window.box.z = rule.z end
 				if rule.opacity then window.box.opacity = rule.opacity end
-				if rule.float and wm.data.tiling then wm.data.tiling.floating[id] = true end
+				if rule.float then window.data.floating = true end
 				if rule.workspace and wm.data.workspaces then
-					wm.data.workspaces.of_window[id] = rule.workspace
+					window.data.workspace = rule.workspace
 					window.box.visible = rule.workspace == wm.data.workspaces.current
 				end
 			end
@@ -82,13 +81,10 @@ end)
 `mod` + F toggles fullscreen and `mod` + M maximizes. Apps can ask for both too, like a video player going fullscreen.
 
 ```lua
-local frames_before_filling = {}
-
 local function fill(window, state, on)
 	if window.states:has(state) == on then return end
-	local id = tostring(window.id)
 	if on and not (window.states:has("fullscreen") or window.states:has("maximized")) then
-		frames_before_filling[id] = { position = window.box.position.target, size = window.size }
+		window.data.frame_before_filling = { position = window.box.position.target, size = window.size }
 	end
 	local output = output_of(window)
 	window.states:set(state, on)
@@ -104,8 +100,8 @@ local function fill(window, state, on)
 		window:request_size(area.size)
 		window.box:raise()
 	else
-		local before = frames_before_filling[id]
-		frames_before_filling[id] = nil
+		local before = window.data.frame_before_filling
+		window.data.frame_before_filling = nil
 		if before then
 			window.box.position = before.position
 			window:request_size(before.size)
@@ -119,7 +115,6 @@ wm.windows:on("new_window", function(window)
 	window:on("unfullscreen_request", function(window) fill(window, "fullscreen", false) end)
 	window:on("maximize_request", function(window) fill(window, "maximized", true) end)
 	window:on("unmaximize_request", function(window) fill(window, "maximized", false) end)
-	window:on("closed", function() frames_before_filling[tostring(window.id)] = nil end)
 end)
 
 bind(Modifiers(mod), "f", function()
@@ -246,14 +241,13 @@ end
 
 wm.windows:on("new_window", function(window)
 	window:on("first_content", function(window)
-		local id = tostring(window.id)
 		for _, rule in ipairs(rules) do
 			if rule_matches(rule, window) then
 				if rule.z then window.box.z = rule.z end
 				if rule.opacity then window.box.opacity = rule.opacity end
-				if rule.float and wm.data.tiling then wm.data.tiling.floating[id] = true end
+				if rule.float then window.data.floating = true end
 				if rule.workspace and wm.data.workspaces then
-					wm.data.workspaces.of_window[id] = rule.workspace
+					window.data.workspace = rule.workspace
 					window.box.visible = rule.workspace == wm.data.workspaces.current
 				end
 			end
@@ -262,13 +256,10 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
-local frames_before_filling = {}
-
 local function fill(window, state, on)
 	if window.states:has(state) == on then return end
-	local id = tostring(window.id)
 	if on and not (window.states:has("fullscreen") or window.states:has("maximized")) then
-		frames_before_filling[id] = { position = window.box.position.target, size = window.size }
+		window.data.frame_before_filling = { position = window.box.position.target, size = window.size }
 	end
 	local output = output_of(window)
 	window.states:set(state, on)
@@ -284,8 +275,8 @@ local function fill(window, state, on)
 		window:request_size(area.size)
 		window.box:raise()
 	else
-		local before = frames_before_filling[id]
-		frames_before_filling[id] = nil
+		local before = window.data.frame_before_filling
+		window.data.frame_before_filling = nil
 		if before then
 			window.box.position = before.position
 			window:request_size(before.size)
@@ -299,7 +290,6 @@ wm.windows:on("new_window", function(window)
 	window:on("unfullscreen_request", function(window) fill(window, "fullscreen", false) end)
 	window:on("maximize_request", function(window) fill(window, "maximized", true) end)
 	window:on("unmaximize_request", function(window) fill(window, "maximized", false) end)
-	window:on("closed", function() frames_before_filling[tostring(window.id)] = nil end)
 end)
 
 bind(Modifiers(mod), "f", function()

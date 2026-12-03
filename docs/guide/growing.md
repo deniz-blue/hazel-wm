@@ -103,7 +103,7 @@ end)
 - Start from what's already there (`wm.data.x = wm.data.x or ...`), or each reload resets it.
 - After a reload, `new_window` fires again for every open window. Don't count windows there.
 - `first_content` fires again right after it for windows and layers that have drawn, so what you do there runs again too. A floating window from [your first config](./first-config) is centred again on every save.
-- Data holds booleans, numbers, strings, Points, Sizes, Rects, those objects, and tables of them. A function or a drawable in it stops the reload, and the error is logged.
+- Data holds booleans, numbers, strings, Points, Sizes, Rects, those objects, and tables of them. A function, a drawable, or a window used as a key stops the reload, and the error is logged.
 - A window kept in a list is still that window after a reload. One that has closed reads nil.
 
 ## Your own events

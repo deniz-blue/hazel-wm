@@ -112,7 +112,7 @@ local gap = 8
 local float_app_ids = { ["org.pulseaudio.pavucontrol"] = true }
 local spring = { stiffness = 300, damping_ratio = 0.85 }
 
-wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {}, outputs = {}, floating = {} }
+wm.data.tiling = wm.data.tiling or { layout = "dwindle", order = {} }
 local tiling = wm.data.tiling
 
 local layouts = {}
@@ -128,31 +128,25 @@ function layouts.dwindle(area, windows, gap)
 end
 
 local function is_tiled(window)
-	local id = tostring(window.id)
 	return window.has_content and window.box.visible and window.parent == nil
 		and not window.states:has("fullscreen") and not window.states:has("maximized")
-		and not tiling.floating[id] and not float_app_ids[window.app_id or ""]
+		and not window.data.floating and not float_app_ids[window.app_id or ""]
 end
 
 local function tiled_output(window)
-	local name = tiling.outputs[tostring(window.id)]
+	local name = window.data.output_name
 	return name and wm.outputs:name(name) or output_of(window)
 end
 
 local function tiled_windows(output)
-	local by_id = {}
-	for _, window in ipairs(wm.windows:all()) do by_id[tostring(window.id)] = window end
 	local windows = {}
-	for _, id in ipairs(tiling.order) do
-		local window = by_id[id]
-		if window and is_tiled(window) and tiled_output(window) == output then
+	for _, window in ipairs(tiling.order) do
+		if is_tiled(window) and tiled_output(window) == output then
 			windows[#windows + 1] = window
 		end
 	end
 	return windows
 end
-
-local offscreen = {}
 
 local function place(window, rect, output)
 	local x, y = math.floor(rect.x), math.floor(rect.y)
@@ -161,8 +155,8 @@ local function place(window, rect, output)
 	window.box.size = Animated.spring(size, spring)
 	window:request_size(size)
 	local outside = not output.area:contains(Point(x + size.width / 2, y + size.height / 2))
-	if outside ~= (offscreen[window.id] or false) then
-		offscreen[window.id] = outside
+	if outside ~= (window.data.offscreen or false) then
+		window.data.offscreen = outside
 		window.box.opacity = Animated.tween(outside and 0 or 1, 150)
 		window.box.input = not outside
 	end
@@ -190,20 +184,18 @@ wm.layers:on("new_layer", function(layer)
 end)
 
 wm.windows:on("new_window", function(window)
-	local id = tostring(window.id)
 	window:on("first_content", function(window)
-		if not tiling.outputs[id] then
-			tiling.order[#tiling.order + 1] = id
-			tiling.outputs[id] = output_of(window).name
-			if not tile_windows then tiling.floating[id] = true end
+		if not window.data.output_name then
+			tiling.order[#tiling.order + 1] = window
+			window.data.output_name = output_of(window).name
+			if not tile_windows then window.data.floating = true end
 		end
 		arrange()
 	end)
 	window:on("closed", function(window)
 		for index, other in ipairs(tiling.order) do
-			if other == id then table.remove(tiling.order, index) break end
+			if other == window then table.remove(tiling.order, index) break end
 		end
-		tiling.outputs[id], tiling.floating[id], offscreen[window.id] = nil, nil, nil
 		arrange()
 	end)
 	window:on("resized", function(window)
@@ -219,9 +211,8 @@ end)
 bind(Modifiers(mod, "shift"), "space", function()
 	local window = seat() and seat():focused("window")
 	if not window then return end
-	local id = tostring(window.id)
-	tiling.floating[id] = not tiling.floating[id] or nil
-	if tiling.floating[id] then
+	window.data.floating = not window.data.floating or nil
+	if window.data.floating then
 		window.box.size = nil
 		window.box:raise()
 	end
@@ -237,9 +228,9 @@ end
 
 local function swap_in_order(a, b)
 	local first, second
-	for index, id in ipairs(tiling.order) do
-		if id == tostring(a.id) then first = index end
-		if id == tostring(b.id) then second = index end
+	for index, window in ipairs(tiling.order) do
+		if window == a then first = index end
+		if window == b then second = index end
 	end
 	tiling.order[first], tiling.order[second] = tiling.order[second], tiling.order[first]
 end
@@ -260,14 +251,13 @@ for key, step in pairs({ j = 1, k = -1 }) do
 	end)
 end
 
-wm.data.workspaces = wm.data.workspaces or { current = 1, of_window = {} }
+wm.data.workspaces = wm.data.workspaces or { current = 1 }
 local workspaces = wm.data.workspaces
 
 local function show_workspace(number)
 	workspaces.current = number
 	for _, window in ipairs(wm.windows:all()) do
-		local home = workspaces.of_window[tostring(window.id)] or 1
-		window.box.visible = home == number
+		window.box.visible = (window.data.workspace or 1) == number
 	end
 	wm:emit("arrange")
 	wm:emit("workspace_changed", number)
@@ -277,10 +267,8 @@ end
 wm:on("show_workspace", show_workspace)
 
 wm.windows:on("new_window", function(window)
-	local id = tostring(window.id)
-	workspaces.of_window[id] = workspaces.of_window[id] or workspaces.current
-	window.box.visible = workspaces.of_window[id] == workspaces.current
-	window:on("closed", function() workspaces.of_window[id] = nil end)
+	window.data.workspace = window.data.workspace or workspaces.current
+	window.box.visible = window.data.workspace == workspaces.current
 end)
 
 for number = 1, 9 do
@@ -288,20 +276,17 @@ for number = 1, 9 do
 	bind(Modifiers(mod, "shift"), tostring(number), function()
 		local window = seat() and seat():focused("window")
 		if not window or number == workspaces.current then return end
-		workspaces.of_window[tostring(window.id)] = number
+		window.data.workspace = number
 		window.box.visible = false
 		wm:emit("arrange")
 		focus_topmost()
 	end)
 end
 
-local frames_before_filling = {}
-
 local function fill(window, state, on)
 	if window.states:has(state) == on then return end
-	local id = tostring(window.id)
 	if on and not (window.states:has("fullscreen") or window.states:has("maximized")) then
-		frames_before_filling[id] = { position = window.box.position.target, size = window.size }
+		window.data.frame_before_filling = { position = window.box.position.target, size = window.size }
 	end
 	local output = output_of(window)
 	window.states:set(state, on)
@@ -317,8 +302,8 @@ local function fill(window, state, on)
 		window:request_size(area.size)
 		window.box:raise()
 	else
-		local before = frames_before_filling[id]
-		frames_before_filling[id] = nil
+		local before = window.data.frame_before_filling
+		window.data.frame_before_filling = nil
 		if before then
 			window.box.position = before.position
 			window:request_size(before.size)
@@ -332,7 +317,6 @@ wm.windows:on("new_window", function(window)
 	window:on("unfullscreen_request", function(window) fill(window, "fullscreen", false) end)
 	window:on("maximize_request", function(window) fill(window, "maximized", true) end)
 	window:on("unmaximize_request", function(window) fill(window, "maximized", false) end)
-	window:on("closed", function() frames_before_filling[tostring(window.id)] = nil end)
 end)
 
 bind(Modifiers(mod), "f", function()
