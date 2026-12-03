@@ -84,7 +84,7 @@ impl FromLua for LuaSize {
                 message: Some("expected a Size or a table".to_string()),
             });
         };
-        Self::new(table.get("width").or_else(|| table.get(1))?, table.get("height").or_else(|| table.get(2))?)
+        Self::new(table.get("width").or_else(|_| table.get(1))?, table.get("height").or_else(|_| table.get(2))?)
     }
 }
 

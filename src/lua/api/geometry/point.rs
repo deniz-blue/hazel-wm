@@ -91,7 +91,7 @@ impl FromLua for LuaPoint {
             });
         };
 
-        Ok(Self(Point::new(table.get("x").or_else(|| table.get(1))?, table.get("y").or_else(|| table.get(2))?)))
+        Ok(Self(Point::new(table.get("x").or_else(|_| table.get(1))?, table.get("y").or_else(|_| table.get(2))?)))
     }
 }
 
