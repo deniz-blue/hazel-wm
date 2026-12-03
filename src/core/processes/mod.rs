@@ -60,7 +60,7 @@ pub enum ProcessStream {
     Stderr,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 pub enum ProcessEvent {
     Output(u32, ProcessStream, Vec<u8>),
     Exited(u32, ExitReport),
