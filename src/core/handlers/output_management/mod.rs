@@ -99,7 +99,7 @@ impl Dispatch<ZwlrOutputHeadV1, WeakOutput> for Hazel {
         _: &DisplayHandle,
         _: &mut DataInit<'_, Self>,
     ) {
-        if let zwlr_output_head_v1::Request::Release = request {
+        if matches!(request, zwlr_output_head_v1::Request::Release) {
             state.forget_output_head(head);
         }
     }

@@ -75,7 +75,7 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for Hazel {
         _: &DisplayHandle,
         _: &mut DataInit<'_, Self>,
     ) {
-        if let zwlr_foreign_toplevel_manager_v1::Request::Stop = request {
+        if matches!(request, zwlr_foreign_toplevel_manager_v1::Request::Stop) {
             manager.finished();
             state.forget_foreign_manager(manager);
         }
