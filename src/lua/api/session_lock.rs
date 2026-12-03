@@ -53,7 +53,7 @@ impl UserData for LockSurface {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("output: Output", |_, this| Ok(LuaOutput::new(&this.output)));
         fields.add_typed_field("has_content: boolean", |_, this| {
-            Ok(smithay::backend::renderer::utils::with_renderer_surface_state(this.surface.wl_surface(), |state| state.buffer().is_some()).unwrap_or(false))
+            Ok(smithay::backend::renderer::utils::with_renderer_surface_state(this.surface.wl_surface(), |state| state.buffer().is_some()).unwrap_or_default())
         });
     }
 

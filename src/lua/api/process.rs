@@ -101,7 +101,7 @@ impl FromLua for ProcessOptions {
             on_stdout: table.get("on_stdout")?,
             on_stderr: table.get("on_stderr")?,
             on_exit: table.get("on_exit")?,
-            survives_reload: table.get::<Option<bool>>("survives_reload")?.unwrap_or(false),
+            survives_reload: table.get::<Option<bool>>("survives_reload")?.unwrap_or_default(),
         })
     }
 }

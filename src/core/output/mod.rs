@@ -74,7 +74,7 @@ impl HazelCompositor {
             .filter_map(|output| self.space.output_geometry(output))
             .map(|geometry| geometry.loc.x.saturating_add(geometry.size.w))
             .max()
-            .unwrap_or(0);
+            .unwrap_or_default();
         Point::from((right_edge, 0))
     }
 

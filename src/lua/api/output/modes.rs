@@ -61,7 +61,7 @@ impl FromLua for LuaOutputMode {
             });
         };
         let size = LuaSize::from_lua(table.get::<Value>("size")?, lua)?;
-        let refresh = table.get::<Option<i32>>("refresh")?.unwrap_or(0);
+        let refresh = table.get::<Option<i32>>("refresh")?.unwrap_or_default();
         Ok(Self { mode: Mode { size: size.rounded(), refresh }, is_current: false, is_preferred: false })
     }
 }

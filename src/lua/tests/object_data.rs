@@ -61,7 +61,7 @@ impl Session {
 
     fn evaluate(&mut self, code: &str) -> mlua::Result<bool> {
         let lua = self.server.hazel.lua.lua.clone();
-        self.server.execute(|_| lua.load(code).eval::<Option<bool>>()).map(|answer| answer.unwrap_or(false))
+        self.server.execute(|_| lua.load(code).eval::<Option<bool>>()).map(|answer| answer.unwrap_or_default())
     }
 
     fn run(&mut self, code: &str) {

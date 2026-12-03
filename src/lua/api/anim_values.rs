@@ -26,11 +26,11 @@ fn number_field(table: &Table, name: &str, index: i64) -> mlua::Result<f64> {
 }
 
 fn names_a_side(table: &Table) -> bool {
-    SIDE_NAMES.iter().any(|side| table.contains_key(*side).unwrap_or(false))
+    SIDE_NAMES.iter().any(|side| table.contains_key(*side).unwrap_or_default())
 }
 
 fn kind_of_table(table: &Table, expected: Option<ValueKind>) -> mlua::Result<ValueKind> {
-    let has = |name: &str| table.contains_key(name).unwrap_or(false);
+    let has = |name: &str| table.contains_key(name).unwrap_or_default();
     let (has_point, has_size) = (has("x") && has("y"), has("width") && has("height"));
     match expected {
         Some(ValueKind::Point) if has_point => return Ok(ValueKind::Point),

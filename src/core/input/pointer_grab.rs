@@ -85,7 +85,7 @@ impl PointerGrab<Hazel> for ExclusivePointerGrab {
 }
 
 pub fn holds_exclusive_grab(pointer: &PointerHandle<Hazel>) -> bool {
-    pointer.with_grab(|_, grab| grab.downcast_ref::<ExclusivePointerGrab>().is_some()).unwrap_or(false)
+    pointer.with_grab(|_, grab| grab.downcast_ref::<ExclusivePointerGrab>().is_some()).unwrap_or_default()
 }
 
 impl Hazel {

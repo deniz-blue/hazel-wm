@@ -105,7 +105,7 @@ impl UserData for LuaRect {
         });
         methods
             .add_typed_method("split(axis: SplitAxis, ratio: number, gap: number?): Rect, Rect", |_, this, (axis, ratio, gap): (String, f64, Option<f64>)| {
-                this.split(SplitAxis::from_name(&axis)?, ratio, gap.unwrap_or(0.0))
+                this.split(SplitAxis::from_name(&axis)?, ratio, gap.unwrap_or_default())
             });
 
         methods.add_typed_operator(MetaMethod::Add, "add(offset: Point): Rect", |lua, (a, b): (mlua::Value, mlua::Value)| {

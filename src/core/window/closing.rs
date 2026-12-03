@@ -168,7 +168,7 @@ fn frame_before_commit(window: &Window) -> &FrameBeforeCommit {
 }
 
 fn shows_a_buffer(surface: &WlSurface) -> bool {
-    with_renderer_surface_state(surface, |state| state.view().is_some()).unwrap_or(false)
+    with_renderer_surface_state(surface, |state| state.view().is_some()).unwrap_or_default()
 }
 
 impl ClosingWindows {

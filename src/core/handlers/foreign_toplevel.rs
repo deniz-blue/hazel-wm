@@ -170,7 +170,7 @@ impl Hazel {
         }
         let managers = state.managers.clone();
         for entry in &mut state.entries {
-            let index = windows.iter().position(|w| w == &entry.window).unwrap_or(0);
+            let index = windows.iter().position(|w| w == &entry.window).unwrap_or_default();
             let snapshot = &snapshots[index];
             for manager in &managers {
                 if entry.instances.iter().any(|i| &i.manager == manager) {

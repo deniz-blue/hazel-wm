@@ -183,7 +183,7 @@ impl HazelWinitBackend {
                             Ok(()) => state.compositor.send_presentation_feedback(feedback, FRAME_INTERVAL),
                             Err(e) => error!("Could not submit the frame: {e}"),
                         }
-                        next_buffer_age = backend.buffer_age().unwrap_or(0);
+                        next_buffer_age = backend.buffer_age().unwrap_or_default();
                     }
                     serve_capture_requests(state, backend.renderer(), &cloned_output, size, true);
                     for output in state.compositor.virtual_outputs() {

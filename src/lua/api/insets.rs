@@ -56,7 +56,7 @@ impl LuaInsets {
                 return Err(mlua::Error::external(format!("Insets has top, right, bottom and left, not {}", key.to_string()?)));
             }
         }
-        let side = |name: &str| -> mlua::Result<f64> { finite(table.get::<Option<f64>>(name)?.unwrap_or(0.0)) };
+        let side = |name: &str| -> mlua::Result<f64> { finite(table.get::<Option<f64>>(name)?.unwrap_or_default()) };
         Ok(Self::from_sides([side("top")?, side("right")?, side("bottom")?, side("left")?]))
     }
 
