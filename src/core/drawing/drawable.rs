@@ -14,7 +14,7 @@ use crate::core::Hazel;
 
 pub const MAXIMUM_BORDER_WIDTH: i32 = 4096;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DrawableParent {
     Output(WeakOutput),
     Window(Window),

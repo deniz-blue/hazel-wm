@@ -11,7 +11,7 @@ use crate::core::Hazel;
 
 const QUIET_BEFORE_RELOAD: Duration = Duration::from_millis(150);
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum ConfigNotFound {
     NoHome,
     NoMainLua { config_main: PathBuf, shipped: Vec<PathBuf> },

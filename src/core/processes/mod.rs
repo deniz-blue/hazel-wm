@@ -47,7 +47,7 @@ impl Watch {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct ExitReport {
     pub code: Option<i32>,
     pub signal: Option<i32>,

@@ -11,7 +11,7 @@ use crate::{
     lua::api::input::seats::Seat as LuaSeat,
 };
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum FocusTarget {
     Window(Window),
     Layer(LayerSurface),

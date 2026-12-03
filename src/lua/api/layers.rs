@@ -157,7 +157,7 @@ impl LayerId {
     }
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Layer(pub DesktopLayerSurface);
 
 impl mlua::FromLua for Layer {

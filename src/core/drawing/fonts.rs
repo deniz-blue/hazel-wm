@@ -6,7 +6,7 @@ const SANS_SERIF_CANDIDATES: [&str; 6] = ["Noto Sans", "DejaVu Sans", "Liberatio
 const SERIF_CANDIDATES: [&str; 4] = ["Noto Serif", "DejaVu Serif", "Liberation Serif", "Times New Roman"];
 const MONOSPACE_CANDIDATES: [&str; 5] = ["Noto Sans Mono", "DejaVu Sans Mono", "Liberation Mono", "Adwaita Mono", "Courier New"];
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FontSource {
     Family(String),
     File(PathBuf),
