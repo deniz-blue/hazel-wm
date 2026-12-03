@@ -20,8 +20,8 @@ pub enum FocusTarget {
 impl FocusTarget {
     fn surface(&self) -> Option<WlSurface> {
         match self {
-            FocusTarget::Window(window) => window.root_surface(),
-            FocusTarget::Layer(layer) => Some(layer.wl_surface().clone()),
+            Self::Window(window) => window.root_surface(),
+            Self::Layer(layer) => Some(layer.wl_surface().clone()),
         }
     }
 }

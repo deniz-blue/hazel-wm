@@ -15,20 +15,20 @@ pub enum ValueKind {
 impl ValueKind {
     pub fn name(self) -> &'static str {
         match self {
-            ValueKind::Number => "number",
-            ValueKind::Point => "Point",
-            ValueKind::Size => "Size",
-            ValueKind::Rect => "Rect",
-            ValueKind::Color => "Color",
-            ValueKind::Insets => "Insets",
+            Self::Number => "number",
+            Self::Point => "Point",
+            Self::Size => "Size",
+            Self::Rect => "Rect",
+            Self::Color => "Color",
+            Self::Insets => "Insets",
         }
     }
 
     fn component_count(self) -> usize {
         match self {
-            ValueKind::Number => 1,
-            ValueKind::Point | ValueKind::Size => 2,
-            ValueKind::Rect | ValueKind::Color | ValueKind::Insets => 4,
+            Self::Number => 1,
+            Self::Point | Self::Size => 2,
+            Self::Rect | Self::Color | Self::Insets => 4,
         }
     }
 }
