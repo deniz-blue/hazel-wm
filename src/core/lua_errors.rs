@@ -147,7 +147,7 @@ fn without_config_dir(line: &str, config_dir: &Path) -> String {
     // Lua shortens a chunk name longer than LUA_IDSIZE (60) to "..." and its tail.
     let Some(tail) = line.strip_prefix("...") else { return line };
     let cut_dir = (1..dir_prefix.len()).filter(|&start| dir_prefix.is_char_boundary(start)).map(|start| &dir_prefix[start..]).find(|cut| tail.starts_with(cut));
-    cut_dir.map_or(line.clone(), |cut| tail[cut.len()..].to_owned())
+    cut_dir.map_or_else(|| line.clone(), |cut| tail[cut.len()..].to_owned())
 }
 
 #[derive(Default)]

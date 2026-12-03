@@ -99,10 +99,10 @@ impl LuaRect {
     }
 
     pub(super) fn from_table(table: &mlua::Table) -> mlua::Result<Self> {
-        let x: f64 = table.get("x").or(table.get(1))?;
-        let y: f64 = table.get("y").or(table.get(2))?;
-        let width: f64 = table.get("width").or(table.get(3))?;
-        let height: f64 = table.get("height").or(table.get(4))?;
+        let x: f64 = table.get("x").or_else(|| table.get(1))?;
+        let y: f64 = table.get("y").or_else(|| table.get(2))?;
+        let width: f64 = table.get("width").or_else(|| table.get(3))?;
+        let height: f64 = table.get("height").or_else(|| table.get(4))?;
         Self::from_extents(x, y, width, height)
     }
 }

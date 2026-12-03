@@ -23,7 +23,7 @@ impl AnimatedProperty {
     }
 
     pub fn velocity_at(&self, now_ms: f64, kind: ValueKind) -> Value {
-        self.animation.as_ref().map_or(Value::zero(kind), |animation| animation.velocity_at(now_ms))
+        self.animation.as_ref().map_or_else(|| Value::zero(kind), |animation| animation.velocity_at(now_ms))
     }
 
     pub fn assign(&mut self, animation: Animated, resting: Value, now_ms: f64) {
