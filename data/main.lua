@@ -194,19 +194,35 @@ local function filled_starter(starter)
 	return filled:sub(2)
 end
 
+local function exists(path)
+	local file = io.open(path, "r")
+	if file then file:close() end
+	return file ~= nil
+end
+
+local function write_file(path, contents)
+	local file = assert(io.open(path, "w"))
+	file:write(contents)
+	file:close()
+end
+
+local function write_luarc()
+	local path = wm.config_dir .. "/.luarc.json"
+	if exists(path) then return end
+	local data_home = os.getenv("XDG_DATA_HOME")
+	local typedefs_dir = data_home and data_home:match("^/") and data_home .. "/hazel" or "~/.local/share/hazel"
+	write_file(path, string.format('{\n\t"workspace.library": [%q]\n}\n', typedefs_dir))
+end
+
 local function write_config()
 	local path = wm.config_dir .. "/main.lua"
-	local existing = io.open(path, "r")
-	if existing then
-		existing:close()
-		return
-	end
+	if exists(path) then return end
 	local starter_file = assert(io.open(wm.compositor_dir .. "/starter.lua", "r"))
 	local starter = starter_file:read("a")
 	starter_file:close()
-	local config = assert(io.open(path, "w"))
-	config:write(filled_starter(starter))
-	config:close()
+	write_file(path, filled_starter(starter))
+	local written, message = pcall(write_luarc)
+	if not written then print(message) end
 end
 
 local function start()

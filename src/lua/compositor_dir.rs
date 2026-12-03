@@ -57,11 +57,18 @@ fn config_dir_from(variable: impl Fn(&str) -> Option<OsString>) -> Result<PathBu
         .ok_or(ConfigNotFound::NoHome)
 }
 
+pub fn user_data_dir() -> Option<PathBuf> {
+    user_data_dir_from(|name| std::env::var_os(name))
+}
+
+fn user_data_dir_from(variable: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> {
+    absolute_dir(variable("XDG_DATA_HOME")).or_else(|| variable("HOME").map(|home| PathBuf::from(home).join(".local/share"))).map(|data| data.join("hazel"))
+}
+
 fn shipped_compositor_dirs_from(variable: impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
-    let data_home = absolute_dir(variable("XDG_DATA_HOME")).or_else(|| variable("HOME").map(|home| PathBuf::from(home).join(".local/share")));
     let data_dirs = variable("XDG_DATA_DIRS").filter(|dirs| !dirs.is_empty()).unwrap_or_else(|| OsString::from("/usr/local/share:/usr/share"));
-    let data_dirs = std::env::split_paths(&data_dirs).filter(|path| path.is_absolute()).collect::<Vec<_>>();
-    data_home.into_iter().chain(data_dirs).map(|dir| dir.join("hazel")).collect()
+    let system_dirs = std::env::split_paths(&data_dirs).filter(|path| path.is_absolute()).map(|dir| dir.join("hazel")).collect::<Vec<_>>();
+    user_data_dir_from(&variable).into_iter().chain(system_dirs).collect()
 }
 
 pub struct CompositorDirSearch {

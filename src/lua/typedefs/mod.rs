@@ -1,5 +1,6 @@
 pub mod catalogue;
 pub mod descriptions;
+pub mod file;
 pub mod luals;
 pub mod member_recorder;
 pub mod signature;

@@ -61,10 +61,12 @@ keys.bind(Modifiers("super", "shift"), "r", function() wm:reload() end)
 - Every module sees the same globals: `wm`, `Key`, `Process` and the rest.
 - Image drawables with a relative `path` load it from the config directory too.
 
-For completion and type checking in your editor, write Hazel's type definitions for [lua-language-server](https://luals.github.io) into the config directory:
+For completion and type checking in your editor, Hazel writes its type definitions for [lua-language-server](https://luals.github.io) to `~/.local/share/hazel/types.lua` (under `$XDG_DATA_HOME` if that is set) every time it starts. A `.luarc.json` in the config directory points at that folder, and the setup screen writes one. `hazel typedefs` prints the same definitions. Don't keep a second copy in the config directory, or the language server sees everything twice.
 
-```sh
-hazel typedefs > ~/.config/hazel/types.lua
+```json
+{
+	"workspace.library": ["~/.local/share/hazel"]
+}
 ```
 
 ## Reloading

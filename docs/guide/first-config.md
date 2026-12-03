@@ -6,7 +6,7 @@ The config is Lua 5.4, in `~/.config/hazel/main.lua`.
 
 ## From the setup screen
 
-When `~/.config/hazel/main.lua` doesn't exist, Hazel shows a setup screen and writes it for you. The config it writes is the one on this page plus these recipes: [Keyboard layout](./recipes/input#keyboard-layout-and-repeat), [Borders that show focus](./recipes/windows#borders-that-show-focus), [Tiling](./recipes/layouts#tiling), [Moving around the layout](./recipes/layouts#moving-around-the-layout), [Workspaces](./recipes/layouts#workspaces), [Fullscreen and maximize](./recipes/windows#fullscreen-and-maximize), [Focus when an app asks](./recipes/windows#focus-when-an-app-asks) and [Dragging windows](./recipes/windows#dragging-windows).
+When `~/.config/hazel/main.lua` doesn't exist, Hazel shows a setup screen and writes it for you, with a `.luarc.json` beside it for [type checking in your editor](./growing#modules). The config it writes is the one on this page plus these recipes: [Keyboard layout](./recipes/input#keyboard-layout-and-repeat), [Borders that show focus](./recipes/windows#borders-that-show-focus), [Tiling](./recipes/layouts#tiling), [Moving around the layout](./recipes/layouts#moving-around-the-layout), [Workspaces](./recipes/layouts#workspaces), [Fullscreen and maximize](./recipes/windows#fullscreen-and-maximize), [Focus when an app asks](./recipes/windows#focus-when-an-app-asks) and [Dragging windows](./recipes/windows#dragging-windows).
 
 Your picks are its first lines:
 

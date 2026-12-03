@@ -17,7 +17,10 @@ use crate::{
         GlobalHazel, Hazel, HazelEventLoop,
         processes::{PublishedSessionEnvironment, set_child_environment_defaults},
     },
-    lua::{compositor_dir::search_compositor_dir, typedefs::lua_typedefs},
+    lua::{
+        compositor_dir::{search_compositor_dir, user_data_dir},
+        typedefs::{file::write_if_different, lua_typedefs},
+    },
 };
 
 const LOOP_INTERVAL: Duration = Duration::from_millis(20);
@@ -165,6 +168,7 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
 
     let session_environment = matches!(state.backend, Backend::Udev(_)).then(|| PublishedSessionEnvironment::publish(&state.compositor.socket_name));
 
+    write_typedefs_for_editors();
     GlobalHazel::execute(&mut state, core::Hazel::load_lua);
 
     info!("Starting event loop...");
@@ -178,6 +182,17 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     state.processes.terminate_all(CHILD_EXIT_GRACE);
 
     Ok(())
+}
+
+fn write_typedefs_for_editors() {
+    let Some(dir) = user_data_dir() else {
+        warn!("Not writing types.lua: neither XDG_DATA_HOME nor HOME is set");
+        return;
+    };
+    let path = dir.join("types.lua");
+    if let Err(e) = write_if_different(&path, &lua_typedefs()) {
+        warn!("Cannot write {}: {e}", path.display());
+    }
 }
 
 fn init_logging(default_filter: Option<&str>) {
