@@ -40,12 +40,12 @@ impl HazelTtyBackend {
             }
 
             let Ok(_node) = DrmNode::from_dev_id(*device_id) else {
-                error!("Skipping device {}: failed to get DRM node", device_id);
+                error!("Skipping device {device_id}: failed to get DRM node");
                 continue;
             };
 
             if let Err(e) = self.on_device_added(loop_handle, *device_id, path) {
-                error!("Error adding device {}: {e}", device_id);
+                error!("Error adding device {device_id}: {e}");
             }
         }
     }

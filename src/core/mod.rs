@@ -78,7 +78,7 @@ impl Hazel {
             BackendKind::Nested => Backend::create_winit(&display_handle, &mut compositor.protocols.dmabuf_state, event_loop),
         }?;
 
-        debug!("Backend created: {:?}", backend);
+        debug!("Backend created: {backend:?}");
 
         compositor_dir()?;
 

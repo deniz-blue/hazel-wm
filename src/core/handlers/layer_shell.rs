@@ -35,7 +35,7 @@ impl WlrLayerShellHandler for Hazel {
             return;
         };
 
-        info!("New layer surface: namespace={:?}, output={}", namespace, output.name());
+        info!("New layer surface: namespace={namespace:?}, output={}", output.name());
 
         let layer = LayerSurface::new(surface, namespace);
         layer.user_data().insert_if_missing(|| LayerOutput(output.downgrade()));

@@ -57,7 +57,7 @@ impl HazelTtyBackend {
         forward_input(event_loop, input_backend)?;
 
         let primary_gpu = choose_primary_gpu(seat)?;
-        info!("Using GPU: {}", primary_gpu);
+        info!("Using GPU: {primary_gpu}");
         let device_list: Vec<(u64, PathBuf)> = udev.device_list().map(|(id, path)| (id, path.to_owned())).collect();
         let primary_device_id = primary_device_id(&device_list, primary_gpu);
         let gpu_manager = GpuManager::new(GbmGlesBackend::with_context_priority(ContextPriority::High))?;
@@ -119,7 +119,7 @@ fn suspend_input_with_session(
 fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBackend) -> Result<(), Box<dyn std::error::Error>> {
     event_loop.handle().insert_source(input_backend, move |event, (), state| {
         if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
-            error!("Error processing input event: {}", e);
+            error!("Error processing input event: {e}");
         }
     })?;
     Ok(())
@@ -144,14 +144,14 @@ fn primary_device_id(device_list: &[(u64, PathBuf)], primary_gpu: DrmNode) -> Op
 fn watch_udev_events(event_loop: &HazelEventLoop, udev: UdevBackend) -> Result<(), Box<dyn std::error::Error>> {
     event_loop.handle().insert_source(udev, move |event, _, state| match event {
         UdevEvent::Added { device_id, path } => {
-            info!("[UDEV] Device added: {} at path {:?}", device_id, path);
+            info!("[UDEV] Device added: {device_id} at path {path:?}");
         }
         UdevEvent::Changed { device_id } => {
-            info!("[UDEV] Device changed: {}", device_id);
+            info!("[UDEV] Device changed: {device_id}");
             GlobalHazel::execute(state, |hazel| hazel.rescan_drm_connectors(device_id));
         }
         UdevEvent::Removed { device_id } => {
-            info!("[UDEV] Device removed: {}", device_id);
+            info!("[UDEV] Device removed: {device_id}");
         }
     })?;
     Ok(())

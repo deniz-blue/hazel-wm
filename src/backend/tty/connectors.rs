@@ -54,7 +54,7 @@ impl HazelTtyBackend {
                 }
                 DrmScanEvent::Disconnected { connector, crtc } => {
                     let connector_name = format_connector_name(&connector);
-                    info!("Connector disconnected: {} (CRTC: {crtc:?})", connector_name);
+                    info!("Connector disconnected: {connector_name} (CRTC: {crtc:?})");
 
                     let Some(mut surface) = crtc.and_then(|crtc| device.surfaces.remove(&crtc)) else {
                         continue;
@@ -92,7 +92,7 @@ impl Hazel {
 
 fn create_connector_output(device: &mut OutputDevice, connector: &connector::Info, crtc: crtc::Handle) -> Option<Output> {
     let connector_name = format_connector_name(connector);
-    info!("Connector connected: {} (CRTC: {crtc:?})", connector_name);
+    info!("Connector connected: {connector_name} (CRTC: {crtc:?})");
 
     let Some(drm_mode) = pick_mode(connector) else {
         error!("No valid mode for connector {connector_name}");
