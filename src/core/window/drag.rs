@@ -15,7 +15,7 @@ use crate::{
     lua::api::window::{Window as LuaWindow, requests::WindowDragRequest},
 };
 
-pub fn resize_edge_name(edges: ResizeEdge) -> &'static str {
+pub const fn resize_edge_name(edges: ResizeEdge) -> &'static str {
     match edges {
         ResizeEdge::Top => "top",
         ResizeEdge::Bottom => "bottom",

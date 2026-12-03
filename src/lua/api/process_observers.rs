@@ -15,7 +15,7 @@ pub struct ProcessCallbacks {
 }
 
 impl ProcessCallbacks {
-    fn on_output(&self, stream: ProcessStream) -> Option<&RegistryKey> {
+    const fn on_output(&self, stream: ProcessStream) -> Option<&RegistryKey> {
         match stream {
             ProcessStream::Stdout => self.on_stdout.as_ref(),
             ProcessStream::Stderr => self.on_stderr.as_ref(),
@@ -31,7 +31,7 @@ struct Observed {
 }
 
 impl Observed {
-    fn lines_of(&mut self, stream: ProcessStream) -> &mut LineBuffer {
+    const fn lines_of(&mut self, stream: ProcessStream) -> &mut LineBuffer {
         match stream {
             ProcessStream::Stdout => &mut self.stdout,
             ProcessStream::Stderr => &mut self.stderr,

@@ -51,7 +51,7 @@ pub struct PointerGestureEvent {
 }
 
 impl PointerGestureEvent {
-    pub fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, common: InputEventCommon) -> Self {
+    pub const fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, common: InputEventCommon) -> Self {
         Self { common, gesture, pointer }
     }
 

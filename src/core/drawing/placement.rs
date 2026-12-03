@@ -40,7 +40,7 @@ impl AxisAnchors {
         }
     }
 
-    fn all_set(&self) -> bool {
+    const fn all_set(&self) -> bool {
         self.start.is_some() && self.end.is_some() && self.length.is_some()
     }
 

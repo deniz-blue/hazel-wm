@@ -73,7 +73,7 @@ pub const TEXT_FIELDS: [DrawableField; 6] = [
 pub const IMAGE_FIELDS: [DrawableField; 2] = [field("path", "string"), field("fit", "ImageFit")];
 pub const WINDOW_FIELDS: [DrawableField; 3] = [field("window", "Window?"), field("popups", "boolean"), field("fit", "ImageFit")];
 
-fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
+const fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
     match drawable {
         Drawable::Rect(_) => &RECT_FIELDS,
         Drawable::Text(_) => &TEXT_FIELDS,

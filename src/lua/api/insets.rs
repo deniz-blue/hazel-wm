@@ -26,7 +26,7 @@ fn finite(number: f64) -> mlua::Result<f64> {
     if number.is_finite() { Ok(number) } else { Err(mlua::Error::external(format!("an inset must be a finite number, got {number}"))) }
 }
 
-fn number_of(value: &Value) -> Option<f64> {
+const fn number_of(value: &Value) -> Option<f64> {
     match value {
         Value::Integer(number) => Some(*number as f64),
         Value::Number(number) => Some(*number),
@@ -35,11 +35,11 @@ fn number_of(value: &Value) -> Option<f64> {
 }
 
 impl LuaInsets {
-    pub fn from_sides([top, right, bottom, left]: [f64; 4]) -> Self {
+    pub const fn from_sides([top, right, bottom, left]: [f64; 4]) -> Self {
         Self { top, right, bottom, left }
     }
 
-    pub fn sides(self) -> [f64; 4] {
+    pub const fn sides(self) -> [f64; 4] {
         [self.top, self.right, self.bottom, self.left]
     }
 

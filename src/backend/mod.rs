@@ -99,7 +99,7 @@ impl Backend {
 }
 
 impl Backend {
-    pub fn supports_screencopy(&self) -> bool {
+    pub const fn supports_screencopy(&self) -> bool {
         match self {
             Self::Winit(_) => true,
             Self::Udev(_) => false,
@@ -108,7 +108,7 @@ impl Backend {
         }
     }
 
-    pub fn dmabuf_capture_support(&self) -> Option<&DmabufCaptureSupport> {
+    pub const fn dmabuf_capture_support(&self) -> Option<&DmabufCaptureSupport> {
         match self {
             Self::Winit(backend) => backend.dmabuf_capture.as_ref(),
             Self::Udev(_) => None,

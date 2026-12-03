@@ -137,7 +137,7 @@ impl UserData for KeyEvent {
     }
 }
 
-pub fn press_state_name(pressed: bool) -> &'static str {
+pub const fn press_state_name(pressed: bool) -> &'static str {
     if pressed { "pressed" } else { "released" }
 }
 

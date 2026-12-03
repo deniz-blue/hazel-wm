@@ -36,7 +36,7 @@ impl OutputPowerState {
     }
 }
 
-fn power_mode(powered: bool) -> PowerMode {
+const fn power_mode(powered: bool) -> PowerMode {
     if powered { PowerMode::On } else { PowerMode::Off }
 }
 

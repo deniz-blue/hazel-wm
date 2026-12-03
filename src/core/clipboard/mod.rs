@@ -28,7 +28,7 @@ pub enum OfferOrigin {
 }
 
 impl OfferOrigin {
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         match self {
             Self::Wayland => "wayland",
             Self::Lua => "lua",
@@ -73,7 +73,7 @@ pub struct ClipboardState {
 }
 
 impl ClipboardState {
-    pub fn next_id(&mut self) -> u64 {
+    pub const fn next_id(&mut self) -> u64 {
         self.next_id += 1;
         self.next_id
     }

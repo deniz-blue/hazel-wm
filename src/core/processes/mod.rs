@@ -38,7 +38,7 @@ pub struct Watch {
 }
 
 impl Watch {
-    fn is_observed(&self) -> bool {
+    const fn is_observed(&self) -> bool {
         self.stdout || self.stderr || self.exit
     }
 
@@ -67,7 +67,7 @@ pub enum ProcessEvent {
 }
 
 impl ProcessEvent {
-    pub fn exited_pid(&self) -> Option<u32> {
+    pub const fn exited_pid(&self) -> Option<u32> {
         match self {
             Self::Exited(pid, _) => Some(*pid),
             Self::Output(..) => None,

@@ -26,7 +26,7 @@ impl Scroll {
         }
     }
 
-    pub fn pixels(source: AxisSource, horizontal: f64, vertical: f64) -> Self {
+    pub const fn pixels(source: AxisSource, horizontal: f64, vertical: f64) -> Self {
         Self { source, horizontal: Some(horizontal), vertical: Some(vertical), horizontal_v120: None, vertical_v120: None }
     }
 
@@ -38,7 +38,7 @@ impl Scroll {
         (Self::amount(self.horizontal, self.horizontal_v120), Self::amount(self.vertical, self.vertical_v120))
     }
 
-    pub fn source_name(&self) -> &'static str {
+    pub const fn source_name(&self) -> &'static str {
         match self.source {
             AxisSource::Wheel | AxisSource::WheelTilt => "wheel",
             AxisSource::Finger => "finger",

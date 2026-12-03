@@ -30,7 +30,7 @@ fn framebuffer_transform(output: &Output) -> Transform {
 }
 
 /// `Transform + Transform` only adds degrees and xors the flip, which is not a composition for the 90 and 270 variants.
-fn flipped_vertically_after(transform: Transform) -> Transform {
+const fn flipped_vertically_after(transform: Transform) -> Transform {
     match transform {
         Transform::Normal => Transform::Flipped180,
         Transform::_90 => Transform::Flipped90,

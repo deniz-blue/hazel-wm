@@ -37,7 +37,7 @@ impl LayerProperties {
     }
 }
 
-pub fn edge_name(edge: Anchor) -> Option<&'static str> {
+pub const fn edge_name(edge: Anchor) -> Option<&'static str> {
     match edge {
         Anchor::TOP => Some("top"),
         Anchor::BOTTOM => Some("bottom"),

@@ -71,11 +71,11 @@ impl PendingFrame {
         fail(&self.frame, &self.session, FailureReason::BufferConstraints);
     }
 
-    pub fn size(&self) -> Size<i32, Physical> {
+    pub const fn size(&self) -> Size<i32, Physical> {
         self.size
     }
 
-    pub fn target(&self) -> &CaptureTarget {
+    pub const fn target(&self) -> &CaptureTarget {
         &self.target
     }
 }
@@ -96,7 +96,7 @@ impl ImageCaptureState {
         }
     }
 
-    pub fn has_pending(&self) -> bool {
+    pub const fn has_pending(&self) -> bool {
         !self.pending.is_empty()
     }
 

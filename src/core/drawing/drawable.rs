@@ -96,7 +96,7 @@ pub enum Drawable {
 }
 
 impl Drawable {
-    pub fn placement(&self) -> &DrawablePlacement {
+    pub const fn placement(&self) -> &DrawablePlacement {
         match self {
             Self::Rect(rect) => &rect.placement,
             Self::Text(text) => &text.placement,
@@ -105,7 +105,7 @@ impl Drawable {
         }
     }
 
-    pub fn placement_mut(&mut self) -> &mut DrawablePlacement {
+    pub const fn placement_mut(&mut self) -> &mut DrawablePlacement {
         match self {
             Self::Rect(rect) => &mut rect.placement,
             Self::Text(text) => &mut text.placement,
@@ -114,7 +114,7 @@ impl Drawable {
         }
     }
 
-    pub fn kind(&self) -> &'static str {
+    pub const fn kind(&self) -> &'static str {
         match self {
             Self::Rect(_) => "rect",
             Self::Text(_) => "text",
@@ -123,7 +123,7 @@ impl Drawable {
         }
     }
 
-    pub fn type_name(&self) -> &'static str {
+    pub const fn type_name(&self) -> &'static str {
         match self {
             Self::Rect(_) => "DrawableRect",
             Self::Text(_) => "DrawableText",

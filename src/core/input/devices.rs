@@ -121,7 +121,7 @@ impl SettingsChanges {
         }
     }
 
-    pub fn any(self) -> bool {
+    pub const fn any(self) -> bool {
         self.seat || self.keyboard || self.tap_to_click || self.natural_scroll
     }
 }

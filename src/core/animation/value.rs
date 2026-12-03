@@ -13,7 +13,7 @@ pub enum ValueKind {
 }
 
 impl ValueKind {
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         match self {
             Self::Number => "number",
             Self::Point => "Point",
@@ -24,7 +24,7 @@ impl ValueKind {
         }
     }
 
-    fn component_count(self) -> usize {
+    const fn component_count(self) -> usize {
         match self {
             Self::Number => 1,
             Self::Point | Self::Size => 2,
@@ -46,32 +46,32 @@ pub struct Value {
 }
 
 impl Value {
-    pub fn zero(kind: ValueKind) -> Self {
+    pub const fn zero(kind: ValueKind) -> Self {
         Self { kind, components: [0.0; 4] }
     }
 
-    pub fn number(number: f64) -> Self {
+    pub const fn number(number: f64) -> Self {
         Self { kind: ValueKind::Number, components: [number, 0.0, 0.0, 0.0] }
     }
 
-    pub fn point(point: Point<f64, Logical>) -> Self {
+    pub const fn point(point: Point<f64, Logical>) -> Self {
         Self { kind: ValueKind::Point, components: [point.x, point.y, 0.0, 0.0] }
     }
 
-    pub fn size(size: Size<f64, Logical>) -> Self {
+    pub const fn size(size: Size<f64, Logical>) -> Self {
         Self { kind: ValueKind::Size, components: [size.w, size.h, 0.0, 0.0] }
     }
 
-    pub fn rect(rect: Rectangle<f64, Logical>) -> Self {
+    pub const fn rect(rect: Rectangle<f64, Logical>) -> Self {
         Self { kind: ValueKind::Rect, components: [rect.loc.x, rect.loc.y, rect.size.w, rect.size.h] }
     }
 
-    pub fn rect_of(position: &Value, size: &Value) -> Self {
+    pub const fn rect_of(position: &Value, size: &Value) -> Self {
         let ([x, y, ..], [width, height, ..]) = (position.components, size.components);
         Self { kind: ValueKind::Rect, components: [x, y, width, height] }
     }
 
-    pub fn part_of_rect(&self, part: RectPart) -> Value {
+    pub const fn part_of_rect(&self, part: RectPart) -> Value {
         let [x, y, width, height] = self.components;
         match part {
             RectPart::Position => Self { kind: ValueKind::Point, components: [x, y, 0.0, 0.0] },
@@ -79,7 +79,7 @@ impl Value {
         }
     }
 
-    pub fn insets(sides: [f64; 4]) -> Self {
+    pub const fn insets(sides: [f64; 4]) -> Self {
         Self { kind: ValueKind::Insets, components: sides }
     }
 
@@ -92,11 +92,11 @@ impl Value {
         Self { kind: ValueKind::Color, components: [l, a, b, alpha] }
     }
 
-    pub fn as_number(&self) -> f64 {
+    pub const fn as_number(&self) -> f64 {
         self.components[0]
     }
 
-    pub fn as_point(&self) -> Point<f64, Logical> {
+    pub const fn as_point(&self) -> Point<f64, Logical> {
         Point::new(self.components[0], self.components[1])
     }
 

@@ -76,7 +76,7 @@ impl ClassTypedef {
         !self.methods.is_empty() || self.events.is_some() || self.is_global()
     }
 
-    fn is_global(&self) -> bool {
+    const fn is_global(&self) -> bool {
         !self.constructors.is_empty() || !self.functions.is_empty()
     }
 

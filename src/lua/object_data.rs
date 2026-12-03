@@ -63,7 +63,7 @@ impl DataOwner {
         }
     }
 
-    pub fn kind(&self) -> &'static str {
+    pub const fn kind(&self) -> &'static str {
         match self {
             Self::Window(_) => "window",
             Self::Layer(_) => "layer",

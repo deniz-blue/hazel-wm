@@ -107,7 +107,7 @@ impl FromLua for ProcessOptions {
 }
 
 impl ProcessOptions {
-    fn watch(&self) -> Watch {
+    const fn watch(&self) -> Watch {
         Watch {
             stdout: self.on_stdout.is_some(),
             stderr: self.on_stderr.is_some(),

@@ -14,7 +14,7 @@ impl AnimatedProperty {
         self.animation.clone()
     }
 
-    pub fn is_set(&self) -> bool {
+    pub const fn is_set(&self) -> bool {
         self.animation.is_some()
     }
 
@@ -43,7 +43,7 @@ impl AnimatedProperty {
         self.animation.as_ref().is_none_or(|animation| animation.settled(now_ms))
     }
 
-    pub fn assignments(&self) -> u64 {
+    pub const fn assignments(&self) -> u64 {
         self.assignments
     }
 }
