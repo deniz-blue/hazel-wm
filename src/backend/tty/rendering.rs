@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use smithay::{
     backend::drm::{DrmNode, compositor::FrameFlags},
     reexports::{
@@ -14,7 +12,10 @@ use tracing::info;
 
 use crate::{
     backend::Backend,
-    core::{Hazel, output::is_output_drawn},
+    core::{
+        Hazel,
+        output::{is_output_drawn, refresh_interval},
+    },
 };
 
 impl Hazel {
@@ -23,6 +24,8 @@ impl Hazel {
             return;
         }
         self.prepare_frame();
+        let Some(output) = self.backend.as_tty().and_then(|tty| tty.output_on(node, crtc)) else { return };
+        self.apply_commits_timed_for_next_refresh(&output);
         let Backend::Udev(tty) = &mut self.backend else { return };
 
         let Some(device) = tty.output_devices.get_mut(&node) else {
@@ -32,7 +35,6 @@ impl Hazel {
             return;
         };
 
-        let output = surface.output.clone();
         if surface.render_generation != generation || !is_output_drawn(&output) {
             return;
         }
@@ -51,23 +53,22 @@ impl Hazel {
         };
         if queued {
             surface.frame_queued_by_generation = Some(generation);
+            info!("Flip on {} ({} elements)", output.name(), elements.len());
         }
 
+        self.latch_fifo_barriers(&output);
         self.compositor.send_frame_callbacks(&output);
 
         if queued {
-            info!("Flip on {} ({} elements)", output.name(), elements.len());
             return;
         }
 
-        if let Some(refresh) = output.current_mode().map(|m| m.refresh) {
-            let interval = Duration::from_micros(1_000_000 / refresh as u64);
-            let timer = Timer::from_duration(interval);
-            let h = handle.clone();
-            let _ = handle.insert_source(timer, move |_, (), state: &mut Self| {
-                state.render_tty_output(node, crtc, generation, &h);
-                TimeoutAction::Drop
-            });
-        }
+        let timer = Timer::from_duration(refresh_interval(&output));
+        let h = handle.clone();
+        let _ = handle.insert_source(timer, move |_, (), state: &mut Self| {
+            state.release_latched_fifo_barriers(&output);
+            state.render_tty_output(node, crtc, generation, &h);
+            TimeoutAction::Drop
+        });
     }
 }

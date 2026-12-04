@@ -82,6 +82,10 @@ fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::H
 }
 
 impl HazelTtyBackend {
+    fn output_on(&self, node: DrmNode, crtc: crtc::Handle) -> Option<Output> {
+        Some(self.output_devices.get(&node)?.surfaces.get(&crtc)?.output.clone())
+    }
+
     pub fn show_output(&mut self, output: &Output, drawn: bool, loop_handle: &LoopHandle<'static, Hazel>) {
         let found = self.output_devices.iter_mut().find_map(|(node, device)| {
             device.surfaces.iter_mut().find(|(_, surface)| surface.output == *output).map(|(crtc, surface)| (*node, *crtc, surface))

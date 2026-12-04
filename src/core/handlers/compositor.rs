@@ -22,6 +22,7 @@ impl CompositorHandler for Hazel {
 
     fn new_surface(&mut self, surface: &WlSurface) {
         surface_created(surface);
+        Self::watch_for_commit_timestamps(surface);
     }
 
     fn destroyed(&mut self, surface: &WlSurface) {
@@ -29,6 +30,7 @@ impl CompositorHandler for Hazel {
     }
 
     fn commit(&mut self, surface: &WlSurface) {
+        self.track_fifo_barrier(surface);
         self.compositor.remember_imported_frame_before_commit(surface);
         self.compositor.remember_frame_if_unmapping(surface);
         on_commit_buffer_handler::<Self>(surface);

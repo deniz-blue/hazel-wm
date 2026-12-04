@@ -8,7 +8,7 @@ use tracing::{debug, error};
 
 use crate::{
     backend::{Backend, BackendKind},
-    core::{compositor::HazelCompositor, processes::ProcessEvent},
+    core::{commit_barriers::CommitBarriers, compositor::HazelCompositor, processes::ProcessEvent},
     lua::{
         api::wm::Wm,
         compositor_dir::{CompositorDirWatch, compositor_dir},
@@ -24,6 +24,7 @@ pub mod blur;
 pub mod capture;
 pub mod client_state;
 pub mod clipboard;
+pub mod commit_barriers;
 pub mod compositor;
 pub mod corner_cutout;
 mod cursor_rendering;
@@ -55,6 +56,7 @@ pub struct Hazel {
     pub display_handle: DisplayHandle,
     pub loop_signal: LoopSignal,
     pub compositor: HazelCompositor,
+    pub commit_barriers: CommitBarriers,
     pub backend: Backend,
     pub lua: HazelLua,
     pub processes: processes::Processes,
@@ -117,6 +119,7 @@ impl Hazel {
             display_handle,
             loop_signal: event_loop.get_signal(),
             compositor,
+            commit_barriers: CommitBarriers::default(),
             lua: HazelLua::new_uninit(),
             backend,
             processes: processes::Processes::default(),

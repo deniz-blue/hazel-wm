@@ -1,4 +1,4 @@
-use std::{cell::Cell, error::Error as StdError, rc::Rc};
+use std::{cell::Cell, error::Error as StdError, rc::Rc, time::Instant};
 
 use smithay::{
     backend::{
@@ -45,6 +45,22 @@ const fn flipped_vertically_after(transform: Transform) -> Transform {
 
 fn framebuffer_tracker(output: &Output, size: Size<i32, Physical>) -> OutputDamageTracker {
     OutputDamageTracker::new(size, output.current_scale().fractional_scale(), framebuffer_transform(output))
+}
+
+// winit holds the redraw after a submitted frame until the host's frame callback. After a redraw that submits nothing, the next follows at once.
+struct HostRefresh {
+    frame_submitted: bool,
+    last: Instant,
+}
+
+impl HostRefresh {
+    fn has_passed(&mut self) -> bool {
+        let passed = std::mem::take(&mut self.frame_submitted) || self.last.elapsed() >= FRAME_INTERVAL;
+        if passed {
+            self.last = Instant::now();
+        }
+        passed
+    }
 }
 
 #[derive(Default)]
@@ -121,6 +137,7 @@ impl HazelWinitBackend {
 
         let mut window_tracker = WindowTracker::default();
         let mut next_buffer_age = 0;
+        let mut host_refresh = HostRefresh { frame_submitted: false, last: Instant::now() };
         let requested_size: Rc<Cell<Option<Size<i32, Physical>>>> = Rc::new(Cell::new(None));
         let pending_size = requested_size.clone();
         let cloned_output = output.clone();
@@ -145,6 +162,13 @@ impl HazelWinitBackend {
                     let size = backend.window_size();
                     adopt_window_size(state, &cloned_output, size);
                     state.prepare_frame();
+                    if host_refresh.has_passed() {
+                        state.release_latched_fifo_barriers(&cloned_output);
+                        for output in state.compositor.virtual_outputs() {
+                            state.release_latched_fifo_barriers(&output);
+                        }
+                    }
+                    state.apply_commits_timed_for_next_refresh(&cloned_output);
                     let age = next_buffer_age;
 
                     let feedback = state.compositor.take_presentation_feedback(&cloned_output);
@@ -172,13 +196,19 @@ impl HazelWinitBackend {
                     };
                     if let Some(damage) = damage {
                         match backend.submit(Some(&damage)) {
-                            Ok(()) => state.compositor.send_presentation_feedback(feedback, FRAME_INTERVAL),
+                            Ok(()) => {
+                                host_refresh.frame_submitted = true;
+                                state.compositor.send_presentation_feedback(feedback, FRAME_INTERVAL);
+                            }
                             Err(e) => error!("Could not submit the frame: {e}"),
                         }
                         next_buffer_age = backend.buffer_age().unwrap_or_default();
                     }
+                    state.latch_fifo_barriers(&cloned_output);
                     serve_capture_requests(state, backend.renderer(), &cloned_output, size, true);
                     for output in state.compositor.virtual_outputs() {
+                        state.apply_commits_timed_for_next_refresh(&output);
+                        state.latch_fifo_barriers(&output);
                         let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
                         serve_capture_requests(state, backend.renderer(), &output, size, false);
                         state.compositor.send_layer_frame_callbacks(&output);

@@ -59,17 +59,16 @@ impl HazelCompositor {
         }
     }
 
+    pub fn pointer_surfaces_on(&self, output: &Output) -> impl Iterator<Item = &WlSurface> {
+        let area = self.drawn_output_area(output).map(smithay::utils::Rectangle::to_f64);
+        let on_output = self.pointers.iter().filter(move |(pointer, _)| area.is_some_and(|area| area.contains(pointer.current_location())));
+        on_output.flat_map(|(_, state)| state.app_cursor_surface().into_iter().chain(state.live_drag_icon().map(|icon| &icon.surface)))
+    }
+
     pub fn send_pointer_surface_frame_callbacks(&self, output: &Output) {
-        let Some(area) = self.drawn_output_area(output) else {
-            return;
-        };
         let time = Duration::from(self.presentation_clock.now());
-        let on_output = self.pointers.iter().filter(|(pointer, _)| area.to_f64().contains(pointer.current_location()));
-        for (_, state) in on_output {
-            let drag_icon = state.live_drag_icon().map(|icon| &icon.surface);
-            for surface in state.app_cursor_surface().into_iter().chain(drag_icon) {
-                send_frames_surface_tree(surface, output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
-            }
+        for surface in self.pointer_surfaces_on(output) {
+            send_frames_surface_tree(surface, output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
         }
     }
 

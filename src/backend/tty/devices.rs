@@ -10,6 +10,7 @@ use smithay::{
         egl::{EGLDevice, EGLDisplay},
         session::Session,
     },
+    output::Output,
     reexports::{calloop::LoopHandle, drm::control::crtc, rustix::fs::OFlags},
     utils::DeviceFd,
 };
@@ -86,7 +87,11 @@ impl HazelTtyBackend {
                 let (Some(meta), Backend::Udev(tty)) = (*meta, &mut state.backend) else {
                     return;
                 };
-                if let Some(generation) = tty.on_vblank(node, crtc, meta) {
+                let Some((output, next_generation)) = tty.on_vblank(node, crtc, meta) else {
+                    return;
+                };
+                state.release_latched_fifo_barriers(&output);
+                if let Some(generation) = next_generation {
                     start_rendering(&handle, node, crtc, generation);
                 }
             }
@@ -106,9 +111,10 @@ impl HazelTtyBackend {
         Ok(())
     }
 
-    fn on_vblank(&mut self, node: DrmNode, crtc: crtc::Handle, _meta: DrmEventMetadata) -> Option<u64> {
+    fn on_vblank(&mut self, node: DrmNode, crtc: crtc::Handle, _meta: DrmEventMetadata) -> Option<(Output, Option<u64>)> {
         let surface = self.output_devices.get_mut(&node)?.surfaces.get_mut(&crtc)?;
         let _ = surface.compositor.frame_submitted();
-        surface.frame_queued_by_generation.take().filter(|generation| *generation == surface.render_generation)
+        let next_generation = surface.frame_queued_by_generation.take().filter(|generation| *generation == surface.render_generation);
+        Some((surface.output.clone(), next_generation))
     }
 }

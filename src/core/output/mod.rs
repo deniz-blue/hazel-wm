@@ -1,7 +1,10 @@
 pub mod edid;
 pub mod position;
 
-use std::cell::{Cell, RefCell};
+use std::{
+    cell::{Cell, RefCell},
+    time::Duration,
+};
 
 use smithay::{
     desktop::layer_map_for_output,
@@ -52,6 +55,12 @@ pub fn is_output_powered(output: &Output) -> bool {
 
 pub fn is_output_drawn(output: &Output) -> bool {
     !is_output_ignored(output) && is_output_powered(output)
+}
+
+pub fn refresh_interval(output: &Output) -> Duration {
+    // wl_output and smithay give the refresh rate in mHz.
+    let millihertz = output.current_mode().and_then(|mode| u64::try_from(mode.refresh).ok()).filter(|refresh| *refresh > 0).unwrap_or(60_000);
+    Duration::from_nanos(1_000_000_000_000 / millihertz)
 }
 
 pub fn check_output_scale(scale: f64) -> Result<(), String> {
@@ -276,6 +285,13 @@ mod tests {
         output_switches(&output).powered.set(true);
         output_switches(&output).ignored.set(true);
         assert!(!is_output_drawn(&output));
+    }
+
+    #[test]
+    fn a_refresh_rate_in_millihertz_gives_the_time_between_frames() {
+        let output = output("DP-1");
+        output.change_current_state(Some(Mode { size: (800, 600).into(), refresh: 144_000 }), None, None, None);
+        assert_eq!(refresh_interval(&output), Duration::from_nanos(6_944_444));
     }
 
     #[test]

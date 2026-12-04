@@ -2,6 +2,7 @@ use crate::core::{GlobalHazel, Hazel, window::shell_window::ShellWindow};
 
 impl Hazel {
     pub fn finish_event_loop_turn(&mut self) {
+        self.release_overdue_commit_barriers();
         GlobalHazel::execute(self, |hazel| {
             hazel.emit_pending_focus_changes();
             hazel.emit_pending_cursor_shape_changes();
