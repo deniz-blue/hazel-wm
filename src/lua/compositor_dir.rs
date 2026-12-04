@@ -1,4 +1,9 @@
-use std::{ffi::OsString, fmt, path::PathBuf, time::Duration};
+use std::{
+    ffi::OsString,
+    fmt,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use calloop_notify::notify::{RecursiveMode, Watcher};
 use smithay::reexports::calloop::{
@@ -107,6 +112,10 @@ fn request_reload_after(handle: &LoopHandle<'static, Hazel>, delay: Duration) ->
     timer.inspect_err(|e| error!("Could not schedule a reload: {e}")).ok()
 }
 
+fn is_hidden_below(dir: &Path, path: &Path) -> bool {
+    path.strip_prefix(dir).is_ok_and(|below| below.components().any(|part| part.as_os_str().as_encoded_bytes().starts_with(b".")))
+}
+
 pub struct CompositorDirWatch {
     pub dir: PathBuf,
     pub token: RegistrationToken,
@@ -116,11 +125,13 @@ impl CompositorDirWatch {
     pub fn start(handle: &LoopHandle<'static, Hazel>, dir: PathBuf) -> Result<Self, Box<dyn std::error::Error>> {
         let mut notify_source = calloop_notify::NotifySource::new()?;
         notify_source.watch(&dir, RecursiveMode::Recursive)?;
+        let reported_under = std::path::absolute(&dir)?;
         let loop_handle = handle.clone();
         let mut pending_reload = None;
         let token = handle
             .insert_source(notify_source, move |event, (), _| {
-                if !event.kind.is_modify() {
+                let only_hidden = !event.paths.is_empty() && event.paths.iter().all(|path| is_hidden_below(&reported_under, path));
+                if !event.kind.is_modify() || only_hidden {
                     return;
                 }
                 if let Some(superseded) = pending_reload.take() {
@@ -264,5 +275,25 @@ mod tests {
         server.dispatch_events_for(QUIET_BEFORE_RELOAD * 2);
         assert!(server.hazel.reload_requested);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn writes_to_dot_files_and_into_dot_folders_do_not_reload() {
+        let home = scratch_home("hidden");
+        let dir = home.join(".config/hazel");
+        write_main(&dir);
+        fs::create_dir_all(dir.join(".git")).unwrap();
+        let mut server = HeadlessHazel::start();
+        let _watch = CompositorDirWatch::start(&server.hazel.compositor.loop_handle, dir.clone()).unwrap();
+        for hidden in [".luarc.json", ".main.lua.swp", ".git/index.lock"] {
+            fs::write(dir.join(hidden), "written").unwrap();
+        }
+        fs::rename(dir.join(".git/index.lock"), dir.join(".git/index")).unwrap();
+        server.dispatch_events_for(QUIET_BEFORE_RELOAD * 2);
+        assert!(!server.hazel.reload_requested);
+        fs::rename(dir.join(".main.lua.swp"), dir.join("main.lua")).unwrap();
+        server.dispatch_events_for(QUIET_BEFORE_RELOAD * 2);
+        assert!(server.hazel.reload_requested);
+        fs::remove_dir_all(&home).unwrap();
     }
 }

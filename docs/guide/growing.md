@@ -71,7 +71,7 @@ For completion and type checking in your editor, Hazel writes its type definitio
 
 ## Reloading
 
-Saving any file in the directory, or in a directory under it, reloads the config. So does [`wm:reload()`](/reference/Wm#reload).
+Saving any file in the directory, or in a directory under it, reloads the config, except files and directories whose names start with a dot, such as `.git`. So does [`wm:reload()`](/reference/Wm#reload).
 
 The old config gets [`unload`](/reference/Wm#unload) first. The new one starts in a fresh Lua state with a new `wm`, and these carry over:
 
