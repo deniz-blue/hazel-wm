@@ -1,15 +1,15 @@
 use smithay::{
     backend::renderer::utils::with_renderer_surface_state,
-    input::pointer::PointerHandle,
+    input::{Seat, pointer::PointerHandle},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    utils::{Logical, Point, Rectangle},
+    utils::{IsAlive, Logical, Point, Rectangle},
     wayland::{
         compositor::{RectangleKind, RegionAttributes},
         pointer_constraints::{PointerConstraint, with_pointer_constraint},
     },
 };
 
-use crate::core::Hazel;
+use crate::core::{Hazel, compositor::HazelCompositor};
 
 #[derive(Debug, PartialEq)]
 pub enum ConstraintEffect {
@@ -49,7 +49,60 @@ fn active_constraint(surface: &WlSurface, pointer: &PointerHandle<Hazel>) -> Opt
     })
 }
 
+impl HazelCompositor {
+    pub fn leave_constraint_to_config(&mut self, surface: &WlSurface, pointer: &PointerHandle<Hazel>) {
+        let surfaces = &mut self.pointers.entry(pointer.clone()).or_default().surfaces_with_constraints_left_to_config;
+        if !surfaces.contains(surface) {
+            surfaces.push(surface.clone());
+        }
+    }
+
+    pub fn take_back_constraint_from_config(&mut self, surface: &WlSurface, pointer: &PointerHandle<Hazel>) {
+        if let Some(state) = self.pointers.get_mut(pointer) {
+            state.surfaces_with_constraints_left_to_config.retain(|left| left != surface && left.alive());
+        }
+    }
+
+    fn is_constraint_left_to_config(&self, surface: &WlSurface, pointer: &PointerHandle<Hazel>) -> bool {
+        self.pointers.get(pointer).is_some_and(|state| state.surfaces_with_constraints_left_to_config.contains(surface))
+    }
+
+    fn is_pointer_in_constraint_region(&self, surface: &WlSurface, pointer: &PointerHandle<Hazel>) -> bool {
+        let location = pointer.current_location();
+        let Some((_, origin)) = self.input_under(location).filter(|(under, _)| under == surface) else {
+            return false;
+        };
+        let on_surface = (location - origin).to_i32_floor();
+        with_pointer_constraint(surface, pointer, |constraint| {
+            constraint.is_some_and(|constraint| constraint.region().is_none_or(|region| region.contains(on_surface)))
+        })
+    }
+
+    fn constraint_due_to_switch(&self, seat: &Seat<Hazel>) -> Option<(WlSurface, PointerHandle<Hazel>)> {
+        let pointer = seat.get_pointer()?;
+        let surface = pointer.current_focus()?;
+        let active = with_pointer_constraint(&surface, &pointer, |constraint| constraint.map(|constraint| constraint.is_active()))?;
+        if self.is_constraint_left_to_config(&surface, &pointer) {
+            return None;
+        }
+        let focused = self.has_keyboard_focus_on(seat, &surface);
+        let due = if active { !focused } else { focused && self.is_pointer_in_constraint_region(&surface, &pointer) };
+        due.then_some((surface, pointer))
+    }
+}
+
 impl Hazel {
+    pub fn switch_pointer_constraints_with_keyboard_focus(&mut self) {
+        let due: Vec<_> = self.compositor.seats.values().filter_map(|seat| self.compositor.constraint_due_to_switch(seat)).collect();
+        for (surface, pointer) in due {
+            with_pointer_constraint(&surface, &pointer, |constraint| match constraint {
+                Some(constraint) if constraint.is_active() => constraint.deactivate(self, &surface, &pointer),
+                Some(constraint) => constraint.activate(),
+                None => {}
+            });
+        }
+    }
+
     pub fn constraint_effect(&self, pointer: &PointerHandle<Self>, held: Option<&(WlSurface, Point<f64, Logical>)>) -> ConstraintEffect {
         let Some((surface, origin)) = held else {
             return ConstraintEffect::Free;

@@ -772,6 +772,9 @@ function PointerGestureEvent:prevent_default() end
 ---@operator concat(any): string
 local PointerConstraint = {}
 
+--- Hazel does not activate or deactivate the constraint itself
+function PointerConstraint:prevent_default() end
+
 function PointerConstraint:activate() end
 
 function PointerConstraint:deactivate() end

@@ -50,8 +50,16 @@ impl PointerConstraint {
         });
     }
 
+    fn prevent_default(&self) -> mlua::Result<()> {
+        GlobalHazel::try_with(|hazel| {
+            hazel.compositor.leave_constraint_to_config(&self.surface, &self.pointer);
+            Ok(())
+        })
+    }
+
     fn deactivate(&self) -> mlua::Result<()> {
         GlobalHazel::try_with(|hazel| {
+            hazel.compositor.leave_constraint_to_config(&self.surface, &self.pointer);
             with_pointer_constraint(&self.surface, &self.pointer, |constraint| {
                 if let Some(constraint) = constraint
                     && constraint.is_active()
@@ -77,6 +85,7 @@ impl UserData for PointerConstraint {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "PointerConstraint");
         add_text_metamethods(methods, |_, this| Ok(format!("PointerConstraint({})", this.kind().unwrap_or("gone"))));
+        methods.add_typed_method("prevent_default() # Hazel does not activate or deactivate the constraint itself", |_, this, (): ()| this.prevent_default());
         methods.add_typed_method("activate()", |_, this, (): ()| {
             this.activate();
             Ok(())

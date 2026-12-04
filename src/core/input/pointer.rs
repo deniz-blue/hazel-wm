@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use smithay::{
     input::pointer::CursorImageStatus,
     output::Output,
+    reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, Rectangle},
 };
 
@@ -20,6 +21,7 @@ pub struct PointerState {
     pub cursor: CursorSettings,
     pub gesture: Option<ActiveGesture>,
     pub window_drag: Option<WindowDrag>,
+    pub surfaces_with_constraints_left_to_config: Vec<WlSurface>,
     pub id: u64,
 }
 
@@ -40,6 +42,7 @@ impl PointerState {
             cursor: CursorSettings::default(),
             gesture: None,
             window_drag: None,
+            surfaces_with_constraints_left_to_config: vec![],
             id: {
                 static NEXT: AtomicU64 = AtomicU64::new(1);
                 NEXT.fetch_add(1, Ordering::Relaxed)

@@ -9,6 +9,7 @@ use crate::{core::Hazel, lua::api::input::constraints::PointerConstraint};
 
 impl PointerConstraintsHandler for Hazel {
     fn new_constraint(&mut self, surface: &WlSurface, pointer: &PointerHandle<Self>) {
+        self.compositor.take_back_constraint_from_config(surface, pointer);
         let _ = self.wm().input.events.emit(PointerConstraint::EVENT_NAME, PointerConstraint { surface: surface.clone(), pointer: pointer.clone() });
     }
 

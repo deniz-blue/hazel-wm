@@ -17,6 +17,7 @@ mod object_data;
 mod odd_arguments;
 mod output_properties;
 mod output_slides;
+mod pointer_constraints;
 mod points;
 mod size_configures;
 mod synthetic_input;

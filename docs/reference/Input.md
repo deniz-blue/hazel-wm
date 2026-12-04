@@ -133,4 +133,4 @@ An app such as a remote desktop viewer or a virtual machine wants the keys that 
 
 An app, usually a game, wants to lock the pointer in place or keep it inside an area.
 
-- Nothing happens until a handler calls `constraint:activate()`. See [PointerConstraint](./PointerConstraint).
+- Hazel puts it in effect itself while the window has keyboard focus and the pointer is over it. A handler refuses with `constraint:prevent_default()`. See [PointerConstraint](./PointerConstraint).

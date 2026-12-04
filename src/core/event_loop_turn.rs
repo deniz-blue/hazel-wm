@@ -24,6 +24,7 @@ impl Hazel {
         });
 
         self.compositor.restack();
+        self.switch_pointer_constraints_with_keyboard_focus();
         self.sync_foreign_toplevels();
         self.sync_output_management();
         self.sync_output_power();

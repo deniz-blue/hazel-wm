@@ -2,15 +2,18 @@
 
 An app's request to lock the pointer in place or keep it inside an area, as games and remote desktop viewers ask for. It arrives with the [`pointer_constraint`](./Input#pointer_constraint) request.
 
-- Inactive until a handler calls [`activate`](#activate).
+- Needs no handler. Hazel puts it in effect while the window has keyboard focus on the pointer's seat and the pointer is over the surface, inside the area the app gave.
+- Hazel takes it out when the window loses focus. An app that asks while unfocused gets it once its window is focused.
+- A layer that asks is treated the same way.
+- After [`prevent_default`](#prevent_default) Hazel does neither, and only [`activate`](#activate) and [`deactivate`](#deactivate) switch it.
 - An active constraint only acts while the pointer is over the surface that asked.
 
-Granting constraints only to the window with keyboard focus:
+Refusing one app:
 
 ```lua
 wm.input:on("pointer_constraint", function(constraint)
 	local asking = constraint.window
-	if asking and #asking.focused_seats > 0 then constraint:activate() end
+	if asking and asking.app_id == "org.remmina.Remmina" then constraint:prevent_default() end
 end)
 ```
 
@@ -44,6 +47,13 @@ The window that asked, also when one of its popups asked.
 
 ## Methods
 
+### `constraint:prevent_default() -> nil` {#prevent_default}
+
+Hazel no longer activates or deactivates this constraint itself. Call it in the [`pointer_constraint`](./Input#pointer_constraint) handler to refuse the request.
+
+- A constraint that is already active stays active.
+- Lasts as long as the constraint. A new request from the app starts over.
+
 ### `constraint:activate() -> nil` {#activate}
 
 Puts the constraint in effect and tells the app. While the pointer is over the surface:
@@ -53,19 +63,26 @@ Puts the constraint in effect and tells the app. While the pointer is over the s
 
 Does nothing when already active or destroyed.
 
+- Hazel still takes it out when the window isn't focused, unless [`prevent_default`](#prevent_default) was called.
+
 ### `constraint:deactivate() -> nil` {#deactivate}
 
-Takes the constraint out of effect and tells the app, for example when its window loses focus.
+Takes the constraint out of effect and tells the app. Hazel doesn't put it back, as after [`prevent_default`](#prevent_default).
 
-- Does nothing when not active or destroyed.
+- Nothing is sent to the app when the constraint isn't active.
+
+Switching a lock with a key instead of by focus:
 
 ```lua
+local asked
+
 wm.input:on("pointer_constraint", function(constraint)
-	local asking = constraint.window
-	if not asking then return end
-	constraint:activate()
-	asking:on("focus", function(_, focused)
-		if focused then constraint:activate() else constraint:deactivate() end
-	end)
+	constraint:prevent_default()
+	asked = constraint
+end)
+
+wm.input:on("key", function(event)
+	if not (asked and event.pressed and event.raw_key == Key.F12) then return end
+	if asked.is_active then asked:deactivate() else asked:activate() end
 end)
 ```

@@ -69,6 +69,11 @@ impl HazelCompositor {
         self.focus_target_of_surface(&surface)
     }
 
+    pub fn has_keyboard_focus_on(&self, seat: &Seat<Hazel>, surface: &WlSurface) -> bool {
+        let target = self.focus_target_of_surface(surface);
+        target.is_some() && self.keyboard_focus_target_of(seat) == target
+    }
+
     pub fn seats_focusing_window(&self, window: &Window) -> Vec<Seat<Hazel>> {
         let mut seats: Vec<_> =
             self.seats.values().filter(|seat| self.keyboard_focus_target_of(seat) == Some(FocusTarget::Window(window.clone()))).cloned().collect();
