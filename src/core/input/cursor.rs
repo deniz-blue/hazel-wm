@@ -161,7 +161,7 @@ fn themed_images(theme: &str, icon: CursorIcon) -> Vec<CursorImage> {
             return images;
         }
     }
-    Vec::new()
+    vec![]
 }
 
 fn closest_size(images: &[Rc<CursorImage>], pixels: f64) -> u32 {

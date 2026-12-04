@@ -26,7 +26,7 @@ pub struct CornerRadius {
 }
 
 impl CornerRadius {
-    pub fn all(radius: f64) -> Self {
+    pub const fn all(radius: f64) -> Self {
         Self { top_left: radius, top_right: radius, bottom_right: radius, bottom_left: radius }
     }
 
@@ -233,7 +233,7 @@ impl CornerCutout {
         Some(Self { area, radii: radius.physical_in(area.size, scale), program })
     }
 
-    pub fn shape(&self) -> (Rectangle<i32, Physical>, [f32; 4]) {
+    pub const fn shape(&self) -> (Rectangle<i32, Physical>, [f32; 4]) {
         (self.area, self.radii)
     }
 

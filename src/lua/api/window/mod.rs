@@ -88,7 +88,7 @@ impl Window {
     }
 }
 
-fn decoration_name(mode: Option<DecorationMode>) -> &'static str {
+const fn decoration_name(mode: Option<DecorationMode>) -> &'static str {
     match mode {
         Some(DecorationMode::ServerSide) => "server",
         Some(DecorationMode::ClientSide) => "client",

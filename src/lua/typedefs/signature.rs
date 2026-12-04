@@ -32,7 +32,7 @@ fn split_description(text: &str) -> (&str, Option<&str>) {
 }
 
 fn split_top_level(text: &str, separator: char) -> Vec<&str> {
-    let mut parts = Vec::new();
+    let mut parts = vec![];
     let mut depth = 0i32;
     let mut start = 0;
     for (index, character) in text.char_indices() {
@@ -75,7 +75,7 @@ impl<'a> FunctionSignature<'a> {
         let name = signature[..open].trim();
         let params_text = signature[open + 1..close].trim();
         let params = if params_text.is_empty() {
-            Vec::new()
+            vec![]
         } else {
             split_top_level(params_text, ',')
                 .into_iter()

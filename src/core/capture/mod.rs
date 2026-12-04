@@ -40,7 +40,7 @@ impl CaptureRequest {
 }
 
 impl Hazel {
-    pub fn has_pending_captures(&self) -> bool {
+    pub const fn has_pending_captures(&self) -> bool {
         self.compositor.protocols.screencopy.has_pending() || self.compositor.protocols.image_capture.has_pending()
     }
 

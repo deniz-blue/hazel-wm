@@ -72,11 +72,11 @@ fn write_events(out: &mut String, class: &str, events: &EventList) {
 }
 
 impl ClassTypedef {
-    fn has_table(&self) -> bool {
+    const fn has_table(&self) -> bool {
         !self.methods.is_empty() || self.events.is_some() || self.is_global()
     }
 
-    fn is_global(&self) -> bool {
+    const fn is_global(&self) -> bool {
         !self.constructors.is_empty() || !self.functions.is_empty()
     }
 

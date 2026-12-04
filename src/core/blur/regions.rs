@@ -9,7 +9,7 @@ use smithay::{
 };
 
 fn blur_region_rects(region: &RegionAttributes, surface: Rectangle<i32, Logical>) -> Vec<Rectangle<i32, Logical>> {
-    region.rects.iter().fold(Vec::new(), |mut rects, (kind, rect)| match kind {
+    region.rects.iter().fold(vec![], |mut rects, (kind, rect)| match kind {
         RectangleKind::Add => {
             let added = rect.intersection(surface).map(|rect| Rectangle::subtract_rects_many([rect], rects.iter().copied())).unwrap_or_default();
             rects.extend(added);
@@ -47,7 +47,7 @@ impl SurfaceTreePlacement {
     }
 
     pub(super) fn blur_regions(&self, surface: &WlSurface) -> Vec<Rectangle<i32, Physical>> {
-        let mut regions = Vec::new();
+        let mut regions = vec![];
         let scale = self.scale;
         with_surface_tree_downward(
             surface,
@@ -57,8 +57,11 @@ impl SurfaceTreePlacement {
                 None => TraversalAction::SkipChildren,
             },
             |_, states, location| {
-                let Some((offset, size)) = surface_offset(states) else { return };
-                let Some(region) = states.cached_state.get::<BackgroundEffectSurfaceCachedState>().current().blur_region.clone() else { return };
+                let (Some((offset, size)), Some(region)) =
+                    (surface_offset(states), states.cached_state.get::<BackgroundEffectSurfaceCachedState>().current().blur_region.clone())
+                else {
+                    return;
+                };
                 let location = *location + offset.to_f64().to_physical(scale);
                 for rect in blur_region_rects(&region, Rectangle::from_size(size)) {
                     let area = Rectangle::new(location + rect.loc.to_f64().to_physical(scale), rect.size.to_f64().to_physical(scale));

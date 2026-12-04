@@ -30,7 +30,7 @@ fn framebuffer_transform(output: &Output) -> Transform {
 }
 
 /// `Transform + Transform` only adds degrees and xors the flip, which is not a composition for the 90 and 270 variants.
-fn flipped_vertically_after(transform: Transform) -> Transform {
+const fn flipped_vertically_after(transform: Transform) -> Transform {
     match transform {
         Transform::Normal => Transform::Flipped180,
         Transform::_90 => Transform::Flipped90,
@@ -183,7 +183,7 @@ impl HazelWinitBackend {
                             Ok(()) => state.compositor.send_presentation_feedback(feedback, FRAME_INTERVAL),
                             Err(e) => error!("Could not submit the frame: {e}"),
                         }
-                        next_buffer_age = backend.buffer_age().unwrap_or(0);
+                        next_buffer_age = backend.buffer_age().unwrap_or_default();
                     }
                     serve_capture_requests(state, backend.renderer(), &cloned_output, size, true);
                     for output in state.compositor.virtual_outputs() {

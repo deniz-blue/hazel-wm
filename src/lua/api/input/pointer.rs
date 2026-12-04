@@ -140,7 +140,7 @@ pub struct PointerButtonEvent {
 impl PointerButtonEvent {
     pub const EVENT_NAME: &str = "pointer_button";
 
-    pub fn button_event(&self) -> ButtonEvent {
+    pub const fn button_event(&self) -> ButtonEvent {
         ButtonEvent { serial: self.serial, time: (self.utime / 1000) as u32, button: self.button, state: self.state }
     }
 }
@@ -221,15 +221,15 @@ pub struct PointerMoveEvent {
 impl PointerMoveEvent {
     pub const EVENT_NAME: &str = "pointer_move";
 
-    fn time_msec(&self) -> u32 {
+    const fn time_msec(&self) -> u32 {
         (self.utime / 1000) as u32
     }
 
-    pub fn motion(&self) -> MotionEvent {
+    pub const fn motion(&self) -> MotionEvent {
         MotionEvent { location: self.position, serial: self.serial, time: self.time_msec() }
     }
 
-    pub fn relative_motion(&self) -> RelativeMotionEvent {
+    pub const fn relative_motion(&self) -> RelativeMotionEvent {
         RelativeMotionEvent { delta: self.delta, delta_unaccel: self.delta_unaccel, utime: self.utime }
     }
 }

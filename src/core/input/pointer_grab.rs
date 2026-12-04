@@ -85,15 +85,15 @@ impl PointerGrab<Hazel> for ExclusivePointerGrab {
 }
 
 pub fn holds_exclusive_grab(pointer: &PointerHandle<Hazel>) -> bool {
-    pointer.with_grab(|_, grab| grab.downcast_ref::<ExclusivePointerGrab>().is_some()).unwrap_or(false)
+    pointer.with_grab(|_, grab| grab.downcast_ref::<ExclusivePointerGrab>().is_some()).unwrap_or_default()
 }
 
 impl Hazel {
-    pub fn grab_pointer_exclusively(&mut self, pointer: &PointerHandle<Hazel>) {
+    pub fn grab_pointer_exclusively(&mut self, pointer: &PointerHandle<Self>) {
         pointer.set_grab(self, ExclusivePointerGrab::new(pointer), SERIAL_COUNTER.next_serial(), Focus::Clear);
     }
 
-    pub fn release_pointer_grab(&mut self, pointer: &PointerHandle<Hazel>) {
+    pub fn release_pointer_grab(&mut self, pointer: &PointerHandle<Self>) {
         if !holds_exclusive_grab(pointer) {
             return;
         }
@@ -101,7 +101,7 @@ impl Hazel {
         self.focus_pointer_on_what_is_at(pointer, pointer.current_location());
     }
 
-    pub fn focus_pointer_on_what_is_at(&mut self, pointer: &PointerHandle<Hazel>, location: Point<f64, Logical>) {
+    pub fn focus_pointer_on_what_is_at(&mut self, pointer: &PointerHandle<Self>, location: Point<f64, Logical>) {
         let under = self.compositor.input_under(location);
         let time = Duration::from(self.compositor.presentation_clock.now()).as_millis() as u32;
         pointer.motion(self, under, &MotionEvent { location, serial: SERIAL_COUNTER.next_serial(), time });

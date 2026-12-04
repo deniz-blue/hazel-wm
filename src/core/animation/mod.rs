@@ -14,11 +14,11 @@ pub struct FrameClock {
 }
 
 impl FrameClock {
-    pub fn now_ms(&self) -> f64 {
+    pub const fn now_ms(&self) -> f64 {
         self.now_ms
     }
 
-    pub fn advance_to(&mut self, now_ms: f64) {
+    pub const fn advance_to(&mut self, now_ms: f64) {
         self.now_ms = self.now_ms.max(now_ms);
     }
 }

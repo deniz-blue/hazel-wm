@@ -83,7 +83,7 @@ impl UserData for Input {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Input");
         add_text_metamethods(methods, |_, _| Ok("Input".to_owned()));
-        add_checked_events(methods, "wm.input", INPUT_EVENTS, |input: &Input| &input.events);
+        add_checked_events(methods, "wm.input", INPUT_EVENTS, |input: &Self| &input.events);
 
         methods.add_typed_method("target_under(point: Point): FocusTarget?", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.target_under(point.0).map(LuaFocusTarget)))

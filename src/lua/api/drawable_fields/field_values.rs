@@ -72,7 +72,7 @@ pub(crate) fn colour_or_animated(previous: Option<&PlainOrAnimated<Color>>, valu
     Ok(PlainOrAnimated::Plain(plain_colour(value, name)?))
 }
 
-pub(super) fn absent(value: &Value) -> bool {
+pub(super) const fn absent(value: &Value) -> bool {
     matches!(value, Value::Nil | Value::Boolean(false))
 }
 

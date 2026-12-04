@@ -38,7 +38,7 @@ pub struct Watch {
 }
 
 impl Watch {
-    fn is_observed(&self) -> bool {
+    const fn is_observed(&self) -> bool {
         self.stdout || self.stderr || self.exit
     }
 
@@ -47,7 +47,7 @@ impl Watch {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub struct ExitReport {
     pub code: Option<i32>,
     pub signal: Option<i32>,
@@ -60,14 +60,14 @@ pub enum ProcessStream {
     Stderr,
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 pub enum ProcessEvent {
     Output(u32, ProcessStream, Vec<u8>),
     Exited(u32, ExitReport),
 }
 
 impl ProcessEvent {
-    pub fn exited_pid(&self) -> Option<u32> {
+    pub const fn exited_pid(&self) -> Option<u32> {
         match self {
             Self::Exited(pid, _) => Some(*pid),
             Self::Output(..) => None,
@@ -186,7 +186,7 @@ impl Processes {
     }
 
     pub fn poll(&mut self, now: Instant) -> Vec<ProcessEvent> {
-        let mut events = Vec::new();
+        let mut events = vec![];
         self.running.retain_mut(|running| running.poll(now, &mut events));
         events
     }
@@ -249,7 +249,7 @@ mod tests {
     }
 
     fn collect_until_exit(processes: &mut Processes) -> Vec<ProcessEvent> {
-        let mut events = Vec::new();
+        let mut events = vec![];
         for _ in 0..1000 {
             events.extend(processes.poll(Instant::now()));
             if events.iter().any(|event| matches!(event, ProcessEvent::Exited(..))) {
@@ -293,7 +293,7 @@ mod tests {
     fn a_process_watched_only_for_output_still_reports_its_exit() {
         let mut processes = Processes::default();
         let pid = processes.spawn(shell("printf 'no newline'"), Watch { stdout: true, ..Watch::default() }).unwrap();
-        let mut events = Vec::new();
+        let mut events = vec![];
         for _ in 0..100 {
             events.extend(processes.poll(Instant::now()));
             if events.iter().any(|event| matches!(event, ProcessEvent::Exited(..))) {

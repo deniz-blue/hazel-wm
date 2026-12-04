@@ -31,7 +31,7 @@ fn run_with_arguments(base: &[&str], arguments: &[String]) -> Result<(), String>
     if completed.report.timed_out {
         return Err(format!("{program}: no answer after {} ms", TIMEOUT.as_millis()));
     }
-    if let Some(0) = completed.report.code {
+    if completed.report.code == Some(0) {
         Ok(())
     } else {
         let stderr = String::from_utf8_lossy(&completed.stderr);
@@ -41,7 +41,7 @@ fn run_with_arguments(base: &[&str], arguments: &[String]) -> Result<(), String>
 
 fn import_environment_with(systemd: &[&str], dbus: &[&str], variables: &[(String, String)]) -> Vec<String> {
     if variables.is_empty() {
-        return Vec::new();
+        return vec![];
     }
     let arguments = assignments(variables);
     [systemd, dbus].into_iter().filter_map(|base| run_with_arguments(base, &arguments).err()).collect()
@@ -53,7 +53,7 @@ pub fn import_environment(variables: &[(String, String)]) -> Vec<String> {
 
 fn withdraw_environment_with(systemd_unset: &[&str], dbus: &[&str], portal_stop: &[&str], names: &[String]) -> Vec<String> {
     if names.is_empty() {
-        return Vec::new();
+        return vec![];
     }
     let emptied: Vec<(String, String)> = names.iter().map(|name| (name.clone(), String::new())).collect();
     [run_with_arguments(systemd_unset, names), run_with_arguments(dbus, &assignments(&emptied)), run_with_arguments(portal_stop, &[])]

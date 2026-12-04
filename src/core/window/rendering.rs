@@ -64,7 +64,7 @@ where
     R: HazelRenderer,
     <R as RendererSuper>::TextureId: Send + Clone + 'static,
 {
-    let mut elements = Vec::new();
+    let mut elements = vec![];
     for (popup, popup_offset) in PopupManager::popups_for_surface(surface) {
         let offset = (window.geometry().loc + popup_offset - popup.geometry().loc).to_physical_precise_round(scale);
         elements.extend(render_elements_from_surface_tree(renderer, popup.wl_surface(), location + offset, scale, alpha, Kind::Unspecified));
@@ -102,7 +102,7 @@ impl HazelCompositor {
         let alpha = self.drawn_opacity(window) as f32;
         let placement = Placement::new(drawn, window.geometry(), origin, scale);
         let Some(surface) = window.wl_surface() else {
-            return Vec::new();
+            return vec![];
         };
         let popups = popup_elements(renderer, window, &surface, placement.render_location, scale, alpha);
         let content = render_elements_from_surface_tree(renderer, &surface, placement.render_location, scale, alpha, Kind::Unspecified);
@@ -145,7 +145,7 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let Some(snapshot) = closing.snapshot.as_ref().and_then(|snapshot| snapshot.downcast_ref::<WindowSnapshot<R::TextureId>>()) else {
-            return Vec::new();
+            return vec![];
         };
         let drawn = self.drawn_box(&closing.window);
         let alpha = self.drawn_opacity(&closing.window) as f32;
@@ -165,13 +165,13 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let Some(output_geometry) = self.drawn_output_area(output) else {
-            return Vec::new();
+            return vec![];
         };
         self.closing_windows.learn_renderer(Renderer::context_id(renderer));
         let scale = Scale::from(output.current_scale().fractional_scale());
         let live: Vec<&Window> = self.space.elements().rev().filter(|window| self.relative_to_top_layer(window) == side).collect();
         let (closing, mut elements, behind_windows): (Vec<(&Window, Option<&Window>)>, _, _) = match side {
-            RelativeToTopLayer::Above => (Vec::new(), Vec::new(), Vec::new()),
+            RelativeToTopLayer::Above => (vec![], vec![], vec![]),
             RelativeToTopLayer::Below => {
                 let global = self.desktop_drawable_elements(renderer, output);
                 (self.closing_windows.windows.iter().map(|closing| (&closing.window, closing.window_above.as_ref())).collect(), global.in_front, global.behind)

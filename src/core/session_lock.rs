@@ -35,12 +35,12 @@ pub struct SessionLock {
 
 impl Default for SessionLock {
     fn default() -> Self {
-        Self { phase: LockPhase::default(), surfaces: Vec::new(), backdrop: Backdrop::new([0.0, 0.0, 0.0, 1.0]) }
+        Self { phase: LockPhase::default(), surfaces: vec![], backdrop: Backdrop::new([0.0, 0.0, 0.0, 1.0]) }
     }
 }
 
 impl SessionLock {
-    pub fn phase_name(&self) -> &'static str {
+    pub const fn phase_name(&self) -> &'static str {
         match self.phase {
             LockPhase::Unlocked => "unlocked",
             LockPhase::Locking { .. } => "locking",
@@ -52,7 +52,7 @@ impl SessionLock {
         self.surfaces.iter().filter(|(surface, _)| surface.alive())
     }
 
-    pub fn is_active(&self) -> bool {
+    pub const fn is_active(&self) -> bool {
         !matches!(self.phase, LockPhase::Unlocked)
     }
 

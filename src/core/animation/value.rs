@@ -13,22 +13,22 @@ pub enum ValueKind {
 }
 
 impl ValueKind {
-    pub fn name(self) -> &'static str {
+    pub const fn name(self) -> &'static str {
         match self {
-            ValueKind::Number => "number",
-            ValueKind::Point => "Point",
-            ValueKind::Size => "Size",
-            ValueKind::Rect => "Rect",
-            ValueKind::Color => "Color",
-            ValueKind::Insets => "Insets",
+            Self::Number => "number",
+            Self::Point => "Point",
+            Self::Size => "Size",
+            Self::Rect => "Rect",
+            Self::Color => "Color",
+            Self::Insets => "Insets",
         }
     }
 
-    fn component_count(self) -> usize {
+    const fn component_count(self) -> usize {
         match self {
-            ValueKind::Number => 1,
-            ValueKind::Point | ValueKind::Size => 2,
-            ValueKind::Rect | ValueKind::Color | ValueKind::Insets => 4,
+            Self::Number => 1,
+            Self::Point | Self::Size => 2,
+            Self::Rect | Self::Color | Self::Insets => 4,
         }
     }
 }
@@ -46,32 +46,32 @@ pub struct Value {
 }
 
 impl Value {
-    pub fn zero(kind: ValueKind) -> Self {
+    pub const fn zero(kind: ValueKind) -> Self {
         Self { kind, components: [0.0; 4] }
     }
 
-    pub fn number(number: f64) -> Self {
+    pub const fn number(number: f64) -> Self {
         Self { kind: ValueKind::Number, components: [number, 0.0, 0.0, 0.0] }
     }
 
-    pub fn point(point: Point<f64, Logical>) -> Self {
+    pub const fn point(point: Point<f64, Logical>) -> Self {
         Self { kind: ValueKind::Point, components: [point.x, point.y, 0.0, 0.0] }
     }
 
-    pub fn size(size: Size<f64, Logical>) -> Self {
+    pub const fn size(size: Size<f64, Logical>) -> Self {
         Self { kind: ValueKind::Size, components: [size.w, size.h, 0.0, 0.0] }
     }
 
-    pub fn rect(rect: Rectangle<f64, Logical>) -> Self {
+    pub const fn rect(rect: Rectangle<f64, Logical>) -> Self {
         Self { kind: ValueKind::Rect, components: [rect.loc.x, rect.loc.y, rect.size.w, rect.size.h] }
     }
 
-    pub fn rect_of(position: &Value, size: &Value) -> Self {
+    pub const fn rect_of(position: &Self, size: &Self) -> Self {
         let ([x, y, ..], [width, height, ..]) = (position.components, size.components);
         Self { kind: ValueKind::Rect, components: [x, y, width, height] }
     }
 
-    pub fn part_of_rect(&self, part: RectPart) -> Value {
+    pub const fn part_of_rect(&self, part: RectPart) -> Self {
         let [x, y, width, height] = self.components;
         match part {
             RectPart::Position => Self { kind: ValueKind::Point, components: [x, y, 0.0, 0.0] },
@@ -79,7 +79,7 @@ impl Value {
         }
     }
 
-    pub fn insets(sides: [f64; 4]) -> Self {
+    pub const fn insets(sides: [f64; 4]) -> Self {
         Self { kind: ValueKind::Insets, components: sides }
     }
 
@@ -92,11 +92,11 @@ impl Value {
         Self { kind: ValueKind::Color, components: [l, a, b, alpha] }
     }
 
-    pub fn as_number(&self) -> f64 {
+    pub const fn as_number(&self) -> f64 {
         self.components[0]
     }
 
-    pub fn as_point(&self) -> Point<f64, Logical> {
+    pub const fn as_point(&self) -> Point<f64, Logical> {
         Point::new(self.components[0], self.components[1])
     }
 
@@ -119,15 +119,15 @@ impl Value {
         [red, green, blue, alpha.clamp(0.0, 1.0)]
     }
 
-    pub fn map(&self, other: &Value, combine: impl Fn(f64, f64) -> f64) -> Value {
+    pub fn map(&self, other: &Self, combine: impl Fn(f64, f64) -> f64) -> Self {
         let mut components = [0.0; 4];
         for (index, slot) in components.iter_mut().enumerate().take(self.kind.component_count()) {
             *slot = combine(self.components[index], other.components[index]);
         }
-        Value { kind: self.kind, components }
+        Self { kind: self.kind, components }
     }
 
-    pub fn lerp(&self, other: &Value, amount: f64) -> Value {
+    pub fn lerp(&self, other: &Self, amount: f64) -> Self {
         self.map(other, |from, to| from + (to - from) * amount)
     }
 

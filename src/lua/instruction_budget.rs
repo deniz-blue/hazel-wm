@@ -69,7 +69,7 @@ impl InstructionBudget {
         Ok(budget)
     }
 
-    pub fn limit(&self) -> u64 {
+    pub const fn limit(&self) -> u64 {
         self.limit.get()
     }
 

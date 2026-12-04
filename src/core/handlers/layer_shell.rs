@@ -35,7 +35,7 @@ impl WlrLayerShellHandler for Hazel {
             return;
         };
 
-        info!("New layer surface: namespace={:?}, output={}", namespace, output.name());
+        info!("New layer surface: namespace={namespace:?}, output={}", output.name());
 
         let layer = LayerSurface::new(surface, namespace);
         layer.user_data().insert_if_missing(|| LayerOutput(output.downgrade()));
@@ -95,7 +95,7 @@ impl Hazel {
         let Some(layer) = layer_map_for_output(output).layer_for_surface(surface, WindowSurfaceType::TOPLEVEL).cloned() else {
             return;
         };
-        let has_buffer = with_renderer_surface_state(layer.wl_surface(), |state| state.buffer().is_some()).unwrap_or(false);
+        let has_buffer = with_renderer_surface_state(layer.wl_surface(), |state| state.buffer().is_some()).unwrap_or_default();
         if has_buffer && layer.user_data().insert_if_missing(|| LayerSnapshotLuaSaw(Cell::new(LayerSnapshot::of(&layer_map_for_output(output), &layer)))) {
             self.emit_layer_event(&layer, "first_content", ());
         }

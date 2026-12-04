@@ -11,7 +11,7 @@ use crate::{
     lua::api::input::seats::Seat as LuaSeat,
 };
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum FocusTarget {
     Window(Window),
     Layer(LayerSurface),
@@ -20,8 +20,8 @@ pub enum FocusTarget {
 impl FocusTarget {
     fn surface(&self) -> Option<WlSurface> {
         match self {
-            FocusTarget::Window(window) => window.root_surface(),
-            FocusTarget::Layer(layer) => Some(layer.wl_surface().clone()),
+            Self::Window(window) => window.root_surface(),
+            Self::Layer(layer) => Some(layer.wl_surface().clone()),
         }
     }
 }
@@ -91,7 +91,7 @@ impl Hazel {
         self.compositor.window_of_surface(toplevel.wl_surface())
     }
 
-    pub fn set_keyboard_focus(&mut self, seat: &Seat<Hazel>, target: Option<&FocusTarget>) {
+    pub fn set_keyboard_focus(&mut self, seat: &Seat<Self>, target: Option<&FocusTarget>) {
         if self.compositor.session_lock.is_active() {
             return;
         }

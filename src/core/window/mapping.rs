@@ -14,7 +14,7 @@ pub fn is_mapped(window: &Window) -> bool {
 }
 
 fn has_buffer(surface: &WlSurface) -> bool {
-    with_renderer_surface_state(surface, |state| state.buffer().is_some()).unwrap_or(false)
+    with_renderer_surface_state(surface, |state| state.buffer().is_some()).unwrap_or_default()
 }
 
 #[derive(Default)]

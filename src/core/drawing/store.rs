@@ -56,7 +56,7 @@ impl Drawing {
         let index = if let Some(index) = self.parents.iter().position(|entry| entry.parent == *parent) {
             index
         } else {
-            self.parents.push(ParentDrawables { parent: parent.clone(), listed: Vec::new() });
+            self.parents.push(ParentDrawables { parent: parent.clone(), listed: vec![] });
             self.parents.len() - 1
         };
         &mut self.parents[index].listed
@@ -115,7 +115,7 @@ impl Drawing {
     }
 
     pub fn windows_in_pictures(&self, list_is_drawn: impl Fn(&DrawableParent) -> bool) -> Vec<Window> {
-        let mut windows: Vec<Window> = Vec::new();
+        let mut windows: Vec<Window> = vec![];
         for entry in self.parents.iter().filter(|entry| list_is_drawn(&entry.parent)) {
             for listed in &entry.listed {
                 let drawable = listed.drawable.borrow();
@@ -170,9 +170,9 @@ impl Drawing {
     }
 
     pub fn keep_only(&mut self, keeps: impl Fn(&DrawableParent, &SharedDrawable) -> bool) -> Vec<ParentDrawables> {
-        let mut as_they_were = Vec::new();
+        let mut as_they_were = vec![];
         for ParentDrawables { parent, listed } in std::mem::take(&mut self.parents) {
-            let (mut kept, mut before) = (Vec::new(), Vec::new());
+            let (mut kept, mut before) = (vec![], vec![]);
             for listed in listed {
                 if keeps(&parent, &listed.drawable) {
                     before.push(ListedDrawable::new(listed.drawable.clone()));
@@ -354,7 +354,7 @@ mod tests {
         drawing.add(&DrawableParent::Desktop, picture.clone()).unwrap();
         drawing.add(&second, picture.clone()).unwrap();
         drawing.remove(&first, &picture);
-        drawing.replace(&DrawableParent::Desktop, Vec::new()).unwrap();
+        drawing.replace(&DrawableParent::Desktop, vec![]).unwrap();
         assert!(keeps_closed_frame(&picture));
         drawing.clear(&second);
         assert!(!keeps_closed_frame(&picture));

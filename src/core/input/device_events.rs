@@ -184,7 +184,7 @@ impl Hazel {
             info!("Removing empty seat: {seat_name}");
             if let Some(seat) = self.compositor.seats.remove(seat_name) {
                 if let Some(global) = seat.global() {
-                    self.display_handle.remove_global::<Hazel>(global);
+                    self.display_handle.remove_global::<Self>(global);
                 }
                 self.drop_object_data(&DataOwner::Seat(seat));
             }

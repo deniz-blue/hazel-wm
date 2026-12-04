@@ -78,7 +78,7 @@ impl Hazel {
             BackendKind::Nested => Backend::create_winit(&display_handle, &mut compositor.protocols.dmabuf_state, event_loop),
         }?;
 
-        debug!("Backend created: {:?}", backend);
+        debug!("Backend created: {backend:?}");
 
         compositor_dir()?;
 
@@ -93,7 +93,7 @@ impl Hazel {
 
     fn assemble(
         event_loop: &mut HazelEventLoop,
-        display: Display<Hazel>,
+        display: Display<Self>,
         compositor: HazelCompositor,
         backend: Backend,
     ) -> std::result::Result<Self, Box<dyn StdError>> {

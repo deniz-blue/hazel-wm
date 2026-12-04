@@ -34,7 +34,7 @@ pub struct WindowSnapshot<T: Texture> {
 
 impl<T: Texture + Clone + 'static> WindowSnapshot<T> {
     fn capture(context: &ContextId<T>, root: &WlSurface) -> Option<Self> {
-        let mut surfaces = Vec::new();
+        let mut surfaces = vec![];
         let mut every_surface_imported = true;
         let view_offset = |states: &smithay::wayland::compositor::SurfaceData| {
             let data = states.data_map.get::<RendererSurfaceStateUserData>()?;
@@ -168,7 +168,7 @@ fn frame_before_commit(window: &Window) -> &FrameBeforeCommit {
 }
 
 fn shows_a_buffer(surface: &WlSurface) -> bool {
-    with_renderer_surface_state(surface, |state| state.view().is_some()).unwrap_or(false)
+    with_renderer_surface_state(surface, |state| state.view().is_some()).unwrap_or_default()
 }
 
 impl ClosingWindows {

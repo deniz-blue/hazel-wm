@@ -30,7 +30,7 @@ impl Hazel {
 
     pub fn press_key(
         &mut self,
-        keyboard: &KeyboardHandle<Hazel>,
+        keyboard: &KeyboardHandle<Self>,
         device: Option<String>,
         keycode: Keycode,
         state: KeyState,
@@ -57,7 +57,7 @@ impl Hazel {
 
             if (keysyms::KEY_XF86Switch_VT_1..=keysyms::KEY_XF86Switch_VT_12).contains(&event.keysym.raw()) {
                 let vt = event.keysym.raw() - keysyms::KEY_XF86Switch_VT_1 + 1;
-                info!("Switching to VT {}", vt);
+                info!("Switching to VT {vt}");
                 if let Err(e) = hazel.backend.switch_vt(vt) {
                     error!("Failed to switch VT: {e}");
                 }

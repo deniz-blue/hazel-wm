@@ -28,7 +28,7 @@ pub(super) enum ConnectorChange {
 
 impl HazelTtyBackend {
     pub(super) fn scan_device_connectors(&mut self, node: DrmNode) -> Vec<ConnectorChange> {
-        let mut changes = Vec::new();
+        let mut changes = vec![];
         let Some(device) = self.output_devices.get_mut(&node) else {
             error!("scan_device_connectors: device not found");
             return changes;
@@ -54,7 +54,7 @@ impl HazelTtyBackend {
                 }
                 DrmScanEvent::Disconnected { connector, crtc } => {
                     let connector_name = format_connector_name(&connector);
-                    info!("Connector disconnected: {} (CRTC: {crtc:?})", connector_name);
+                    info!("Connector disconnected: {connector_name} (CRTC: {crtc:?})");
 
                     let Some(mut surface) = crtc.and_then(|crtc| device.surfaces.remove(&crtc)) else {
                         continue;
@@ -72,10 +72,7 @@ impl HazelTtyBackend {
 
 impl Hazel {
     pub(super) fn rescan_drm_connectors(&mut self, device_id: u64) {
-        let Backend::Udev(tty) = &mut self.backend else {
-            return;
-        };
-        let Ok(node) = DrmNode::from_dev_id(device_id) else {
+        let (Backend::Udev(tty), Ok(node)) = (&mut self.backend, DrmNode::from_dev_id(device_id)) else {
             return;
         };
         for change in tty.scan_device_connectors(node) {
@@ -92,7 +89,7 @@ impl Hazel {
 
 fn create_connector_output(device: &mut OutputDevice, connector: &connector::Info, crtc: crtc::Handle) -> Option<Output> {
     let connector_name = format_connector_name(connector);
-    info!("Connector connected: {} (CRTC: {crtc:?})", connector_name);
+    info!("Connector connected: {connector_name} (CRTC: {crtc:?})");
 
     let Some(drm_mode) = pick_mode(connector) else {
         error!("No valid mode for connector {connector_name}");

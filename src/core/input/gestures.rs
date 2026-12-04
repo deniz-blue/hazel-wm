@@ -61,7 +61,7 @@ impl Gesture {
 }
 
 impl Hazel {
-    pub fn send_gesture(&mut self, pointer: &PointerHandle<Hazel>, device: Option<String>, mut gesture: Gesture, time: u32) -> Result<(), String> {
+    pub fn send_gesture(&mut self, pointer: &PointerHandle<Self>, device: Option<String>, mut gesture: Gesture, time: u32) -> Result<(), String> {
         let active = self.compositor.pointers.get(pointer).and_then(|state| state.gesture);
         gesture.check_order(active.as_ref())?;
         if let Some(active) = &active {
@@ -81,14 +81,14 @@ impl Hazel {
         Ok(())
     }
 
-    fn emit_gesture_event(&self, pointer: &PointerHandle<Hazel>, device: Option<String>, gesture: Gesture) -> bool {
+    fn emit_gesture_event(&self, pointer: &PointerHandle<Self>, device: Option<String>, gesture: Gesture) -> bool {
         let event = PointerGestureEvent::new(gesture, pointer.clone(), self.compositor.pointer_event_common(pointer, device));
         let default_action = event.common.default_action.clone();
         let _ = self.wm().input.events.emit(PointerGestureEvent::EVENT_NAME, event);
         default_action.is_prevented()
     }
 
-    fn track_gesture(&mut self, pointer: &PointerHandle<Hazel>, gesture: Gesture, forwarded: bool) {
+    fn track_gesture(&mut self, pointer: &PointerHandle<Self>, gesture: Gesture, forwarded: bool) {
         let Some(state) = self.compositor.pointers.get_mut(pointer) else {
             return;
         };
@@ -99,7 +99,7 @@ impl Hazel {
         };
     }
 
-    fn forward_gesture(&mut self, pointer: &PointerHandle<Hazel>, gesture: Gesture, time: u32) {
+    fn forward_gesture(&mut self, pointer: &PointerHandle<Self>, gesture: Gesture, time: u32) {
         let serial = SERIAL_COUNTER.next_serial();
         let (fingers, delta, cancelled) = (gesture.fingers, gesture.delta, gesture.cancelled);
         match (gesture.kind, gesture.phase) {

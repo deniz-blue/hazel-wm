@@ -6,7 +6,7 @@ pub struct LineBuffer {
 impl LineBuffer {
     pub fn push(&mut self, bytes: &[u8]) -> Vec<Vec<u8>> {
         self.pending.extend_from_slice(bytes);
-        let mut lines = Vec::new();
+        let mut lines = vec![];
         while let Some(end) = self.pending.iter().position(|&byte| byte == b'\n') {
             let mut line: Vec<u8> = self.pending.drain(..=end).collect();
             line.pop();

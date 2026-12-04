@@ -18,7 +18,7 @@ pub fn run_to_completion(command: Command, timeout: Option<Duration>) -> io::Res
     let mut processes = Processes::default();
     let watch = Watch { stdout: true, stderr: true, exit: true, timeout, ..Watch::default() };
     processes.spawn(command, watch)?;
-    let mut completed = Completed { stdout: Vec::new(), stderr: Vec::new(), report: ExitReport::default() };
+    let mut completed = Completed { stdout: vec![], stderr: vec![], report: ExitReport::default() };
     loop {
         for event in processes.poll(Instant::now()) {
             match event {

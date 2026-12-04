@@ -17,7 +17,7 @@ impl PreparedText {
         Self { style: style.clone(), bitmap: rasterized_text(style, scale, engine) }
     }
 
-    pub fn bitmap(&self) -> Option<&Bitmap> {
+    pub const fn bitmap(&self) -> Option<&Bitmap> {
         self.bitmap.as_ref()
     }
 

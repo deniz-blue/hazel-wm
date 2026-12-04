@@ -18,7 +18,7 @@ use crate::{
 };
 
 impl Hazel {
-    pub(super) fn render_tty_output(&mut self, node: DrmNode, crtc: crtc::Handle, generation: u64, handle: &LoopHandle<Hazel>) {
+    pub(super) fn render_tty_output(&mut self, node: DrmNode, crtc: crtc::Handle, generation: u64, handle: &LoopHandle<Self>) {
         if !matches!(self.backend, Backend::Udev(_)) {
             return;
         }
@@ -64,7 +64,7 @@ impl Hazel {
             let interval = Duration::from_micros(1_000_000 / refresh as u64);
             let timer = Timer::from_duration(interval);
             let h = handle.clone();
-            let _ = handle.insert_source(timer, move |_, (), state: &mut Hazel| {
+            let _ = handle.insert_source(timer, move |_, (), state: &mut Self| {
                 state.render_tty_output(node, crtc, generation, &h);
                 TimeoutAction::Drop
             });

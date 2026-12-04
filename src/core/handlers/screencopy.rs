@@ -48,10 +48,10 @@ pub struct ScreencopyState {
 
 impl ScreencopyState {
     pub fn new(display: &DisplayHandle) -> Self {
-        Self { _global: display.create_global::<Hazel, ZwlrScreencopyManagerV1, ()>(VERSION, ()), pending: Vec::new() }
+        Self { _global: display.create_global::<Hazel, ZwlrScreencopyManagerV1, ()>(VERSION, ()), pending: vec![] }
     }
 
-    pub fn has_pending(&self) -> bool {
+    pub const fn has_pending(&self) -> bool {
         !self.pending.is_empty()
     }
 
@@ -65,7 +65,7 @@ impl ScreencopyState {
 }
 
 impl PendingCopy {
-    pub fn region(&self) -> Rectangle<i32, Physical> {
+    pub const fn region(&self) -> Rectangle<i32, Physical> {
         self.region
     }
 

@@ -16,11 +16,11 @@ impl LuaSize {
         if !(width >= 0.0 && height >= 0.0) {
             return Err(mlua::Error::external("a size cannot be negative or NaN"));
         }
-        Ok(LuaSize(Size::new(width, height)))
+        Ok(Self(Size::new(width, height)))
     }
 
     pub fn of<N: Coordinate, Kind>(size: Size<N, Kind>) -> Self {
-        LuaSize(Size::new(size.w.to_f64(), size.h.to_f64()))
+        Self(Size::new(size.w.to_f64(), size.h.to_f64()))
     }
 
     pub fn rounded<Kind>(&self) -> Size<i32, Kind> {
@@ -73,9 +73,9 @@ impl Display for LuaSize {
 impl FromLua for LuaSize {
     fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
         if let mlua::Value::UserData(ud) = &value
-            && let Ok(size) = ud.borrow::<LuaSize>()
+            && let Ok(size) = ud.borrow::<Self>()
         {
-            return Ok(LuaSize(size.0));
+            return Ok(Self(size.0));
         }
         let mlua::Value::Table(table) = value else {
             return Err(mlua::Error::FromLuaConversionError {
@@ -84,12 +84,12 @@ impl FromLua for LuaSize {
                 message: Some("expected a Size or a table".to_string()),
             });
         };
-        Self::new(table.get("width").or(table.get(1))?, table.get("height").or(table.get(2))?)
+        Self::new(table.get("width").or_else(|_| table.get(1))?, table.get("height").or_else(|_| table.get(2))?)
     }
 }
 
 impl<N: Coordinate, Kind> From<Size<N, Kind>> for LuaSize {
     fn from(size: Size<N, Kind>) -> Self {
-        LuaSize::of(size)
+        Self::of(size)
     }
 }

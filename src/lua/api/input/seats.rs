@@ -43,7 +43,7 @@ impl UserData for SeatList {
     }
 }
 
-#[derive(PartialEq)]
+#[derive(PartialEq, Eq)]
 pub struct Seat(pub smithay::input::Seat<Hazel>);
 
 impl UserData for Seat {

@@ -63,7 +63,7 @@ fn serve(
     let needs_pixels = wants_pixels || requests.iter().any(|request| matches!(request.target, CaptureTarget::Shm(_)));
     let pixels = if needs_pixels { Some(read_pixels(renderer, &target, size)?) } else { None };
 
-    let mut served = Served { failed_requests: Vec::new(), finished_requests: Vec::new(), pixels };
+    let mut served = Served { failed_requests: vec![], finished_requests: vec![], pixels };
     for request in requests {
         let copied = match (&request.target, &served.pixels) {
             (CaptureTarget::Shm(buffer), Some(pixels)) => copy_region_to_shm(buffer, request.region, size, pixels).map_err(Into::into),

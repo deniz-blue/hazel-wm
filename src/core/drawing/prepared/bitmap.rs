@@ -35,7 +35,7 @@ impl Bitmap {
         }
     }
 
-    pub fn logical_size(&self) -> Size<i32, Logical> {
+    pub const fn logical_size(&self) -> Size<i32, Logical> {
         self.logical
     }
 

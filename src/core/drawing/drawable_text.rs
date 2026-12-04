@@ -50,7 +50,7 @@ pub struct TextStyle {
 }
 
 impl TextStyle {
-    pub fn width_limit(&self) -> TextWidthLimit {
+    pub const fn width_limit(&self) -> TextWidthLimit {
         match self.box_width {
             None => TextWidthLimit::None,
             Some(width) if self.wrap => TextWidthLimit::WrapLines(width as f32),

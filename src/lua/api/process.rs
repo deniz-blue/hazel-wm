@@ -70,7 +70,7 @@ impl FromLua for ProcessOptions {
                 });
             }
         };
-        let mut env = Vec::new();
+        let mut env = vec![];
         if let Some(vars) = table.get::<Option<Table>>("env")? {
             for pair in vars.pairs::<mlua::String, Value>() {
                 let (name, value) = pair?;
@@ -101,13 +101,13 @@ impl FromLua for ProcessOptions {
             on_stdout: table.get("on_stdout")?,
             on_stderr: table.get("on_stderr")?,
             on_exit: table.get("on_exit")?,
-            survives_reload: table.get::<Option<bool>>("survives_reload")?.unwrap_or(false),
+            survives_reload: table.get::<Option<bool>>("survives_reload")?.unwrap_or_default(),
         })
     }
 }
 
 impl ProcessOptions {
-    fn watch(&self) -> Watch {
+    const fn watch(&self) -> Watch {
         Watch {
             stdout: self.on_stdout.is_some(),
             stderr: self.on_stderr.is_some(),

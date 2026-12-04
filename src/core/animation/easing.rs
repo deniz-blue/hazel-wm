@@ -11,10 +11,10 @@ impl Easing {
 
     pub fn from_name(name: &str) -> Option<Self> {
         match name {
-            "linear" => Some(Easing::Linear),
-            "ease_in" => Some(Easing::EaseIn),
-            "ease_out" => Some(Easing::EaseOut),
-            "ease_in_out" => Some(Easing::EaseInOut),
+            "linear" => Some(Self::Linear),
+            "ease_in" => Some(Self::EaseIn),
+            "ease_out" => Some(Self::EaseOut),
+            "ease_in_out" => Some(Self::EaseInOut),
             _ => None,
         }
     }
@@ -22,11 +22,11 @@ impl Easing {
     pub fn progress(self, linear: f64) -> f64 {
         let t = linear.clamp(0.0, 1.0);
         match self {
-            Easing::Linear => t,
-            Easing::EaseIn => t * t * t,
-            Easing::EaseOut => 1.0 - (1.0 - t).powi(3),
-            Easing::EaseInOut if t < 0.5 => 4.0 * t * t * t,
-            Easing::EaseInOut => 1.0 - (-2.0 * t + 2.0).powi(3) / 2.0,
+            Self::Linear => t,
+            Self::EaseIn => t * t * t,
+            Self::EaseOut => 1.0 - (1.0 - t).powi(3),
+            Self::EaseInOut if t < 0.5 => 4.0 * t * t * t,
+            Self::EaseInOut => 1.0 - (-2.0 * t + 2.0).powi(3) / 2.0,
         }
     }
 }

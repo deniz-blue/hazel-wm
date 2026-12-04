@@ -53,7 +53,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Clone + 'static,
     {
-        let mut elements = Vec::new();
+        let mut elements = vec![];
 
         let output_scale = Scale::from(output.current_scale().fractional_scale());
 
@@ -109,7 +109,7 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let Some(geometry) = self.drawn_output_area(output) else {
-            return Vec::new();
+            return vec![];
         };
         let scale = Scale::from(output.current_scale().fractional_scale());
         let surface = self
@@ -130,7 +130,7 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         self.blur.delete_unused_textures(renderer);
-        let mut elements = Vec::new();
+        let mut elements = vec![];
         if with_cursor {
             elements.extend(self.cursor_elements(renderer, output));
         }

@@ -32,11 +32,11 @@ pub struct OutputPowerState {
 
 impl OutputPowerState {
     pub fn new(display: &DisplayHandle) -> Self {
-        Self { _global: display.create_global::<Hazel, ZwlrOutputPowerManagerV1, ()>(VERSION, ()), controls: Vec::new() }
+        Self { _global: display.create_global::<Hazel, ZwlrOutputPowerManagerV1, ()>(VERSION, ()), controls: vec![] }
     }
 }
 
-fn power_mode(powered: bool) -> PowerMode {
+const fn power_mode(powered: bool) -> PowerMode {
     if powered { PowerMode::On } else { PowerMode::Off }
 }
 

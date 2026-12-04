@@ -27,7 +27,7 @@ impl Hazel {
         for (dmabuf, notifier) in pending {
             match renderer.import_dmabuf(&dmabuf, None) {
                 Ok(_) => {
-                    let _ = notifier.successful::<Hazel>();
+                    let _ = notifier.successful::<Self>();
                 }
                 Err(_) => notifier.failed(),
             }

@@ -220,10 +220,10 @@ impl HazelCompositor {
             area
         };
         if let Some(window) = picture.live_window() {
-            let Some(surface) = window.wl_surface() else { return Vec::new() };
+            let Some(surface) = window.wl_surface() else { return vec![] };
             let geometry = window.geometry();
             let Some(placement) = PicturePlacement::new(area_for(geometry), picture.fit, geometry, parent) else {
-                return Vec::new();
+                return vec![];
             };
             let popups: Vec<HazelElement<R>> = if picture.popups {
                 popup_elements(renderer, window, &surface, placement.surface_origin, parent.scale, parent.alpha)
@@ -231,7 +231,7 @@ impl HazelCompositor {
                     .map(|element| HazelElement::PicturePopup(PictureElement::renamed(placement.rescaled(element), &mut rename)))
                     .collect()
             } else {
-                Vec::new()
+                vec![]
             };
             let content = render_elements_from_surface_tree(renderer, &surface, placement.surface_origin, parent.scale, parent.alpha, Kind::Unspecified)
                 .into_iter()
@@ -239,12 +239,12 @@ impl HazelCompositor {
                 .map(|element| HazelElement::PictureSurface(PictureElement::renamed(element, &mut rename)));
             return popups.into_iter().chain(content).collect();
         }
-        let Some(frame) = &picture.closed_frame else { return Vec::new() };
-        let Some(snapshot) = frame.snapshot.downcast_ref::<WindowSnapshot<R::TextureId>>() else {
-            return Vec::new();
-        };
-        let Some(placement) = PicturePlacement::new(area_for(frame.geometry), picture.fit, frame.geometry, parent) else {
-            return Vec::new();
+        let Some(frame) = &picture.closed_frame else { return vec![] };
+        let (Some(snapshot), Some(placement)) = (
+            frame.snapshot.downcast_ref::<WindowSnapshot<R::TextureId>>(),
+            PicturePlacement::new(area_for(frame.geometry), picture.fit, frame.geometry, parent),
+        ) else {
+            return vec![];
         };
         snapshot
             .elements(placement.surface_origin, parent.scale, parent.alpha)

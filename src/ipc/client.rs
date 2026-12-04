@@ -19,7 +19,7 @@ fn send_request(path: &Path, request: &Request) -> Result<Result<String, String>
     let mut stream = UnixStream::connect(path).map_err(unreachable)?;
     stream.write_all(request.encode()).map_err(unreachable)?;
     stream.shutdown(Shutdown::Write).map_err(unreachable)?;
-    let mut reply = Vec::new();
+    let mut reply = vec![];
     stream.read_to_end(&mut reply).map_err(unreachable)?;
     decode_reply(&reply)
 }
@@ -170,7 +170,7 @@ mod tests {
         let expected = errors.report(now);
         let server = std::thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
-            let mut request = Vec::new();
+            let mut request = vec![];
             stream.read_to_end(&mut request).unwrap();
             assert_eq!(Request::decode(request), Request::Errors);
             stream.write_all(&encode_reply(&errors.report(now))).unwrap();

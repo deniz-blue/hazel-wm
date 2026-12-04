@@ -60,7 +60,7 @@ impl HazelCompositor {
                 parent.record_drawn_area(&listed.drawn_area, area);
                 let area = parent.physical(area);
                 if !area.overlaps(parent.output_area) {
-                    return Vec::new();
+                    return vec![];
                 }
                 prepared.rectangle(parent.scale.x, &rect.style_at(now_ms)).elements(renderer, area, parent.alpha)
             }
@@ -69,13 +69,13 @@ impl HazelCompositor {
                 let mut engine = self.drawing.text.borrow_mut();
                 let prepared = prepared.text(parent.scale.x, &style, &mut engine);
                 let Some(text_size) = prepared.bitmap().map(|bitmap| bitmap.logical_size().to_f64()) else {
-                    return Vec::new();
+                    return vec![];
                 };
                 parent.record_drawn_area(&listed.drawn_area, text.placement.area_at(now_ms, parent.area, text_size));
                 let location = text.placement.text_location_at(now_ms, parent.area, text_size, (style.align_x, style.align_y));
                 let area = parent.physical(Rectangle::new(location, text_size));
                 if !area.overlaps(parent.output_area) {
-                    return Vec::new();
+                    return vec![];
                 }
                 prepared.element(renderer, area.loc, parent.alpha).into_iter().collect()
             }
@@ -85,7 +85,7 @@ impl HazelCompositor {
                 let fitted = fit_image(image.fit, image.image.size(), area);
                 let destination = parent.physical(fitted.destination);
                 if destination.is_empty() || !destination.overlaps(parent.output_area) {
-                    return Vec::new();
+                    return vec![];
                 }
                 let size = Size::from((fitted.destination.size.w.round() as i32, fitted.destination.size.h.round() as i32));
                 prepared.image(&image.image).element(renderer, destination.loc, fitted.source, size, parent.alpha).into_iter().collect()
@@ -125,10 +125,10 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let Some(geometry) = self.drawn_output_area(output) else {
-            return Vec::new();
+            return vec![];
         };
         let Some(parent) = self.output_parent(output, Rectangle::from_size(geometry.size.to_f64()), 1.0) else {
-            return Vec::new();
+            return vec![];
         };
         let drawables = self.drawing.on_output(output, layer);
         self.elements_of_drawables(renderer, &drawables, &parent)
@@ -143,7 +143,7 @@ impl HazelCompositor {
         let area = Rectangle::new(Point::from((-f64::from(origin.x), -f64::from(origin.y))), Size::default());
         match self.output_parent(output, area, 1.0) {
             Some(parent) => self.elements_in_front_and_behind(renderer, self.drawing.on_desktop(), &parent),
-            None => DrawableElements { in_front: Vec::new(), behind: Vec::new() },
+            None => DrawableElements { in_front: vec![], behind: vec![] },
         }
     }
 
@@ -156,7 +156,7 @@ impl HazelCompositor {
         let area = Rectangle::new(pointer.current_location() - origin.to_f64(), Size::default());
         match self.output_parent(output, area, 1.0) {
             Some(parent) => self.elements_of_drawables(renderer, &self.drawing.on_cursor(pointer), &parent),
-            None => Vec::new(),
+            None => vec![],
         }
     }
 
@@ -176,7 +176,7 @@ impl HazelCompositor {
         let area = Rectangle::new(drawn.loc - origin.to_f64(), drawn.size);
         match self.output_parent(output, area, alpha) {
             Some(parent) => self.elements_in_front_and_behind(renderer, self.drawing.on_window(window), &parent),
-            None => DrawableElements { in_front: Vec::new(), behind: Vec::new() },
+            None => DrawableElements { in_front: vec![], behind: vec![] },
         }
     }
 }

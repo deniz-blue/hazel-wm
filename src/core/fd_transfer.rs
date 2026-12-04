@@ -43,7 +43,7 @@ pub fn read_limited<D: 'static>(
     finished: impl FnOnce(&mut D, io::Result<Vec<u8>>) + 'static,
 ) -> io::Result<()> {
     set_nonblocking(&fd)?;
-    let mut collected = Vec::new();
+    let mut collected = vec![];
     let mut finished = Some(finished);
     handle
         .insert_source(Generic::new(File::from(fd), Interest::READ, Mode::Level), move |_, file, data| {
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn an_empty_transfer_arrives_empty() {
-        assert_eq!(transfer(Vec::new(), 10).expect("empty"), Vec::<u8>::new());
+        assert_eq!(transfer(vec![], 10).expect("empty"), Vec::<u8>::new());
     }
 
     #[test]

@@ -14,7 +14,7 @@ impl AnimatedProperty {
         self.animation.clone()
     }
 
-    pub fn is_set(&self) -> bool {
+    pub const fn is_set(&self) -> bool {
         self.animation.is_some()
     }
 
@@ -23,7 +23,7 @@ impl AnimatedProperty {
     }
 
     pub fn velocity_at(&self, now_ms: f64, kind: ValueKind) -> Value {
-        self.animation.as_ref().map_or(Value::zero(kind), |animation| animation.velocity_at(now_ms))
+        self.animation.as_ref().map_or_else(|| Value::zero(kind), |animation| animation.velocity_at(now_ms))
     }
 
     pub fn assign(&mut self, animation: Animated, resting: Value, now_ms: f64) {
@@ -43,7 +43,7 @@ impl AnimatedProperty {
         self.animation.as_ref().is_none_or(|animation| animation.settled(now_ms))
     }
 
-    pub fn assignments(&self) -> u64 {
+    pub const fn assignments(&self) -> u64 {
         self.assignments
     }
 }

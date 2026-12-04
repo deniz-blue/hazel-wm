@@ -38,7 +38,7 @@ pub fn parse_gesture(kind: &str, phase: &str, options: Option<Table>) -> mlua::R
         }
         gesture.scale = options.get::<Option<f64>>("scale")?.unwrap_or(gesture.scale);
         gesture.rotation = options.get::<Option<f64>>("rotation")?.unwrap_or(gesture.rotation);
-        gesture.cancelled = options.get::<Option<bool>>("cancelled")?.unwrap_or(false);
+        gesture.cancelled = options.get::<Option<bool>>("cancelled")?.unwrap_or_default();
     }
     Ok(gesture)
 }
@@ -51,7 +51,7 @@ pub struct PointerGestureEvent {
 }
 
 impl PointerGestureEvent {
-    pub fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, common: InputEventCommon) -> Self {
+    pub const fn new(gesture: Gesture, pointer: PointerHandle<Hazel>, common: InputEventCommon) -> Self {
         Self { common, gesture, pointer }
     }
 

@@ -35,7 +35,7 @@ impl AnimatedClientSize {
         self.property.animation()
     }
 
-    fn is_running(&self) -> bool {
+    const fn is_running(&self) -> bool {
         self.property.is_set()
     }
 
@@ -52,7 +52,7 @@ impl AnimatedClientSize {
         changed.then_some(size)
     }
 
-    fn assignments(&self) -> u64 {
+    const fn assignments(&self) -> u64 {
         self.property.assignments()
     }
 }

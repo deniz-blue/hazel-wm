@@ -27,7 +27,7 @@ pub fn describe(description: impl FnOnce() -> Description) {
 }
 
 pub fn record_descriptions<R>(register: impl FnOnce() -> R) -> (R, Vec<Description>) {
-    let outer = RECORDED.replace(Some(Vec::new()));
+    let outer = RECORDED.replace(Some(vec![]));
     let result = register();
     let recorded = RECORDED.replace(outer).unwrap_or_default();
     (result, recorded)

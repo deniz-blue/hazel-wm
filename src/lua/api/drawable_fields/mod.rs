@@ -73,7 +73,7 @@ pub const TEXT_FIELDS: [DrawableField; 6] = [
 pub const IMAGE_FIELDS: [DrawableField; 2] = [field("path", "string"), field("fit", "ImageFit")];
 pub const WINDOW_FIELDS: [DrawableField; 3] = [field("window", "Window?"), field("popups", "boolean"), field("fit", "ImageFit")];
 
-fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
+const fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
     match drawable {
         Drawable::Rect(_) => &RECT_FIELDS,
         Drawable::Text(_) => &TEXT_FIELDS,
@@ -183,7 +183,7 @@ fn shorthand_sides(table: &Table, shorthand: &str) -> mlua::Result<Vec<f64>> {
 }
 
 pub fn drawable_from_table(mut drawable: Drawable, table: &Table, now_ms: f64, images: &mut ImageCache) -> mlua::Result<Drawable> {
-    let mut spread: Vec<(&'static str, &'static str, f64)> = Vec::new();
+    let mut spread: Vec<(&'static str, &'static str, f64)> = vec![];
     for (shorthand, fields) in &SHORTHAND_FIELDS {
         if table.contains_key(shorthand.name)? {
             let sides = shorthand_sides(table, shorthand.name)?;

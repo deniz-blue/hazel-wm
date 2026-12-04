@@ -54,7 +54,7 @@ pub struct ForeignToplevelState {
 
 impl ForeignToplevelState {
     pub fn new(display: &DisplayHandle) -> Self {
-        Self { _global: display.create_global::<Hazel, ZwlrForeignToplevelManagerV1, ()>(VERSION, ()), managers: Vec::new(), entries: Vec::new() }
+        Self { _global: display.create_global::<Hazel, ZwlrForeignToplevelManagerV1, ()>(VERSION, ()), managers: vec![], entries: vec![] }
     }
 }
 
@@ -75,7 +75,7 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for Hazel {
         _: &DisplayHandle,
         _: &mut DataInit<'_, Self>,
     ) {
-        if let zwlr_foreign_toplevel_manager_v1::Request::Stop = request {
+        if matches!(request, zwlr_foreign_toplevel_manager_v1::Request::Stop) {
             manager.finished();
             state.forget_foreign_manager(manager);
         }
@@ -165,12 +165,12 @@ impl Hazel {
         });
         for window in &windows {
             if !state.entries.iter().any(|entry| &entry.window == window) {
-                state.entries.push(Entry { window: window.clone(), instances: Vec::new() });
+                state.entries.push(Entry { window: window.clone(), instances: vec![] });
             }
         }
         let managers = state.managers.clone();
         for entry in &mut state.entries {
-            let index = windows.iter().position(|w| w == &entry.window).unwrap_or(0);
+            let index = windows.iter().position(|w| w == &entry.window).unwrap_or_default();
             let snapshot = &snapshots[index];
             for manager in &managers {
                 if entry.instances.iter().any(|i| &i.manager == manager) {
@@ -178,7 +178,7 @@ impl Hazel {
                 }
                 let Some(client) = manager.client() else { continue };
                 let id = LuaWindow(entry.window.clone()).id();
-                let Ok(handle) = client.create_resource::<ZwlrForeignToplevelHandleV1, u64, Hazel>(&dh, manager.version(), id) else {
+                let Ok(handle) = client.create_resource::<ZwlrForeignToplevelHandleV1, u64, Self>(&dh, manager.version(), id) else {
                     continue;
                 };
                 manager.toplevel(&handle);

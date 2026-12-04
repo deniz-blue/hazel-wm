@@ -31,7 +31,7 @@ impl Keyboard {
     fn pressed(&self) -> KeysymSet {
         let mut held: Vec<(Keycode, Vec<Keysym>)> = self.0.with_pressed_keysyms(|keys| keys.iter().map(|key| (key.raw_code(), key.raw_syms())).collect());
         held.sort_by_key(|(keycode, _)| keycode.raw());
-        let mut keysyms: Vec<Keysym> = Vec::new();
+        let mut keysyms: Vec<Keysym> = vec![];
         for keysym in held.into_iter().flat_map(|(_, keysyms)| keysyms) {
             if !keysyms.contains(&keysym) {
                 keysyms.push(keysym);
@@ -137,7 +137,7 @@ impl UserData for KeyEvent {
     }
 }
 
-pub fn press_state_name(pressed: bool) -> &'static str {
+pub const fn press_state_name(pressed: bool) -> &'static str {
     if pressed { "pressed" } else { "released" }
 }
 
@@ -155,7 +155,7 @@ impl Modifiers {
 
     pub fn create_constructor(lua: &mlua::Lua) -> mlua::Result<mlua::Function> {
         lua.create_function(|_, names: mlua::Variadic<String>| {
-            let mut held = Vec::new();
+            let mut held = vec![];
             for name in names.iter() {
                 let Some(known) = MODIFIER_NAMES.into_iter().find(|known| known == name) else {
                     return Err(mlua::Error::external(format!("Modifiers takes shift, ctrl, alt, super and altgr, got {name:?}")));

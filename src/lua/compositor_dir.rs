@@ -11,7 +11,7 @@ use crate::core::Hazel;
 
 const QUIET_BEFORE_RELOAD: Duration = Duration::from_millis(150);
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum ConfigNotFound {
     NoHome,
     NoMainLua { config_main: PathBuf, shipped: Vec<PathBuf> },
@@ -83,7 +83,7 @@ pub fn search_compositor_dir() -> CompositorDirSearch {
 fn search_compositor_dir_from(variable: impl Fn(&str) -> Option<OsString>) -> CompositorDirSearch {
     let config_dir = match config_dir_from(&variable) {
         Ok(dir) => dir,
-        Err(error) => return CompositorDirSearch { looked_in: Vec::new(), found: Err(error) },
+        Err(error) => return CompositorDirSearch { looked_in: vec![], found: Err(error) },
     };
     let mut looked_in = vec![config_dir.clone()];
     if variable("HAZEL_COMPOSITOR_DIR").is_some() || config_dir.join("main.lua").is_file() {

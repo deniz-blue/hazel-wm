@@ -47,7 +47,7 @@ pub struct OutputList {
 impl UserData for OutputList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "OutputList");
-        add_checked_events(methods, "wm.outputs", OUTPUT_LIST_EVENTS, |outputs: &OutputList| &outputs.events);
+        add_checked_events(methods, "wm.outputs", OUTPUT_LIST_EVENTS, |outputs: &Self| &outputs.events);
 
         add_list_methods(methods, "Output", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.outputs_with_ignored_last().iter().map(|o| Output(o.downgrade())).collect()))
@@ -115,7 +115,7 @@ impl Output {
 
     fn modes(&self) -> Vec<LuaOutputMode> {
         let Some(output) = self.0.upgrade() else {
-            return Vec::new();
+            return vec![];
         };
         output.modes().into_iter().map(|mode| Self::describe(&output, mode)).collect()
     }
