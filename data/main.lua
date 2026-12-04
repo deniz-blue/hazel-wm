@@ -268,7 +268,7 @@ end
 
 wm.input:on("key", function(event)
 	event:prevent_default()
-	if event.state ~= "pressed" then return end
+	if not event.pressed then return end
 	local name = tostring(event.raw_key)
 	local row = rows[focused_row].name
 	if name == "Return" or name == "KP_Enter" then
@@ -289,7 +289,7 @@ end)
 
 wm.input:on("pointer_button", function(event)
 	event:prevent_default()
-	if event.button ~= Button.Left or event.state ~= "pressed" then return end
+	if event.button ~= Button.Left or not event.pressed then return end
 	local point = event.pointer.position
 	for _, panel in pairs(panels) do
 		for index, row in ipairs(rows) do

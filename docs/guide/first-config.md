@@ -78,7 +78,7 @@ wm.input:on("key", function(event)
 	for _, binding in ipairs(bindings) do
 		if event.raw_key == binding.key and event.modifiers == binding.modifiers then
 			event:prevent_default()
-			if event.state == "pressed" then binding.action() end
+			if event.pressed then binding.action() end
 			return
 		end
 	end

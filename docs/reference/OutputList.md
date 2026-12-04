@@ -51,7 +51,7 @@ Adds an output with no monitor behind it. It is drawn like any other and fires [
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "pressed" and event.raw_key == Key.F9 and not wm.outputs:name("preview") then
+	if event.pressed and event.raw_key == Key.F9 and not wm.outputs:name("preview") then
 		wm.outputs:add_virtual("preview", { width = 640, height = 480 })
 	end
 end)

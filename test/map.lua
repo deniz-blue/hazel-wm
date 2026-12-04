@@ -452,7 +452,7 @@ wm.input:on("pointer_button", function(event)
 	event:prevent_default()
 	if event.button ~= Button.Left then return end
 	local screen = local_point(event.pointer.position)
-	if event.state ~= "pressed" then
+	if not event.pressed then
 		if drag then finish_drag() end
 		return
 	end
@@ -504,7 +504,7 @@ end)
 wm.input:on("key", function(event)
 	if not opened then return end
 	event:prevent_default()
-	if event.state ~= "pressed" then return end
+	if not event.pressed then return end
 	local key_pressed = event.raw_key
 	if key_pressed == Key.Escape then
 		map.close()

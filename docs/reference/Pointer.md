@@ -17,7 +17,7 @@ local drag
 
 wm.input:on("pointer_button", function(event)
 	if event.button ~= Button.Left then return end
-	if event.state == "pressed" then
+	if event.pressed then
 		local target = event.pointer:window_under()
 		if not (event.modifiers.super and target) then return end
 		event:prevent_default()

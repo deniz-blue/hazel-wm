@@ -9,7 +9,7 @@ Implements: <ReferenceIcon page="Set" /> [`Set<LockKeyName>`](./Set), with the n
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "released" and event.raw_key == Key.Caps_Lock then
+	if not event.pressed and event.raw_key == Key.Caps_Lock then
 		print(event.locks.caps_lock and "Caps Lock on" or "Caps Lock off")
 	end
 end)

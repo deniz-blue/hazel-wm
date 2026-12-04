@@ -692,7 +692,7 @@ function Pointer:ungrab() end
 
 ---@class PointerButtonEvent
 ---@field button MouseButton
----@field state "pressed"|"released"
+---@field pressed boolean
 ---@field pointer Pointer
 ---@field modifiers Modifiers
 ---@field locks LockKeys
@@ -793,7 +793,7 @@ function Keyboard:release(key) end
 ---@class KeyEvent
 ---@field keyboard Keyboard
 ---@field shortcuts_inhibited boolean
----@field state "pressed"|"released"
+---@field pressed boolean
 ---@field serial integer
 ---@field time integer
 ---@field keycode integer

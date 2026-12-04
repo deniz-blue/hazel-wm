@@ -122,7 +122,7 @@ impl UserData for KeyEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("keyboard: Keyboard", |_, this| Ok(Keyboard(this.keyboard.clone())));
         fields.add_typed_field("shortcuts_inhibited: boolean", |_, this| Ok(this.shortcuts_inhibited));
-        fields.add_typed_field("state: \"pressed\"|\"released\"", |_, this| Ok(press_state_name(this.state == KeyState::Pressed)));
+        fields.add_typed_field("pressed: boolean", |_, this| Ok(this.state == KeyState::Pressed));
         fields.add_typed_field("serial: integer", |_, this| Ok(Into::<u32>::into(this.serial)));
         fields.add_typed_field("time: integer", |_, this| Ok(this.time));
         fields.add_typed_field("keycode: integer", |_, this| Ok(this.keycode.raw()));

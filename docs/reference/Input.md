@@ -9,7 +9,7 @@ wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
 	if event.raw_key == Key.Return and event.modifiers == Modifiers("super") then
 		event:prevent_default()
-		if event.state == "pressed" then Process.spawn("foot") end
+		if event.pressed then Process.spawn("foot") end
 	end
 end)
 ```
@@ -67,7 +67,7 @@ A key was pressed or released on any keyboard, before the focused app gets it. `
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "pressed" and event.raw_key == Key.F12 and event.modifiers == Modifiers("ctrl", "alt") then
+	if event.pressed and event.raw_key == Key.F12 and event.modifiers == Modifiers("ctrl", "alt") then
 		event:prevent_default()
 		wm:screenshot("/tmp/hazel-screenshot.png")
 	end

@@ -4,7 +4,7 @@ A pointer button, as in [`event.button`](./PointerButtonEvent#button) and [`poin
 
 ```lua
 wm.input:on("pointer_button", function(event)
-	if event.button == Button.Middle and event.state == "pressed" and event.modifiers.super then
+	if event.button == Button.Middle and event.pressed and event.modifiers.super then
 		local target = event.pointer:window_under()
 		if target then target.box:raise() end
 	end

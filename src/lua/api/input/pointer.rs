@@ -160,7 +160,7 @@ impl InputEvent for PointerButtonEvent {
 impl UserData for PointerButtonEvent {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("button: MouseButton", |_, this| Ok(LuaMouseButton(this.button)));
-        fields.add_typed_field("state: \"pressed\"|\"released\"", |_, this| Ok(press_state_name(this.state == ButtonState::Pressed)));
+        fields.add_typed_field("pressed: boolean", |_, this| Ok(this.state == ButtonState::Pressed));
         fields.add_typed_field("pointer: Pointer", |_, this| Ok(Pointer(this.pointer.clone())));
         add_input_event_fields(fields);
     }

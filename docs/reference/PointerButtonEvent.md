@@ -24,9 +24,9 @@ Which button. Compare it with a `Button.*` value: `event.button == Button.Left`.
 
 - Comparing with a string or number using `==` is always false. Use `tostring(event.button) == "Back"` to match by name.
 
-### `event.state: "pressed" | "released"` <Badge type="info" text="read only" /> {#state}
+### `event.pressed: boolean` <Badge type="info" text="read only" /> {#pressed}
 
-Whether the button went down or came up.
+true when the button went down, false when it came up.
 
 ### `event.device: InputDevice?` <Badge type="info" text="read only" /> {#device}
 

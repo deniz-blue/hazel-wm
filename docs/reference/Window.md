@@ -166,7 +166,7 @@ Asks the app to close the window. The app may ask to save first, or ignore it.
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "pressed" and event.modifiers.super and event.raw_key == Key.q then
+	if event.pressed and event.modifiers.super and event.raw_key == Key.q then
 		local focused = seat:focused("window")
 		if focused then focused:close() end
 		event:prevent_default()

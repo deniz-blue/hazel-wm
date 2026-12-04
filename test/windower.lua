@@ -396,7 +396,7 @@ wm.input:on("pointer_button", function(event)
 	if arrange.overlay_open then return end
 	local pointer = event.pointer
 	local point = pointer.position
-	if event.state ~= "pressed" then
+	if not event.pressed then
 		if drag then
 			event:prevent_default()
 			finish_drag(point)

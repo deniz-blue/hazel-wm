@@ -5,6 +5,7 @@ use crate::lua::api::geometry::{LuaPoint, LuaRect, LuaSize};
 mod anim;
 mod buttons_and_keys;
 mod drawables;
+mod event_pressed;
 mod example_compositor;
 mod geometry;
 mod ids;

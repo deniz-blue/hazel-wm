@@ -16,7 +16,7 @@ Implemented by:
 
 ```lua
 wm.input:on("key", function(event)
-	if event.state == "pressed" and event.raw_key == Key.l and event.modifiers == Modifiers("super", "shift") then
+	if event.pressed and event.raw_key == Key.l and event.modifiers == Modifiers("super", "shift") then
 		Process.spawn("swaylock")
 	end
 end)

@@ -9,7 +9,7 @@ wm.input:on("key", function(event)
 	if wm.is_session_locked or event.shortcuts_inhibited then return end
 	if event.raw_key == Key.q and event.modifiers == Modifiers("super") then
 		event:prevent_default()
-		if event.state == "pressed" then
+		if event.pressed then
 			local focused = seat:focused()
 			if focused then focused:close() end
 		end
@@ -23,9 +23,9 @@ end)
 
 The keyboard the key came from.
 
-### `event.state: "pressed" | "released"` <Badge type="info" text="read only" /> {#state}
+### `event.pressed: boolean` <Badge type="info" text="read only" /> {#pressed}
 
-Whether the key went down or came up.
+true when the key went down, false when it came up.
 
 ### `event.key: Keysym` <Badge type="info" text="read only" /> {#key}
 
@@ -53,7 +53,7 @@ The [device](./InputDevice) the key came from.
 wm.input:on("key", function(event)
 	if not (event.device and event.device.name == "macro pad") then return end
 	event:prevent_default()
-	if event.state == "pressed" and event.raw_key == Key.F13 then Process.spawn("foot") end
+	if event.pressed and event.raw_key == Key.F13 then Process.spawn("foot") end
 end)
 ```
 

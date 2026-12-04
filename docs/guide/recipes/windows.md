@@ -179,13 +179,13 @@ local function drag_to(point)
 end
 
 wm.input:on("pointer_button", function(event)
-	if drag and event.state == "released" then
+	if drag and not event.pressed then
 		event:prevent_default()
 		drag.pointer:ungrab()
 		drag = nil
 		return
 	end
-	if drag or event.state ~= "pressed" or not event.modifiers[mod] then return end
+	if drag or not event.pressed or not event.modifiers[mod] then return end
 	if event.button ~= Button.Left and event.button ~= Button.Right then return end
 	local window = event.pointer:window_under()
 	if not window then return end
@@ -336,13 +336,13 @@ local function drag_to(point)
 end
 
 wm.input:on("pointer_button", function(event)
-	if drag and event.state == "released" then
+	if drag and not event.pressed then
 		event:prevent_default()
 		drag.pointer:ungrab()
 		drag = nil
 		return
 	end
-	if drag or event.state ~= "pressed" or not event.modifiers[mod] then return end
+	if drag or not event.pressed or not event.modifiers[mod] then return end
 	if event.button ~= Button.Left and event.button ~= Button.Right then return end
 	local window = event.pointer:window_under()
 	if not window then return end

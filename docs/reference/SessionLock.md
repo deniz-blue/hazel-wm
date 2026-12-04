@@ -7,7 +7,7 @@ The config doesn't lock the session itself. A lock client such as swaylock does,
 ```lua
 wm.session_lock.backdrop_color = "#1d2021"
 wm.input:on("key", function(event)
-	if event.state == "pressed" and event.modifiers.super and event.raw_key == Key.l and not wm.is_session_locked then
+	if event.pressed and event.modifiers.super and event.raw_key == Key.l and not wm.is_session_locked then
 		Process.spawn("swaylock", {})
 	end
 end)
