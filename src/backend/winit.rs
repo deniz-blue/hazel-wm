@@ -23,6 +23,7 @@ use crate::{
         capture::target::DmabufCaptureSupport,
         handlers::dmabuf::create_dmabuf_global,
         output::is_output_drawn,
+        presentation::ShownAt,
         stall_log::{self, Work},
     },
 };
@@ -202,7 +203,7 @@ impl HazelWinitBackend {
                         match backend.submit(Some(&damage)) {
                             Ok(()) => {
                                 host_refresh.frame_submitted = true;
-                                state.compositor.send_presentation_feedback(feedback, FRAME_INTERVAL);
+                                state.compositor.send_presentation_feedback(feedback, FRAME_INTERVAL, ShownAt::Now);
                             }
                             Err(e) => error!("Could not submit the frame: {e}"),
                         }

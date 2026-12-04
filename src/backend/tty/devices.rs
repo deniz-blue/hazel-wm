@@ -1,19 +1,17 @@
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
-    time::Duration,
 };
 
 use smithay::{
     backend::{
         allocator::gbm::{GbmAllocator, GbmBufferFlags, GbmDevice},
-        drm::{DrmDevice, DrmDeviceFd, DrmEvent, DrmEventMetadata, DrmEventTime, DrmNode, NodeType},
+        drm::{DrmDevice, DrmDeviceFd, DrmEvent, DrmNode, NodeType},
         egl::{EGLDevice, EGLDisplay},
         session::Session,
     },
-    output::Output,
-    reexports::{calloop::LoopHandle, drm::control::crtc, rustix::fs::OFlags},
-    utils::{Clock, DeviceFd, Monotonic},
+    reexports::{calloop::LoopHandle, rustix::fs::OFlags},
+    utils::DeviceFd,
 };
 use smithay_drm_extras::drm_scanner::DrmScanner;
 use tracing::{debug, error, warn};
@@ -24,10 +22,7 @@ use super::{
     output_device::{FIRST_RENDER_GENERATION, OutputDevice},
     start_rendering,
 };
-use crate::{
-    backend::Backend,
-    core::{Hazel, output::refresh_interval, stall_log},
-};
+use crate::core::Hazel;
 
 impl HazelTtyBackend {
     pub(super) fn add_devices(&mut self, loop_handle: &LoopHandle<'static, Hazel>, device_list: &[(u64, PathBuf)], primary_device_id: Option<u64>) {
@@ -88,15 +83,8 @@ impl HazelTtyBackend {
         let handle = loop_handle.clone();
         let token = loop_handle.insert_source(drm_notifier, move |event, meta, state| match event {
             DrmEvent::VBlank(crtc) => {
-                let (Some(meta), Backend::Udev(tty)) = (*meta, &mut state.backend) else {
-                    return;
-                };
-                let Some((output, next_generation)) = tty.on_vblank(node, crtc, meta) else {
-                    return;
-                };
-                state.release_latched_fifo_barriers(&output);
-                if let Some(generation) = next_generation {
-                    start_rendering(&handle, node, crtc, generation);
+                if let Some(meta) = *meta {
+                    state.finish_tty_flip(node, crtc, meta, &handle);
                 }
             }
             DrmEvent::Error(error) => warn!("DRM error: {error}"),
@@ -113,24 +101,5 @@ impl HazelTtyBackend {
         }
 
         Ok(())
-    }
-
-    fn on_vblank(&mut self, node: DrmNode, crtc: crtc::Handle, meta: DrmEventMetadata) -> Option<(Output, Option<u64>)> {
-        let surface = self.output_devices.get_mut(&node)?.surfaces.get_mut(&crtc)?;
-        let _ = surface.compositor.frame_submitted();
-        let frame = surface.queued_frame.take();
-        if let Some(frame) = frame {
-            let due = frame.queued_at + refresh_interval(&surface.output);
-            stall_log::warn_if_vblank_late(&surface.output, due.elapsed(), time_since(meta.time));
-        }
-        let next_generation = frame.map(|frame| frame.generation).filter(|generation| *generation == surface.render_generation);
-        Some((surface.output.clone(), next_generation))
-    }
-}
-
-fn time_since(stamp: DrmEventTime) -> Duration {
-    match stamp {
-        DrmEventTime::Monotonic(stamp) => Duration::from(Clock::<Monotonic>::new().now()).saturating_sub(stamp),
-        DrmEventTime::Realtime(stamp) => stamp.elapsed().unwrap_or_default(),
     }
 }

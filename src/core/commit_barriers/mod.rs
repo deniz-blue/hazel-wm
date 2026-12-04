@@ -1,5 +1,4 @@
 mod fifo;
-mod shown_surfaces;
 #[cfg(test)]
 mod tests;
 mod timed_surfaces;

@@ -5,6 +5,7 @@ use smithay::{
         allocator::gbm::{GbmAllocator, GbmDevice},
         drm::{DrmDevice, DrmDeviceFd, DrmNode, compositor::DrmCompositor, exporter::gbm::GbmFramebufferExporter},
     },
+    desktop::utils::OutputPresentationFeedback,
     output::Output,
     reexports::{
         calloop::RegistrationToken,
@@ -13,7 +14,7 @@ use smithay::{
 };
 use smithay_drm_extras::drm_scanner::DrmScanner;
 
-type HazelDrmCompositor = DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, (), DrmDeviceFd>;
+type HazelDrmCompositor = DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, OutputPresentationFeedback, DrmDeviceFd>;
 
 #[derive(Debug)]
 pub struct Surface {

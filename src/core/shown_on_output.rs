@@ -1,5 +1,5 @@
 use smithay::{
-    desktop::{Window, layer_map_for_output},
+    desktop::{LayerSurface, Window, layer_map_for_output},
     output::Output,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::IsAlive,
@@ -8,8 +8,22 @@ use smithay::{
 
 use crate::core::{compositor::HazelCompositor, output::is_output_drawn};
 
-fn visit_surface_tree(surface: &WlSurface, visit: &mut impl FnMut(&WlSurface, &SurfaceData)) {
-    with_surface_tree_downward(surface, (), |_, _, ()| TraversalAction::DoChildren(()), |surface, states, ()| visit(surface, states), |_, _, ()| true);
+pub enum ShownOnOutput<'a> {
+    Window(&'a Window),
+    Layer(&'a LayerSurface),
+    SurfaceTree(&'a WlSurface),
+}
+
+impl ShownOnOutput<'_> {
+    fn with_surfaces(&self, visit: &mut impl FnMut(&WlSurface, &SurfaceData)) {
+        match self {
+            Self::Window(window) => window.with_surfaces(visit),
+            Self::Layer(layer) => layer.with_surfaces(visit),
+            Self::SurfaceTree(root) => {
+                with_surface_tree_downward(root, (), |_, _, ()| TraversalAction::DoChildren(()), |surface, states, ()| visit(surface, states), |_, _, ()| true);
+            }
+        }
+    }
 }
 
 impl HazelCompositor {
@@ -22,27 +36,31 @@ impl HazelCompositor {
         covered.filter(|(area, _)| *area > 0.0).max_by(|(a, _), (b, _)| a.total_cmp(b)).map(|(_, output)| output.clone())
     }
 
-    pub fn for_each_surface_shown_on(&self, output: &Output, mut visit: impl FnMut(&WlSurface, &SurfaceData)) {
+    pub fn for_each_shown_on(&self, output: &Output, mut visit: impl FnMut(ShownOnOutput)) {
         if !is_output_drawn(output) {
             return;
         }
         for surface in self.pointer_surfaces_on(output) {
-            visit_surface_tree(surface, &mut visit);
+            visit(ShownOnOutput::SurfaceTree(surface));
         }
         if self.session_lock.is_active() {
             if let Some(lock_surface) = self.session_lock.surface_on(output) {
-                visit_surface_tree(lock_surface.wl_surface(), &mut visit);
+                visit(ShownOnOutput::SurfaceTree(lock_surface.wl_surface()));
             }
             return;
         }
         for window in self.space.elements().filter(|window| self.output_showing_most_of(window).as_ref() == Some(output)) {
-            window.with_surfaces(&mut visit);
+            visit(ShownOnOutput::Window(window));
         }
-        for window in self.windows_only_in_pictures() {
-            window.with_surfaces(&mut visit);
+        for window in &self.windows_only_in_pictures() {
+            visit(ShownOnOutput::Window(window));
         }
         for layer in layer_map_for_output(output).layers().filter(|layer| IsAlive::alive(*layer)) {
-            layer.with_surfaces(&mut visit);
+            visit(ShownOnOutput::Layer(layer));
         }
+    }
+
+    pub fn for_each_surface_shown_on(&self, output: &Output, mut visit: impl FnMut(&WlSurface, &SurfaceData)) {
+        self.for_each_shown_on(output, |shown| shown.with_surfaces(&mut visit));
     }
 }

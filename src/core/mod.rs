@@ -54,6 +54,7 @@ pub mod protocol_states;
 pub mod render;
 pub mod screenshot;
 pub mod session_lock;
+pub mod shown_on_output;
 pub mod stall_log;
 pub mod window;
 

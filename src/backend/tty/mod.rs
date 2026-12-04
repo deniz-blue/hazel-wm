@@ -4,6 +4,7 @@ mod devices;
 pub mod modes;
 pub mod output_device;
 mod rendering;
+mod vblank;
 
 use std::{collections::HashMap, path::PathBuf};
 

@@ -54,7 +54,7 @@ impl Hazel {
 
         let clear_color = self.compositor.backdrop_color();
         let queued = match surface.compositor.render_frame::<_, _>(&mut renderer, &elements, clear_color, FrameFlags::DEFAULT) {
-            Ok(result) if !result.is_empty => surface.compositor.queue_frame(()).is_ok(),
+            Ok(result) if !result.is_empty => surface.compositor.queue_frame(self.compositor.take_presentation_feedback(output)).is_ok(),
             _ => false,
         };
         if queued {
