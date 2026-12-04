@@ -13,13 +13,13 @@ use smithay::{
         winit::{dpi::PhysicalSize, window::WindowAttributes},
     },
     utils::{Physical, Size, Transform},
-    wayland::dmabuf::{DmabufFeedbackBuilder, DmabufState},
+    wayland::dmabuf::DmabufState,
 };
 use tracing::{error, info};
 
 use crate::{
     backend::{ModeChange, winit_capture::serve_capture_requests},
-    core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, output::is_output_drawn},
+    core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, handlers::dmabuf::create_dmabuf_global, output::is_output_drawn},
 };
 
 const FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_micros(16_667);
@@ -82,15 +82,7 @@ fn advertise_dmabuf(display_handle: &DisplayHandle, dmabuf_state: &mut DmabufSta
     let render_node = EGLDevice::device_for_display(renderer.egl_context().display()).ok().and_then(|device| device.try_get_render_node().ok().flatten());
     let support =
         render_node.as_ref().zip(Bind::<Dmabuf>::supported_formats(renderer)).map(|(node, formats)| DmabufCaptureSupport { device: node.dev_id(), formats });
-    let feedback = render_node.and_then(|node| DmabufFeedbackBuilder::new(node.dev_id(), formats.iter().copied()).build().ok());
-    match feedback {
-        Some(feedback) => {
-            dmabuf_state.create_global_with_default_feedback::<Hazel>(display_handle, &feedback);
-        }
-        None => {
-            dmabuf_state.create_global::<Hazel>(display_handle, formats.iter().copied());
-        }
-    }
+    create_dmabuf_global(display_handle, dmabuf_state, render_node, &formats);
     support
 }
 

@@ -8,14 +8,13 @@ use smithay::{
         allocator::gbm::{GbmAllocator, GbmBufferFlags, GbmDevice},
         drm::{DrmDevice, DrmDeviceFd, DrmEvent, DrmEventMetadata, DrmNode, NodeType},
         egl::{EGLDevice, EGLDisplay},
-        renderer::ImportEgl,
         session::Session,
     },
-    reexports::{calloop::LoopHandle, drm::control::crtc, rustix::fs::OFlags, wayland_server::DisplayHandle},
+    reexports::{calloop::LoopHandle, drm::control::crtc, rustix::fs::OFlags},
     utils::DeviceFd,
 };
 use smithay_drm_extras::drm_scanner::DrmScanner;
-use tracing::{debug, error, info, warn};
+use tracing::{debug, error, warn};
 
 use super::{
     HazelTtyBackend,
@@ -47,17 +46,6 @@ impl HazelTtyBackend {
             if let Err(e) = self.on_device_added(loop_handle, *device_id, path) {
                 error!("Error adding device {device_id}: {e}");
             }
-        }
-    }
-
-    pub(super) fn bind_renderer_to_display(&mut self, display_handle: &DisplayHandle) {
-        if let Ok(mut renderer) = self.gpu_manager.single_renderer(&self.primary_gpu) {
-            if let Err(e) = renderer.bind_wl_display(display_handle) {
-                warn!("Failed to bind renderer to display: {e}");
-            }
-            info!("Initialized renderer");
-        } else {
-            warn!("No renderer available for primary GPU after device init");
         }
     }
 

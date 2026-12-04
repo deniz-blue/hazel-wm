@@ -1,3 +1,4 @@
+mod client_buffers;
 mod connectors;
 mod devices;
 pub mod modes;
@@ -32,6 +33,7 @@ use smithay::{
         input::Libinput,
         wayland_server::DisplayHandle,
     },
+    wayland::dmabuf::DmabufState,
 };
 use tracing::{error, info};
 
@@ -46,7 +48,7 @@ pub struct HazelTtyBackend {
 }
 
 impl HazelTtyBackend {
-    pub fn new(display_handle: &DisplayHandle, event_loop: &mut HazelEventLoop) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new(display_handle: &DisplayHandle, dmabuf_state: &mut DmabufState, event_loop: &mut HazelEventLoop) -> Result<Self, Box<dyn std::error::Error>> {
         let (session, session_notifier) = LibSeatSession::new()?;
         let seat = &session.seat();
         let udev = UdevBackend::new(seat)?;
@@ -66,7 +68,7 @@ impl HazelTtyBackend {
 
         let mut this = Self { session, gpu_manager, primary_gpu, output_devices: HashMap::new() };
         this.add_devices(&event_loop.handle(), &device_list, primary_device_id);
-        this.bind_renderer_to_display(display_handle);
+        this.share_primary_gpu_with_clients(display_handle, dmabuf_state);
         Ok(this)
     }
 }

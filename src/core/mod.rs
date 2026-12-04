@@ -74,7 +74,7 @@ impl Hazel {
         debug!("Creating backend...");
 
         let backend = match backend_kind {
-            BackendKind::Tty => Backend::create_tty(&display_handle, event_loop),
+            BackendKind::Tty => Backend::create_tty(&display_handle, &mut compositor.protocols.dmabuf_state, event_loop),
             BackendKind::Nested => Backend::create_winit(&display_handle, &mut compositor.protocols.dmabuf_state, event_loop),
         }?;
 
