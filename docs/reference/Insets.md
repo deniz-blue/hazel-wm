@@ -1,6 +1,6 @@
 # Class `Insets`
 
-An amount for each of the four sides, in logical pixels, made with [`Insets(...)`](./globals#insets). A positive side moves inwards.
+An amount for each of the four sides, in logical pixels. A positive side moves inwards.
 
 - Takes the place of four separate numbers in [`rect:inset`](./Rect#inset), the `inset` shorthand of a [drawable spec](./Drawable#shorthands), and [`layer.margin`](./Layer#margin).
 - Animatable, like a Point or a Size. A table with any of `top`, `right`, `bottom` and `left` is taken as one.

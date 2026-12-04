@@ -1,4 +1,4 @@
-# Class `DrawableWindow`
+# Class `DrawableWindow` <Badge type="tip" text="storable in data" />
 
 A live picture of a window, made with [`DrawableWindow`](./Drawable#constructors). Use it for previews, overviews and switchers.
 

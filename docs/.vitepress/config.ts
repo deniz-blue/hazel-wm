@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
+import { referenceGroups, referencePageTitle, ungroupedPages } from './reference-pages'
 
 const referenceDir = new URL('../reference/', import.meta.url)
 const referencePages = readdirSync(referenceDir)
@@ -7,33 +8,16 @@ const referencePages = readdirSync(referenceDir)
 	.map((file) => file.slice(0, -3))
 const typeNames = referencePages.filter((page) => /^[A-Z]/.test(page))
 
-const referenceGroups: [string, string[]][] = [
-	['Basics', ['globals', 'Wm', 'List', 'Set', 'Point', 'Size', 'Rect', 'Insets', 'Color', 'Animated', 'Timer', 'Process', 'instruction-budget', 'socket']],
-	['Windows', ['WindowList', 'Window', 'WindowBox', 'WindowStates', 'WindowDragRequest']],
-	['Layers and locking', ['LayerList', 'Layer', 'SessionLock', 'LockSurface']],
-	['Outputs', ['OutputList', 'Output', 'OutputMode']],
-	['Drawing', ['Drawable', 'DrawableRect', 'DrawableText', 'DrawableImage', 'DrawableWindow', 'DrawableList', 'TextMetrics', 'Font']],
-	['Input', ['Input', 'InputDeviceList', 'InputDevice', 'InputCapabilities', 'SeatList', 'Seat', 'SeatClipboard', 'ClipboardOffer', 'ShortcutsInhibitor', 'Keyboard', 'KeyEvent', 'Modifiers', 'LockKeys', 'Keysym', 'KeysymSet']],
-	['Pointer', ['Pointer', 'Cursor', 'PointerMoveEvent', 'PointerButtonEvent', 'PointerScrollEvent', 'PointerGestureEvent', 'PointerConstraint', 'MouseButton', 'MouseButtonSet']],
-]
-
-const grouped = referenceGroups.flatMap(([, pages]) => pages)
+const grouped = [...ungroupedPages, ...referenceGroups.flatMap(([, pages]) => pages)]
 const unlisted = referencePages.filter((page) => !grouped.includes(page))
 const missing = grouped.filter((page) => !referencePages.includes(page))
 if (unlisted.length || missing.length) {
 	throw new Error(`reference sidebar is out of date: not listed ${unlisted.join(', ') || '-'}; no page for ${missing.join(', ') || '-'}`)
 }
 
-const pageTitles: Record<string, string> = {
-	globals: 'Globals',
-	Animated: 'Animated values',
-	'instruction-budget': 'Instruction budget',
-	socket: 'Socket',
-}
-
 const typeNamePattern = new RegExp(`\\b(${typeNames.join('|')})\\b`, 'g')
 
-const pagesWithoutLuaInlineCode = ['reference/index.md', 'reference/socket.md']
+const pagesWithoutLuaInlineCode = ['reference/socket.md']
 
 function escapeHtml(text: string): string {
 	return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -44,9 +28,9 @@ function linkTypeNamesInText(escapedText: string, currentPage: string | undefine
 }
 
 function linkTypeNamesInHtml(html: string, currentPage: string | undefined): string {
-	return html.replace(/>([^<]+)</g, (_, text: string) =>
-		`>${linkTypeNamesInText(text, currentPage).replace(/^(\s+)(<a href="[^"]+">)/, '$2$1')}<`,
-	)
+	return html
+		.replace(/>([^<]+)</g, (_, text: string) => `>${linkTypeNamesInText(text, currentPage)}<`)
+		.replace(/(<span[^>]*>)(\s+)(<a href=)/g, '$2$1$3')
 }
 
 function referencePageName(relativePath: string | undefined): string | undefined {
@@ -114,10 +98,11 @@ export default defineConfig({
 			],
 			'/reference/': [
 				{ text: 'Reference', link: '/reference/' },
+				...ungroupedPages.map((page) => ({ text: referencePageTitle(page), link: `/reference/${page}` })),
 				...referenceGroups.map(([text, pages]) => ({
 					text,
 					collapsed: false,
-					items: pages.map((page) => ({ text: pageTitles[page] ?? page, link: `/reference/${page}` })),
+					items: pages.map((page) => ({ text: referencePageTitle(page), link: `/reference/${page}` })),
 				})),
 			],
 		},
@@ -148,14 +133,25 @@ export default defineConfig({
 			md.renderer.rules.code_inline = (tokens, index, _options, env) => {
 				const content = tokens[index].content
 				const relativePath: string | undefined = env.relativePath
-				if (tokens[index].meta?.inTitle || isInsideLink(tokens, index)) return `<code>${escapeHtml(content)}</code>`
+				if (tokens[index].meta?.inTitle) return `<code>${escapeHtml(content)}</code>`
+				const insideLink = isInsideLink(tokens, index)
 				if (!relativePath?.startsWith('reference/') || pagesWithoutLuaInlineCode.includes(relativePath)) {
-					return `<code>${linkTypeNamesInText(escapeHtml(content), referencePageName(relativePath))}</code>`
+					return `<code>${insideLink ? escapeHtml(content) : linkTypeNamesInText(escapeHtml(content), referencePageName(relativePath))}</code>`
 				}
-				const highlighted = linkTypeNamesInHtml(highlightLuaLine(content), referencePageName(relativePath))
+				const highlighted = insideLink
+					? highlightLuaLine(content)
+					: linkTypeNamesInHtml(highlightLuaLine(content), referencePageName(relativePath))
 				const outlineName: string | undefined = tokens[index].meta?.outlineName
 				if (outlineName === undefined) return `<code class="lua-inline">${highlighted}</code>`
 				return `<code class="lua-inline ignore-header">${highlighted}</code><span class="outline-name">${escapeHtml(outlineName)}</span>`
+			}
+
+			const renderHeadingOpen = md.renderer.rules.heading_open ?? ((tokens, index, options, _env, self) => self.renderToken(tokens, index, options))
+			md.renderer.rules.heading_open = (tokens, index, options, env, self) => {
+				const html = renderHeadingOpen(tokens, index, options, env, self)
+				const page = referencePageName(env.relativePath)
+				if (tokens[index].tag !== 'h1' || page === undefined || page === 'index') return html
+				return `${html}<ReferenceIcon page="${page}" :size="32" />`
 			}
 
 			const renderFence = md.renderer.rules.fence!

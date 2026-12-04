@@ -1,4 +1,4 @@
-# Class `Drawable`
+# Class `Drawable` <Badge type="tip" text="storable in data" />
 
 Something Hazel draws for the config: a rectangle, text, a PNG image or a live picture of a window.
 
@@ -26,7 +26,7 @@ end)
 
 ## Reloading
 
-A drawable kept in [`wm.data`](./Wm#data), or in the `data` of an object that is still there, survives a reload. The new config gets the same drawable, still in its lists. Every other drawable goes.
+A drawable kept in [`wm.data`](./DataOwner#data), or in the `data` of an object that is still there, survives a reload. The new config gets the same drawable, still in its lists. Every other drawable goes.
 
 - It stays as the old config left it, so set again whatever you changed in the code.
 - Adding it to a list it is already in is an error. Make and add it together, only when `data` doesn't have it yet.

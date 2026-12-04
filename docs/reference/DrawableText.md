@@ -1,4 +1,4 @@
-# Class `DrawableText`
+# Class `DrawableText` <Badge type="tip" text="storable in data" />
 
 Text on one line, or several with `wrap`, made with [`DrawableText(spec)`](./Drawable#constructors).
 

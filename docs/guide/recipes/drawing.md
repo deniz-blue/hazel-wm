@@ -88,7 +88,7 @@ Timer.every(1000, function()
 end)
 ```
 
-The clock is kept in [`output.data`](/reference/Output#data), so it stays on screen through a reload. As with the title bars, a changed font or colour shows after a restart. An [ignored](/reference/Output#ignored) output keeps its data but drops its drawables, so `added` puts the clock back each time. The `remove` first is for after a reload, when it is still there.
+The clock is kept in [`output.data`](/reference/DataOwner#data), so it stays on screen through a reload. As with the title bars, a changed font or colour shows after a restart. An [ignored](/reference/Output#ignored) output keeps its data but drops its drawables, so `added` puts the clock back each time. The `remove` first is for after a reload, when it is still there.
 
 Drawables on an output sit in front of windows by default (`layer = "top"`), the same depth as most bars. A bar at the top of the screen, such as waybar from [Panels and lock screens](./panels-and-lock), covers the clock. Use `bottom = 10` instead of `top = 10` then, or leave the clock out.
 

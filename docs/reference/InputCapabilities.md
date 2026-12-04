@@ -2,7 +2,7 @@
 
 What kind of device an [InputDevice](./InputDevice) is, from [`device.capabilities`](./InputDevice#capabilities). One device can have several, such as a keyboard with a touchpad built in.
 
-Implements: [`Set<InputCapability>`](./Set), with the names below. `capabilities.touchpad` reads the same as `capabilities:has("touchpad")`.
+Implements: <ReferenceIcon page="Set" /> [`Set<InputCapability>`](./Set), with the names below. `capabilities.touchpad` reads the same as `capabilities:has("touchpad")`.
 
 ```lua
 wm.input:on("new_device", function(device)

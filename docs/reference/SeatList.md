@@ -2,7 +2,7 @@
 
 Every seat, sorted by name, as `wm.input.seats`.
 
-Implements: [`List<Seat>`](./List)
+Implements: <ReferenceIcon page="List" /> [`List<Seat>`](./List)
 
 - Devices start on `seat0`, made when the first device appears. [`device:set_seat`](./InputDevice#set_seat) makes more.
 - Empty while the config first runs. After a reload the seats are there.

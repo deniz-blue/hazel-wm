@@ -2,7 +2,7 @@
 
 Every layer surface on every output, as [`wm.layers`](./Wm#layers). Layer surfaces are panels, wallpapers, launchers and notifications.
 
-Implements: [`List<Layer>`](./List)
+Implements: <ReferenceIcon page="List" /> [`List<Layer>`](./List)
 
 - `all()` and `get()` go output by output.
 - A layer is in the list from the moment the app makes it, before it has drawn anything, until it closes.

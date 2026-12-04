@@ -10,14 +10,39 @@
 .vp-doc .vp-code a {
 	color: inherit;
 	font-weight: inherit;
+}
+
+.vp-doc .vp-code a {
 	text-decoration: none;
 }
 
-.vp-doc code.lua-inline a:hover,
 .vp-doc .vp-code a:hover {
 	text-decoration: underline;
 }
 
 .vp-doc .outline-name {
 	display: none;
+}
+
+.vp-doc h1 .reference-icon {
+	display: inline-block;
+	margin-right: 12px;
+	vertical-align: -4px;
+}
+
+.vp-doc ul:has(> li > .reference-icon:first-child) {
+	list-style: none;
+	padding-left: 0;
+}
+
+.vp-doc li > .reference-icon:first-child {
+	display: inline-block;
+	margin-right: 8px;
+	vertical-align: -2px;
+}
+
+.vp-doc p > .reference-icon {
+	display: inline-block;
+	margin: 0 4px 0 2px;
+	vertical-align: -2px;
 }

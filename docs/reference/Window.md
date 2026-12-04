@@ -1,6 +1,8 @@
-# Class `Window`
+# Class `Window` <Badge type="tip" text="storable in data" />
 
 An app's window, from [`wm.windows`](./WindowList).
+
+Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 
 - It exists before the app has drawn anything.
 - It starts at 0,0.
@@ -22,8 +24,6 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 ```
-
-Two `Window` values for the same window are equal with `==`.
 
 ## Properties
 
@@ -120,14 +120,6 @@ if target and target.kind == "window" then target.box:raise() end
 ### `window.id: integer` <Badge type="info" text="read only" /> {#id}
 
 A number unique to the window for the whole session, never reused.
-
-- It survives reloads.
-
-### `window.data: table` <Badge type="info" text="read only" /> {#data}
-
-A table that belongs to this window, for whatever your config wants to remember about it. It [survives reloads](./Wm#data).
-
-- It goes with the window: a [`closed`](#closed) handler can still read it, and afterwards it reads nil.
 
 ### `window.parent: Window?` <Badge type="info" text="read only" /> {#parent}
 

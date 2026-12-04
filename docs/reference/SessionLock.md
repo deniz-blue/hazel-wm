@@ -31,12 +31,12 @@ end)
 
 ## Properties
 
-### `wm.session_lock.backdrop_color: Color | string | Animated` {#backdrop_color}
+### `wm.session_lock.backdrop_color: Color | string | Animated` <Badge type="tip" text="kept on reload" /> {#backdrop_color}
 
 The colour behind the lock surfaces. It shows on an output until its lock surface draws, and everywhere if the lock client dies. Reads back as an [Animated](./Animated).
 
 - Default: black.
-- It stays set across locks and reloads.
+- It stays set across locks.
 
 **Errors** for a string that isn't `#rrggbb` or `#rrggbbaa`.
 

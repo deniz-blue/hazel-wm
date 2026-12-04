@@ -76,7 +76,7 @@ Saving any file in the directory, or in a directory under it, reloads the config
 The old config gets [`unload`](/reference/Wm#unload) first. The new one starts in a fresh Lua state with a new `wm`, and these carry over:
 
 - windows, layers and outputs. The new config hears about each one through its usual event (`new_window`, `new_layer`, `added`), then gets [`ready`](/reference/Wm#ready).
-- [`wm.data`](/reference/Wm#data), and the `data` of each object that is still there.
+- [`wm.data`](/reference/DataOwner#data), and the `data` of each object that is still there.
 - processes started without callbacks.
 
 Everything else of the old config is gone: its listeners, timers, local variables, and every drawable that isn't kept in one of those `data` tables. Processes it started with callbacks get SIGTERM, unless they were started with `survives_reload`.
@@ -87,7 +87,7 @@ A config that fails to load leaves the previous one running. If the first load a
 
 ## Keeping state with `data`
 
-Locals start over on every reload. [`wm.data`](/reference/Wm#data) is a table that survives: the [Tiling](./recipes/layouts#tiling) recipe keeps its window order there, so saving the config doesn't reshuffle your windows.
+Locals start over on every reload. [`wm.data`](/reference/DataOwner#data) is a table that survives: the [Tiling](./recipes/layouts#tiling) recipe keeps its window order there, so saving the config doesn't reshuffle your windows.
 
 ```lua
 wm.data.reloads = wm.data.reloads and wm.data.reloads + 1 or 0
@@ -105,7 +105,7 @@ end)
 - Start from what's already there (`wm.data.x = wm.data.x or ...`), or each reload resets it.
 - After a reload, `new_window` fires again for every open window. Don't count windows there.
 - `first_content` fires again right after it for windows and layers that have drawn, so what you do there runs again too. A floating window from [your first config](./first-config) is centred again on every save.
-- Data holds booleans, numbers, strings, Points, Sizes, Rects, those objects, and tables of them. [Drawables](/reference/Drawable#reloading) go in too, and stay on screen through the reload. A function, or a window or drawable used as a key, stops the reload, and the error is logged.
+- Data holds booleans, numbers, strings, Points, Sizes, Rects, those objects, and tables of them. [Drawables](/reference/Drawable#reloading) go in too, and stay on screen through the reload. A function, or a window or drawable used as a key, is left out, and the error box says so.
 - A window kept in a list is still that window after a reload. One that has closed reads nil.
 
 ## Your own events

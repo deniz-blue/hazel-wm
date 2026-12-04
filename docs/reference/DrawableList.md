@@ -2,7 +2,7 @@
 
 The drawables drawn against one window, output, cursor or the desktop. A list holds any kind of [Drawable](./Drawable).
 
-Implements: [`List<Drawable>`](./List)
+Implements: <ReferenceIcon page="List" /> [`List<Drawable>`](./List)
 
 What each list's drawables are placed against:
 

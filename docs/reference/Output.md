@@ -1,8 +1,8 @@
-# Class `Output`
+# Class `Output` <Badge type="tip" text="storable in data" />
 
 A monitor, nested Hazel's window, or a virtual output, from [`wm.outputs`](./OutputList).
 
-Two handles to the same output are equal with `==`.
+Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 
 Once the output is gone:
 
@@ -12,13 +12,6 @@ Once the output is gone:
 - assigning or adding to `drawables` raises an error
 
 ## Properties
-
-### `output.data: table` <Badge type="info" text="read only" /> {#data}
-
-A table that belongs to this output. It [survives reloads](./Wm#data).
-
-- It goes when the output is unplugged or a virtual output is removed. A [`removed`](./OutputList#removed) handler can still read it. An [ignored](#ignored) output keeps it.
-- A monitor plugged in again starts empty. Keep what should outlive that in [`wm.data`](./Wm#data), under the output's name.
 
 ### `output.name: string` <Badge type="info" text="read only" /> {#name}
 
@@ -120,11 +113,11 @@ How many physical pixels make one logical pixel. Fractions such as 1.25 or 1.5 w
 
 **Errors** outside 0.25 to 8.
 
-### `output.ignored: boolean` {#ignored}
+### `output.ignored: boolean` <Badge type="tip" text="kept on reload" /> {#ignored}
 
 True takes the output out of the layout, as if it were unplugged, while it stays in [`wm.outputs`](./OutputList).
 
-- Default: false. A reload keeps it.
+- Default: false.
 - Setting it to true fires [`removed`](./OutputList#removed) first, so the same handler that moves windows off an unplugged monitor moves them off this one. Then its layers are closed, its drawables dropped, apps lose its `wl_output`, and the monitor is switched off.
 - While ignored, [`area`](#area) and [`usable_area()`](#usable_area) are nil, [`wm.outputs:under`](./OutputList#under) skips it, and it comes last in `wm.outputs:all()`. Its name, modes and properties still read.
 - Setting `mode`, `scale`, `position` or `transform` while ignored keeps the value for when it comes back, without firing `changed`.
@@ -135,11 +128,11 @@ True takes the output out of the layout, as if it were unplugged, while it stays
 wm.outputs:name("HDMI-A-1").ignored = true
 ```
 
-### `output.powered: boolean` {#powered}
+### `output.powered: boolean` <Badge type="tip" text="kept on reload" /> {#powered}
 
 False switches the monitor off. Unlike [`ignored`](#ignored), the output keeps its place: windows, panels and drawables stay where they are.
 
-- Default: true. A reload keeps it.
+- Default: true.
 - On a tty the monitor gets no signal and goes to standby. Nested, the window just stops being redrawn.
 - Nothing is drawn for it, and windows that are only on it get no frame callbacks, so they stop drawing too.
 - Setting it fires [`changed`](./OutputList#changed).

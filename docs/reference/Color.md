@@ -1,6 +1,6 @@
 # Class `Color`
 
-A colour with straight alpha, made with [`Color(...)`](./globals#color). Every channel is a number from 0 to 1.
+A colour with straight alpha. Every channel is a number from 0 to 1.
 
 - Wherever a colour is taken, a `"#rrggbb"` or `"#rrggbbaa"` string works too.
 - Colour properties read back as an [Animated](./Animated). `:now()` gives a Color.

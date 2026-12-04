@@ -1,6 +1,6 @@
-# Class `Rect`
+# Class `Rect` <Badge type="tip" text="storable in data" />
 
-A rectangle in logical pixels, made with [`Rect(...)`](./globals#rect-numbers). Methods and operators return a new rect. Setting [`position`](#position) or [`size`](#size) changes the rect itself.
+A rectangle in logical pixels. Methods and operators return a new rect. Setting [`position`](#position) or [`size`](#size) changes the rect itself.
 
 - Coordinates and sizes can have fractions.
 - Where a Rect is expected, a table with `x`, `y`, `width` and `height`, or four numbers, works too.
@@ -16,6 +16,12 @@ for _, tile in ipairs({ main, upper, lower }) do
 	print(tile)
 end
 ```
+
+## Constructors
+
+### `Rect(x: number, y: number, width: number, height: number) -> Rect` {#numbers}
+
+### `Rect(position: Point, size: Size) -> Rect` {#position-size}
 
 ## Properties
 

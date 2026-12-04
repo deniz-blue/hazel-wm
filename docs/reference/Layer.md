@@ -1,11 +1,12 @@
-# Class `Layer`
+# Class `Layer` <Badge type="tip" text="storable in data" />
 
 A layer surface: a panel, wallpaper, launcher or notification, from [`wm.layers`](./LayerList).
+
+Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 
 Hazel places the layer from what the app asks for: an output, a depth, anchors, margins, a size and an exclusive zone. `position`, `size` and [`output:usable_area()`](./Output#usable_area) are the result.
 
 - An app that names no output gets the first one. With no outputs at all the layer is closed straight away.
-- Two `Layer` values for the same layer are equal with `==`.
 
 ```lua
 wm.layers:on("new_layer", function(layer)
@@ -18,12 +19,6 @@ end)
 ```
 
 ## Properties
-
-### `layer.data: table` <Badge type="info" text="read only" /> {#data}
-
-A table that belongs to this layer. It [survives reloads](./Wm#data).
-
-- It goes with the layer: a [`closed`](#closed) handler can still read it, and afterwards it reads nil.
 
 ### `layer.kind: "layer"` <Badge type="info" text="read only" /> {#kind}
 

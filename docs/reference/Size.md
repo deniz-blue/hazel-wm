@@ -1,6 +1,6 @@
-# Class `Size`
+# Class `Size` <Badge type="tip" text="storable in data" />
 
-A width and a height in logical pixels, made with [`Size(...)`](./globals#size-numbers).
+A width and a height in logical pixels.
 
 - Where a Size is expected, a table with `width` and `height`, or two numbers in a row, works too.
 
@@ -13,6 +13,10 @@ if size then
 end
 local square = Rect(Point(0, 0), Size(300, 300))
 ```
+
+## Constructors
+
+### `Size(width: number, height: number) -> Size` {#new}
 
 ## Properties
 

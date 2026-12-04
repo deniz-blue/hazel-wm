@@ -1,6 +1,8 @@
-# Class `Process`
+# Class `Process` <Badge type="tip" text="storable in data" />
 
 A program Hazel started, made by [`Process.spawn`](#spawn) or [`Process.shell`](#shell). It can be signalled until it exits.
+
+Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 
 ```lua
 Process.shell("date +%H:%M", {
@@ -47,14 +49,6 @@ Process.shell("echo session started >> /tmp/hazel-session.log")
 ### `process.pid: integer` <Badge type="info" text="read only" /> {#pid}
 
 The process id.
-
-- Two `Process` values for the same process are equal with `==`.
-
-### `process.data: table` <Badge type="info" text="read only" /> {#data}
-
-A table that belongs to this process. It [survives reloads](./Wm#data) as long as the process does: one that the reload stops reads as nil to the next config.
-
-- It goes when the process exits. `on_exit` and the last output lines can still read it, and afterwards it reads nil.
 
 ## Methods
 

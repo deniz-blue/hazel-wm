@@ -2,7 +2,7 @@
 
 The states a window's app is told about, read from [`window.states`](./Window#states).
 
-Implements: [`Set<WindowState>`](./Set), with the names below. `window.states.maximized` reads the same as `window.states:has("maximized")`.
+Implements: <ReferenceIcon page="Set" /> [`Set<WindowState>`](./Set), with the names below. `window.states.maximized` reads the same as `window.states:has("maximized")`.
 
 States tell the app how it is shown. They don't move or resize the window: to maximize, set `"maximized"` and also move and size the window.
 

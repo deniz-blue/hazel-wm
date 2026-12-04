@@ -2,10 +2,17 @@
 
 A set of names or values, such as the modifiers held during a key press.
 
-Implemented by [`Modifiers`](./Modifiers), [`LockKeys`](./LockKeys), [`InputCapabilities`](./InputCapabilities), [`WindowStates`](./WindowStates), [`KeysymSet`](./KeysymSet) and [`MouseButtonSet`](./MouseButtonSet). [`Set(...)`](./globals#set) makes a plain one of strings.
-
 - `set.name` is true or false: `event.modifiers.super`, `keyboard.pressed.Escape`.
 - Two sets are `==` when they hold the same things by name, whatever kind of set each one is and whatever order they were given in.
+
+Implemented by:
+
+- <ReferenceIcon page="Modifiers" /> [`Modifiers`](./Modifiers)
+- <ReferenceIcon page="LockKeys" /> [`LockKeys`](./LockKeys)
+- <ReferenceIcon page="InputCapabilities" /> [`InputCapabilities`](./InputCapabilities)
+- <ReferenceIcon page="WindowStates" /> [`WindowStates`](./WindowStates)
+- <ReferenceIcon page="KeysymSet" /> [`KeysymSet`](./KeysymSet)
+- <ReferenceIcon page="MouseButtonSet" /> [`MouseButtonSet`](./MouseButtonSet)
 
 ```lua
 wm.input:on("key", function(event)
@@ -14,6 +21,12 @@ wm.input:on("key", function(event)
 	end
 end)
 ```
+
+## Constructors
+
+### `Set(...: string) -> Set<string>` {#new}
+
+A plain set of the names given.
 
 ## Methods
 

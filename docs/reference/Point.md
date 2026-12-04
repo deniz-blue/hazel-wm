@@ -1,6 +1,6 @@
-# Class `Point`
+# Class `Point` <Badge type="tip" text="storable in data" />
 
-A position or an offset in logical pixels, made with [`Point(...)`](./globals#point-numbers).
+A position or an offset in logical pixels.
 
 - Where a Point is expected, a table with `x` and `y`, or two numbers in a row, works too.
 
@@ -10,6 +10,10 @@ local top_left = area.position
 local inset_corner = top_left + Point(16, 16)
 local halfway = (top_left + area:center()) * 0.5
 ```
+
+## Constructors
+
+### `Point(x: number, y: number) -> Point` {#new}
 
 ## Properties
 

@@ -74,7 +74,7 @@ hazel eval 'wm.data'
 - `print` still goes to the log. Return values instead.
 - Exit code 0 when the chunk ran, 1 on a Lua error, 2 when Hazel can't be reached.
 
-The [Socket](/reference/socket) page has the details, for scripts that talk to Hazel directly.
+Every command: [Socket](/reference/socket).
 
 ## A handler that never ends
 

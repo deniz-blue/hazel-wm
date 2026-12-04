@@ -1,6 +1,8 @@
-# Class `InputDevice`
+# Class `InputDevice` <Badge type="tip" text="storable in data" />
 
 One keyboard, mouse, touchpad or other device. Get one from [`wm.input.devices`](./Input#devices), the [`new_device`](./Input#new_device) event, or `event.device` on key and pointer events.
+
+Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 
 Set devices up in `new_device`:
 
@@ -23,15 +25,9 @@ Each time the config loads, every device starts from the defaults on `seat0` and
 
 A setting the device doesn't have reads as nil.
 
-**Errors** when setting one the device doesn't have, and when reading or setting anything but [`data`](#data) once the device is unplugged. [`removed`](#removed) handlers can still read it.
+**Errors** when setting one the device doesn't have, and when reading or setting anything but [`data`](./DataOwner#data) once the device is unplugged. [`removed`](#removed) handlers can still read it.
 
 ## Properties
-
-### `device.data: table` <Badge type="info" text="read only" /> {#data}
-
-A table that belongs to this device. It [survives reloads](./Wm#data).
-
-- It goes when the device is unplugged, after the [`removed`](#removed) handlers have run. From then on it reads nil, without the error the other properties raise.
 
 ### `device.name: string` <Badge type="info" text="read only" /> {#name}
 
@@ -121,7 +117,7 @@ Listens for this device's [event](#events), and returns a function that stops li
 
 The device was unplugged. It is already gone from [`wm.input.devices`](./Input#devices).
 
-- In the handler the device's properties and [`data`](#data) still read. Setting one is an error.
+- In the handler the device's properties and [`data`](./DataOwner#data) still read. Setting one is an error.
 - A seat that only this device was on is already removed.
 - Switching to another virtual terminal removes every device. Coming back adds them again, with [`new_device`](./Input#new_device).
 
@@ -132,9 +128,3 @@ wm.input:on("new_device", function(device)
 	end)
 end)
 ```
-
-## Operators
-
-### `device == other -> boolean` {#equals}
-
-True when both are the same device.

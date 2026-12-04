@@ -2,13 +2,13 @@
 
 The modifiers held during an input event, as `event.modifiers` on [key](./KeyEvent#modifiers) and pointer events.
 
-Implements: [`Set<ModifierName>`](./Set), with the names `shift`, `ctrl`, `alt`, `super` and `altgr`.
+Implements: <ReferenceIcon page="Set" /> [`Set<ModifierName>`](./Set), with the names `shift`, `ctrl`, `alt`, `super` and `altgr`.
 
 - On pointer events they come from the keyboard on the pointer's seat.
 - Empty when that seat has no keyboard.
 - Caps Lock and Num Lock are not modifiers here. They are in [`event.locks`](./LockKeys), so `==` compares only the keys held.
 
-Make one with [`Modifiers(...)`](./globals#modifiers). Compare with `==` to match exactly those modifiers, and read one name for "held, whatever else is":
+Compare with `==` to match exactly those modifiers, and read one name for "held, whatever else is":
 
 ```lua
 wm.input:on("pointer_button", function(event)
@@ -17,6 +17,10 @@ wm.input:on("pointer_button", function(event)
 	end
 end)
 ```
+
+## Constructors
+
+### `Modifiers(...: ModifierName) -> Modifiers` {#new}
 
 ## Properties
 

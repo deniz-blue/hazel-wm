@@ -2,7 +2,7 @@
 
 Which lock keys are on during an input event, as `event.locks` on [key](./KeyEvent#locks) and pointer events.
 
-Implements: [`Set<LockKeyName>`](./Set), with the names `caps_lock` and `num_lock`.
+Implements: <ReferenceIcon page="Set" /> [`Set<LockKeyName>`](./Set), with the names `caps_lock` and `num_lock`.
 
 - A lock is on after its key is pressed once and off after the next press, whether or not the key is held.
 - On pointer events they come from the keyboard on the pointer's seat. Empty when that seat has no keyboard.

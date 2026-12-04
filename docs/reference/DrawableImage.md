@@ -1,4 +1,4 @@
-# Class `DrawableImage`
+# Class `DrawableImage` <Badge type="tip" text="storable in data" />
 
 A PNG file, made with [`DrawableImage`](./Drawable#constructors).
 

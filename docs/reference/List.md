@@ -2,7 +2,14 @@
 
 One of the compositor's live collections, such as `wm.windows`. A list kept in a local stays up to date.
 
-Implemented by [`WindowList`](./WindowList), [`OutputList`](./OutputList), [`LayerList`](./LayerList), [`SeatList`](./SeatList), [`InputDeviceList`](./InputDeviceList) and [`DrawableList`](./DrawableList).
+Implemented by:
+
+- <ReferenceIcon page="WindowList" /> [`WindowList`](./WindowList)
+- <ReferenceIcon page="OutputList" /> [`OutputList`](./OutputList)
+- <ReferenceIcon page="LayerList" /> [`LayerList`](./LayerList)
+- <ReferenceIcon page="SeatList" /> [`SeatList`](./SeatList)
+- <ReferenceIcon page="InputDeviceList" /> [`InputDeviceList`](./InputDeviceList)
+- <ReferenceIcon page="DrawableList" /> [`DrawableList`](./DrawableList)
 
 ::: warning
 A list is not a table. `list[1]` raises an error that points to `:get` and `:all`, and `table.insert(list, x)` fails.

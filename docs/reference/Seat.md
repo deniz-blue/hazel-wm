@@ -1,16 +1,12 @@
-# Class `Seat`
+# Class `Seat` <Badge type="tip" text="storable in data" />
 
 A group of input devices with one keyboard focus and one pointer, from [`wm.input.seats`](./SeatList).
+
+Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 
 Devices start on `seat0`. [`device:set_seat`](./InputDevice#set_seat) moves one to another seat, which is made for it. A seat exists while a device is on it.
 
 ## Properties
-
-### `seat.data: table` <Badge type="info" text="read only" /> {#data}
-
-A table that belongs to this seat. It [survives reloads](./Wm#data).
-
-- It goes when the seat does, which is when its last device leaves it. After that it reads nil.
 
 ### `seat.name: string` <Badge type="info" text="read only" /> {#name}
 
@@ -63,9 +59,3 @@ end
 
 focus_and_raise(window)
 ```
-
-## Operators
-
-### `seat == other -> boolean` {#equals}
-
-True when both are the same seat.

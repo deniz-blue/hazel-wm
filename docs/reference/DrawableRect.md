@@ -1,4 +1,4 @@
-# Class `DrawableRect`
+# Class `DrawableRect` <Badge type="tip" text="storable in data" />
 
 A rectangle with a colour, rounded corners and a border, made with [`DrawableRect`](./Drawable#constructors).
 
