@@ -279,14 +279,24 @@ fn references_to_objects_survive_a_reload_and_read_nil_once_they_are_gone() {
 }
 
 #[test]
-fn an_object_used_as_a_key_stops_the_reload_and_says_why() {
+fn an_object_used_as_a_key_is_left_out_and_the_reload_goes_on() {
     let mut session = Session::start("keys");
     let _window = session.client_with_window();
-    session.run(r"marker = true; wm.data.by_window = { [wm.windows:get(1)] = true }");
+    session.run(r"marker = true; wm.data.by_window = { [wm.windows:get(1)] = true, kept = true }");
     session.reload();
     let report = session.server.hazel.compositor.lua_errors.borrow().report(Instant::now()).unwrap_err();
     assert!(report.contains("wm.data.by_window has a window as a key; keep it as a value, or use window.data"), "{report}");
-    assert!(session.evaluate("return marker").unwrap());
+    assert!(session.evaluate("return marker == nil and wm.data.by_window.kept and next(wm.data.by_window, 'kept') == nil").unwrap());
+}
+
+#[test]
+fn a_function_in_data_is_left_out_so_a_fixed_config_still_loads() {
+    let mut session = Session::start("function-in-data");
+    session.run("marker = true; wm.data.hook = print; wm.data.count = 3");
+    session.reload();
+    let report = session.server.hazel.compositor.lua_errors.borrow().report(Instant::now()).unwrap_err();
+    assert!(report.contains("Left out of the reload:\nwm.data.hook is a function"), "{report}");
+    assert!(session.evaluate("return marker == nil and wm.data.hook == nil and wm.data.count == 3").unwrap());
 }
 
 #[test]
@@ -382,7 +392,7 @@ fn a_carried_image_keeps_its_picture_when_the_file_is_gone() {
 }
 
 #[test]
-fn a_drawable_used_as_a_key_stops_the_reload_and_says_why() {
+fn a_drawable_used_as_a_key_is_left_out_and_says_why() {
     let mut session = Session::start("drawable-keys");
     session.run("wm.data.by_drawable = { [DrawableRect()] = true }");
     session.reload();

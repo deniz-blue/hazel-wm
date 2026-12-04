@@ -31,6 +31,8 @@ pub enum SnapshotValue {
 
 pub type SnapshotEntries = Vec<(SnapshotValue, SnapshotValue)>;
 
+pub type LeftOutData = Vec<String>;
+
 #[derive(Debug, Default)]
 pub struct ReloadSnapshot {
     global: SnapshotEntries,
@@ -38,8 +40,8 @@ pub struct ReloadSnapshot {
 }
 
 impl ReloadSnapshot {
-    pub fn take(lua: &Lua, outlives_reload: &dyn Fn(&DataOwner) -> bool) -> mlua::Result<Self> {
-        let reader = Reader { outlives_reload };
+    pub fn take(lua: &Lua, outlives_reload: &dyn Fn(&DataOwner) -> bool) -> mlua::Result<(Self, LeftOutData)> {
+        let mut reader = Reader { outlives_reload, left_out: vec![] };
         let global = match lua.named_registry_value::<Table>(DATA_REGISTRY_KEY) {
             Ok(table) => reader.entries(&table, "wm.data", 0)?,
             Err(_) => vec![],
@@ -53,7 +55,7 @@ impl ReloadSnapshot {
                 Ok((owner, entries))
             })
             .collect::<mlua::Result<_>>()?;
-        Ok(Self { global, objects })
+        Ok((Self { global, objects }, reader.left_out))
     }
 
     pub fn drawables(&self) -> Vec<SharedDrawable> {
@@ -86,36 +88,47 @@ fn add_drawables_in(entries: &SnapshotEntries, found: &mut Vec<SharedDrawable>) 
 
 struct Reader<'a> {
     outlives_reload: &'a dyn Fn(&DataOwner) -> bool,
+    left_out: LeftOutData,
 }
 
 impl Reader<'_> {
-    fn value(&self, value: &Value, path: &str, depth: usize) -> mlua::Result<Option<SnapshotValue>> {
-        Ok(Some(match value {
-            Value::Nil => return Ok(None),
-            Value::Boolean(value) => SnapshotValue::Boolean(*value),
-            Value::Integer(value) => SnapshotValue::Integer(*value),
-            Value::Number(value) => SnapshotValue::Number(*value),
-            Value::String(value) => SnapshotValue::String(value.as_bytes().to_vec()),
-            Value::UserData(data) => match DataOwner::behind(data) {
-                Some(owner) => return Ok((self.outlives_reload)(&owner).then_some(SnapshotValue::Object(owner))),
-                None => match AnyDrawable::from_userdata(data) {
-                    Some(drawable) => SnapshotValue::Drawable(drawable.0),
-                    None => geometry_of(data).ok_or_else(|| unsupported(path, &userdata_name(data)))?,
-                },
-            },
-            Value::Table(table) if depth < MAX_DEPTH => SnapshotValue::Table(self.entries(table, path, depth)?),
-            Value::Table(_) => {
-                return Err(unsupported(path, "a table nested more than 32 levels deep"));
-            }
-            other => return Err(unsupported(path, other.type_name())),
-        }))
+    fn value(&mut self, value: &Value, path: &str, depth: usize) -> mlua::Result<Option<SnapshotValue>> {
+        Ok(match value {
+            Value::Nil => None,
+            Value::Boolean(value) => Some(SnapshotValue::Boolean(*value)),
+            Value::Integer(value) => Some(SnapshotValue::Integer(*value)),
+            Value::Number(value) => Some(SnapshotValue::Number(*value)),
+            Value::String(value) => Some(SnapshotValue::String(value.as_bytes().to_vec())),
+            Value::UserData(data) => self.userdata(data, path),
+            Value::Table(table) if depth < MAX_DEPTH => Some(SnapshotValue::Table(self.entries(table, path, depth)?)),
+            Value::Table(_) => self.leave_out(format!("{path} is a table nested more than {MAX_DEPTH} levels deep")),
+            other => self.leave_out(format!("{path} is a {}", other.type_name())),
+        })
     }
 
-    fn entries(&self, table: &Table, path: &str, depth: usize) -> mlua::Result<SnapshotEntries> {
+    fn userdata(&mut self, data: &AnyUserData, path: &str) -> Option<SnapshotValue> {
+        if let Some(owner) = DataOwner::behind(data) {
+            return (self.outlives_reload)(&owner).then_some(SnapshotValue::Object(owner));
+        }
+        if let Some(drawable) = AnyDrawable::from_userdata(data) {
+            return Some(SnapshotValue::Drawable(drawable.0));
+        }
+        geometry_of(data).or_else(|| self.leave_out(format!("{path} is {}", userdata_name(data))))
+    }
+
+    fn leave_out(&mut self, reason: String) -> Option<SnapshotValue> {
+        self.left_out.push(reason);
+        None
+    }
+
+    fn entries(&mut self, table: &Table, path: &str, depth: usize) -> mlua::Result<SnapshotEntries> {
         let mut entries = vec![];
         for pair in table.pairs::<Value, Value>() {
             let (key, value) = pair?;
-            reject_handle_key(&key, path)?;
+            if let Some(reason) = handle_key_reason(&key, path) {
+                self.leave_out(reason);
+                continue;
+            }
             let child_path = format!("{path}.{}", describe_key(&key));
             let Some(key) = self.value(&key, &child_path, depth + 1)? else {
                 continue;
@@ -163,16 +176,13 @@ fn geometry_of(data: &AnyUserData) -> Option<SnapshotValue> {
     data.borrow::<LuaRect>().ok().map(|rect| SnapshotValue::Rect(rect.0))
 }
 
-fn reject_handle_key(key: &Value, path: &str) -> mlua::Result<()> {
-    let Value::UserData(data) = key else { return Ok(()) };
+fn handle_key_reason(key: &Value, path: &str) -> Option<String> {
+    let Value::UserData(data) = key else { return None };
     if let Some(owner) = DataOwner::behind(data) {
         let kind = owner.kind();
-        return Err(mlua::Error::external(format!("{path} has a {kind} as a key; keep it as a value, or use {kind}.data")));
+        return Some(format!("{path} has a {kind} as a key; keep it as a value, or use {kind}.data"));
     }
-    if AnyDrawable::from_userdata(data).is_some() {
-        return Err(mlua::Error::external(format!("{path} has a drawable as a key; keep it as a value")));
-    }
-    Ok(())
+    AnyDrawable::from_userdata(data).is_some().then(|| format!("{path} has a drawable as a key; keep it as a value"))
 }
 
 fn describe_key(key: &Value) -> String {
@@ -188,31 +198,26 @@ fn userdata_name(data: &AnyUserData) -> String {
     format!("a {}", name.rsplit("::").next().unwrap_or(&name))
 }
 
-fn unsupported(path: &str, found: &str) -> mlua::Error {
-    mlua::Error::external(format!(
-        "{path} is {found}; data keeps booleans, numbers, strings, Points, Sizes, Rects, drawables, objects that have .data and tables of those"
-    ))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn snapshot(table: &Table) -> mlua::Result<SnapshotEntries> {
-        Reader { outlives_reload: &|_| true }.entries(table, "wm.data", 0)
+    fn read(table: &Table) -> (SnapshotEntries, LeftOutData) {
+        let mut reader = Reader { outlives_reload: &|_| true, left_out: vec![] };
+        let entries = reader.entries(table, "wm.data", 0).unwrap();
+        (entries, reader.left_out)
     }
 
     fn roundtrip(lua: &Lua, code: &str) -> Table {
         let table: Table = lua.load(code).eval().unwrap();
-        let entries = snapshot(&table).unwrap();
-        table_from(entries, lua).unwrap()
+        table_from(read(&table).0, lua).unwrap()
     }
 
     #[test]
     fn nested_tables_survive_into_another_state() {
         let source = Lua::new();
         let table: Table = source.load(r#"return { current = "2", order = { "1", "2" }, windows = { [7] = true }, ratio = 0.5 }"#).eval().unwrap();
-        let entries = snapshot(&table).unwrap();
+        let (entries, _) = read(&table);
 
         let target = Lua::new();
         let copy = table_from(entries, &target).unwrap();
@@ -230,12 +235,15 @@ mod tests {
     }
 
     #[test]
-    fn functions_are_rejected_with_their_path() {
+    fn functions_are_left_out_by_their_path_and_the_rest_is_kept() {
         let lua = Lua::new();
+        let copy = roundtrip(&lua, r#"return { tiling = { hook = print, order = "1" } }"#);
+        let tiling: Table = copy.get("tiling").unwrap();
+        assert_eq!(tiling.get::<String>("order").unwrap(), "1");
+        assert!(tiling.get::<mlua::Value>("hook").unwrap().is_nil());
+
         let table: Table = lua.load("return { tiling = { hook = print } }").eval().unwrap();
-        let message = snapshot(&table).unwrap_err().to_string();
-        assert!(message.contains("wm.data.tiling.hook"), "{message}");
-        assert!(message.contains("function"), "{message}");
+        assert_eq!(read(&table).1, ["wm.data.tiling.hook is a function"]);
     }
 
     #[test]
@@ -245,7 +253,7 @@ mod tests {
         source.globals().set("committed", LuaSize::of(Size::<i32, Logical>::new(640, 480))).unwrap();
         let table: Table =
             source.load("return { at = Point(1.5, -2), whole = whole, committed = committed, floating = { Rect(10, 20, 300, 200) } }").eval().unwrap();
-        let entries = snapshot(&table).unwrap();
+        let (entries, _) = read(&table);
 
         let target = crate::lua::tests::lua_with_points_and_rects();
         let copy = table_from(entries, &target).unwrap();
@@ -258,21 +266,22 @@ mod tests {
     }
 
     #[test]
-    fn other_userdata_is_rejected_by_name() {
+    fn other_userdata_is_left_out_by_name() {
         let lua = Lua::new();
         lua.globals().set("thing", Unstorable).unwrap();
         let table: Table = lua.load("return { label = thing }").eval().unwrap();
-        let message = snapshot(&table).unwrap_err().to_string();
-        assert!(message.contains("wm.data.label is a Unstorable"), "{message}");
+        assert_eq!(read(&table).1, ["wm.data.label is a Unstorable"]);
     }
 
     struct Unstorable;
     impl mlua::UserData for Unstorable {}
 
     #[test]
-    fn cycles_are_rejected_instead_of_looping() {
+    fn cycles_stop_at_the_depth_limit_instead_of_looping() {
         let lua = Lua::new();
         let table: Table = lua.load("local t = {} t.self = t return t").eval().unwrap();
-        assert!(snapshot(&table).is_err());
+        let (_, left_out) = read(&table);
+        assert_eq!(left_out.len(), 1);
+        assert!(left_out[0].ends_with("is a table nested more than 32 levels deep"), "{left_out:?}");
     }
 }

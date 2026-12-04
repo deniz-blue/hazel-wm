@@ -18,7 +18,7 @@ use crate::{
         api::{layers::Layer as LuaLayer, output::Output as LuaOutput, window::Window as LuaWindow},
         compositor_dir::{CompositorDirWatch, ConfigNotFound, compositor_dir},
         object_data::DataOwner,
-        reload_snapshot::ReloadSnapshot,
+        reload_snapshot::{LeftOutData, ReloadSnapshot},
         runtime::HazelLua,
     },
 };
@@ -39,8 +39,8 @@ impl Hazel {
         if is_reload {
             let _ = self.wm().events.emit("unload", ());
         }
-        let carried = match ReloadSnapshot::take(&self.lua.lua, &|owner| self.object_outlives_reload(owner)) {
-            Ok(carried) => carried,
+        let (carried, left_out) = match ReloadSnapshot::take(&self.lua.lua, &|owner| self.object_outlives_reload(owner)) {
+            Ok(taken) => taken,
             Err(e) => {
                 error!("Not reloading, the data cannot be carried over: {e}");
                 self.record_failed_load("Not reloading, the data cannot be carried over: ", &e);
@@ -66,6 +66,7 @@ impl Hazel {
         self.processes.drop_observers_on_reload(&stale_processes);
         self.lua = next;
         self.compositor.lua_errors.borrow_mut().record_successful_load(Instant::now());
+        self.report_left_out_data(&left_out);
         self.announce_existing_outputs();
         self.announce_existing_windows();
         self.announce_existing_layers();
@@ -98,6 +99,16 @@ impl Hazel {
             }
             DrawableParent::Cursor(pointer) => self.compositor.pointers.contains_key(pointer),
         }
+    }
+
+    fn report_left_out_data(&self, left_out: &LeftOutData) {
+        let Some(first) = left_out.first() else { return };
+        warn!("Left out of the reload: {}", left_out.join("; "));
+        let line = match left_out.len() {
+            1 => format!("Left out of the reload: {first}"),
+            count => format!("Left out of the reload: {first}, and {} more", count - 1),
+        };
+        self.compositor.lua_errors.borrow_mut().add_callback_error(line, format!("Left out of the reload:\n{}", left_out.join("\n")), Instant::now());
     }
 
     fn record_failed_load(&self, heading: &str, error: &mlua::Error) {
