@@ -17,7 +17,7 @@ pub use text::{FONT, TEXT_ALIGNS_X, TEXT_ALIGNS_Y, font_spec};
 use crate::{
     core::drawing::{
         drawable::{Drawable, MAXIMUM_BORDER_WIDTH},
-        image::ImageCache,
+        image_cache::ImageCache,
         placement::MAXIMUM_SIZE,
         plain_or_animated::PlainOrAnimated,
     },

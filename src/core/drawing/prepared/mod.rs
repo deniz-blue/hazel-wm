@@ -28,8 +28,11 @@ pub struct PreparedImage {
 
 impl PreparedImage {
     fn new(image: &Rc<DecodedImage>) -> Self {
-        let size = (image.width as i32, image.height as i32);
-        let buffer = MemoryRenderBuffer::from_slice(&image.premultiplied_bgra, Fourcc::Argb8888, size, 1, Transform::Normal, None);
+        let idle = image.idle_render_buffers.borrow_mut().pop();
+        let buffer = idle.unwrap_or_else(|| {
+            let size = (image.width as i32, image.height as i32);
+            MemoryRenderBuffer::from_slice(&image.premultiplied_bgra, Fourcc::Argb8888, size, 1, Transform::Normal, None)
+        });
         Self { image: image.clone(), buffer }
     }
 
@@ -48,6 +51,12 @@ impl PreparedImage {
         MemoryRenderBufferRenderElement::from_buffer(renderer, location.to_f64(), &self.buffer, Some(alpha), Some(source), Some(size), Kind::Unspecified)
             .ok()
             .map(HazelElement::Memory)
+    }
+}
+
+impl Drop for PreparedImage {
+    fn drop(&mut self) {
+        self.image.idle_render_buffers.borrow_mut().push(self.buffer.clone());
     }
 }
 
@@ -80,5 +89,27 @@ impl PreparedByScale {
             self.image = None;
         }
         self.image.get_or_insert_with(|| PreparedImage::new(image))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+
+    use super::*;
+
+    #[test]
+    fn a_dropped_picture_hands_its_render_buffer_to_the_next_one() {
+        let image = Rc::new(DecodedImage { width: 1, height: 1, premultiplied_bgra: vec![0; 4], idle_render_buffers: RefCell::default() });
+        let (mut first, mut second) = (PreparedByScale::default(), PreparedByScale::default());
+        first.image(&image);
+        second.image(&image);
+        drop(first);
+        assert_eq!(image.idle_render_buffers.borrow().len(), 1);
+        PreparedByScale::default().image(&image);
+        assert_eq!(image.idle_render_buffers.borrow().len(), 1);
+        let mut third = PreparedByScale::default();
+        third.image(&image);
+        assert!(image.idle_render_buffers.borrow().is_empty());
     }
 }

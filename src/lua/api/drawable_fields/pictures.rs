@@ -3,7 +3,10 @@ use std::{path::PathBuf, rc::Rc};
 use mlua::Value;
 
 use crate::{
-    core::drawing::image::{DecodedImage, ImageCache, ImageFit},
+    core::drawing::{
+        image::{DecodedImage, ImageFit},
+        image_cache::ImageCache,
+    },
     lua::{api::window::Window as LuaWindow, compositor_dir::compositor_dir},
 };
 

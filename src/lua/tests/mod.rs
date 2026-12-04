@@ -10,6 +10,7 @@ mod event_pressed;
 mod example_compositor;
 mod geometry;
 mod ids;
+mod image_reloads;
 mod layouts;
 mod object_data;
 mod odd_arguments;

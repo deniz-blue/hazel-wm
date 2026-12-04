@@ -1,13 +1,12 @@
-use std::{
-    collections::HashMap,
-    fmt,
-    fs::File,
-    io::BufReader,
-    path::{Path, PathBuf},
-    rc::Rc,
-};
+use std::{cell::RefCell, fmt, fs::File, io::BufReader, path::Path};
 
-use smithay::utils::{Logical, Point, Rectangle, Size};
+#[cfg(test)]
+use std::path::PathBuf;
+
+use smithay::{
+    backend::renderer::element::memory::MemoryRenderBuffer,
+    utils::{Logical, Point, Rectangle, Size},
+};
 
 use super::pixels::MAXIMUM_PIXELS;
 
@@ -15,6 +14,7 @@ pub struct DecodedImage {
     pub width: u32,
     pub height: u32,
     pub premultiplied_bgra: Vec<u8>,
+    pub idle_render_buffers: RefCell<Vec<MemoryRenderBuffer>>,
 }
 
 impl fmt::Debug for DecodedImage {
@@ -45,7 +45,7 @@ fn premultiplied_bgra_of(color_type: png::ColorType, pixels: &[u8]) -> Result<Ve
     Ok(converted.into_flattened())
 }
 
-fn decode_png(path: &Path) -> Result<DecodedImage, String> {
+pub fn decode_png(path: &Path) -> Result<DecodedImage, String> {
     let file = File::open(path).map_err(|error| format!("cannot open the image {}: {error}", path.display()))?;
     let mut decoder = png::Decoder::new(BufReader::new(file));
     decoder.set_transformations(png::Transformations::normalize_to_color8());
@@ -58,27 +58,7 @@ fn decode_png(path: &Path) -> Result<DecodedImage, String> {
     let mut buffer = vec![0; reader.output_buffer_size()];
     let frame = reader.next_frame(&mut buffer).map_err(unreadable)?;
     let premultiplied_bgra = premultiplied_bgra_of(frame.color_type, &buffer[..frame.buffer_size()]).map_err(|error| format!("{}: {error}", path.display()))?;
-    Ok(DecodedImage { width, height, premultiplied_bgra })
-}
-
-#[derive(Default)]
-pub struct ImageCache {
-    decoded: HashMap<PathBuf, Rc<DecodedImage>>,
-}
-
-impl ImageCache {
-    pub fn load(&mut self, path: &Path) -> Result<Rc<DecodedImage>, String> {
-        if let Some(image) = self.decoded.get(path) {
-            return Ok(image.clone());
-        }
-        let image = Rc::new(decode_png(path)?);
-        self.decoded.insert(path.to_owned(), image.clone());
-        Ok(image)
-    }
-
-    pub fn clear(&mut self) {
-        self.decoded.clear();
-    }
+    Ok(DecodedImage { width, height, premultiplied_bgra, idle_render_buffers: RefCell::default() })
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -187,18 +167,5 @@ mod tests {
         std::fs::write(&broken, b"not a png").unwrap();
         let error = decode_png(&broken).unwrap_err();
         assert!(error.contains(&*broken.to_string_lossy()) && error.contains("not a readable PNG"), "{error}");
-    }
-
-    #[test]
-    fn a_path_is_decoded_once_and_shared() {
-        let path = empty_test_dir("once").join("once.png");
-        write_test_png(&path, 1, 1, png::ColorType::Rgb, &[1, 2, 3]);
-        let mut cache = ImageCache::default();
-        let first = cache.load(&path).unwrap();
-        std::fs::remove_file(&path).unwrap();
-        let second = cache.load(&path).unwrap();
-        assert!(Rc::ptr_eq(&first, &second));
-        cache.clear();
-        assert!(cache.load(&path).is_err());
     }
 }

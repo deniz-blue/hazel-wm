@@ -13,7 +13,7 @@ use smithay::{
 
 use super::{
     drawable::{Drawable, DrawableParent},
-    image::ImageCache,
+    image_cache::ImageCache,
     prepared::PreparedByScale,
     text::TextEngine,
     window_picture::{ClosedWindowFrame, PictureElementIds},

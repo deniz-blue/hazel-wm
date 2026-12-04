@@ -35,6 +35,12 @@ impl Hazel {
     }
 
     pub fn load_lua_from(&mut self, dir: Result<PathBuf, ConfigNotFound>) {
+        self.compositor.drawing.images.drop_idle_render_buffers();
+        self.replace_lua(dir);
+        self.compositor.drawing.images.drop_images_held_only_by_the_cache();
+    }
+
+    fn replace_lua(&mut self, dir: Result<PathBuf, ConfigNotFound>) {
         let is_reload = self.lua.loaded;
         if is_reload {
             let _ = self.wm().events.emit("unload", ());
@@ -50,7 +56,6 @@ impl Hazel {
         let stale_processes = self.processes.observed_pids();
         let previous_drawables = self.unlist_drawables_except(&carried.drawables());
         let previous_cursors = self.take_cursor_settings();
-        self.compositor.drawing.images.clear();
         let loaded = dir.map_err(mlua::Error::external).and_then(|dir| HazelLua::load(&dir, carried, is_reload, self.compositor.lua_errors.clone()));
         let next = match loaded {
             Ok(next) => next,

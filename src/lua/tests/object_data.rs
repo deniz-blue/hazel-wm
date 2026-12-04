@@ -41,6 +41,12 @@ impl Session {
         self.server.turn();
     }
 
+    pub(super) fn write_config_file(&self, name: &str, contents: &str) -> PathBuf {
+        let path = self.dir.join(name);
+        fs::write(&path, contents).expect("config file");
+        path
+    }
+
     pub(super) fn client_with_window(&mut self) -> TestConnection {
         let mut client = self.server.connect();
         client.map_window(&mut self.server, (200, 150));
