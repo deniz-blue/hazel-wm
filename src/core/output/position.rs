@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 
 use smithay::{
-    input::pointer::PointerHandle,
+    input::{Seat, pointer::PointerHandle},
     output::Output,
     utils::{Logical, Point, Rectangle},
 };
@@ -37,17 +37,17 @@ impl HazelCompositor {
         self.space.output_geometry(output).map(|area| Rectangle::new(self.drawn_output_location(output), area.size))
     }
 
-    fn pointer_slides(&self) -> Vec<(PointerHandle<Hazel>, Point<f64, Logical>)> {
-        let mut slides = vec![];
+    fn pointers_on_outputs_that_slid(&self) -> Vec<PointerHandle<Hazel>> {
+        let mut on_slid_outputs = vec![];
         for output in self.space.outputs() {
             let drawn = self.drawn_output_location(output);
             let Some(before) = output_position_animation(output).last_drawn_location.replace(Some(drawn)) else { continue };
             let Some(area) = self.space.output_geometry(output).filter(|_| before != drawn) else { continue };
-            let area_before = Rectangle::new(before, area.size).to_f64();
-            let pointers = self.seats.values().filter_map(smithay::input::Seat::get_pointer);
-            slides.extend(pointers.filter(|pointer| area_before.contains(pointer.current_location())).map(|pointer| (pointer, (drawn - before).to_f64())));
+            let areas = [before, drawn].map(|location| Rectangle::new(location, area.size).to_f64());
+            let pointers = self.seats.values().filter_map(Seat::get_pointer);
+            on_slid_outputs.extend(pointers.filter(|pointer| areas.iter().any(|area| area.contains(pointer.current_location()))));
         }
-        slides
+        on_slid_outputs
     }
 }
 
@@ -78,9 +78,9 @@ impl Hazel {
         self.output_geometry_changed(output);
     }
 
-    pub fn slide_pointers_with_their_outputs(&mut self) {
-        for (pointer, delta) in self.compositor.pointer_slides() {
-            self.focus_pointer_on_what_is_at(&pointer, pointer.current_location() + delta);
+    pub fn refocus_pointers_on_outputs_that_slid(&mut self) {
+        for pointer in self.compositor.pointers_on_outputs_that_slid() {
+            self.focus_pointer_on_what_is_at(&pointer, pointer.current_location());
         }
     }
 }
