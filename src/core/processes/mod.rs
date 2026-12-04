@@ -96,6 +96,10 @@ fn make_nonblocking(fd: &impl std::os::fd::AsFd) -> io::Result<()> {
     Ok(())
 }
 
+fn piped_if(wanted: bool) -> Stdio {
+    if wanted { Stdio::piped() } else { Stdio::null() }
+}
+
 fn pipe_of<R: std::os::fd::AsFd>(reader: Option<R>) -> io::Result<Option<R>> {
     if let Some(reader) = &reader {
         make_nonblocking(reader)?;
@@ -167,9 +171,16 @@ impl Running {
 }
 
 impl Processes {
-    pub fn spawn(&mut self, mut command: Command, watch: Watch) -> io::Result<u32> {
-        let piped = |wanted: bool| if wanted { Stdio::piped() } else { Stdio::null() };
-        let mut child = command.stdin(Stdio::null()).stdout(piped(watch.stdout)).stderr(piped(watch.stderr)).process_group(0).spawn()?;
+    pub fn spawn(&mut self, command: Command, watch: Watch) -> io::Result<u32> {
+        self.spawn_with_stderr(command, watch, piped_if(watch.stderr))
+    }
+
+    pub fn spawn_with_shared_stderr(&mut self, command: Command) -> io::Result<u32> {
+        self.spawn_with_stderr(command, Watch::default(), Stdio::inherit())
+    }
+
+    fn spawn_with_stderr(&mut self, mut command: Command, watch: Watch, stderr: Stdio) -> io::Result<u32> {
+        let mut child = command.stdin(Stdio::null()).stdout(piped_if(watch.stdout)).stderr(stderr).process_group(0).spawn()?;
         let pid = child.id();
         let (stdout, stderr) = (pipe_of(child.stdout.take()), pipe_of(child.stderr.take()));
         let (stdout, stderr) = match (stdout, stderr) {

@@ -13,6 +13,7 @@ It downloads the latest release build for your machine from GitHub, checks it ag
 - `hazel` to `/usr/local/bin`
 - `hazel.desktop` to `/usr/share/wayland-sessions`, so display managers list Hazel
 - `hazel-portals.conf` to `/usr/local/share/xdg-desktop-portal`, which picks the [portals](./recipes/session#portals)
+- `hazel-session.target` to `/usr/local/share/systemd/user`, which starts your [autostart files](./recipes/session#autostart-files)
 - the setup screen and the starter config to `/usr/local/share/hazel`
 
 It asks before it uses `sudo`, and prints what it put where and how to remove it. [Read it first](https://hazel.deniz.blue/install.sh) if you like. `HAZEL_BIN_DIR`, `HAZEL_SESSION_DIR` and `HAZEL_SHARE_DIR` change where the files go.
@@ -30,12 +31,13 @@ cd hazel-wm
 cargo build --release
 ```
 
-Then install the binary, the session file, the portal config and the setup screen:
+Then install the binary, the session file, the portal config, the session target and the setup screen:
 
 ```sh
 sudo install -Dm755 target/release/hazel /usr/local/bin/hazel
 sudo install -Dm644 packaging/hazel.desktop /usr/share/wayland-sessions/hazel.desktop
 sudo install -Dm644 packaging/hazel-portals.conf /usr/local/share/xdg-desktop-portal/hazel-portals.conf
+install -Dm644 packaging/hazel-session.target ~/.config/systemd/user/hazel-session.target
 sudo install -Dm644 -t /usr/local/share/hazel data/*
 ```
 

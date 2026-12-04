@@ -1,14 +1,21 @@
 use std::{ffi::OsStr, process::Command, time::Duration};
 
+use rustix::process::Signal;
 use tracing::{info, warn};
 
-use super::run_to_completion;
+use super::{Processes, run_to_completion};
 
 const TIMEOUT: Duration = Duration::from_secs(2);
 
 const SYSTEMD_COMMAND: [&str; 3] = ["systemctl", "--user", "set-environment"];
 const SYSTEMD_UNSET_COMMAND: [&str; 3] = ["systemctl", "--user", "unset-environment"];
 const DBUS_COMMAND: [&str; 1] = ["dbus-update-activation-environment"];
+// systemd makes units for new autostart files only on a reload, and the user manager can outlive a login.
+const DAEMON_RELOAD_COMMAND: [&str; 3] = ["systemctl", "--user", "daemon-reload"];
+const SYSTEMCTL_USER_COMMAND: [&str; 2] = ["systemctl", "--user"];
+// A session that ends without quitting leaves its units up or dead, and starting an active target brings none of them back.
+const SESSION_TARGET_START_SCRIPT: &str = r#""$@" stop graphical-session.target; "$@" start hazel-session.target"#;
+const SESSION_TARGET_STOP_COMMAND: [&str; 4] = ["systemctl", "--user", "stop", "hazel-session.target"];
 // xdg-desktop-portal reads XDG_CURRENT_DESKTOP once at start to pick its backends, and outlives the session.
 const PORTAL_STOP_COMMAND: [&str; 4] = ["systemctl", "--user", "stop", "xdg-desktop-portal.service"];
 const DEFAULT_DESKTOP_NAME: &str = "hazel";
@@ -51,15 +58,47 @@ pub fn import_environment(variables: &[(String, String)]) -> Vec<String> {
     import_environment_with(&SYSTEMD_COMMAND, &DBUS_COMMAND, variables)
 }
 
-fn withdraw_environment_with(systemd_unset: &[&str], dbus: &[&str], portal_stop: &[&str], names: &[String]) -> Vec<String> {
+fn session_target_start_command(systemctl: &[&str]) -> Command {
+    let mut command = Command::new("sh");
+    command.args(["-c", SESSION_TARGET_START_SCRIPT, "sh"]).args(systemctl);
+    command
+}
+
+struct PublishOutcome {
+    environment_import_failures: Vec<String>,
+    session_target_failures: Vec<String>,
+    session_target_starter: Option<u32>,
+}
+
+fn publish_with(
+    systemd: &[&str],
+    dbus: &[&str],
+    daemon_reload: &[&str],
+    systemctl: &[&str],
+    variables: &[(String, String)],
+    processes: &mut Processes,
+) -> PublishOutcome {
+    let environment_import_failures = import_environment_with(systemd, dbus, variables);
+    let mut session_target_failures: Vec<String> = run_with_arguments(daemon_reload, &[]).err().into_iter().collect();
+    let session_target_starter =
+        processes.spawn_with_shared_stderr(session_target_start_command(systemctl)).map_err(|e| session_target_failures.push(format!("sh: {e}"))).ok();
+    PublishOutcome { environment_import_failures, session_target_failures, session_target_starter }
+}
+
+fn withdraw_with(systemd_unset: &[&str], dbus: &[&str], target_stop: &[&str], portal_stop: &[&str], names: &[String]) -> Vec<String> {
     if names.is_empty() {
         return vec![];
     }
     let emptied: Vec<(String, String)> = names.iter().map(|name| (name.clone(), String::new())).collect();
-    [run_with_arguments(systemd_unset, names), run_with_arguments(dbus, &assignments(&emptied)), run_with_arguments(portal_stop, &[])]
-        .into_iter()
-        .filter_map(Result::err)
-        .collect()
+    [
+        run_with_arguments(systemd_unset, names),
+        run_with_arguments(dbus, &assignments(&emptied)),
+        run_with_arguments(target_stop, &[]),
+        run_with_arguments(portal_stop, &[]),
+    ]
+    .into_iter()
+    .filter_map(Result::err)
+    .collect()
 }
 
 fn session_variables(socket_name: &str, current_desktop: Option<String>) -> Vec<(String, String)> {
@@ -73,27 +112,38 @@ fn session_variables(socket_name: &str, current_desktop: Option<String>) -> Vec<
 
 pub struct PublishedSessionEnvironment {
     names: Vec<String>,
+    session_target_starter: Option<u32>,
 }
 
 impl PublishedSessionEnvironment {
-    pub fn publish(socket_name: &OsStr) -> Self {
+    pub fn publish(socket_name: &OsStr, processes: &mut Processes) -> Self {
         let variables = session_variables(&socket_name.to_string_lossy(), std::env::var("XDG_CURRENT_DESKTOP").ok());
         for (name, value) in &variables {
             // Safety: single threaded
             unsafe { std::env::set_var(name, value) };
         }
-        let failures = import_environment(&variables);
-        for failure in &failures {
+        let outcome = publish_with(&SYSTEMD_COMMAND, &DBUS_COMMAND, &DAEMON_RELOAD_COMMAND, &SYSTEMCTL_USER_COMMAND, &variables, processes);
+        for failure in &outcome.environment_import_failures {
             warn!("Could not push the session environment: {failure}");
         }
-        if failures.is_empty() {
+        if outcome.environment_import_failures.is_empty() {
             info!("Pushed {} to systemd and dbus", assignments(&variables).join(" "));
         }
-        Self { names: variables.into_iter().map(|(name, _)| name).collect() }
+        for failure in &outcome.session_target_failures {
+            warn!("Could not start the session target: {failure}");
+        }
+        Self { names: variables.into_iter().map(|(name, _)| name).collect(), session_target_starter: outcome.session_target_starter }
     }
 
-    pub fn withdraw(self) {
-        for failure in withdraw_environment_with(&SYSTEMD_UNSET_COMMAND, &DBUS_COMMAND, &PORTAL_STOP_COMMAND, &self.names) {
+    fn cancel_session_target_start(&self, processes: &Processes) {
+        if let Some(starter) = self.session_target_starter {
+            processes.signal(starter, Signal::TERM);
+        }
+    }
+
+    pub fn withdraw(self, processes: &Processes) {
+        self.cancel_session_target_start(processes);
+        for failure in withdraw_with(&SYSTEMD_UNSET_COMMAND, &DBUS_COMMAND, &SESSION_TARGET_STOP_COMMAND, &PORTAL_STOP_COMMAND, &self.names) {
             warn!("Could not withdraw the session environment: {failure}");
         }
     }
@@ -101,6 +151,8 @@ impl PublishedSessionEnvironment {
 
 #[cfg(test)]
 mod tests {
+    use std::{path::PathBuf, time::Instant};
+
     use super::*;
 
     fn vars() -> Vec<(String, String)> {
@@ -121,19 +173,93 @@ mod tests {
         assert!(!is_valid_name("-h"));
     }
 
+    struct CommandLog {
+        dir: PathBuf,
+    }
+
+    impl CommandLog {
+        fn new(name: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("hazel-session-{name}-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            Self { dir }
+        }
+
+        fn command(&self, name: &str) -> [String; 4] {
+            let script = format!("echo \"$0 $*\" >> {}", self.dir.join("log").display());
+            ["sh".to_owned(), "-c".to_owned(), script, name.to_owned()]
+        }
+
+        fn take(self) -> String {
+            let logged = std::fs::read_to_string(self.dir.join("log")).unwrap();
+            std::fs::remove_dir_all(self.dir).unwrap();
+            logged
+        }
+    }
+
     #[test]
     fn both_commands_get_every_assignment() {
-        let dir = std::env::temp_dir().join(format!("hazel-session-env-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let log = dir.join("log");
-        let script = format!("echo \"$0 $*\" >> {}", log.display());
-        let logging = |name: &str| ["sh".to_owned(), "-c".to_owned(), script.clone(), name.to_owned()];
-        let (first, second) = (logging("first"), logging("second"));
+        let log = CommandLog::new("import");
+        let (first, second) = (log.command("first"), log.command("second"));
         let failures = import_environment_with(&borrowed(&first), &borrowed(&second), &vars());
         assert_eq!(failures, [] as [String; 0]);
-        let logged = std::fs::read_to_string(&log).unwrap();
-        assert_eq!(logged, "first WAYLAND_DISPLAY=wayland-9 DISPLAY=:3\nsecond WAYLAND_DISPLAY=wayland-9 DISPLAY=:3\n");
-        std::fs::remove_dir_all(dir).unwrap();
+        assert_eq!(log.take(), "first WAYLAND_DISPLAY=wayland-9 DISPLAY=:3\nsecond WAYLAND_DISPLAY=wayland-9 DISPLAY=:3\n");
+    }
+
+    fn wait_for_exit(processes: &mut Processes, pid: u32) {
+        for _ in 0..1000 {
+            processes.poll(Instant::now());
+            if !processes.is_running(pid) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        panic!("process {pid} is still running");
+    }
+
+    #[test]
+    fn publishing_imports_reloads_then_stops_the_graphical_session_and_starts_the_target() {
+        let log = CommandLog::new("publish");
+        let (systemd, dbus, reload, systemctl) = (log.command("set"), log.command("dbus"), log.command("reload"), log.command("systemctl"));
+        let mut processes = Processes::default();
+        let outcome = publish_with(&borrowed(&systemd), &borrowed(&dbus), &borrowed(&reload), &borrowed(&systemctl), &vars(), &mut processes);
+        assert_eq!(outcome.environment_import_failures, [] as [String; 0]);
+        assert_eq!(outcome.session_target_failures, [] as [String; 0]);
+        wait_for_exit(&mut processes, outcome.session_target_starter.unwrap());
+        assert_eq!(
+            log.take(),
+            "set WAYLAND_DISPLAY=wayland-9 DISPLAY=:3\ndbus WAYLAND_DISPLAY=wayland-9 DISPLAY=:3\nreload \n\
+             systemctl stop graphical-session.target\nsystemctl start hazel-session.target\n"
+        );
+    }
+
+    #[test]
+    fn the_target_is_still_started_when_everything_before_it_fails() {
+        let log = CommandLog::new("publish-failing");
+        let failing = ["sh", "-c", "echo no bus >&2; exit 1", "x"];
+        let script = format!("echo \"$*\" >> {}; [ \"$1\" = start ]", log.dir.join("log").display());
+        let mut processes = Processes::default();
+        let outcome = publish_with(&failing, &failing, &failing, &["sh", "-c", &script, "systemctl"], &vars(), &mut processes);
+        assert_eq!(outcome.environment_import_failures, ["sh: no bus", "sh: no bus"]);
+        assert_eq!(outcome.session_target_failures, ["sh: no bus"]);
+        wait_for_exit(&mut processes, outcome.session_target_starter.unwrap());
+        assert_eq!(log.take(), "stop graphical-session.target\nstart hazel-session.target\n");
+    }
+
+    #[test]
+    fn a_slow_stop_holds_up_neither_publishing_nor_quitting_and_quitting_cancels_the_start() {
+        let log = CommandLog::new("publish-slow");
+        let quiet = ["true"];
+        let script = format!("echo \"$1\" >> {}; [ \"$1\" = start ] || exec sleep 30", log.dir.join("log").display());
+        let mut processes = Processes::default();
+        let outcome = publish_with(&quiet, &quiet, &quiet, &["sh", "-c", &script, "systemctl"], &vars(), &mut processes);
+        let starter = outcome.session_target_starter.unwrap();
+        while !log.dir.join("log").exists() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(processes.is_running(starter));
+        PublishedSessionEnvironment { names: vec![], session_target_starter: Some(starter) }.cancel_session_target_start(&processes);
+        wait_for_exit(&mut processes, starter);
+        assert_eq!(log.take(), "stop\n");
     }
 
     #[test]
@@ -154,18 +280,13 @@ mod tests {
     }
 
     #[test]
-    fn withdrawing_unsets_in_systemd_empties_in_dbus_then_stops_the_portal() {
-        let dir = std::env::temp_dir().join(format!("hazel-session-withdraw-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let log = dir.join("log");
-        let script = format!("echo \"$0 $*\" >> {}", log.display());
-        let logging = |name: &str| ["sh".to_owned(), "-c".to_owned(), script.clone(), name.to_owned()];
-        let (systemd, dbus, portal) = (logging("unset"), logging("dbus"), logging("portal"));
+    fn withdrawing_unsets_in_systemd_empties_in_dbus_then_stops_the_target_and_the_portal() {
+        let log = CommandLog::new("withdraw");
+        let (systemd, dbus, target, portal) = (log.command("unset"), log.command("dbus"), log.command("target"), log.command("portal"));
         let names = ["WAYLAND_DISPLAY".to_owned(), "XDG_SESSION_TYPE".to_owned()];
-        assert_eq!(withdraw_environment_with(&borrowed(&systemd), &borrowed(&dbus), &borrowed(&portal), &names), [] as [String; 0]);
-        let logged = std::fs::read_to_string(&log).unwrap();
-        assert_eq!(logged, "unset WAYLAND_DISPLAY XDG_SESSION_TYPE\ndbus WAYLAND_DISPLAY= XDG_SESSION_TYPE=\nportal \n");
-        std::fs::remove_dir_all(dir).unwrap();
+        let failures = withdraw_with(&borrowed(&systemd), &borrowed(&dbus), &borrowed(&target), &borrowed(&portal), &names);
+        assert_eq!(failures, [] as [String; 0]);
+        assert_eq!(log.take(), "unset WAYLAND_DISPLAY XDG_SESSION_TYPE\ndbus WAYLAND_DISPLAY= XDG_SESSION_TYPE=\ntarget \nportal \n");
     }
 
     #[test]

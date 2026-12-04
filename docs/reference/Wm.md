@@ -105,7 +105,7 @@ wm:screenshot("/tmp/hazel-output.png", output, { cursor = true })
 
 Sets environment variables for services that systemd and D-Bus start later. Returns the errors, empty when it worked.
 
-- On a tty, Hazel already does this for `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP` and `XDG_SESSION_TYPE`. See [the session environment](/guide/recipes/session#what-systemd-and-d-bus-see).
+- `hazel session` on a tty already does this for `WAYLAND_DISPLAY`, `XDG_CURRENT_DESKTOP` and `XDG_SESSION_TYPE`. See [the session environment](/guide/recipes/session#what-systemd-and-d-bus-see).
 
 ```lua
 wm:import_environment({ XDG_CURRENT_DESKTOP = "hazel" })

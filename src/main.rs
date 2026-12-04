@@ -11,7 +11,7 @@ use smithay::reexports::calloop::EventLoop;
 use tracing::{debug, error, info, warn};
 
 use crate::{
-    backend::{Backend, BackendKind},
+    backend::BackendKind,
     cli::{Cli, Command, RunOptions},
     core::{
         GlobalHazel, Hazel, HazelEventLoop,
@@ -29,8 +29,8 @@ const CHILD_EXIT_GRACE: Duration = Duration::from_millis(500);
 fn main() -> ExitCode {
     let cli = Cli::parse();
     match cli.command {
-        Command::Run(options) => start_compositor(&options, CompositorLog::Terminal),
-        Command::Session(options) => start_compositor(&options, CompositorLog::SessionFile),
+        Command::Run(options) => start_compositor(&options, StartCommand::Run),
+        Command::Session(options) => start_compositor(&options, StartCommand::Session),
         Command::Eval { display, chunk } => {
             exit_when_stdout_closes();
             ipc::client::eval(display.name.as_deref(), chunk)
@@ -58,12 +58,18 @@ fn main() -> ExitCode {
 }
 
 #[derive(Clone, Copy)]
-enum CompositorLog {
-    Terminal,
-    SessionFile,
+enum StartCommand {
+    Run,
+    Session,
 }
 
-fn start_compositor(options: &RunOptions, log: CompositorLog) -> ExitCode {
+impl StartCommand {
+    const fn publishes_session_environment(self, backend: BackendKind) -> bool {
+        matches!((self, backend), (Self::Session, BackendKind::Tty))
+    }
+}
+
+fn start_compositor(options: &RunOptions, start_command: StartCommand) -> ExitCode {
     if let Some(dir) = &options.config {
         let dir = match std::path::absolute(dir) {
             Ok(dir) => dir,
@@ -76,9 +82,9 @@ fn start_compositor(options: &RunOptions, log: CompositorLog) -> ExitCode {
         unsafe { std::env::set_var("HAZEL_COMPOSITOR_DIR", dir) };
     }
     let backend_kind = options.backend.unwrap_or_else(BackendKind::for_environment);
-    match log {
-        CompositorLog::Terminal => init_logging(None),
-        CompositorLog::SessionFile => {
+    match start_command {
+        StartCommand::Run => init_logging(None),
+        StartCommand::Session => {
             if let Err(e) = send_output_to_session_log() {
                 eprintln!("hazel: {e}");
                 return ExitCode::FAILURE;
@@ -88,7 +94,7 @@ fn start_compositor(options: &RunOptions, log: CompositorLog) -> ExitCode {
     }
 
     info!("Starting Hazel...");
-    if let Err(e) = run(backend_kind) {
+    if let Err(e) = run(start_command, backend_kind) {
         error!("{e}");
         return ExitCode::FAILURE;
     }
@@ -144,7 +150,7 @@ fn print_compositor_dir_search() -> ExitCode {
     if loads { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
 
-fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
+fn run(start_command: StartCommand, backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
     info!("Initializing event loop...");
 
     let mut event_loop: HazelEventLoop = EventLoop::try_new().map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
@@ -166,7 +172,9 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
         }
     };
 
-    let session_environment = matches!(state.backend, Backend::Udev(_)).then(|| PublishedSessionEnvironment::publish(&state.compositor.socket_name));
+    let session_environment = start_command
+        .publishes_session_environment(backend_kind)
+        .then(|| PublishedSessionEnvironment::publish(&state.compositor.socket_name, &mut state.processes));
 
     write_typedefs_for_editors();
     GlobalHazel::execute(&mut state, core::Hazel::load_lua);
@@ -177,7 +185,7 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
 
     info!("Event loop exited, shutting down...");
     if let Some(published) = session_environment {
-        published.withdraw();
+        published.withdraw(&state.processes);
     }
     state.processes.terminate_all(CHILD_EXIT_GRACE);
 
@@ -210,5 +218,18 @@ fn init_logging(default_filter: Option<&str>) {
 fn exit_when_stdout_closes() {
     unsafe {
         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_session_on_a_tty_publishes_the_session_environment() {
+        assert!(StartCommand::Session.publishes_session_environment(BackendKind::Tty));
+        assert!(!StartCommand::Session.publishes_session_environment(BackendKind::Nested));
+        assert!(!StartCommand::Run.publishes_session_environment(BackendKind::Tty));
+        assert!(!StartCommand::Run.publishes_session_environment(BackendKind::Nested));
     }
 }

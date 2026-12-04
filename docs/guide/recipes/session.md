@@ -37,13 +37,13 @@ Programs started by systemd or D-Bus, rather than by Hazel, don't see `spawn_env
 
 ## What systemd and D-Bus see
 
-Portals, notification daemons and other services are started by systemd or D-Bus. On a tty, once Hazel is ready for apps, it sets these for both, so those services find it:
+Portals, notification daemons and other services are started by systemd or D-Bus. `hazel session` on a tty sets these for both once Hazel is ready for apps, so those services find it:
 
 - `WAYLAND_DISPLAY`
 - `XDG_CURRENT_DESKTOP`, which is `hazel` unless it was already set when Hazel started
 - `XDG_SESSION_TYPE=wayland`
 
-On quit it unsets them in systemd and empties them in D-Bus, which can't unset a variable. A failure is logged and Hazel carries on. Nested, it sets nothing.
+On quit it unsets them in systemd and empties them in D-Bus, which can't unset a variable. A failure is logged and Hazel carries on. `hazel run` and nested Hazel set nothing.
 
 For other variables services need, use [`wm:import_environment`](/reference/Wm#import_environment).
 
@@ -69,6 +69,18 @@ end
 - A program that isn't installed is logged, and the rest still start.
 - Programs Hazel started get SIGTERM when it quits.
 - For a program that should restart when it crashes, a systemd user service is the better fit.
+
+### Autostart files
+
+- With `hazel session` on a tty, systemd starts the `.desktop` files in `~/.config/autostart` and `/etc/xdg/autostart` through `hazel-session.target`. `hazel run` and nested Hazel start none of them.
+- Logging into Hazel stops a running `graphical-session.target`, and with it any other desktop session you have open.
+- A file in `~/.config/autostart` replaces the one with the same name in `/etc/xdg/autostart`.
+- An entry doesn't start with `Hidden=true`, or when its `OnlyShowIn` or `NotShowIn` rules out `XDG_CURRENT_DESKTOP`, which is `hazel`. systemd also leaves out an entry with `X-systemd-skip=true`, or whose `TryExec` program is missing.
+- systemd ignores `X-GNOME-Autostart-enabled=false`, so such an entry still starts.
+- To turn one off, add `Hidden=true` to it in `~/.config/autostart`. For one from `/etc/xdg/autostart`, copy it there first. It takes effect the next time Hazel starts.
+- Each entry runs as a user service. `systemctl --user list-units 'app-*@autostart.service'` lists them.
+- They get the variables [systemd and D-Bus see](#what-systemd-and-d-bus-see), not `spawn_env`.
+- A source build needs `packaging/hazel-session.target` copied into `~/.config/systemd/user/`.
 
 ## Portals
 

@@ -41,6 +41,7 @@ package() {
 	install -Dm755 target/release/hazel "$pkgdir/usr/bin/hazel"
 	install -Dm644 packaging/hazel.desktop "$pkgdir/usr/share/wayland-sessions/hazel.desktop"
 	install -Dm644 packaging/hazel-portals.conf "$pkgdir/usr/share/xdg-desktop-portal/hazel-portals.conf"
+	install -Dm644 packaging/hazel-session.target "$pkgdir/usr/lib/systemd/user/hazel-session.target"
 	install -Dm644 -t "$pkgdir/usr/share/hazel" data/*
 	install -Dm644 LICENSE-MIT "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
 	install -Dm644 LICENSE-APACHE "$pkgdir/usr/share/licenses/$pkgname/LICENSE-APACHE"
