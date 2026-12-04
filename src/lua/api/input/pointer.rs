@@ -38,7 +38,10 @@ impl Pointer {
     }
 
     fn send(&self, button: &LuaMouseButton, state: ButtonState) -> mlua::Result<()> {
-        GlobalHazel::try_with(|hazel| hazel.press_pointer_button(&self.0, None, button.0, state, 0).map_err(|e| mlua::Error::external(e.to_string())))
+        GlobalHazel::try_with(|hazel| {
+            let utime = hazel.compositor.presentation_clock.now().as_micros();
+            hazel.press_pointer_button(&self.0, None, button.0, state, utime).map_err(|e| mlua::Error::external(e.to_string()))
+        })
     }
 }
 
@@ -77,7 +80,10 @@ impl UserData for Pointer {
             GlobalHazel::with(|hazel| hazel.compositor.window_under(this.0.current_location()).map(LuaWindow))
         });
         methods.add_typed_method("move(point: Point)", |_, this, position: LuaPoint| {
-            GlobalHazel::try_with(|hazel| hazel.move_pointer(&this.0, position.0, 0).map_err(|e| mlua::Error::external(e.to_string())))
+            GlobalHazel::try_with(|hazel| {
+                let utime = hazel.compositor.presentation_clock.now().as_micros();
+                hazel.move_pointer(&this.0, position.0, utime).map_err(|e| mlua::Error::external(e.to_string()))
+            })
         });
 
         methods.add_typed_method("press(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, ButtonState::Pressed));
@@ -95,7 +101,8 @@ impl UserData for Pointer {
                     }
                 };
                 GlobalHazel::try_with(|hazel| {
-                    hazel.send_scroll(&this.0, None, scroll, 0).map_err(|error| mlua::Error::external(error.to_string()))?;
+                    let time = hazel.compositor.presentation_clock.now().as_millis();
+                    hazel.send_scroll(&this.0, None, scroll, time).map_err(|error| mlua::Error::external(error.to_string()))?;
                     Ok(())
                 })
             },
@@ -106,7 +113,8 @@ impl UserData for Pointer {
             |_, this, (kind, phase, options): (String, String, Option<mlua::Table>)| {
                 let gesture = parse_gesture(&kind, &phase, options)?;
                 GlobalHazel::try_with(|hazel| {
-                    hazel.send_gesture(&this.0, None, gesture, 0).map_err(mlua::Error::external)
+                    let time = hazel.compositor.presentation_clock.now().as_millis();
+                    hazel.send_gesture(&this.0, None, gesture, time).map_err(mlua::Error::external)
                 })
             },
         );

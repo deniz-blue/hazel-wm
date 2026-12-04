@@ -43,7 +43,7 @@ Presses a key as if it came from a device on the seat, through the key that give
 
 - The [`key`](./Input#key) handlers run before it returns. The focused app then gets the key unless a handler prevented it.
 - No Shift is added: to type `W`, press `Shift_L` and then `w`.
-- The event's `time` is 0 and its [`device`](./KeyEvent#device) is nil.
+- The event's [`device`](./KeyEvent#device) is nil.
 - Release every key you press, or the app thinks it is still held.
 
 **Errors** when no key in the current layout gives `key` without modifiers.

@@ -69,9 +69,7 @@ The xkb keycode, which is the evdev code plus 8. A is 38.
 
 ### `event.time: number` <Badge type="info" text="read only" /> {#time}
 
-The device's timestamp in milliseconds.
-
-- 0 for keys sent with `keyboard:press`.
+When the key went down or came up, in milliseconds on the system's monotonic clock.
 
 ### `event.serial: number` <Badge type="info" text="read only" /> {#serial}
 

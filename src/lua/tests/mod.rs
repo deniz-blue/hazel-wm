@@ -14,6 +14,7 @@ mod object_data;
 mod odd_arguments;
 mod output_properties;
 mod points;
+mod synthetic_input_time;
 
 pub fn lua_with_points_and_rects() -> Lua {
     let lua = Lua::new();

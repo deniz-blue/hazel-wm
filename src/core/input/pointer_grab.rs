@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use smithay::{
     input::pointer::{
         AxisFrame, ButtonEvent, Focus, GestureHoldBeginEvent, GestureHoldEndEvent, GesturePinchBeginEvent, GesturePinchEndEvent, GesturePinchUpdateEvent,
@@ -97,13 +95,14 @@ impl Hazel {
         if !holds_exclusive_grab(pointer) {
             return;
         }
-        pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), 0);
+        let time = self.compositor.presentation_clock.now().as_millis();
+        pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), time);
         self.focus_pointer_on_what_is_at(pointer, pointer.current_location());
     }
 
     pub fn focus_pointer_on_what_is_at(&mut self, pointer: &PointerHandle<Self>, location: Point<f64, Logical>) {
         let under = self.compositor.input_under(location);
-        let time = Duration::from(self.compositor.presentation_clock.now()).as_millis() as u32;
+        let time = self.compositor.presentation_clock.now().as_millis();
         pointer.motion(self, under, &MotionEvent { location, serial: SERIAL_COUNTER.next_serial(), time });
         pointer.frame(self);
     }

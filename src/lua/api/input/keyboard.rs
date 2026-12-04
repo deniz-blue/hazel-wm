@@ -52,7 +52,8 @@ impl Keyboard {
             let keycode = keycode.ok_or_else(|| {
                 mlua::Error::external(format!("no key gives {} without modifiers in this keyboard's current layout", keysym_get_name(keysym.0)))
             })?;
-            hazel.press_key(&self.0, None, keycode, state, 0).map_err(|e| mlua::Error::external(e.to_string()))
+            let time = hazel.compositor.presentation_clock.now().as_millis();
+            hazel.press_key(&self.0, None, keycode, state, time).map_err(|e| mlua::Error::external(e.to_string()))
         })
     }
 }
