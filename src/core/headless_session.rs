@@ -48,7 +48,7 @@ impl HeadlessHazel {
         let mut event_loop: HazelEventLoop = EventLoop::try_new().expect("event loop");
         let display: Display<Hazel> = Display::new().expect("display");
         let compositor = HazelCompositor::new(&event_loop, &display.handle());
-        let mut hazel = Hazel::assemble(&mut event_loop, display, compositor, Backend::Headless).expect("hazel");
+        let mut hazel = Hazel::assemble(&mut event_loop, display, compositor, Backend::Headless { requested_vt_switches: Vec::new() }).expect("hazel");
         GlobalHazel::execute(&mut hazel, |hazel| hazel.lua.init_globals()).expect("lua globals");
         Self { event_loop, hazel }
     }
@@ -72,6 +72,11 @@ impl HeadlessHazel {
 
     pub fn add_output(&mut self, name: &str, width: i32, height: i32) -> smithay::output::Output {
         self.execute(|hazel| hazel.add_virtual_output(name, (width, height).into())).expect("output")
+    }
+
+    pub fn requested_vt_switches(&self) -> &[u32] {
+        let Backend::Headless { requested_vt_switches } = &self.hazel.backend else { unreachable!("a headless session has a headless backend") };
+        requested_vt_switches
     }
 
     pub fn add_pointer_seat(&mut self, name: &str) {

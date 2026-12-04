@@ -1,3 +1,4 @@
+use smithay::backend::input::{KeyState, Keycode};
 use wayland_client::protocol::wl_seat::WlSeat;
 
 use crate::{
@@ -5,7 +6,8 @@ use crate::{
     lua::tests::{
         object_data::Session,
         virtual_input::{
-            EVDEV_ENTER, EVDEV_LEFT_SHIFT, EVDEV_Y, PRESSED, RECORD_KEYS, SUPER_MASK, tap, this_program, virtual_devices_listed, virtual_keyboard,
+            ALT_MASK, CTRL_MASK, EVDEV_ENTER, EVDEV_F2, EVDEV_LEFT_ALT, EVDEV_LEFT_CTRL, EVDEV_LEFT_SHIFT, EVDEV_Y, PRESSED, RECORD_KEYS, SUPER_MASK, tap,
+            this_program, virtual_devices_listed, virtual_keyboard,
         },
     },
 };
@@ -86,6 +88,36 @@ fn a_super_combo_runs_a_lua_shortcut_and_stays_from_the_app() {
     session.run(r#"assert(runs == 1 and held == "true", held)"#);
     let events = keyboard_events(&app);
     assert!(!events.iter().any(|event| event.starts_with("Key ")), "{events:?}");
+}
+
+#[test]
+fn ctrl_alt_f2_from_a_virtual_keyboard_reaches_lua_and_the_app_without_switching_vt() {
+    let mut session = Session::start("virtual-vt");
+    let mut app = focused_app(&mut session);
+    session.run(RECORD_KEYS);
+    let mut client = session.server.connect();
+    let keyboard = virtual_keyboard(&mut client);
+    keyboard.modifiers(CTRL_MASK | ALT_MASK, 0, 0, 0);
+    tap(&keyboard, EVDEV_F2);
+    client.roundtrip(&mut session.server).unwrap();
+    app.roundtrip(&mut session.server).unwrap();
+    session.run(r#"assert(#keys == 2 and keys[1].key == "XF86Switch_VT_2", keys[1].key)"#);
+    let events = keyboard_events(&app);
+    assert_eq!(events.iter().filter(|event| *event == "Key 60").count(), 2, "{events:?}");
+    assert_eq!(session.server.requested_vt_switches(), [0_u32; 0]);
+}
+
+#[test]
+fn ctrl_alt_f2_from_a_plugged_in_keyboard_switches_vt() {
+    let mut session = Session::start("hardware-vt");
+    session.server.execute(|hazel| {
+        let (_, keyboard) = hazel.compositor.get_keyboard_handle("headless").expect("keyboard");
+        for evdev_code in [EVDEV_LEFT_CTRL, EVDEV_LEFT_ALT, EVDEV_F2] {
+            let keycode = Keycode::new(evdev_code + 8);
+            hazel.press_key(&keyboard, Some("headless".to_owned()), keycode, KeyState::Pressed, 0).expect("key");
+        }
+    });
+    assert_eq!(session.server.requested_vt_switches(), [2]);
 }
 
 #[test]

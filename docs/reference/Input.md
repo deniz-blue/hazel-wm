@@ -63,7 +63,7 @@ A key was pressed or released on any keyboard, before the focused app gets it. `
 
 - It also fires while the session is locked, when the key would go to the lock screen. Check `wm.is_session_locked` so bindings don't run behind it.
 - Keys sent with [`keyboard:press`](./Keyboard#press) fire it before `keyboard:press` returns.
-- Keys that produce `XF86Switch_VT_1` to `XF86Switch_VT_12` (Ctrl+Alt+F1 to F12 on most layouts) switch virtual terminal whatever the handlers do.
+- Keys that produce `XF86Switch_VT_1` to `XF86Switch_VT_12` (Ctrl+Alt+F1 to F12 on most layouts) switch virtual terminal whatever the handlers do, unless they come from a [virtual keyboard](./InputDevice#virtual-devices).
 
 ```lua
 wm.input:on("key", function(event)

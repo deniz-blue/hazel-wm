@@ -20,7 +20,7 @@ impl Hazel {
                 }
             }
             #[cfg(test)]
-            Backend::Headless => {}
+            Backend::Headless { .. } => {}
         }
 
         Ok(())

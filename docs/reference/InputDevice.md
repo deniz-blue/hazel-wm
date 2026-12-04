@@ -37,6 +37,7 @@ Programs can add keyboards and pointers of their own, through `zwp_virtual_keybo
 - A virtual keyboard brings its own keymap. Its keys are read with that keymap, by handlers and by the focused app.
 - Its [`keyboard_layout`](#keyboard_layout) and repeat settings change neither how its keys are read nor a seat that already has a keyboard.
 - Its keys go to the focused app without passing through an input method.
+- Its keys never switch virtual terminal. Ctrl+Alt+F2 from `wtype` reaches handlers and the focused app like any other key.
 - When it only changes which modifiers are held, the app is told at once and no event fires.
 - Modifiers it holds count on the seat's [keyboard](./Keyboard#modifiers) and on pointer events, so a Super-drag works from a remote desktop.
 - An input method that passes keys on through a virtual keyboard makes `key` handlers see a key you didn't prevent twice: from your keyboard, then from its.

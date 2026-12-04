@@ -27,7 +27,9 @@ pub enum Backend {
     Winit(HazelWinitBackend),
     Udev(Box<HazelTtyBackend>),
     #[cfg(test)]
-    Headless,
+    Headless {
+        requested_vt_switches: Vec<u32>,
+    },
 }
 
 pub mod tty;
@@ -57,8 +59,11 @@ impl Backend {
     }
 
     pub fn switch_vt(&mut self, vt: u32) -> Result<(), Box<dyn std::error::Error>> {
-        if let Self::Udev(backend) = self {
-            backend.session.change_vt(vt as i32)?;
+        match self {
+            Self::Udev(backend) => backend.session.change_vt(vt as i32)?,
+            Self::Winit(_) => {}
+            #[cfg(test)]
+            Self::Headless { requested_vt_switches } => requested_vt_switches.push(vt),
         }
 
         Ok(())
@@ -69,7 +74,7 @@ impl Backend {
             Self::Winit(backend) => backend.request_mode(mode),
             Self::Udev(backend) => backend.use_mode(output, mode),
             #[cfg(test)]
-            Self::Headless => {
+            Self::Headless { .. } => {
                 output.change_current_state(Some(mode), None, None, None);
                 Ok(ModeChange::Applied)
             }
@@ -87,7 +92,7 @@ impl Backend {
             Self::Winit(_) => winit::check_window_size(mode.size),
             Self::Udev(backend) => backend.drm_mode_for(output, mode).map(|_| ()),
             #[cfg(test)]
-            Self::Headless => Ok(()),
+            Self::Headless { .. } => Ok(()),
         }
     }
 
@@ -96,7 +101,7 @@ impl Backend {
             Self::Udev(backend) => Some(backend),
             Self::Winit(_) => None,
             #[cfg(test)]
-            Self::Headless => None,
+            Self::Headless { .. } => None,
         }
     }
 }
@@ -107,7 +112,7 @@ impl Backend {
             Self::Winit(backend) => Some(&backend.output),
             Self::Udev(_) => None,
             #[cfg(test)]
-            Self::Headless => None,
+            Self::Headless { .. } => None,
         }
     }
 
@@ -116,7 +121,7 @@ impl Backend {
             Self::Winit(backend) => is_in_layout || backend.output == *output,
             Self::Udev(_) => is_in_layout && is_output_powered(output),
             #[cfg(test)]
-            Self::Headless => is_in_layout && is_output_powered(output),
+            Self::Headless { .. } => is_in_layout && is_output_powered(output),
         }
     }
 
@@ -125,7 +130,7 @@ impl Backend {
             Self::Winit(backend) => backend.dmabuf_capture.as_ref(),
             Self::Udev(backend) => backend.dmabuf_capture_support(output),
             #[cfg(test)]
-            Self::Headless => None,
+            Self::Headless { .. } => None,
         }
     }
 }

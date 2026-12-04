@@ -2,7 +2,7 @@ use std::error::Error as StdError;
 
 use smithay::{
     backend::input::{Device, Event, InputBackend, KeyState, KeyboardKeyEvent, Keycode},
-    input::keyboard::{FilterResult, KeyboardHandle, keysyms},
+    input::keyboard::{FilterResult, KeyboardHandle, Keysym, keysyms},
     utils::SERIAL_COUNTER,
 };
 use tracing::{error, info, warn};
@@ -57,21 +57,24 @@ impl Hazel {
                 shortcuts_inhibited: hazel.compositor.shortcuts_inhibited(&event_keyboard),
             };
 
+            hazel.switch_vt_for_keysym(event.keysym);
             if hazel.offer_key_to_lua(&event) { FilterResult::Forward } else { FilterResult::Intercept(()) }
         });
 
         Ok(())
     }
 
-    pub fn offer_key_to_lua(&mut self, event: &KeyEvent) -> bool {
-        if (keysyms::KEY_XF86Switch_VT_1..=keysyms::KEY_XF86Switch_VT_12).contains(&event.keysym.raw()) {
-            let vt = event.keysym.raw() - keysyms::KEY_XF86Switch_VT_1 + 1;
+    fn switch_vt_for_keysym(&mut self, keysym: Keysym) {
+        if (keysyms::KEY_XF86Switch_VT_1..=keysyms::KEY_XF86Switch_VT_12).contains(&keysym.raw()) {
+            let vt = keysym.raw() - keysyms::KEY_XF86Switch_VT_1 + 1;
             info!("Switching to VT {vt}");
             if let Err(e) = self.backend.switch_vt(vt) {
                 error!("Failed to switch VT: {e}");
             }
         }
+    }
 
+    pub fn offer_key_to_lua(&mut self, event: &KeyEvent) -> bool {
         if let Err(e) = self.wm().input.events.emit(KeyEvent::EVENT_NAME, event.clone()) {
             error!("Key event could not reach Lua: {e}");
         }
