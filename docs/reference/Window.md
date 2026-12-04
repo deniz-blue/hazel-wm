@@ -126,6 +126,7 @@ A number unique to the window for the whole session, never reused.
 The window this one belongs to, such as the main window of a dialog.
 
 - nil when there is none.
+- The app sets it. A portal dialog, such as a file picker, gets the window of the app that asked for it, through the xdg-foreign protocol.
 
 ### `window.has_content: boolean` <Badge type="info" text="read only" /> {#has_content}
 
@@ -268,7 +269,7 @@ The app set a new [`app_id`](#app_id).
 
 ### `"parent_changed" (window: Window)` {#parent_changed}
 
-The app set or cleared its [`parent`](#parent).
+The app set or cleared its [`parent`](#parent). With a parent from another app, as a portal dialog has, it's also cleared when that app withdraws it or quits.
 
 ### `"bell" (window: Window)` {#bell}
 

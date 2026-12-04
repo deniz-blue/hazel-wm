@@ -36,6 +36,7 @@ use smithay::{
         text_input::TextInputManagerState,
         viewporter::ViewporterState,
         xdg_activation::XdgActivationState,
+        xdg_foreign::XdgForeignState,
         xdg_system_bell::XdgSystemBellState,
     },
 };
@@ -61,6 +62,7 @@ pub struct ProtocolStates {
     _xdg_decoration_state: XdgDecorationState,
     pub primary_selection_state: PrimarySelectionState,
     pub xdg_activation_state: XdgActivationState,
+    pub xdg_foreign_state: XdgForeignState,
     _cursor_shape_state: CursorShapeManagerState,
     _viewporter_state: ViewporterState,
     _single_pixel_buffer_state: SinglePixelBufferState,
@@ -132,6 +134,7 @@ impl ProtocolStates {
             _xdg_decoration_state: xdg_decoration_state,
             primary_selection_state,
             xdg_activation_state,
+            xdg_foreign_state: XdgForeignState::new::<Hazel>(dh),
             _cursor_shape_state: cursor_shape_state,
             _viewporter_state: viewporter_state,
             _single_pixel_buffer_state: single_pixel_buffer_state,

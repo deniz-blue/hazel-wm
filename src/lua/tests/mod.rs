@@ -20,6 +20,7 @@ mod points;
 mod size_configures;
 mod synthetic_input;
 mod window_drags;
+mod xdg_foreign;
 
 pub fn lua_with_points_and_rects() -> Lua {
     let lua = Lua::new();

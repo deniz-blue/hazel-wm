@@ -28,6 +28,7 @@ pub mod shortcuts_inhibit;
 pub mod system_bell;
 pub mod xdg_activation;
 pub mod xdg_decoration;
+pub mod xdg_foreign;
 pub mod xdg_shell;
 
 smithay::delegate_dispatch2!(Hazel);
