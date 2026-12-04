@@ -19,7 +19,11 @@ use crate::{
 
 impl Hazel {
     pub fn on_device_added(&mut self, device: &(impl Device + LibinputHandle)) -> std::result::Result<(), Box<dyn StdError>> {
-        let mut added = InputDevice::new(device);
+        self.add_input_device(InputDevice::new(device));
+        Ok(())
+    }
+
+    pub fn add_input_device(&mut self, mut added: InputDevice) {
         info!("Device added: {} ({}) as input device {}", added.backend_id, added.name, added.id);
         added.staged = Some(added.default_settings());
         let id = added.id;
@@ -28,11 +32,13 @@ impl Hazel {
             error!("new_device handlers failed for input device {id}: {e}");
         }
         self.apply_staged_device_settings(id);
-        Ok(())
     }
 
     pub fn on_device_removed(&mut self, device: &impl Device) -> std::result::Result<(), Box<dyn StdError>> {
-        let backend_id = device.id();
+        self.remove_input_device(&device.id())
+    }
+
+    pub fn remove_input_device(&mut self, backend_id: &str) -> std::result::Result<(), Box<dyn StdError>> {
         info!("Device removed: {backend_id}");
         let Some(index) = self.compositor.input_devices.iter().position(|device| device.backend_id == backend_id) else {
             return Ok(());
@@ -99,6 +105,7 @@ impl Hazel {
         }
         let previous_seat = device.applied_seat().map(ToOwned::to_owned);
         let capabilities = device.capabilities.clone();
+        let brings_own_keymap = device.brings_own_keymap();
         let libinput = device.libinput.clone();
         device.applied = Some(wanted.clone());
 
@@ -107,8 +114,8 @@ impl Hazel {
             if let Some(previous) = previous_seat {
                 self.leave_seat(&capabilities, &previous);
             }
-            self.join_seat(&capabilities, wanted);
-        } else if let (true, Some(keyboard)) = (changes.keyboard, &wanted.keyboard) {
+            self.join_seat(&capabilities, brings_own_keymap, wanted);
+        } else if let (true, false, Some(keyboard)) = (changes.keyboard, brings_own_keymap, &wanted.keyboard) {
             self.configure_seat_keyboard(&wanted.seat, keyboard);
         }
 
@@ -127,7 +134,7 @@ impl Hazel {
         }
     }
 
-    fn join_seat(&mut self, capabilities: &InputCapabilities, wanted: &DeviceSettings) {
+    fn join_seat(&mut self, capabilities: &InputCapabilities, brings_own_keymap: bool, wanted: &DeviceSettings) {
         let mut seat = if let Some(seat) = self.compositor.seats.get(&wanted.seat) {
             seat.clone()
         } else {
@@ -139,7 +146,9 @@ impl Hazel {
 
         if let Some(keyboard) = wanted.keyboard.as_ref().filter(|_| capabilities.has("keyboard")) {
             if seat.get_keyboard().is_some() {
-                self.configure_seat_keyboard(&wanted.seat, keyboard);
+                if !brings_own_keymap {
+                    self.configure_seat_keyboard(&wanted.seat, keyboard);
+                }
             } else {
                 let config = XkbConfig { layout: &keyboard.layout, ..XkbConfig::default() };
                 match seat.add_keyboard(config, keyboard.repeat.delay, keyboard.repeat.rate) {

@@ -27,6 +27,7 @@ pub mod backdrop;
 pub mod backend_post_init;
 pub mod blur;
 pub mod capture;
+pub mod client_program;
 pub mod client_state;
 pub mod clipboard;
 pub mod commit_barriers;

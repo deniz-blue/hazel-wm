@@ -17,7 +17,7 @@ wm.input:on("new_device", function(device)
 end)
 ```
 
-Each time the config loads, every device starts from the defaults on `seat0` and `new_device` runs for it. Hazel then changes only what differs from how the device already is.
+Each time the config loads, every device starts from the defaults on `seat0` (a [virtual one](#virtual-devices) on the seat its program named) and `new_device` runs for it. Hazel then changes only what differs from how the device already is.
 
 - Delete a line and save, and that setting goes back to its default.
 - Saving without a change to the result touches nothing. No seat is remade and no window loses focus.
@@ -26,6 +26,20 @@ Each time the config loads, every device starts from the defaults on `seat0` and
 A setting the device doesn't have reads as nil.
 
 **Errors** when setting one the device doesn't have, and when reading or setting anything but [`id`](#id) and [`data`](./DataOwner#data) once the device is unplugged. [`removed`](#removed) handlers can still read it.
+
+## Virtual devices
+
+Programs can add keyboards and pointers of their own, through `zwp_virtual_keyboard_manager_v1` and `zwlr_virtual_pointer_manager_v1`: `wtype`, on-screen keyboards, `wayvnc`, KDE Connect. Each is a device like any other, with [`created_by`](#created_by) set. [`virtual_device_request`](./Input#virtual_device_request) decides whether it is made.
+
+- Its keys, motion, buttons and scrolling go through the same [events](./Input#events) as a plugged in device's. Your bindings work from `wtype`, and a handler can prevent what a device does.
+- It starts on the seat the program named.
+- It is removed when the program destroys it or disconnects. Keys and buttons it still holds are released first.
+- A virtual keyboard brings its own keymap. Its keys are read with that keymap, by handlers and by the focused app.
+- Its [`keyboard_layout`](#keyboard_layout) and repeat settings change neither how its keys are read nor a seat that already has a keyboard.
+- Its keys go to the focused app without passing through an input method.
+- When it only changes which modifiers are held, the app is told at once and no event fires.
+- Modifiers it holds count on the seat's [keyboard](./Keyboard#modifiers) and on pointer events, so a Super-drag works from a remote desktop.
+- An input method that passes keys on through a virtual keyboard makes `key` handlers see a key you didn't prevent twice: from your keyboard, then from its.
 
 ## Properties
 
@@ -38,6 +52,16 @@ A number unique to the device for the whole session, never reused.
 ### `device.name: string` <Badge type="info" text="read only" /> {#name}
 
 The name the device reports, such as `"Logitech G502 HERO"`. Two devices of the same model have the same name.
+
+- Virtual devices come without one, so Hazel names them after [`created_by`](#created_by): `"wtype virtual keyboard"`, `"wayvnc virtual pointer"`. Two from one program share the name.
+
+### `device.created_by: string?` <Badge type="info" text="read only" /> {#created_by}
+
+The program that made a [virtual device](#virtual-devices), by process name.
+
+- nil for hardware.
+- Linux keeps at most 15 characters of it. `"unknown"` when it can't be read.
+- A program can name its process anything, so this isn't proof of who it is.
 
 ### `device.capabilities: InputCapabilities` <Badge type="info" text="read only" /> {#capabilities}
 
@@ -121,11 +145,11 @@ Listens for this device's [event](#events), and returns a function that stops li
 
 ### `"removed" (device: InputDevice)` {#removed}
 
-The device was unplugged. It is already gone from [`wm.input.devices`](./Input#devices).
+The device was unplugged, or the program that made a virtual one destroyed it or disconnected. It is already gone from [`wm.input.devices`](./Input#devices).
 
 - In the handler the device's properties and [`data`](./DataOwner#data) still read. Setting one is an error.
 - A seat that only this device was on is already removed.
-- Switching to another virtual terminal removes every device. Coming back adds them again, with [`new_device`](./Input#new_device).
+- Switching to another virtual terminal removes every hardware device. Coming back adds them again, with [`new_device`](./Input#new_device).
 
 ```lua
 wm.input:on("new_device", function(device)

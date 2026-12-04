@@ -99,7 +99,7 @@ A touchpad swipe, pinch or hold, once for each step.
 
 ### `"new_device" (device: InputDevice)` {#new_device}
 
-A device was plugged in. Set its layout, touchpad settings and seat here. To hear it being unplugged, listen for its [`removed`](./InputDevice#removed) event.
+A device was plugged in, or a program made a [virtual one](./InputDevice#virtual-devices). Set its layout, touchpad settings and seat here. To hear it being unplugged, listen for its [`removed`](./InputDevice#removed) event.
 
 - Fires for the devices found at startup, just after the config has run.
 - After a reload it fires once for every device, so the handler sets up all of them.
@@ -121,6 +121,12 @@ A seat got a pointer, when the first pointer device joins it.
 ## Requests
 
 Asks from an app. Listen for them with `wm.input:on(name, fn)` too.
+
+### `"virtual_device_request" (request: VirtualDeviceRequest)` {#virtual_device_request}
+
+A program such as `wtype`, an on-screen keyboard or `wayvnc` wants a keyboard or pointer of its own.
+
+- Hazel makes it right away. A handler holds it back with `request:prevent_default()`, and answers with `request:allow()` or `request:refuse()`. See [VirtualDeviceRequest](./VirtualDeviceRequest).
 
 ### `"shortcuts_inhibit_request" (inhibitor: ShortcutsInhibitor)` {#shortcuts_inhibit_request}
 

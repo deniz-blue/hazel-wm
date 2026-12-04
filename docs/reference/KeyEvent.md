@@ -31,6 +31,7 @@ true when the key went down, false when it came up.
 
 The symbol the key produces with the current layout and modifiers. Shift and A gives `A`.
 
+- For a [virtual keyboard](./InputDevice#virtual-devices), the layout is the keymap its program sent.
 - `NoSymbol` when the key produces several symbols at once. [`keys`](#keys) has them all.
 
 ### `event.raw_key: Keysym` <Badge type="info" text="read only" /> {#raw_key}

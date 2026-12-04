@@ -427,6 +427,11 @@ function Input:on(event, callback) end
 ---@return fun() unlisten
 function Input:on(event, callback) end
 
+---@param event "virtual_device_request"
+---@param callback fun(request: VirtualDeviceRequest)
+---@return fun() unlisten
+function Input:on(event, callback) end
+
 ---@class SeatList : ReadonlyList<Seat>
 ---@field [integer] Seat?
 ---@operator concat(any): string
@@ -493,6 +498,7 @@ function InputDeviceList:id(id) end
 ---@field seat Seat?
 ---@field id integer
 ---@field name string
+---@field created_by string? the program that made a virtual device; nil for hardware
 ---@field capabilities InputCapabilities
 ---@field keyboard_layout string?
 ---@field key_repeat_rate integer?
@@ -540,6 +546,21 @@ local ShortcutsInhibitor = {}
 function ShortcutsInhibitor:activate() end
 
 function ShortcutsInhibitor:deactivate() end
+
+---@class VirtualDeviceRequest
+---@field created_by string the program asking
+---@field capabilities InputCapabilities
+---@operator concat(any): string
+local VirtualDeviceRequest = {}
+
+--- Hazel does not make the device itself; it waits for allow or refuse
+function VirtualDeviceRequest:prevent_default() end
+
+--- makes the device
+function VirtualDeviceRequest:allow() end
+
+--- turns the program down
+function VirtualDeviceRequest:refuse() end
 
 ---@class OutputList : ReadonlyList<Output>
 ---@field [integer] Output?

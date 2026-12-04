@@ -26,9 +26,13 @@ pub mod session_lock;
 pub mod shm;
 pub mod shortcuts_inhibit;
 pub mod system_bell;
+pub mod virtual_keyboard;
+pub mod virtual_pointer;
 pub mod xdg_activation;
 pub mod xdg_decoration;
 pub mod xdg_foreign;
 pub mod xdg_shell;
+
+pub struct VirtualDeviceResource(pub u64);
 
 smithay::delegate_dispatch2!(Hazel);

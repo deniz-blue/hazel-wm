@@ -42,6 +42,7 @@ impl Hazel {
         let keyboard = keyboard.clone();
         let event_keyboard = keyboard.clone();
 
+        self.return_keymaps_to_focused_app(&keyboard);
         keyboard.clone().input::<(), _>(self, keycode, state, serial, time, move |hazel, modifiers, kh| {
             let event = KeyEvent {
                 common: InputEventCommon::new(device, *modifiers),
@@ -56,26 +57,29 @@ impl Hazel {
                 shortcuts_inhibited: hazel.compositor.shortcuts_inhibited(&event_keyboard),
             };
 
-            if (keysyms::KEY_XF86Switch_VT_1..=keysyms::KEY_XF86Switch_VT_12).contains(&event.keysym.raw()) {
-                let vt = event.keysym.raw() - keysyms::KEY_XF86Switch_VT_1 + 1;
-                info!("Switching to VT {vt}");
-                if let Err(e) = hazel.backend.switch_vt(vt) {
-                    error!("Failed to switch VT: {e}");
-                }
-            }
-
-            if let Err(e) = hazel.wm().input.events.emit(KeyEvent::EVENT_NAME, event.clone()) {
-                error!("Key event could not reach Lua: {e}");
-            }
-
-            if event.common.default_action.is_prevented() {
-                info!("Default prevented for key event: {:?}", event.keycode);
-                FilterResult::Intercept(())
-            } else {
-                FilterResult::Forward
-            }
+            if hazel.offer_key_to_lua(&event) { FilterResult::Forward } else { FilterResult::Intercept(()) }
         });
 
         Ok(())
+    }
+
+    pub fn offer_key_to_lua(&mut self, event: &KeyEvent) -> bool {
+        if (keysyms::KEY_XF86Switch_VT_1..=keysyms::KEY_XF86Switch_VT_12).contains(&event.keysym.raw()) {
+            let vt = event.keysym.raw() - keysyms::KEY_XF86Switch_VT_1 + 1;
+            info!("Switching to VT {vt}");
+            if let Err(e) = self.backend.switch_vt(vt) {
+                error!("Failed to switch VT: {e}");
+            }
+        }
+
+        if let Err(e) = self.wm().input.events.emit(KeyEvent::EVENT_NAME, event.clone()) {
+            error!("Key event could not reach Lua: {e}");
+        }
+
+        let prevented = event.common.default_action.is_prevented();
+        if prevented {
+            info!("Default prevented for key event: {:?}", event.keycode);
+        }
+        !prevented
     }
 }

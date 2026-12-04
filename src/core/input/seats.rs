@@ -39,7 +39,21 @@ impl HazelCompositor {
     }
 
     pub fn modifiers_of_pointer(&self, pointer: &PointerHandle<Hazel>) -> ModifiersState {
-        self.seat_of_pointer(pointer).and_then(|seat| seat.get_keyboard()).map(|keyboard| keyboard.modifier_state()).unwrap_or_default()
+        self.seat_of_pointer(pointer).and_then(|seat| seat.get_keyboard()).map(|keyboard| self.modifiers_held_on(&keyboard)).unwrap_or_default()
+    }
+
+    pub fn modifiers_held_on(&self, keyboard: &KeyboardHandle<Hazel>) -> ModifiersState {
+        let mut held = keyboard.modifier_state();
+        let Some(seat) = self.seat_of_keyboard(keyboard) else { return held };
+        for virtual_keymap in self.virtual_devices.allowed_keyboards_on(&self.input_devices, seat.name()) {
+            let added = virtual_keymap.modifiers();
+            held.shift |= added.shift;
+            held.ctrl |= added.ctrl;
+            held.alt |= added.alt;
+            held.logo |= added.logo;
+            held.iso_level3_shift |= added.iso_level3_shift;
+        }
+        held
     }
 
     pub fn pointer_event_common(&self, pointer: &PointerHandle<Hazel>, device: Option<String>) -> InputEventCommon {

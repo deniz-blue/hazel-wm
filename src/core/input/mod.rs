@@ -20,6 +20,7 @@ pub mod pointer_surfaces;
 pub mod scroll;
 pub mod seats;
 pub mod surface_under;
+pub mod virtual_devices;
 
 impl Hazel {
     pub fn process_input<B: InputBackend>(&mut self, event: InputEvent<B>) -> std::result::Result<(), Box<dyn StdError>>

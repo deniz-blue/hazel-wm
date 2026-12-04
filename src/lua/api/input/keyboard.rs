@@ -28,8 +28,13 @@ const HIGHEST_XKB_KEYCODE: u32 = 0x2ff + LOWEST_XKB_KEYCODE;
 pub struct Keyboard(pub KeyboardHandle<Hazel>);
 
 impl Keyboard {
-    fn pressed(&self) -> KeysymSet {
+    fn pressed(&self, hazel: &Hazel) -> KeysymSet {
         let mut held: Vec<(Keycode, Vec<Keysym>)> = self.0.with_pressed_keysyms(|keys| keys.iter().map(|key| (key.raw_code(), key.raw_syms())).collect());
+        if let Some(seat) = hazel.compositor.seat_of_keyboard(&self.0) {
+            for virtual_keymap in hazel.compositor.virtual_devices.allowed_keyboards_on(&hazel.compositor.input_devices, seat.name()) {
+                held.extend(virtual_keymap.held_keys_without_modifiers().map(|(keycode, keysyms)| (keycode, keysyms.to_vec())));
+            }
+        }
         held.sort_by_key(|(keycode, _)| keycode.raw());
         let mut keysyms: Vec<Keysym> = vec![];
         for keysym in held.into_iter().flat_map(|(_, keysyms)| keysyms) {
@@ -64,9 +69,13 @@ impl Keyboard {
 impl UserData for Keyboard {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("seat: Seat?", |_, this| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seat_of_keyboard(&this.0).map(LuaSeat))));
-        fields.add_typed_field("modifiers: Modifiers # held now", |_, this| Ok(Modifiers::held(this.0.modifier_state())));
+        fields.add_typed_field("modifiers: Modifiers # held now", |_, this| {
+            GlobalHazel::try_with(|hazel| Ok(Modifiers::held(hazel.compositor.modifiers_held_on(&this.0))))
+        });
         fields.add_typed_field("locks: LockKeys # on now", |_, this| Ok(LockKeys::on(this.0.modifier_state())));
-        fields.add_typed_field("pressed: KeysymSet # the keys held now, as their keysyms without modifiers", |_, this| Ok(this.pressed()));
+        fields.add_typed_field("pressed: KeysymSet # the keys held now, as their keysyms without modifiers", |_, this| {
+            GlobalHazel::try_with(|hazel| Ok(this.pressed(hazel)))
+        });
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {

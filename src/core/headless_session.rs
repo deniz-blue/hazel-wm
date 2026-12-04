@@ -156,8 +156,17 @@ impl TestConnection {
         I: Proxy + 'static,
         TestClient: Dispatch<I, Recorded>,
     {
+        self.bind_nth(0)
+    }
+
+    pub fn bind_nth<I>(&mut self, index: usize) -> I
+    where
+        I: Proxy + 'static,
+        TestClient: Dispatch<I, Recorded>,
+    {
         let wanted = I::interface();
-        let (name, _, version) = self.client.globals.iter().find(|(_, interface, _)| interface == wanted.name).expect("the global is advertised");
+        let mut advertised = self.client.globals.iter().filter(|(_, interface, _)| interface == wanted.name);
+        let (name, _, version) = advertised.nth(index).expect("the global is advertised");
         self.registry.bind(*name, (*version).min(wanted.version), &self.queue.handle(), Recorded)
     }
 

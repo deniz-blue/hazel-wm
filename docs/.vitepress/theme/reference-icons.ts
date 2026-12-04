@@ -3,7 +3,7 @@ import {
 	ClipboardPaste, Command, Crosshair, Database, Frame, Gauge, Globe, Hand, Image, Joystick, Keyboard, KeyboardOff, KeySquare, Layers,
 	LayoutDashboard, LayoutGrid, List, ListChecks, ListTree, Lock, LockKeyhole, Monitor, MonitorCog, MonitorSmartphone, Mouse,
 	MouseLeft, MousePointer2, MousePointerClick, Move, Palette, PanelTop, PenTool, PictureInPicture2, Pin, Plug, Pointer,
-	RectangleHorizontal, Route, Ruler, Shapes, Sofa, Spline, Square, SquareDashed, Tags, Terminal, Timer, ToggleLeft, Type, Usb,
+	RectangleHorizontal, Route, Ruler, Shapes, ShieldQuestionMark, Sofa, Spline, Square, SquareDashed, Tags, Terminal, Timer, ToggleLeft, Type, Usb,
 } from '@lucide/vue'
 import type { Component } from 'vue'
 
@@ -48,6 +48,7 @@ export const referenceIcons: Record<string, Component> = {
 	InputDeviceList: Cable,
 	InputDevice: Usb,
 	InputCapabilities: Tags,
+	VirtualDeviceRequest: ShieldQuestionMark,
 	SeatList: Sofa,
 	Seat: Armchair,
 	SeatClipboard: Clipboard,

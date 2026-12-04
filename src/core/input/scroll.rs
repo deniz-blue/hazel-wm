@@ -57,7 +57,7 @@ impl Scroll {
             axis: (horizontal, vertical),
             source: Some(self.source),
             time,
-            stop: (finger && horizontal == 0.0, finger && vertical == 0.0),
+            stop: (finger && self.horizontal == Some(0.0), finger && self.vertical == Some(0.0)),
             relative_direction: (AxisRelativeDirection::Identical, AxisRelativeDirection::Identical),
             v120,
         }
@@ -89,5 +89,11 @@ mod tests {
         let frame = Scroll::pixels(AxisSource::Finger, 0.0, 12.0).axis_frame(0);
         assert_eq!(frame.v120, None);
         assert_eq!(frame.stop, (true, false));
+    }
+
+    #[test]
+    fn an_axis_a_finger_did_not_scroll_gets_no_stop() {
+        let scroll = Scroll { source: AxisSource::Finger, horizontal: None, vertical: Some(4.0), horizontal_v120: None, vertical_v120: None };
+        assert_eq!(scroll.axis_frame(0).stop, (false, false));
     }
 }

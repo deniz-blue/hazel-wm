@@ -8,6 +8,7 @@ pub mod pointer;
 pub mod seats;
 pub mod shortcuts;
 pub mod sym;
+pub mod virtual_device_request;
 
 use mlua::{FromLua, IntoLua, UserData, Value};
 
@@ -38,6 +39,7 @@ const INPUT_EVENTS: EventList = EventList::only(&[
     "pointer_gesture(event: PointerGestureEvent)",
     "new_device(device: InputDevice)",
     "new_pointer(pointer: Pointer)",
+    "virtual_device_request(request: VirtualDeviceRequest)",
 ]);
 
 pub struct Input {

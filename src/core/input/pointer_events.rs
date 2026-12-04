@@ -99,30 +99,51 @@ impl Hazel {
             return Ok(());
         };
 
-        let event = PointerMoveEvent {
-            common: self.compositor.pointer_event_common(&pointer, Some(device_id)),
+        self.move_pointer_by(&pointer, Some(device_id), event.delta(), event.delta_unaccel(), event.time())
+    }
+
+    pub fn move_pointer_by(
+        &mut self,
+        pointer: &PointerHandle<Self>,
+        device: Option<String>,
+        delta: Point<f64, Logical>,
+        delta_unaccel: Point<f64, Logical>,
+        utime: u64,
+    ) -> std::result::Result<(), Box<dyn StdError>> {
+        self.send_pointer_motion(PointerMoveEvent {
+            common: self.compositor.pointer_event_common(pointer, device),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
-            utime: event.time(),
-            delta: event.delta(),
-            delta_unaccel: event.delta_unaccel(),
+            utime,
+            delta,
+            delta_unaccel,
             output_position: None,
-            position: pointer.current_location() + event.delta(),
-        };
-        self.send_pointer_motion(event)
+            position: pointer.current_location() + delta,
+        })
     }
 
     pub fn move_pointer(&mut self, pointer: &PointerHandle<Self>, position: Point<f64, Logical>, utime: u64) -> std::result::Result<(), Box<dyn StdError>> {
-        let delta = position - pointer.current_location();
         self.compositor.pointers.entry(pointer.clone()).or_default().previous_absolute_position = position;
+        self.move_pointer_to(pointer, None, position, None, utime)
+    }
+
+    pub fn move_pointer_to(
+        &mut self,
+        pointer: &PointerHandle<Self>,
+        device: Option<String>,
+        position: Point<f64, Logical>,
+        output_position: Option<Point<f64, Logical>>,
+        utime: u64,
+    ) -> std::result::Result<(), Box<dyn StdError>> {
+        let delta = position - pointer.current_location();
         self.send_pointer_motion(PointerMoveEvent {
-            common: self.compositor.pointer_event_common(pointer, None),
+            common: self.compositor.pointer_event_common(pointer, device),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
             utime,
             delta,
             delta_unaccel: delta,
-            output_position: None,
+            output_position,
             position,
         })
     }

@@ -94,6 +94,9 @@ impl UserData for LuaInputDevice {
         });
         fields.add_typed_field("id: integer", |_, this| Ok(this.0));
         fields.add_typed_field("name: string", |_, this| this.read(|device| device.name.clone()));
+        fields.add_typed_field("created_by: string? # the program that made a virtual device; nil for hardware", |_, this| {
+            this.read(|device| device.created_by.clone())
+        });
         fields.add_typed_field("capabilities: InputCapabilities", |_, this| this.read(|device| device.capabilities.clone()));
 
         fields.add_typed_field("keyboard_layout: string?", |_, this| Ok(this.settings()?.keyboard.map(|keyboard| keyboard.layout)));

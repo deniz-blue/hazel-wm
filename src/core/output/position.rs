@@ -37,6 +37,10 @@ impl HazelCompositor {
         self.space.output_geometry(output).map(|area| Rectangle::new(self.drawn_output_location(output), area.size))
     }
 
+    pub fn area_around_all_outputs(&self) -> Option<Rectangle<i32, Logical>> {
+        self.space.outputs().filter_map(|output| self.drawn_output_area(output)).reduce(Rectangle::merge)
+    }
+
     fn pointers_on_outputs_that_slid(&self) -> Vec<PointerHandle<Hazel>> {
         let mut on_slid_outputs = vec![];
         for output in self.space.outputs() {

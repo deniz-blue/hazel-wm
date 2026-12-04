@@ -63,7 +63,7 @@ impl InputCapabilities {
         Self::from_names(&names)
     }
 
-    fn from_names(names: &[&'static str]) -> Self {
+    pub fn from_names(names: &[&'static str]) -> Self {
         Self(CAPABILITY_NAMES.into_iter().filter(|name| names.contains(name)).collect())
     }
 
@@ -132,29 +132,51 @@ pub struct InputDevice {
     pub name: String,
     pub capabilities: InputCapabilities,
     pub libinput: Option<libinput::Device>,
+    pub created_by: Option<String>,
+    pub starting_seat: String,
     pub applied: Option<DeviceSettings>,
     pub staged: Option<DeviceSettings>,
 }
 
 impl InputDevice {
     pub fn new(device: &(impl Device + LibinputHandle)) -> Self {
-        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
         let libinput = device.libinput_device();
+        let capabilities = InputCapabilities::of(device, libinput.as_ref());
+        Self { libinput, ..Self::without_libinput(device.id(), device.name(), capabilities) }
+    }
+
+    pub fn of_program(backend_id: String, created_by: &str, capability: &'static str, seat: &str) -> Self {
+        let name = format!("{created_by} virtual {capability}");
+        Self {
+            created_by: Some(created_by.to_owned()),
+            starting_seat: seat.to_owned(),
+            ..Self::without_libinput(backend_id, name, InputCapabilities::from_names(&[capability]))
+        }
+    }
+
+    fn without_libinput(backend_id: String, name: String, capabilities: InputCapabilities) -> Self {
+        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
         Self {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
-            backend_id: device.id(),
-            name: device.name(),
-            capabilities: InputCapabilities::of(device, libinput.as_ref()),
-            libinput,
+            backend_id,
+            name,
+            capabilities,
+            libinput: None,
+            created_by: None,
+            starting_seat: DEFAULT_SEAT_NAME.to_owned(),
             applied: None,
             staged: None,
         }
     }
 
+    pub fn brings_own_keymap(&self) -> bool {
+        self.created_by.is_some() && self.capabilities.has("keyboard")
+    }
+
     pub fn default_settings(&self) -> DeviceSettings {
         let libinput = self.libinput.as_ref();
         DeviceSettings {
-            seat: DEFAULT_SEAT_NAME.to_owned(),
+            seat: self.starting_seat.clone(),
             keyboard: self.capabilities.has("keyboard").then(KeyboardSettings::default),
             tap_to_click: libinput.filter(|device| device.config_tap_finger_count() > 0).map(libinput::Device::config_tap_default_enabled),
             natural_scroll: libinput

@@ -21,6 +21,7 @@ mod pointer_constraints;
 mod points;
 mod size_configures;
 mod synthetic_input;
+mod virtual_input;
 mod window_drags;
 mod xdg_foreign;
 

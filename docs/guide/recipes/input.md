@@ -1,6 +1,6 @@
 # Input
 
-Keyboard layout, media keys, screenshots, the cursor and the touchpad.
+Keyboard layout, media keys, screenshots, the cursor, the touchpad and programs that type for you.
 
 All of them build on [your first config](../first-config).
 
@@ -114,6 +114,45 @@ end)
 
 `prevent_default()` on the `begin` keeps the whole swipe from the app under the pointer. Two-finger scrolling isn't a gesture and still reaches apps.
 
+## Asking before a program types for you
+
+`wtype`, on-screen keyboards, `wayvnc` and KDE Connect make [virtual devices](/reference/InputDevice#virtual-devices), and Hazel lets them. To be asked first, with a notification that has two buttons:
+
+```lua
+local asking = {}
+
+local function answer(request, allowed)
+	if allowed then request:allow() else request:refuse() end
+end
+
+wm.input:on("virtual_device_request", function(request)
+	request:prevent_default()
+	wm.data.may_control_input = wm.data.may_control_input or {}
+	local program = request.created_by
+	local remembered = wm.data.may_control_input[program]
+	if remembered ~= nil then return answer(request, remembered) end
+	if asking[program] then return table.insert(asking[program], request) end
+
+	local choice
+	Process.spawn("notify-send", { "-A", "allow=Allow", "-A", "refuse=Refuse", program .. " wants to control input" }, {
+		on_stdout = function(line) choice = line end,
+		on_exit = function()
+			if choice then wm.data.may_control_input[program] = choice == "allow" end
+			for _, waiting in ipairs(asking[program]) do answer(waiting, choice == "allow") end
+			asking[program] = nil
+		end,
+	})
+	asking[program] = { request }
+end)
+```
+
+- It needs `notify-send` and a notification daemon that shows buttons, such as `mako` or `dunst`.
+- `prevent_default()` comes first. If anything after it fails, the device keeps waiting and what it does is dropped.
+- The answer is remembered by program name in `wm.data`, until Hazel quits. Closing the notification refuses once and remembers nothing.
+- A program that wants a keyboard and a pointer gets one notification for both.
+- Any program can take another's name, so a remembered Allow is only as good as the programs you run.
+- What a program sends while the notification is up is lost. `wtype` doesn't wait, so its first run types nothing.
+
 ## All of them
 
 ```lua
@@ -174,5 +213,31 @@ wm.input:on("pointer_gesture", function(event)
 		local step = swiped < 0 and 1 or -1
 		wm:emit("show_workspace", (wm.data.workspaces.current - 1 + step) % 9 + 1)
 	end
+end)
+
+local asking = {}
+
+local function answer(request, allowed)
+	if allowed then request:allow() else request:refuse() end
+end
+
+wm.input:on("virtual_device_request", function(request)
+	request:prevent_default()
+	wm.data.may_control_input = wm.data.may_control_input or {}
+	local program = request.created_by
+	local remembered = wm.data.may_control_input[program]
+	if remembered ~= nil then return answer(request, remembered) end
+	if asking[program] then return table.insert(asking[program], request) end
+
+	local choice
+	Process.spawn("notify-send", { "-A", "allow=Allow", "-A", "refuse=Refuse", program .. " wants to control input" }, {
+		on_stdout = function(line) choice = line end,
+		on_exit = function()
+			if choice then wm.data.may_control_input[program] = choice == "allow" end
+			for _, waiting in ipairs(asking[program]) do answer(waiting, choice == "allow") end
+			asking[program] = nil
+		end,
+	})
+	asking[program] = { request }
 end)
 ```

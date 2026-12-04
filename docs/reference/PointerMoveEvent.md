@@ -34,7 +34,8 @@ Where the pointer is moving to, in global coordinates. `pointer.position` still 
 
 For a device with absolute positions, such as a tablet or the window Hazel runs in when nested: the position within the output it is mapped to.
 
-- nil for a mouse, a touchpad, and [`pointer:move`](./Pointer#move).
+- A [virtual pointer](./InputDevice#virtual-devices) that gives absolute positions and named an output has it too.
+- nil for a mouse, a touchpad, a virtual pointer that named no output, and [`pointer:move`](./Pointer#move).
 
 ### `event.delta: Point` <Badge type="info" text="read only" /> {#delta}
 
@@ -42,6 +43,7 @@ How far the pointer moved since the last event, after pointer acceleration.
 
 - For `pointer:move`, the distance from the old position to the new one.
 - For an absolute device, the distance between its last two positions.
+- For a virtual pointer's absolute move, the distance from the old position to the new one.
 
 ### `event.delta_unaccel: Point` <Badge type="info" text="read only" /> {#delta_unaccel}
 

@@ -1,7 +1,10 @@
 use smithay::{
     desktop::PopupManager,
     input::SeatState,
-    reexports::{wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration_manager::Mode, wayland_server::DisplayHandle},
+    reexports::{
+        wayland_protocols_misc::server_decoration::server::org_kde_kwin_server_decoration_manager::Mode,
+        wayland_server::{DisplayHandle, backend::GlobalId},
+    },
     utils::{ClockSource, Monotonic},
     wayland::{
         background_effect::BackgroundEffectState,
@@ -45,7 +48,8 @@ use crate::core::{
     Hazel, HazelEventLoop,
     handlers::{
         foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, output_management::OutputManagementState,
-        output_power::OutputPowerState, screencopy::ScreencopyState,
+        output_power::OutputPowerState, screencopy::ScreencopyState, virtual_keyboard::create_virtual_keyboard_global,
+        virtual_pointer::create_virtual_pointer_global,
     },
 };
 
@@ -90,6 +94,8 @@ pub struct ProtocolStates {
     _pointer_gestures_state: PointerGesturesState,
     _text_input_state: TextInputManagerState,
     _input_method_state: InputMethodManagerState,
+    _virtual_keyboard_global: GlobalId,
+    _virtual_pointer_global: GlobalId,
 }
 
 impl ProtocolStates {
@@ -162,6 +168,8 @@ impl ProtocolStates {
             _pointer_gestures_state: PointerGesturesState::new::<Hazel>(dh),
             _text_input_state: TextInputManagerState::new::<Hazel>(dh),
             _input_method_state: InputMethodManagerState::new::<Hazel, _>(dh, |_| true),
+            _virtual_keyboard_global: create_virtual_keyboard_global(dh),
+            _virtual_pointer_global: create_virtual_pointer_global(dh),
         }
     }
 }
