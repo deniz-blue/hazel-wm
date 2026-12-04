@@ -116,6 +116,9 @@ impl Hazel {
         };
         self.grab_pointer_exclusively(pointer);
         self.compositor.raise_window(window);
+        if edges.is_some() {
+            self.compositor.set_window_draw_size(window, None);
+        }
         if let Some(state) = self.compositor.pointers.get_mut(pointer) {
             state.window_drag = Some(drag);
         }

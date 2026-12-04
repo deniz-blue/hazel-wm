@@ -15,6 +15,7 @@ mod odd_arguments;
 mod output_properties;
 mod points;
 mod synthetic_input;
+mod window_drags;
 
 pub fn lua_with_points_and_rects() -> Lua {
     let lua = Lua::new();

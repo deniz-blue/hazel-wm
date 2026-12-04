@@ -27,6 +27,7 @@ use wayland_client::{
 };
 use wayland_protocols::xdg::shell::client::{
     xdg_surface::{self, XdgSurface},
+    xdg_toplevel::XdgToplevel,
     xdg_wm_base::XdgWmBase,
 };
 
@@ -173,21 +174,25 @@ impl TestConnection {
         self.map_toplevel(server, size).0
     }
 
-    pub fn map_toplevel(&mut self, server: &mut HeadlessHazel, size: (i32, i32)) -> (WlSurface, XdgSurface) {
+    pub fn attach_and_commit(&mut self, server: &mut HeadlessHazel, surface: &WlSurface, size: (i32, i32)) {
+        let buffer = self.shm_buffer(size, size.0 * 4);
+        surface.attach(Some(&buffer), 0, 0);
+        surface.commit();
+        self.roundtrip(server).expect("commit");
+    }
+
+    pub fn map_toplevel(&mut self, server: &mut HeadlessHazel, size: (i32, i32)) -> (WlSurface, XdgSurface, XdgToplevel) {
         let compositor: WlCompositor = self.bind();
         let shell: XdgWmBase = self.bind();
         let surface = compositor.create_surface(&self.queue.handle(), Recorded);
         let configured = Arc::new(AtomicU32::new(0));
         let shell_surface = shell.get_xdg_surface(&surface, &self.queue.handle(), configured.clone());
-        shell_surface.get_toplevel(&self.queue.handle(), Recorded);
+        let toplevel = shell_surface.get_toplevel(&self.queue.handle(), Recorded);
         surface.commit();
         self.roundtrip(server).expect("configure");
         shell_surface.ack_configure(configured.load(Ordering::SeqCst));
-        let buffer = self.shm_buffer(size, size.0 * 4);
-        surface.attach(Some(&buffer), 0, 0);
-        surface.commit();
-        self.roundtrip(server).expect("map");
-        (surface, shell_surface)
+        self.attach_and_commit(server, &surface, size);
+        (surface, shell_surface, toplevel)
     }
 
     pub fn latest_serial(&self, event: &str) -> u32 {

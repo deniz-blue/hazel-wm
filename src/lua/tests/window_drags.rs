@@ -1,0 +1,31 @@
+use wayland_client::protocol::wl_seat::WlSeat;
+use wayland_protocols::xdg::shell::client::xdg_toplevel::ResizeEdge;
+
+use crate::core::headless_session::Recorded;
+use crate::lua::tests::object_data::{HANDLES, Session};
+
+#[test]
+fn a_resize_the_app_asks_for_changes_a_box_whose_size_the_config_had_set() {
+    let mut session = Session::start("resize-set-box");
+    let mut client = session.server.connect();
+    let seat: WlSeat = client.bind();
+    seat.get_pointer(&client.handle(), Recorded);
+    let (surface, _, toplevel) = client.map_toplevel(&mut session.server, (200, 150));
+    session.run(HANDLES);
+    session.run(
+        r"
+        window().box.position = Point(100, 100)
+        window().box.size = Size(200, 150)
+        seat().pointer:move(Point(290, 240))
+        seat().pointer:press(Button.Left)
+        ",
+    );
+    client.roundtrip(&mut session.server).unwrap();
+    toplevel.resize(&seat, client.latest_serial("wl_pointer.Button"), ResizeEdge::BottomRight);
+    client.roundtrip(&mut session.server).unwrap();
+    session.run("seat().pointer:move(Point(330, 270))");
+    client.roundtrip(&mut session.server).unwrap();
+    assert!(client.has_received("xdg_toplevel.Configure { width: 240, height: 180"));
+    client.attach_and_commit(&mut session.server, &surface, (240, 180));
+    session.run("local size = window().box.size:now() assert(size.width == 240 and size.height == 180, tostring(size))");
+}

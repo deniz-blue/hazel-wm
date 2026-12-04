@@ -127,7 +127,7 @@ mod tests {
             let mut client = server.connect();
             let seat: WlSeat = client.bind();
             seat.get_pointer(&client.handle(), Recorded);
-            let (_, window_shell_surface) = client.map_toplevel(&mut server, (200, 200));
+            let (_, window_shell_surface, _) = client.map_toplevel(&mut server, (200, 200));
             server.execute(|hazel| hazel.move_pointer(&pointer, (10.0, 10.0).into(), 0).unwrap());
             for state in [ButtonState::Pressed, ButtonState::Released] {
                 server.execute(|hazel| hazel.press_pointer_button(&pointer, None, LEFT_BUTTON, state, 0).unwrap());
