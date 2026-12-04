@@ -89,11 +89,11 @@ impl Session {
 }
 
 pub(super) const HANDLES: &str = r#"
-function window() return wm.windows:get(1) end
-function layer() return wm.layers:get(1) end
+function window() return wm.windows[1] end
+function layer() return wm.layers[1] end
 function output() return wm.outputs:name("virt-1") end
 function seat() return wm.input.seats:default() end
-function device() return wm.input.devices:get(1) end
+function device() return wm.input.devices[1] end
 "#;
 
 #[test]
@@ -251,7 +251,7 @@ fn references_to_objects_survive_a_reload_and_read_nil_once_they_are_gone() {
     session.run(HANDLES);
     session.run(
         r#"
-        local first, second = wm.windows:get(1), wm.windows:get(2)
+        local first, second = wm.windows[1], wm.windows[2]
         wm.data.ids = { first.id, second.id }
         wm.data.windows = { first, second }
         wm.data.others = { output = output(), seat = seat(), device = device() }
@@ -282,7 +282,7 @@ fn references_to_objects_survive_a_reload_and_read_nil_once_they_are_gone() {
 fn an_object_used_as_a_key_is_left_out_and_the_reload_goes_on() {
     let mut session = Session::start("keys");
     let _window = session.client_with_window();
-    session.run(r"marker = true; wm.data.by_window = { [wm.windows:get(1)] = true, kept = true }");
+    session.run(r"marker = true; wm.data.by_window = { [wm.windows[1]] = true, kept = true }");
     session.reload();
     let report = session.server.hazel.compositor.lua_errors.borrow().report(Instant::now()).unwrap_err();
     assert!(report.contains("wm.data.by_window has a window as a key; keep it as a value, or use window.data"), "{report}");
@@ -327,9 +327,9 @@ fn drawables_kept_in_data_stay_in_their_lists_through_a_reload_and_the_others_go
         assert(panel == wm.data.again and parts.title.text == "kept")
         local listed = window().drawables:all()
         assert(#listed == 2 and listed[1] == parts.below and listed[2] == parts.title)
-        assert(#output().drawables:all() == 1 and output().drawables:get(1) == panel)
-        assert(#wm.drawables:all() == 1 and wm.drawables:get(1) == panel)
-        assert(seat().pointer.cursor.drawables:get(1) == parts.title)
+        assert(#output().drawables:all() == 1 and output().drawables[1] == panel)
+        assert(#wm.drawables:all() == 1 and wm.drawables[1] == panel)
+        assert(seat().pointer.cursor.drawables[1] == parts.title)
         window().data.parts, wm.data.panel, wm.data.again = nil, nil, nil
         "#,
     );
@@ -346,7 +346,7 @@ fn a_config_that_fails_to_load_leaves_carried_drawables_as_they_were() {
     fs::write(session.dir.join("main.lua"), broken).expect("main.lua");
     session.reload();
     session.server.hazel.compositor.lua_errors.borrow().report(Instant::now()).unwrap_err();
-    assert!(session.evaluate("return #wm.drawables:all() == 2 and wm.drawables:get(1) == wm.data.panel and wm.data.panel.width.target == 20").unwrap());
+    assert!(session.evaluate("return #wm.drawables:all() == 2 and wm.drawables[1] == wm.data.panel and wm.data.panel.width.target == 20").unwrap());
 }
 
 #[test]
@@ -369,7 +369,7 @@ fn a_carried_drawable_outlives_its_window_without_a_list_and_a_picture_of_a_gone
     session.reload();
     session.run(
         r"
-        assert(#wm.drawables:all() == 1 and wm.drawables:get(1) == wm.data.picture)
+        assert(#wm.drawables:all() == 1 and wm.drawables[1] == wm.data.picture)
         assert(wm.data.picture.window == nil)
         assert(not wm.data.badge:contains(Point(0, 0)))
         wm.drawables:add(wm.data.badge)
@@ -388,7 +388,7 @@ fn a_carried_image_keeps_its_picture_when_the_file_is_gone() {
     session.run(&format!(r#"wm.data.dot = DrawableImage({{ path = "{}" }}); wm.drawables:add(wm.data.dot)"#, file.display()));
     fs::remove_file(&file).expect("remove");
     session.reload();
-    session.run(r#"assert(wm.drawables:get(1) == wm.data.dot and wm.data.dot.kind == "image")"#);
+    session.run(r#"assert(wm.drawables[1] == wm.data.dot and wm.data.dot.kind == "image")"#);
 }
 
 #[test]

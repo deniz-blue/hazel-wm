@@ -24,7 +24,7 @@ When the lock client unlocks, no seat has keyboard focus. Give it back in [`wm`]
 
 ```lua
 wm:on("session_unlocked", function()
-	local top = wm.windows:get(wm.windows:count())
+	local top = wm.windows[#wm.windows]
 	if top and top.box.visible then wm.input.seats:default():focus(top) end
 end)
 ```

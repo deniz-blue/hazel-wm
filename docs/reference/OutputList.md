@@ -35,7 +35,7 @@ Every output whose area contains `point`, in global coordinates.
 - More than one where outputs overlap.
 
 ```lua
-local output_under_pointer = wm.outputs:under(pointer.position)[1] or wm.outputs:get(1)
+local output_under_pointer = wm.outputs:under(pointer.position)[1] or wm.outputs[1]
 ```
 
 ### `wm.outputs:add_virtual(name: string, size: Size) -> Output` {#add_virtual}

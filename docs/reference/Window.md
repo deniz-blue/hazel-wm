@@ -14,7 +14,7 @@ wm.windows:on("new_window", function(window)
 	window.decoration = "server"
 	window.box.corner_radius = 8
 	window:on("first_content", function(window)
-		local area = wm.outputs:get(1):usable_area()
+		local area = wm.outputs[1]:usable_area()
 		local size = window.size
 		window.box.position = area:center() - Point(size.width / 2, size.height / 2)
 		wm.input.seats:default():focus(window)
@@ -207,7 +207,7 @@ The app drew for the first time. [`window.size`](#size) is known from here on, s
 
 ```lua
 window:on("first_content", function(window)
-	local area = wm.outputs:get(1):usable_area()
+	local area = wm.outputs[1]:usable_area()
 	window.box.position = area.position + Point(40, 40)
 end)
 ```
@@ -302,7 +302,7 @@ The app or a taskbar asks for the window to be maximized.
 
 ```lua
 window:on("maximize_request", function(window)
-	local area = wm.outputs:get(1):usable_area()
+	local area = wm.outputs[1]:usable_area()
 	window.states:set("maximized", true)
 	window.box.position = area.position
 	window:request_size(area.size)

@@ -8,18 +8,16 @@ use crate::lua::{
     typedefs::{luals::ClassTypedef, signature::signature_name, typed_registration::describe_parent},
 };
 
-const LIST_GET: &str = "get(index: integer): T # The item at `index`, counting from 1; nil out of range.";
 const LIST_ALL: &str = "all(): T[] # A new plain array of the items; changing it changes nothing else.";
-const LIST_COUNT: &str = "count(): integer";
 
 pub fn list_methods_of(item_type: &str) -> Vec<Vec<String>> {
-    [LIST_GET, LIST_ALL, LIST_COUNT].map(|signature| vec![signature.replace("): T", &format!("): {item_type}"))]).to_vec()
+    vec![vec![LIST_ALL.replace("): T", &format!("): {item_type}"))]]
 }
 
 pub fn list_base_class() -> ClassTypedef {
     ClassTypedef {
         name: "ReadonlyList<T>".to_owned(),
-        methods: [LIST_GET, LIST_ALL, LIST_COUNT].map(|signature| vec![signature.to_owned()]).to_vec(),
+        methods: vec![vec![LIST_ALL.to_owned()]],
         operators: vec!["len(): integer"],
         integer_index_type: Some("T".to_owned()),
         ..Default::default()
@@ -45,7 +43,6 @@ where
     I: IntoLua + 'static,
 {
     describe_parent(|| format!("ReadonlyList<{item_type}>"));
-    methods.add_method(signature_name(LIST_GET), move |_, this, index: i64| Ok(item_at(items(this)?, index)));
     let list_name = format!("{item_type}List");
     add_field_write_errors(methods, list_name.clone());
     methods.add_meta_method(MetaMethod::Index, move |lua, this, key: Value| match integer_key(lua, &key)? {
@@ -53,7 +50,6 @@ where
         None => Err(unknown_field_error(&list_name, &key)),
     });
     methods.add_method(signature_name(LIST_ALL), move |_, this, ()| items(this));
-    methods.add_method(signature_name(LIST_COUNT), move |_, this, ()| Ok(items(this)?.len()));
     methods.add_meta_method(MetaMethod::Len, move |_, this, ()| Ok(items(this)?.len()));
     add_text_metamethods(methods, move |_, this| Ok(format!("{item_type}List({})", items(this)?.len())));
 }
@@ -72,21 +68,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_list_counts_from_one_and_hands_out_copies() {
-        let lua = Lua::new();
-        lua.globals().set("numbers", Numbers(vec![10, 20, 30])).unwrap();
-        let (first, last, before, after, count, copy_length, list_count): (i64, i64, Option<i64>, Option<i64>, i64, i64, i64) = lua
-            .load(
-                "local copy = numbers:all()
-                 table.insert(copy, 40)
-                 return numbers:get(1), numbers:get(3), numbers:get(0), numbers:get(4), numbers:count(), #copy, #numbers",
-            )
-            .eval()
-            .unwrap();
-        assert_eq!((first, last, before, after, count, copy_length, list_count), (10, 30, None, None, 3, 4, 3));
-    }
-
     fn with_numbers() -> Lua {
         let lua = Lua::new();
         lua.globals().set("numbers", Numbers(vec![10, 20, 30])).unwrap();
@@ -94,10 +75,17 @@ mod tests {
     }
 
     #[test]
-    fn indexing_a_list_reads_what_get_reads() {
-        let (first, last, whole_float, count): (i64, i64, i64, i64) =
-            with_numbers().load("return numbers[1], numbers[3], numbers[2.0], numbers:count()").eval().unwrap();
-        assert_eq!((first, last, whole_float, count), (10, 30, 20, 3));
+    fn a_list_is_indexed_and_measured_from_one() {
+        let (first, last, whole_float, length): (i64, i64, i64, i64) =
+            with_numbers().load("return numbers[1], numbers[3], numbers[2.0], #numbers").eval().unwrap();
+        assert_eq!((first, last, whole_float, length), (10, 30, 20, 3));
+    }
+
+    #[test]
+    fn all_hands_out_a_copy() {
+        let (copy_length, list_length): (i64, i64) =
+            with_numbers().load("local copy = numbers:all() table.insert(copy, 40) return #copy, #numbers").eval().unwrap();
+        assert_eq!((copy_length, list_length), (4, 3));
     }
 
     #[test]
@@ -122,7 +110,7 @@ mod tests {
         assert!(error_of("numbers[1] = 5").contains("integerList[1] is read-only"));
         assert!(error_of("numbers[4] = 5").contains("integerList[4] is read-only"));
         assert!(error_of("table.insert(numbers, 5)").contains("integerList[4] is read-only"));
-        assert!(error_of("numbers.get = 5").contains("integerList.get is read-only"));
+        assert!(error_of("numbers.all = 5").contains("integerList.all is read-only"));
         assert!(error_of("numbers.colour = 5").contains("integerList has no field \"colour\""));
         assert!(error_of("local _ = numbers.colour").contains("integerList has no field \"colour\""));
         assert!(error_of("local _ = numbers[1.5]").contains("integerList has no field 1.5"));
@@ -130,9 +118,7 @@ mod tests {
 
     #[test]
     fn a_list_reads_as_its_kind_and_count() {
-        let lua = Lua::new();
-        lua.globals().set("numbers", Numbers(vec![10, 20, 30])).unwrap();
-        let (text, joined): (String, String) = lua.load(r#"return tostring(numbers), "have " .. numbers"#).eval().unwrap();
+        let (text, joined): (String, String) = with_numbers().load(r#"return tostring(numbers), "have " .. numbers"#).eval().unwrap();
         assert_eq!((text.as_str(), joined.as_str()), ("integerList(3)", "have integerList(3)"));
     }
 }

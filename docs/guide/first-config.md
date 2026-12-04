@@ -86,13 +86,13 @@ end)
 
 local function output_under_pointer()
 	local pointer = seat() and seat().pointer
-	return pointer and wm.outputs:under(pointer.position)[1] or wm.outputs:get(1)
+	return pointer and wm.outputs:under(pointer.position)[1] or wm.outputs[1]
 end
 
 local function output_of(window)
 	local size = window.size or { width = 0, height = 0 }
 	local center = window.box.position.target + Point(size.width / 2, size.height / 2)
-	return wm.outputs:under(center)[1] or wm.outputs:get(1)
+	return wm.outputs:under(center)[1] or wm.outputs[1]
 end
 
 local function focus_topmost()

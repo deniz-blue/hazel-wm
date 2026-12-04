@@ -89,7 +89,7 @@ The output's top-left corner in global coordinates, the ones windows are placed 
 - A reload keeps a running animation. Moving the output from outside, with `wlr-randr` for example, stops it.
 
 ```lua
-local output = wm.outputs:get(1)
+local output = wm.outputs[1]
 local cell = output.position.target
 output.position = Animated.spring(cell + Point(output.area.width, 0))
 ```

@@ -147,7 +147,7 @@ local function to_screen(rect)
 end
 
 local function local_point(point)
-	local output = wm.outputs:under(point)[1] or wm.outputs:get(1)
+	local output = wm.outputs:under(point)[1] or wm.outputs[1]
 	local area = output.area
 	return point - Point(area.x, area.y)
 end

@@ -4,7 +4,7 @@ Every layer surface on every output, as [`wm.layers`](./Wm#layers). Layer surfac
 
 Implements: <ReferenceIcon page="ReadonlyList" /> [`ReadonlyList<Layer>`](./ReadonlyList)
 
-- `all()` and `get()` go output by output.
+- Layers come output by output.
 - A layer is in the list from the moment the app makes it, before it has drawn anything, until it closes.
 - The lookups below return new plain tables.
 

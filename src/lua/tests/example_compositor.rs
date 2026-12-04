@@ -226,7 +226,7 @@ fn the_example_decorations_are_carried_through_a_reload() {
     let decorated = r#"
         for _, window in ipairs(wm.windows:all()) do
             local made = require("windower").decoration(window)
-            assert(#window.drawables:all() == 5 and window.drawables:get(1) == made.frame, #window.drawables:all())
+            assert(#window.drawables:all() == 5 and window.drawables[1] == made.frame, #window.drawables:all())
         end
     "#;
     example.run(decorated);

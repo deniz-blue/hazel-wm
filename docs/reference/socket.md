@@ -9,8 +9,8 @@ Exit code 2 means Hazel can't be reached.
 Runs `chunk`, or standard input when there is no argument, inside the running config and prints what it returns.
 
 ```sh
-hazel eval 'wm.windows:count()'
-echo 'return wm.outputs:get(1).name' | hazel eval
+hazel eval '#wm.windows'
+echo 'return wm.outputs[1].name' | hazel eval
 ```
 
 - An expression prints its value. Tables print three levels deep.

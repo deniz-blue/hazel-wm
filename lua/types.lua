@@ -257,17 +257,9 @@ function Timer:cancel() end
 ---@operator len: integer
 local ReadonlyList = {}
 
---- The item at `index`, counting from 1; nil out of range.
----@param index integer
----@return T
-function ReadonlyList:get(index) end
-
 --- A new plain array of the items; changing it changes nothing else.
 ---@return T[]
 function ReadonlyList:all() end
-
----@return integer
-function ReadonlyList:count() end
 
 ---@class Set<T>
 ---@overload fun(...: string): Set<string>
@@ -397,17 +389,9 @@ function Input:on(event, callback) end
 ---@operator concat(any): string
 local SeatList = {}
 
---- The item at `index`, counting from 1; nil out of range.
----@param index integer
----@return Seat
-function SeatList:get(index) end
-
 --- A new plain array of the items; changing it changes nothing else.
 ---@return Seat[]
 function SeatList:all() end
-
----@return integer
-function SeatList:count() end
 
 ---@return Seat?
 function SeatList:default() end
@@ -421,17 +405,9 @@ function SeatList:name(name) end
 ---@operator concat(any): string
 local InputDeviceList = {}
 
---- The item at `index`, counting from 1; nil out of range.
----@param index integer
----@return InputDevice
-function InputDeviceList:get(index) end
-
 --- A new plain array of the items; changing it changes nothing else.
 ---@return InputDevice[]
 function InputDeviceList:all() end
-
----@return integer
-function InputDeviceList:count() end
 
 ---@param id integer
 ---@return InputDevice?
@@ -495,17 +471,9 @@ function ShortcutsInhibitor:deactivate() end
 ---@operator concat(any): string
 local OutputList = {}
 
---- The item at `index`, counting from 1; nil out of range.
----@param index integer
----@return Output
-function OutputList:get(index) end
-
 --- A new plain array of the items; changing it changes nothing else.
 ---@return Output[]
 function OutputList:all() end
-
----@return integer
-function OutputList:count() end
 
 ---@param point Point
 ---@return Output[]
@@ -849,17 +817,9 @@ function Output:remove() end
 ---@operator concat(any): string
 local WindowList = {}
 
---- The item at `index`, counting from 1; nil out of range.
----@param index integer
----@return Window
-function WindowList:get(index) end
-
 --- A new plain array of the items; changing it changes nothing else.
 ---@return Window[]
 function WindowList:all() end
-
----@return integer
-function WindowList:count() end
 
 ---@param id integer
 ---@return Window?
@@ -1043,17 +1003,9 @@ function WindowDragRequest:prevent_default() end
 ---@operator concat(any): string
 local LayerList = {}
 
---- The item at `index`, counting from 1; nil out of range.
----@param index integer
----@return Layer
-function LayerList:get(index) end
-
 --- A new plain array of the items; changing it changes nothing else.
 ---@return Layer[]
 function LayerList:all() end
-
----@return integer
-function LayerList:count() end
 
 ---@param id integer
 ---@return Layer?
@@ -1272,17 +1224,9 @@ DrawableWindow = {}
 ---@operator concat(any): string
 local DrawableList = {}
 
---- The item at `index`, counting from 1; nil out of range.
----@param index integer
----@return Drawable
-function DrawableList:get(index) end
-
 --- A new plain array of the items; changing it changes nothing else.
 ---@return Drawable[]
 function DrawableList:all() end
-
----@return integer
-function DrawableList:count() end
 
 ---@param drawable Drawable
 function DrawableList:add(drawable) end

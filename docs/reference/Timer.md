@@ -18,7 +18,7 @@ Runs `callback` once, `delay_ms` milliseconds from now.
 ```lua
 wm.outputs:on("removed", function()
 	Timer.after(0, function()
-		print("outputs left:", wm.outputs:count())
+		print("outputs left:", #wm.outputs)
 	end)
 end)
 ```

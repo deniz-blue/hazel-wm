@@ -4,7 +4,7 @@ Every open window, as [`wm.windows`](./Wm#windows).
 
 Implements: <ReferenceIcon page="ReadonlyList" /> [`ReadonlyList<Window>`](./ReadonlyList)
 
-- `all()` and `get()` list the visible windows from back to front, then the hidden ones.
+- The visible windows come first, from back to front, then the hidden ones.
 - A window is in the list from when the app creates it, before it has content, until it closes.
 
 ```lua

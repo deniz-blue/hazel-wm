@@ -10,7 +10,7 @@ Hazel logs to standard error.
 `print` in the config writes to the log, not to a terminal:
 
 ```lua
-print("windows open:", wm.windows:count())
+print("windows open:", #wm.windows)
 ```
 
 ```text
@@ -58,7 +58,7 @@ See [`hazel errors`](/reference/socket#errors).
 `hazel eval` runs Lua inside the running config and prints what it returns. Run it in a terminal inside Hazel:
 
 ```sh
-hazel eval 'wm.windows:count()'
+hazel eval '#wm.windows'
 hazel eval 'local ids = {} for _, window in ipairs(wm.windows:all()) do ids[#ids + 1] = window.app_id end return ids'
 ```
 
