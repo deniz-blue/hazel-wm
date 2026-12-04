@@ -57,11 +57,8 @@ impl SurfaceTreePlacement {
                 None => TraversalAction::SkipChildren,
             },
             |_, states, location| {
-                let (Some((offset, size)), Some(region)) =
-                    (surface_offset(states), states.cached_state.get::<BackgroundEffectSurfaceCachedState>().current().blur_region.clone())
-                else {
-                    return;
-                };
+                let Some((offset, size)) = surface_offset(states) else { return };
+                let Some(region) = states.cached_state.get::<BackgroundEffectSurfaceCachedState>().current().blur_region.clone() else { return };
                 let location = *location + offset.to_f64().to_physical(scale);
                 for rect in blur_region_rects(&region, Rectangle::from_size(size)) {
                     let area = Rectangle::new(location + rect.loc.to_f64().to_physical(scale), rect.size.to_f64().to_physical(scale));

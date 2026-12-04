@@ -72,7 +72,10 @@ impl HazelTtyBackend {
 
 impl Hazel {
     pub(super) fn rescan_drm_connectors(&mut self, device_id: u64) {
-        let (Backend::Udev(tty), Ok(node)) = (&mut self.backend, DrmNode::from_dev_id(device_id)) else {
+        let Backend::Udev(tty) = &mut self.backend else {
+            return;
+        };
+        let Ok(node) = DrmNode::from_dev_id(device_id) else {
             return;
         };
         for change in tty.scan_device_connectors(node) {

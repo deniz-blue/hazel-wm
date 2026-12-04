@@ -127,7 +127,10 @@ impl XdgShellHandler for Hazel {
 
 impl Hazel {
     fn emit_drag_request(&mut self, surface: &ToplevelSurface, seat: &wl_seat::WlSeat, serial: Serial, edges: Option<ResizeEdge>) {
-        let (Some(pointer), Some(window)) = (Seat::<Self>::from_resource(seat).and_then(|s| s.get_pointer()), self.window_for_toplevel(surface)) else {
+        let Some(pointer) = Seat::<Self>::from_resource(seat).and_then(|s| s.get_pointer()) else {
+            return;
+        };
+        let Some(window) = self.window_for_toplevel(surface) else {
             return;
         };
         if !pointer.has_grab(serial) {
