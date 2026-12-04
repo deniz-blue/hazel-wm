@@ -70,3 +70,42 @@ fn clicks_and_keys_sent_apart_are_stamped_apart() {
         assert!(times.len() == 2 && times[0] > 0 && times[1] >= times[0] + 20, "{event}: {times:?}");
     }
 }
+
+fn states_of(client: &TestConnection, event: &str) -> Vec<&'static str> {
+    let matching = client.client.received.iter().filter(|received| received.starts_with(event));
+    matching.map(|received| if received.contains("Pressed") { "pressed" } else { "released" }).collect()
+}
+
+#[test]
+fn a_click_and_a_tap_are_a_press_and_then_a_release() {
+    let mut session = Session::start("click-and-tap");
+    let mut client = client_listening_to_input(&mut session);
+    session.run(
+        r"
+        local seat = wm.input.seats:default()
+        seat.pointer:move(Point(50, 50))
+        seat.pointer:click(Button.Left)
+        seat.keyboard:tap(Key.a)
+        assert(#seat.pointer.buttons:to_list() == 0 and #seat.keyboard.pressed:to_list() == 0)
+        ",
+    );
+    client.roundtrip(&mut session.server).unwrap();
+    for event in ["wl_pointer.Button {", "wl_keyboard.Key {"] {
+        assert_eq!(states_of(&client, event), ["pressed", "released"], "{event}");
+    }
+}
+
+#[test]
+fn a_tap_of_a_key_that_cannot_be_pressed_fails_and_sends_nothing() {
+    let mut session = Session::start("impossible-tap");
+    session.run(
+        r#"
+        local keyboard = wm.input.seats:default().keyboard
+        local seen = 0
+        wm.input:on("key", function() seen = seen + 1 end)
+        local ok, failure = pcall(function() keyboard:tap(Key.at) end)
+        assert(not ok and tostring(failure):find("no key gives at without modifiers", 1, true), tostring(failure))
+        assert(seen == 0)
+        "#,
+    );
+}

@@ -40,7 +40,7 @@ impl Keyboard {
         KeysymSet(keysyms)
     }
 
-    fn send(&self, keysym: LuaKeysym, state: KeyState) -> mlua::Result<()> {
+    fn send(&self, keysym: LuaKeysym, states: &[KeyState]) -> mlua::Result<()> {
         GlobalHazel::try_with(|hazel| {
             let keycode = self.0.with_xkb_state(hazel, |context| {
                 let xkb = context.xkb().lock().unwrap();
@@ -52,8 +52,11 @@ impl Keyboard {
             let keycode = keycode.ok_or_else(|| {
                 mlua::Error::external(format!("no key gives {} without modifiers in this keyboard's current layout", keysym_get_name(keysym.0)))
             })?;
-            let time = hazel.compositor.presentation_clock.now().as_millis();
-            hazel.press_key(&self.0, None, keycode, state, time).map_err(|e| mlua::Error::external(e.to_string()))
+            for &state in states {
+                let time = hazel.compositor.presentation_clock.now().as_millis();
+                hazel.press_key(&self.0, None, keycode, state, time).map_err(|e| mlua::Error::external(e.to_string()))?;
+            }
+            Ok(())
         })
     }
 }
@@ -70,9 +73,12 @@ impl UserData for Keyboard {
         add_unknown_field_errors(methods, "Keyboard");
         add_text_metamethods(methods, |_, this| Ok(format!("Keyboard({})", seat_name_or_none(|compositor| compositor.seat_of_keyboard(&this.0)))));
         methods.add_typed_method("press(key: Keysym) # through the key that gives it without modifiers in the current layout", |_, this, keysym: LuaKeysym| {
-            this.send(keysym, KeyState::Pressed)
+            this.send(keysym, &[KeyState::Pressed])
         });
-        methods.add_typed_method("release(key: Keysym)", |_, this, keysym: LuaKeysym| this.send(keysym, KeyState::Released));
+        methods.add_typed_method("release(key: Keysym)", |_, this, keysym: LuaKeysym| this.send(keysym, &[KeyState::Released]));
+        methods.add_typed_method("tap(key: Keysym) # a press and then a release", |_, this, keysym: LuaKeysym| {
+            this.send(keysym, &[KeyState::Pressed, KeyState::Released])
+        });
     }
 }
 

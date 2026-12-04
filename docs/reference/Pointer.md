@@ -102,17 +102,20 @@ pointer:move(output.area:center())
 Presses a button as if the device had. `button` is a `Button.*` value or a Linux input code.
 
 - Updates [`pointer.buttons`](#buttons), then fires [`pointer_button`](./Input#pointer_button). Unless a handler prevents it, the app under the pointer gets it, and a press focuses what was clicked.
-- Release every button you press, or the app thinks it is still held.
-
-```lua
-pointer:move(window.box.position.target + Point(40, 40))
-pointer:press(Button.Left)
-pointer:release(Button.Left)
-```
+- Release every button you press, or the app thinks it is still held. For a click there is [`pointer:click`](#click).
 
 ### `pointer:release(button: MouseButton | integer) -> nil` {#release}
 
 Releases a button, as [`pointer:press`](#press) presses one.
+
+### `pointer:click(button: MouseButton | integer) -> nil` {#click}
+
+[`pointer:press`](#press) and then [`pointer:release`](#release).
+
+```lua
+pointer:move(window.box.position.target + Point(40, 40))
+pointer:click(Button.Left)
+```
 
 ### `pointer:scroll(horizontal: number, vertical: number, source: "wheel" | "finger" | "continuous" | nil) -> nil` {#scroll}
 

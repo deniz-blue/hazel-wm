@@ -47,7 +47,8 @@ Every symbol the key produces with the current layout and modifiers. Usually one
 
 The [device](./InputDevice) the key came from.
 
-- nil for events made from Lua with [`keyboard:press`](./Keyboard#press), and once the device is unplugged.
+- nil for events the config made itself, with [`keyboard:press`](./Keyboard#press) or [`keyboard:tap`](./Keyboard#tap), so `if not event.device` tells them apart.
+- Also nil once the device is unplugged.
 
 ```lua
 wm.input:on("key", function(event)

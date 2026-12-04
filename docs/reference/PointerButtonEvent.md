@@ -32,7 +32,8 @@ true when the button went down, false when it came up.
 
 The [device](./InputDevice) the button is on.
 
-- nil for events made from Lua with [`pointer:press`](./Pointer#press), and once the device is unplugged.
+- nil for events the config made itself, with [`pointer:press`](./Pointer#press) or [`pointer:click`](./Pointer#click), so `if not event.device` tells them apart.
+- Also nil once the device is unplugged.
 
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 

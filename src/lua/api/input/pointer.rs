@@ -37,10 +37,13 @@ impl Pointer {
         GlobalHazel::try_with(|hazel| Ok(MouseButtonSet(hazel.compositor.pointers.get(&self.0).map(|s| s.pressed_buttons.clone()).unwrap_or_default())))
     }
 
-    fn send(&self, button: &LuaMouseButton, state: ButtonState) -> mlua::Result<()> {
+    fn send(&self, button: &LuaMouseButton, states: &[ButtonState]) -> mlua::Result<()> {
         GlobalHazel::try_with(|hazel| {
-            let utime = hazel.compositor.presentation_clock.now().as_micros();
-            hazel.press_pointer_button(&self.0, None, button.0, state, utime).map_err(|e| mlua::Error::external(e.to_string()))
+            for &state in states {
+                let utime = hazel.compositor.presentation_clock.now().as_micros();
+                hazel.press_pointer_button(&self.0, None, button.0, state, utime).map_err(|e| mlua::Error::external(e.to_string()))?;
+            }
+            Ok(())
         })
     }
 }
@@ -86,8 +89,11 @@ impl UserData for Pointer {
             })
         });
 
-        methods.add_typed_method("press(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, ButtonState::Pressed));
-        methods.add_typed_method("release(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, ButtonState::Released));
+        methods.add_typed_method("press(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, &[ButtonState::Pressed]));
+        methods.add_typed_method("release(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, &[ButtonState::Released]));
+        methods.add_typed_method("click(button: MouseButton|integer) # a press and then a release", |_, this, button: LuaMouseButton| {
+            this.send(&button, &[ButtonState::Pressed, ButtonState::Released])
+        });
 
         methods.add_typed_method(
             "scroll(horizontal: number, vertical: number, source: PointerScrollSource?)",

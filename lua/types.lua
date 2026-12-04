@@ -673,6 +673,10 @@ function Pointer:press(button) end
 ---@param button MouseButton|integer
 function Pointer:release(button) end
 
+--- a press and then a release
+---@param button MouseButton|integer
+function Pointer:click(button) end
+
 ---@param horizontal number
 ---@param vertical number
 ---@param source PointerScrollSource?
@@ -789,6 +793,10 @@ function Keyboard:press(key) end
 
 ---@param key Keysym
 function Keyboard:release(key) end
+
+--- a press and then a release
+---@param key Keysym
+function Keyboard:tap(key) end
 
 ---@class KeyEvent
 ---@field keyboard Keyboard
