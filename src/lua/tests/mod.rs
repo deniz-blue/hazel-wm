@@ -11,6 +11,7 @@ mod example_compositor;
 mod geometry;
 mod ids;
 mod image_reloads;
+mod layer_input;
 mod layouts;
 mod object_data;
 mod odd_arguments;

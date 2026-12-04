@@ -9,23 +9,20 @@ use crate::core::{compositor::HazelCompositor, window::stacking::RelativeToTopLa
 
 impl HazelCompositor {
     fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {
-        for output in self.space.outputs() {
+        self.space.outputs().find_map(|output| {
             let geo = self.drawn_output_area(output)?;
             let local = pos - geo.loc.to_f64();
             if local.x < 0.0 || local.y < 0.0 || local.x > f64::from(geo.size.w) || local.y > f64::from(geo.size.h) {
-                continue;
+                return None;
             }
             let map = layer_map_for_output(output);
-            for layer in layers {
-                if let Some(layer_surface) = map.layer_under(*layer, local) {
-                    let layer_geo = map.layer_geometry(layer_surface).unwrap_or_default();
-                    if let Some((s, p)) = layer_surface.surface_under(local - layer_geo.loc.to_f64(), WindowSurfaceType::ALL) {
-                        return Some((s, (p + layer_geo.loc + geo.loc).to_f64()));
-                    }
-                }
-            }
-        }
-        None
+            let mut front_first = layers.iter().flat_map(|layer| map.layers_on(*layer).rev());
+            front_first.find_map(|layer_surface| {
+                let layer_geo = map.layer_geometry(layer_surface).unwrap_or_default();
+                let (surface, location) = layer_surface.surface_under(local - layer_geo.loc.to_f64(), WindowSurfaceType::ALL)?;
+                Some((surface, (location + layer_geo.loc + geo.loc).to_f64()))
+            })
+        })
     }
 
     pub fn input_under(&self, pos: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
