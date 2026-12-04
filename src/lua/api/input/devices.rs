@@ -158,7 +158,6 @@ pub struct InputDeviceList;
 
 impl UserData for InputDeviceList {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "InputDeviceList");
         add_list_methods(methods, "InputDevice", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.input_devices.iter().map(|device| LuaInputDevice(device.id.clone())).collect()))
         });

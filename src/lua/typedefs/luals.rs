@@ -11,6 +11,7 @@ pub struct ClassTypedef {
     pub description: Option<&'static str>,
     pub parent: Option<String>,
     pub fields: Vec<String>,
+    pub integer_index_type: Option<String>,
     pub operators: Vec<&'static str>,
     pub constructors: Vec<&'static str>,
     pub functions: Vec<&'static str>,
@@ -100,6 +101,9 @@ impl ClassTypedef {
                     let _ = writeln!(out, "---@field {} {}", field.name, field.lua_type);
                 }
             }
+        }
+        if let Some(item_type) = &self.integer_index_type {
+            let _ = writeln!(out, "---@field [integer] {item_type}?");
         }
         for operator in &self.operators {
             let operator = parsed(FunctionSignature::parse(operator));

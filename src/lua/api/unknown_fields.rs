@@ -7,12 +7,16 @@ fn key_text(key: &Value) -> String {
     }
 }
 
-fn list_hint(type_name: &str, key: &Value) -> &'static str {
-    if type_name.ends_with("List") && matches!(key, Value::Integer(_) | Value::Number(_)) { "; read a list with :get(i) or :all()" } else { "" }
+pub fn unknown_field_error(type_name: &str, key: &Value) -> mlua::Error {
+    mlua::Error::external(format!("{type_name} has no field {}", key_text(key)))
 }
 
-pub fn unknown_field_error(type_name: &str, key: &Value) -> mlua::Error {
-    mlua::Error::external(format!("{type_name} has no field {}{}", key_text(key), list_hint(type_name, key)))
+fn written_field(type_name: &str, key: &Value) -> String {
+    let text = key.to_string().unwrap_or_default();
+    match key {
+        Value::Integer(_) | Value::Number(_) => format!("{type_name}[{text}]"),
+        _ => format!("{type_name}.{text}"),
+    }
 }
 
 pub fn add_unknown_field_errors<T, M>(methods: &mut M, type_name: &'static str)
@@ -21,11 +25,19 @@ where
     M: UserDataMethods<T>,
 {
     methods.add_meta_function(MetaMethod::Index, move |_, (_, key): (AnyUserData, Value)| -> mlua::Result<()> { Err(unknown_field_error(type_name, &key)) });
+    add_field_write_errors(methods, type_name.to_owned());
+}
+
+pub fn add_field_write_errors<T, M>(methods: &mut M, type_name: String)
+where
+    T: UserData,
+    M: UserDataMethods<T>,
+{
     methods.add_meta_function(MetaMethod::NewIndex, move |_, (data, key, _): (AnyUserData, Value, Value)| -> mlua::Result<()> {
         if data.get::<Value>(key.clone()).is_ok() {
-            return Err(mlua::Error::external(format!("{type_name}.{} is read-only", key.to_string().unwrap_or_default())));
+            return Err(mlua::Error::external(format!("{} is read-only", written_field(&type_name, &key))));
         }
-        Err(unknown_field_error(type_name, &key))
+        Err(unknown_field_error(&type_name, &key))
     });
 }
 
@@ -70,11 +82,5 @@ mod tests {
         assert!(error_of(&lua, "thing.colour = 1").contains("Thing has no field \"colour\""));
         assert!(error_of(&lua, "thing.name = 'x'").contains("Thing.name is read-only"));
         assert!(error_of(&lua, "thing.poke = 1").contains("Thing.poke is read-only"));
-    }
-
-    #[test]
-    fn a_list_read_by_index_says_how_to_read_it() {
-        let error = unknown_field_error("WindowList", &Value::Integer(1)).to_string();
-        assert_eq!(error, "WindowList has no field 1; read a list with :get(i) or :all()");
     }
 }

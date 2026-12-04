@@ -197,6 +197,7 @@ pub fn userdata_class_typedef(class: &UserdataClass, constructors: Vec<&'static 
             Description::Parent(parent) => {
                 if let Some(item_type) = parent.strip_prefix("ReadonlyList<").and_then(|rest| rest.strip_suffix('>')) {
                     typedef.methods.extend(list_methods_of(item_type));
+                    typedef.integer_index_type = Some(item_type.to_owned());
                 }
                 if let Some(name_type) = parent.strip_prefix("Set<").and_then(|rest| rest.strip_suffix('>')) {
                     typedef.methods.extend(set_methods_of(name_type));

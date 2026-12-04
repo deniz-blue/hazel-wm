@@ -24,7 +24,6 @@ pub struct SeatList;
 
 impl UserData for SeatList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "SeatList");
         add_list_methods(methods, "Seat", |_| {
             GlobalHazel::try_with(|hazel| {
                 let mut seats: Vec<_> = hazel.compositor.seats.values().cloned().map(Seat).collect();

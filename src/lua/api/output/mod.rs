@@ -46,7 +46,6 @@ pub struct OutputList {
 
 impl UserData for OutputList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "OutputList");
         add_checked_events(methods, "wm.outputs", OUTPUT_LIST_EVENTS, |outputs: &Self| &outputs.events);
 
         add_list_methods(methods, "Output", |_| {

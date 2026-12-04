@@ -11,14 +11,9 @@ Implemented by:
 - <ReferenceIcon page="InputDeviceList" /> [`InputDeviceList`](./InputDeviceList)
 - <ReferenceIcon page="DrawableList" /> [`DrawableList`](./DrawableList)
 
-::: warning
-A list is not a table. `list[1]` raises an error that points to `:get` and `:all`, and `table.insert(list, x)` fails.
-:::
-
 ```lua
-local windows = wm.windows
-for index = 1, #windows do
-	print(index, windows:get(index).app_id)
+for index, window in ipairs(wm.windows) do
+	print(index, window.app_id)
 end
 ```
 
@@ -32,7 +27,7 @@ The element at `index`, counting from 1.
 
 ### `list:all() -> T[]` {#all}
 
-Every element, in a new plain table, in the same order as `get`. Use it to loop with `ipairs` or to sort.
+Every element, in a new plain table, in the same order as `get`. Use it to sort, or to keep what the list holds now.
 
 - Changing the table changes nothing else.
 - The table doesn't follow later changes.
@@ -47,6 +42,12 @@ table.sort(by_title, function(a, b) return (a.title or "") < (b.title or "") end
 The number of elements right now.
 
 ## Operators
+
+### `list[index: integer] -> T?` {#index}
+
+The same as [`list:get(index)`](#get), so `ipairs(list)` goes over the list.
+
+- A list can't be assigned to, and `table.insert(list, x)` fails.
 
 ### `#list -> integer` {#length}
 

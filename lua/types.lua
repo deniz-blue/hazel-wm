@@ -253,6 +253,7 @@ function Timer.now() end
 function Timer:cancel() end
 
 ---@class ReadonlyList<T>
+---@field [integer] T?
 ---@operator len: integer
 local ReadonlyList = {}
 
@@ -392,6 +393,7 @@ function Input:on(event, callback) end
 function Input:on(event, callback) end
 
 ---@class SeatList : ReadonlyList<Seat>
+---@field [integer] Seat?
 ---@operator concat(any): string
 local SeatList = {}
 
@@ -415,6 +417,7 @@ function SeatList:default() end
 function SeatList:name(name) end
 
 ---@class InputDeviceList : ReadonlyList<InputDevice>
+---@field [integer] InputDevice?
 ---@operator concat(any): string
 local InputDeviceList = {}
 
@@ -483,6 +486,7 @@ function ShortcutsInhibitor:activate() end
 function ShortcutsInhibitor:deactivate() end
 
 ---@class OutputList : ReadonlyList<Output>
+---@field [integer] Output?
 ---@operator concat(any): string
 local OutputList = {}
 
@@ -836,6 +840,7 @@ function Output:usable_area() end
 function Output:remove() end
 
 ---@class WindowList : ReadonlyList<Window>
+---@field [integer] Window?
 ---@operator concat(any): string
 local WindowList = {}
 
@@ -1025,6 +1030,7 @@ local WindowDragRequest = {}
 function WindowDragRequest:prevent_default() end
 
 ---@class LayerList : ReadonlyList<Layer>
+---@field [integer] Layer?
 ---@operator concat(any): string
 local LayerList = {}
 
@@ -1248,6 +1254,7 @@ DrawableWindow = {}
 ---@field fit ImageFit?
 
 ---@class DrawableList : ReadonlyList<Drawable>
+---@field [integer] Drawable?
 ---@operator concat(any): string
 local DrawableList = {}
 

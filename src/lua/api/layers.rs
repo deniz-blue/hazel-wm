@@ -46,7 +46,6 @@ pub struct LayerList {
 
 impl UserData for LayerList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "LayerList");
         methods.add_events(LAYER_LIST_EVENTS, |lua, this, event_name, handler| {
             if event_name != "new_layer" {
                 return Err(mlua::Error::external(format!(

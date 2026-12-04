@@ -58,7 +58,6 @@ pub struct WindowList {
 
 impl UserData for WindowList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "WindowList");
         methods.add_events(WINDOW_LIST_EVENTS, |lua, this, event_name, handler| {
             if event_name != "new_window" {
                 return Err(mlua::Error::external(format!(
