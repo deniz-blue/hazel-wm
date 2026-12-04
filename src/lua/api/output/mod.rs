@@ -39,9 +39,14 @@ use crate::{
 
 const OUTPUT_LIST_EVENTS: EventList = EventList::only(&["added(output: Output)", "changed(output: Output)", "removed(output: Output)"]);
 
-#[derive(Default)]
 pub struct OutputList {
     pub events: LuaEventHandler,
+}
+
+impl Default for OutputList {
+    fn default() -> Self {
+        Self { events: LuaEventHandler::new("wm.outputs") }
+    }
 }
 
 impl UserData for OutputList {

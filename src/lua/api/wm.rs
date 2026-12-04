@@ -47,7 +47,6 @@ const WM_EVENTS: EventList = EventList::and_any_name(&[
     "overrun(info: OverrunInfo, wm: Wm)",
 ]);
 
-#[derive(Default)]
 pub struct Wm {
     pub events: LuaEventHandler,
     pub input: Rc<Input>,
@@ -64,7 +63,25 @@ pub struct Wm {
 
 impl Wm {
     pub fn new(is_reload: bool, compositor_dir: PathBuf) -> Self {
-        Self { is_reload, compositor_dir, ..Default::default() }
+        Self {
+            events: LuaEventHandler::new("wm"),
+            input: Rc::default(),
+            clipboard: Rc::default(),
+            session_lock: Rc::default(),
+            windows: Rc::default(),
+            layers: Rc::default(),
+            outputs: Rc::default(),
+            timers: Rc::default(),
+            processes: Rc::default(),
+            is_reload,
+            compositor_dir,
+        }
+    }
+}
+
+impl Default for Wm {
+    fn default() -> Self {
+        Self::new(false, PathBuf::new())
     }
 }
 

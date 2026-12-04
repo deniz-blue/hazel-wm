@@ -18,7 +18,13 @@ use tracing::{error, info};
 
 use crate::{
     backend::ModeChange,
-    core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, handlers::dmabuf::create_dmabuf_global, output::is_output_drawn},
+    core::{
+        GlobalHazel, Hazel, HazelEventLoop,
+        capture::target::DmabufCaptureSupport,
+        handlers::dmabuf::create_dmabuf_global,
+        output::is_output_drawn,
+        stall_log::{self, Work},
+    },
 };
 
 const FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_micros(16_667);
@@ -146,12 +152,12 @@ impl HazelWinitBackend {
                     adopt_window_size(state, &cloned_output, size);
                 }
                 WinitEvent::Input(event) => {
-                    if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
+                    if let Err(e) = stall_log::warn_if_slow(Work::InputEvent, || GlobalHazel::execute(state, |hazel| hazel.process_input(event))) {
                         error!("Error processing input event");
                         error!("{e:?}");
                     }
                 }
-                WinitEvent::Redraw => {
+                WinitEvent::Redraw => stall_log::warn_if_slow(Work::OutputRender(&cloned_output), || {
                     state.answer_dmabuf_imports(backend.renderer());
                     if let Some(size) = pending_size.take() {
                         let answer = backend.window().request_surface_size(PhysicalSize::new(size.w as u32, size.h as u32).into());
@@ -219,7 +225,7 @@ impl HazelWinitBackend {
                     }
 
                     backend.window().request_redraw();
-                }
+                }),
                 WinitEvent::CloseRequested => {
                     state.loop_signal.stop();
                 }

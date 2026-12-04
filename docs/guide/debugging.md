@@ -17,6 +17,8 @@ print("windows open:", #wm.windows)
 INFO hazel::lua::runtime: print(): windows open:	2
 ```
 
+A `stall:` warning means something took, or was handled late by, more than 100 ms: `took` names what was running (a pause that hit in the middle of it counts too), and `handled ... late` with no slow work around it means Hazel wasn't running (swap, a busy CPU), unless it's a vblank handled soon after the kernel stamped it, where the screen flip itself came late.
+
 To see only the config's own lines and errors, start Hazel with `RUST_LOG`:
 
 ```sh

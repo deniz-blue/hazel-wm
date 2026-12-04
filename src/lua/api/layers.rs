@@ -39,9 +39,14 @@ const LAYER_LIST_EVENTS: EventList = EventList::only(&["new_layer(layer: Layer)"
 pub const LAYER_ANCHOR: TableShape =
     TableShape { name: "LayerAnchor", description: None, fields: &["top: boolean", "bottom: boolean", "left: boolean", "right: boolean"] };
 
-#[derive(Default)]
 pub struct LayerList {
     pub events: LuaEventHandler,
+}
+
+impl Default for LayerList {
+    fn default() -> Self {
+        Self { events: LuaEventHandler::new("wm.layers") }
+    }
 }
 
 impl UserData for LayerList {

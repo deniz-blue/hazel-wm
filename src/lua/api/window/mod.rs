@@ -51,9 +51,14 @@ impl WindowId {
     }
 }
 
-#[derive(Default)]
 pub struct WindowList {
     pub events: LuaEventHandler,
+}
+
+impl Default for WindowList {
+    fn default() -> Self {
+        Self { events: LuaEventHandler::new("wm.windows") }
+    }
 }
 
 impl UserData for WindowList {

@@ -40,9 +40,14 @@ const INPUT_EVENTS: EventList = EventList::only(&[
     "new_pointer(pointer: Pointer)",
 ]);
 
-#[derive(Default)]
 pub struct Input {
     pub events: LuaEventHandler,
+}
+
+impl Default for Input {
+    fn default() -> Self {
+        Self { events: LuaEventHandler::new("wm.input") }
+    }
 }
 
 pub struct LuaFocusTarget(pub FocusTarget);

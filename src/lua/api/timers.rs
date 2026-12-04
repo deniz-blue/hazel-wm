@@ -1,9 +1,12 @@
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 use mlua::{Function, Lua, RegistryKey, UserData};
 
 use crate::{
-    core::GlobalHazel,
+    core::{
+        GlobalHazel,
+        stall_log::{self, Wakeup, Work},
+    },
     lua::{
         api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         callback_errors::report_callback_error,
@@ -36,12 +39,15 @@ impl LuaTimers {
     }
 
     pub fn fire_due(&self, lua: &Lua, now_ms: u64) {
+        if let Some(due_ms) = self.schedule.borrow().earliest_due_ms() {
+            stall_log::warn_if_late(Wakeup::LuaTimer, Duration::from_millis(now_ms.saturating_sub(due_ms)));
+        }
         let due = self.schedule.borrow_mut().take_due(now_ms);
         for timer in due {
             let Some(callback) = self.callback_for(lua, timer.id, timer.repeat) else {
                 continue;
             };
-            if let Err(e) = run_lua_entry(lua, "timer", || callback.call::<()>(())) {
+            if let Err(e) = stall_log::warn_if_slow(Work::LuaTimerCallback, || run_lua_entry(lua, "timer", || callback.call::<()>(()))) {
                 report_callback_error(lua, "Error in timer callback", &e);
             }
         }

@@ -1,7 +1,20 @@
-use crate::core::{GlobalHazel, Hazel, window::shell_window::ShellWindow};
+use std::time::Duration;
+
+use crate::core::{
+    GlobalHazel, Hazel,
+    stall_log::{self, Work},
+    window::shell_window::ShellWindow,
+};
+
+pub const LONGEST_WAIT_FOR_EVENTS: Duration = Duration::from_millis(20);
 
 impl Hazel {
     pub fn finish_event_loop_turn(&mut self) {
+        stall_log::warn_if_slow(Work::EndOfTurn, || self.do_end_of_turn_work());
+        stall_log::end_turn();
+    }
+
+    fn do_end_of_turn_work(&mut self) {
         self.release_overdue_commit_barriers();
         GlobalHazel::execute(self, |hazel| {
             hazel.emit_pending_focus_changes();

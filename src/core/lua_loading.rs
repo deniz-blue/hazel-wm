@@ -12,6 +12,7 @@ use crate::{
         },
         handlers::layer_shell::layer_has_content,
         lua_errors::first_line_of_lua_error,
+        stall_log::{self, Work},
         window::mapping::is_mapped,
     },
     lua::{
@@ -35,9 +36,12 @@ impl Hazel {
     }
 
     pub fn load_lua_from(&mut self, dir: Result<PathBuf, ConfigNotFound>) {
-        self.compositor.drawing.images.drop_idle_render_buffers();
-        self.replace_lua(dir);
-        self.compositor.drawing.images.drop_images_held_only_by_the_cache();
+        let work = if self.lua.loaded { Work::ConfigReload } else { Work::ConfigLoad };
+        stall_log::warn_if_slow(work, || {
+            self.compositor.drawing.images.drop_idle_render_buffers();
+            self.replace_lua(dir);
+            self.compositor.drawing.images.drop_images_held_only_by_the_cache();
+        });
     }
 
     fn replace_lua(&mut self, dir: Result<PathBuf, ConfigNotFound>) {

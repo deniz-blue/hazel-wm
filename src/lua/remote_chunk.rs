@@ -2,7 +2,10 @@ use std::collections::HashSet;
 
 use mlua::{Function, Lua, Table, Value};
 
-use crate::lua::{api::list::is_list, instruction_budget::run_lua_entry};
+use crate::{
+    core::stall_log::{self, Work},
+    lua::{api::list::is_list, instruction_budget::run_lua_entry},
+};
 
 const REMOTE_CHUNK_SOURCE: &str = "socket";
 const SHOWN_TABLE_DEPTH: usize = 3;
@@ -17,13 +20,14 @@ fn compile_remote_chunk(lua: &Lua, chunk: &str) -> mlua::Result<Function> {
 }
 
 pub fn run_remote_chunk(lua: &Lua, chunk: &str) -> Result<String, String> {
-    run_lua_entry(lua, REMOTE_CHUNK_SOURCE, || {
-        let function = compile_remote_chunk(lua, chunk)?;
-        let results = call_packing_results(lua, &function)?;
-        let shown = results.iter().map(|value| show_value(lua, value, true)).collect::<mlua::Result<Vec<_>>>()?;
-        Ok(shown.join("\t"))
-    })
-    .map_err(|error| error.to_string())
+    stall_log::warn_if_slow(Work::LuaSocketChunk, || run_lua_entry(lua, REMOTE_CHUNK_SOURCE, || shown_results(lua, chunk))).map_err(|error| error.to_string())
+}
+
+fn shown_results(lua: &Lua, chunk: &str) -> mlua::Result<String> {
+    let function = compile_remote_chunk(lua, chunk)?;
+    let results = call_packing_results(lua, &function)?;
+    let shown = results.iter().map(|value| show_value(lua, value, true)).collect::<mlua::Result<Vec<_>>>()?;
+    Ok(shown.join("\t"))
 }
 
 // mlua 0.11 reads a call's results without growing the Lua stack, so many string or table results abort Lua's stack check.
@@ -126,7 +130,7 @@ mod tests {
 
     fn lua() -> Lua {
         let lua = Lua::new_with(StdLib::ALL_SAFE, LuaOptions::new().catch_rust_panics(false)).unwrap();
-        InstructionBudget::install(&lua, LuaEventHandler::new()).unwrap();
+        InstructionBudget::install(&lua, LuaEventHandler::new("wm")).unwrap();
         lua
     }
 

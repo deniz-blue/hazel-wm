@@ -151,7 +151,7 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
         output: output.clone(),
         drm_modes: connector.modes().to_vec(),
         render_generation: FIRST_RENDER_GENERATION,
-        frame_queued_by_generation: None,
+        queued_frame: None,
     };
 
     device.surfaces.insert(crtc, surface);

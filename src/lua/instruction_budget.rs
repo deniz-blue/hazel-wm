@@ -142,7 +142,7 @@ mod tests {
 
     fn budgeted_lua() -> (Lua, Rc<InstructionBudget>, LuaEventHandler) {
         let lua = Lua::new_with(StdLib::ALL_SAFE, LuaOptions::new().catch_rust_panics(false)).unwrap();
-        let listeners = LuaEventHandler::new();
+        let listeners = LuaEventHandler::new("wm");
         let budget = InstructionBudget::install(&lua, listeners.clone()).unwrap();
         lua.load("overruns = {}").exec().unwrap();
         let record: Function = lua.load("return function(info) table.insert(overruns, info.source .. ' ' .. info.instructions) end").eval().unwrap();

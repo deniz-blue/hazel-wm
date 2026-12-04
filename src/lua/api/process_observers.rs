@@ -3,7 +3,10 @@ use std::{cell::RefCell, collections::HashMap};
 use mlua::{Function, Lua, RegistryKey};
 
 use crate::{
-    core::processes::{ExitReport, LineBuffer, ProcessEvent, ProcessStream},
+    core::{
+        processes::{ExitReport, LineBuffer, ProcessEvent, ProcessStream},
+        stall_log::{self, Work},
+    },
     lua::{callback_errors::report_callback_error, instruction_budget::run_lua_entry},
 };
 
@@ -76,7 +79,7 @@ impl ProcessObservers {
         let Some(callback) = callback else { return };
         for line in lines {
             let Ok(line) = lua.create_string(&line) else { continue };
-            if let Err(e) = run_lua_entry(lua, "process", || callback.call::<()>(line)) {
+            if let Err(e) = stall_log::warn_if_slow(Work::LuaProcessCallback, || run_lua_entry(lua, "process", || callback.call::<()>(line))) {
                 report_callback_error(lua, "Error in process output callback", &e);
             }
         }
@@ -92,7 +95,8 @@ impl ProcessObservers {
         self.call_with_lines(lua, pid, ProcessStream::Stderr, rest.1.into_iter().collect());
         let callback = self.callback(lua, pid, |callbacks| callbacks.on_exit.as_ref());
         if let Some(callback) = callback {
-            let result = exit_table(lua, report).and_then(|table| run_lua_entry(lua, "process", || callback.call::<()>(table)));
+            let result = exit_table(lua, report)
+                .and_then(|table| stall_log::warn_if_slow(Work::LuaProcessCallback, || run_lua_entry(lua, "process", || callback.call::<()>(table))));
             if let Err(e) = result {
                 report_callback_error(lua, "Error in process exit callback", &e);
             }

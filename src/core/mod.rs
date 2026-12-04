@@ -8,7 +8,12 @@ use tracing::{debug, error};
 
 use crate::{
     backend::{Backend, BackendKind},
-    core::{commit_barriers::CommitBarriers, compositor::HazelCompositor, processes::ProcessEvent},
+    core::{
+        commit_barriers::CommitBarriers,
+        compositor::HazelCompositor,
+        processes::ProcessEvent,
+        stall_log::{Work, watch_event_loop_sleep},
+    },
     lua::{
         api::wm::Wm,
         compositor_dir::{CompositorDirWatch, compositor_dir},
@@ -49,6 +54,7 @@ pub mod protocol_states;
 pub mod render;
 pub mod screenshot;
 pub mod session_lock;
+pub mod stall_log;
 pub mod window;
 
 pub struct Hazel {
@@ -105,7 +111,7 @@ impl Hazel {
             .insert_source(Generic::new(display, Interest::READ, Mode::Level), |_, display, state| {
                 GlobalHazel::execute(state, |hazel| {
                     // Safety: we don't drop the display
-                    unsafe { display.get_mut().dispatch_clients(hazel) }
+                    stall_log::warn_if_slow(Work::ClientRequests, || unsafe { display.get_mut().dispatch_clients(hazel) })
                 })?;
 
                 Ok(PostAction::Continue)
@@ -113,6 +119,7 @@ impl Hazel {
             .map_err(|e| Box::new(e) as Box<dyn StdError>)?;
 
         debug!("Display source inserted into event loop");
+        watch_event_loop_sleep(&event_loop.handle())?;
 
         Ok(Self {
             start_time: Instant::now(),

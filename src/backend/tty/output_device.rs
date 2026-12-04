@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, time::Instant};
 
 use smithay::{
     backend::{
@@ -22,7 +22,13 @@ pub struct Surface {
     pub output: Output,
     pub drm_modes: Vec<DrmMode>,
     pub render_generation: u64,
-    pub frame_queued_by_generation: Option<u64>,
+    pub queued_frame: Option<QueuedFrame>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct QueuedFrame {
+    pub generation: u64,
+    pub queued_at: Instant,
 }
 
 pub const FIRST_RENDER_GENERATION: u64 = 0;

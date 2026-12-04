@@ -40,6 +40,10 @@ impl TimerSchedule {
         self.entries.len() != before
     }
 
+    pub fn earliest_due_ms(&self) -> Option<u64> {
+        self.entries.iter().map(|entry| entry.due_ms).min()
+    }
+
     pub fn take_due(&mut self, now_ms: u64) -> Vec<DueTimer> {
         let mut due: Vec<&mut Entry> = self.entries.iter_mut().filter(|entry| entry.due_ms <= now_ms).collect();
         due.sort_by_key(|entry| (entry.due_ms, entry.id));

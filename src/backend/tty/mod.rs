@@ -37,7 +37,11 @@ use smithay::{
 };
 use tracing::{error, info};
 
-use crate::core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport};
+use crate::core::{
+    GlobalHazel, Hazel, HazelEventLoop,
+    capture::target::DmabufCaptureSupport,
+    stall_log::{self, Wakeup, Work},
+};
 
 #[derive(Debug)]
 pub struct HazelTtyBackend {
@@ -76,7 +80,10 @@ impl HazelTtyBackend {
 
 fn start_rendering(loop_handle: &LoopHandle<Hazel>, node: DrmNode, crtc: crtc::Handle, generation: u64) {
     let handle = loop_handle.clone();
-    let _ = loop_handle.insert_source(Timer::immediate(), move |_, (), state: &mut Hazel| {
+    let _ = loop_handle.insert_source(Timer::immediate(), move |due, (), state: &mut Hazel| {
+        if let Some(output) = state.backend.as_tty().and_then(|tty| tty.output_on(node, crtc)) {
+            stall_log::warn_if_late(Wakeup::RedrawTimer(&output), due.elapsed());
+        }
         state.render_tty_output(node, crtc, generation, &handle);
         TimeoutAction::Drop
     });
@@ -93,7 +100,7 @@ impl HazelTtyBackend {
         });
         let Some((node, crtc, surface)) = found else { return };
         surface.render_generation += 1;
-        surface.frame_queued_by_generation = None;
+        surface.queued_frame = None;
         if drawn {
             start_rendering(loop_handle, node, crtc, surface.render_generation);
         } else if let Err(e) = surface.compositor.clear() {
@@ -125,7 +132,7 @@ fn suspend_input_with_session(
 
 fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBackend) -> Result<(), Box<dyn std::error::Error>> {
     event_loop.handle().insert_source(input_backend, move |event, (), state| {
-        if let Err(e) = GlobalHazel::execute(state, |hazel| hazel.process_input(event)) {
+        if let Err(e) = stall_log::warn_if_slow(Work::InputEvent, || GlobalHazel::execute(state, |hazel| hazel.process_input(event))) {
             error!("Error processing input event: {e}");
         }
     })?;

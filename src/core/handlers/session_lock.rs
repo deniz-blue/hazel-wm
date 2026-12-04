@@ -10,7 +10,11 @@ use smithay::{
 
 use tracing::error;
 
-use crate::core::{Hazel, session_lock::LOCK_SURFACE_WAIT};
+use crate::core::{
+    Hazel,
+    session_lock::LOCK_SURFACE_WAIT,
+    stall_log::{self, Wakeup},
+};
 
 impl SessionLockHandler for Hazel {
     fn lock_state(&mut self) -> &mut SessionLockManagerState {
@@ -68,7 +72,8 @@ impl Hazel {
 
     fn stop_waiting_for_lock_surfaces_later(&mut self) {
         let timer = Timer::from_duration(LOCK_SURFACE_WAIT);
-        let inserted = self.compositor.loop_handle.insert_source(timer, |_, (), hazel| {
+        let inserted = self.compositor.loop_handle.insert_source(timer, |due, (), hazel| {
+            stall_log::warn_if_late(Wakeup::SessionLockTimer, due.elapsed());
             hazel.confirm_lock_when_covered();
             TimeoutAction::Drop
         });

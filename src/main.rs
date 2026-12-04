@@ -15,6 +15,7 @@ use crate::{
     cli::{Cli, Command, RunOptions},
     core::{
         GlobalHazel, Hazel, HazelEventLoop,
+        event_loop_turn::LONGEST_WAIT_FOR_EVENTS,
         processes::{PublishedSessionEnvironment, set_child_environment_defaults},
     },
     lua::{
@@ -23,7 +24,6 @@ use crate::{
     },
 };
 
-const LOOP_INTERVAL: Duration = Duration::from_millis(20);
 const CHILD_EXIT_GRACE: Duration = Duration::from_millis(500);
 
 fn main() -> ExitCode {
@@ -173,7 +173,7 @@ fn run(backend_kind: BackendKind) -> Result<(), Box<dyn std::error::Error>> {
 
     info!("Starting event loop...");
 
-    event_loop.run(Some(LOOP_INTERVAL), &mut state, core::Hazel::finish_event_loop_turn).map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
+    event_loop.run(Some(LONGEST_WAIT_FOR_EVENTS), &mut state, core::Hazel::finish_event_loop_turn).map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 
     info!("Event loop exited, shutting down...");
     if let Some(published) = session_environment {

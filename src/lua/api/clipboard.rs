@@ -8,6 +8,7 @@ use crate::{
     core::{
         GlobalHazel, Hazel,
         clipboard::{self, ClipboardChange, FinishedRead},
+        stall_log::{self, Work},
     },
     lua::{
         api::{input::seats::Seat as LuaSeat, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
@@ -29,7 +30,7 @@ pub struct ClipboardCallbacks {
 
 impl ClipboardCallbacks {
     fn listeners_of(&self, seat: &str) -> LuaEventHandler {
-        self.listeners_by_seat.borrow_mut().entry(seat.to_owned()).or_default().clone()
+        self.listeners_by_seat.borrow_mut().entry(seat.to_owned()).or_insert_with(|| LuaEventHandler::new("seat clipboard")).clone()
     }
 
     pub fn deliver_changes(&self, lua: &Lua, changes: Vec<ClipboardChange>) {
@@ -50,10 +51,10 @@ impl ClipboardCallbacks {
             let callback = lua.registry_value::<Function>(&key);
             let _ = lua.remove_registry_value(key);
             let Ok(callback) = callback else { continue };
-            let called = match read.result {
+            let called = stall_log::warn_if_slow(Work::LuaClipboardCallback, || match read.result {
                 Ok(bytes) => lua.create_string(&bytes).and_then(|data| run_lua_entry(lua, "clipboard", || callback.call::<()>((data, mlua::Nil)))),
                 Err(reason) => run_lua_entry(lua, "clipboard", || callback.call::<()>((mlua::Nil, reason))),
-            };
+            });
             if let Err(e) = called {
                 report_callback_error(lua, "Error in clipboard read callback", &e);
             }

@@ -12,7 +12,10 @@ use smithay::reexports::calloop::{
 };
 use tracing::error;
 
-use crate::core::Hazel;
+use crate::core::{
+    Hazel,
+    stall_log::{self, Wakeup},
+};
 
 const QUIET_BEFORE_RELOAD: Duration = Duration::from_millis(150);
 
@@ -105,7 +108,8 @@ fn search_compositor_dir_from(variable: impl Fn(&str) -> Option<OsString>) -> Co
 }
 
 fn request_reload_after(handle: &LoopHandle<'static, Hazel>, delay: Duration) -> Option<RegistrationToken> {
-    let timer = handle.insert_source(Timer::from_duration(delay), |_, (), state| {
+    let timer = handle.insert_source(Timer::from_duration(delay), |due, (), state| {
+        stall_log::warn_if_late(Wakeup::ReloadTimer, due.elapsed());
         state.reload_requested = true;
         TimeoutAction::Drop
     });
