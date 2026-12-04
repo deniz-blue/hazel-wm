@@ -2,7 +2,7 @@
 
 The outputs Hazel draws to, as [`wm.outputs`](./Wm#outputs). [Ignored](./Output#ignored) outputs are listed too, last.
 
-Implements: <ReferenceIcon page="List" /> [`List<Output>`](./List)
+Implements: <ReferenceIcon page="ReadonlyList" /> [`ReadonlyList<Output>`](./ReadonlyList)
 
 `pairs(wm.outputs)` goes over them by name.
 

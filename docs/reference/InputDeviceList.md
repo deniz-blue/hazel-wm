@@ -2,7 +2,7 @@
 
 Every input device, as `wm.input.devices`, in the order they were plugged in.
 
-Implements: <ReferenceIcon page="List" /> [`List<InputDevice>`](./List)
+Implements: <ReferenceIcon page="ReadonlyList" /> [`ReadonlyList<InputDevice>`](./ReadonlyList)
 
 - Empty while the config first runs. Devices arrive afterwards through [`new_device`](./Input#new_device).
 - After a reload the devices are already there, and `new_device` fires for each of them once the config has run.

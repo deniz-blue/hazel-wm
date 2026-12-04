@@ -15,7 +15,7 @@ pub fn list_methods_of(item_type: &str) -> Vec<Vec<String>> {
 
 pub fn list_base_class() -> ClassTypedef {
     ClassTypedef {
-        name: "List<T>".to_owned(),
+        name: "ReadonlyList<T>".to_owned(),
         methods: [LIST_GET, LIST_ALL, LIST_COUNT].map(|signature| vec![signature.to_owned()]).to_vec(),
         operators: vec!["len(): integer"],
         ..Default::default()
@@ -28,7 +28,7 @@ where
     M: UserDataMethods<T>,
     I: IntoLua + 'static,
 {
-    describe_parent(|| format!("List<{item_type}>"));
+    describe_parent(|| format!("ReadonlyList<{item_type}>"));
     methods.add_method(signature_name(LIST_GET), move |_, this, index: i64| {
         let Some(position) = usize::try_from(index).ok().and_then(|index| index.checked_sub(1)) else {
             return Ok(None);

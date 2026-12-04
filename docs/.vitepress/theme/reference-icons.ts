@@ -11,7 +11,7 @@ export const referenceIcons: Record<string, Component> = {
 	globals: Globe,
 	Wm: LayoutDashboard,
 	DataOwner: Database,
-	List: List,
+	ReadonlyList: List,
 	Set: Shapes,
 	Point: Crosshair,
 	Size: Ruler,

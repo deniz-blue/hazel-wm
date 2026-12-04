@@ -195,7 +195,7 @@ pub fn userdata_class_typedef(class: &UserdataClass, constructors: Vec<&'static 
             Description::Operator(signatures) => typedef.operators.extend(signatures),
             Description::Events(events) => typedef.events = Some(events),
             Description::Parent(parent) => {
-                if let Some(item_type) = parent.strip_prefix("List<").and_then(|rest| rest.strip_suffix('>')) {
+                if let Some(item_type) = parent.strip_prefix("ReadonlyList<").and_then(|rest| rest.strip_suffix('>')) {
                     typedef.methods.extend(list_methods_of(item_type));
                 }
                 if let Some(name_type) = parent.strip_prefix("Set<").and_then(|rest| rest.strip_suffix('>')) {

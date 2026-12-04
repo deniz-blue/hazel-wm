@@ -252,21 +252,21 @@ function Timer.now() end
 ---@return boolean
 function Timer:cancel() end
 
----@class List<T>
+---@class ReadonlyList<T>
 ---@operator len: integer
-local List = {}
+local ReadonlyList = {}
 
 --- The item at `index`, counting from 1; nil out of range.
 ---@param index integer
 ---@return T
-function List:get(index) end
+function ReadonlyList:get(index) end
 
 --- A new plain array of the items; changing it changes nothing else.
 ---@return T[]
-function List:all() end
+function ReadonlyList:all() end
 
 ---@return integer
-function List:count() end
+function ReadonlyList:count() end
 
 ---@class Set<T>
 ---@overload fun(...: string): Set<string>
@@ -391,7 +391,7 @@ function Input:on(event, callback) end
 ---@return fun() unlisten
 function Input:on(event, callback) end
 
----@class SeatList : List<Seat>
+---@class SeatList : ReadonlyList<Seat>
 ---@operator concat(any): string
 local SeatList = {}
 
@@ -414,7 +414,7 @@ function SeatList:default() end
 ---@return Seat?
 function SeatList:name(name) end
 
----@class InputDeviceList : List<InputDevice>
+---@class InputDeviceList : ReadonlyList<InputDevice>
 ---@operator concat(any): string
 local InputDeviceList = {}
 
@@ -482,7 +482,7 @@ function ShortcutsInhibitor:activate() end
 
 function ShortcutsInhibitor:deactivate() end
 
----@class OutputList : List<Output>
+---@class OutputList : ReadonlyList<Output>
 ---@operator concat(any): string
 local OutputList = {}
 
@@ -835,7 +835,7 @@ function Output:usable_area() end
 
 function Output:remove() end
 
----@class WindowList : List<Window>
+---@class WindowList : ReadonlyList<Window>
 ---@operator concat(any): string
 local WindowList = {}
 
@@ -1024,7 +1024,7 @@ local WindowDragRequest = {}
 --- Hazel does not move or resize the window itself
 function WindowDragRequest:prevent_default() end
 
----@class LayerList : List<Layer>
+---@class LayerList : ReadonlyList<Layer>
 ---@operator concat(any): string
 local LayerList = {}
 
@@ -1247,7 +1247,7 @@ DrawableWindow = {}
 ---@field popups boolean?
 ---@field fit ImageFit?
 
----@class DrawableList : List<Drawable>
+---@class DrawableList : ReadonlyList<Drawable>
 ---@operator concat(any): string
 local DrawableList = {}
 

@@ -1,4 +1,4 @@
-# Interface `List<T>`
+# Interface `ReadonlyList<T>`
 
 One of the compositor's live collections, such as `wm.windows`. A list kept in a local stays up to date.
 

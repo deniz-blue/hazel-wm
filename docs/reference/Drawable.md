@@ -223,4 +223,4 @@ end)
 
 ### `drawable == other -> boolean` {#equals}
 
-True when both are the same drawable, including one read back from a list's [`all()`](./List#all).
+True when both are the same drawable, including one read back from a list's [`all()`](./ReadonlyList#all).
