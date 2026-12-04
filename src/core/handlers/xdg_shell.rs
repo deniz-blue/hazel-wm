@@ -151,7 +151,7 @@ pub fn handle_commit(compositor: &mut HazelCompositor, surface: &WlSurface) {
         && let Some(toplevel) = window.toplevel()
         && !toplevel.is_initial_configure_sent()
     {
-        toplevel.send_configure();
+        window.send_initial_configure();
     }
 
     let popups = &mut compositor.protocols.popups;

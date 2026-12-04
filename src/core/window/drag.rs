@@ -38,6 +38,14 @@ pub struct WindowDrag {
     start: DragStart,
 }
 
+impl Drop for WindowDrag {
+    fn drop(&mut self) {
+        if self.start.resized_edges.is_some() && self.window.alive() {
+            self.window.set_shell_state(State::Resizing, false);
+        }
+    }
+}
+
 struct DragStart {
     resized_edges: Option<ResizeEdge>,
     pointer: Point<f64, Logical>,
@@ -118,9 +126,18 @@ impl Hazel {
         self.compositor.raise_window(window);
         if edges.is_some() {
             self.compositor.set_window_draw_size(window, None);
+            self.tell_app_a_resize_started(window);
         }
         if let Some(state) = self.compositor.pointers.get_mut(pointer) {
             state.window_drag = Some(drag);
+        }
+    }
+
+    fn tell_app_a_resize_started(&self, window: &Window) {
+        window.set_shell_state(State::Resizing, true);
+        // xdg_toplevel treats the size sent with `resizing` as a maximum, so an outdated one would shrink the app.
+        if window.requested_size().is_some() {
+            self.compositor.set_window_client_size(window, Animated::fixed(Value::size(window.geometry().size.to_f64())));
         }
     }
 

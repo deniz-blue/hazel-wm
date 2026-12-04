@@ -7,6 +7,7 @@ pub mod properties;
 pub mod rendering;
 pub mod setters;
 pub mod shell_window;
+pub mod size_configures;
 pub mod stacking;
 pub mod state;
 pub mod visibility;

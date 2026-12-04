@@ -16,12 +16,12 @@ impl Hazel {
         self.sync_foreign_toplevel_list();
         self.compositor.space.refresh();
         self.compositor.protocols.popups.cleanup();
-        let _ = self.display_handle.flush_clients();
 
         self.compositor.send_animated_client_sizes();
         self.compositor.drop_settled_closing_windows();
         for window in self.compositor.all_windows() {
-            window.send_pending_configure();
+            window.send_due_configure();
         }
+        let _ = self.display_handle.flush_clients();
     }
 }

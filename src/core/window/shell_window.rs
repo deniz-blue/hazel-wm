@@ -14,6 +14,8 @@ use smithay::{
     },
 };
 
+use crate::core::window::size_configures;
+
 #[derive(Default)]
 struct LastShellNames {
     title: RefCell<Option<String>>,
@@ -33,7 +35,8 @@ pub trait ShellWindow {
     fn requested_size(&self) -> Option<Size<i32, Logical>>;
     fn set_decoration_mode(&self, mode: Option<DecorationMode>);
     fn decoration_mode(&self) -> Option<DecorationMode>;
-    fn send_pending_configure(&self);
+    fn send_initial_configure(&self);
+    fn send_due_configure(&self);
     fn size_limits(&self) -> (Size<i32, Logical>, Size<i32, Logical>);
 }
 
@@ -119,8 +122,12 @@ impl ShellWindow for Window {
         toplevel_of(self).with_pending_state(|pending| pending.decoration_mode)
     }
 
-    fn send_pending_configure(&self) {
-        toplevel_of(self).send_pending_configure().into_iter().for_each(drop);
+    fn send_initial_configure(&self) {
+        size_configures::send_initial_configure(self, toplevel_of(self));
+    }
+
+    fn send_due_configure(&self) {
+        size_configures::send_due_configure(self, toplevel_of(self));
     }
 
     fn size_limits(&self) -> (Size<i32, Logical>, Size<i32, Logical>) {

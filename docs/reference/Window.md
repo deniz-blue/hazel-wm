@@ -181,7 +181,7 @@ Tells the app what size to draw at. [`window.size`](#size) reads what it drew, w
 - nil lets the app pick its own size.
 - With no argument at all, it asks for the size [`box.size`](./WindowBox#size) is heading to, its `.target`. When `box.size` is nil, that is the size the app drew already, so nothing changes. An explicit `nil`, such as a variable that is nil, still lets the app pick.
 - A new request replaces a running animated one.
-- An animated size is sent each time it changes. Wrap it in `Animated.throttle` to send fewer.
+- A new size waits until the app has drawn the one sent before, or for 200 ms, and only the newest one is sent. Wrap an animated size in `Animated.throttle` to send fewer still.
 
 ```lua
 window:request_size(Animated.throttle(Animated.spring({ width = 900, height = 600 }), 50))

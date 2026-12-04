@@ -6,7 +6,7 @@ Implements: <ReferenceIcon page="Set" /> [`Set<WindowState>`](./Set), with the n
 
 States tell the app how it is shown. They don't move or resize the window: to maximize, set `"maximized"` and also move and size the window.
 
-- Hazel never sets a state by itself.
+- The only state Hazel sets by itself is `resizing`, during its own resize drag.
 - Several changes in one handler reach the app together.
 
 ```lua

@@ -7,6 +7,7 @@ The app sends it when a button is pressed on its title bar or edge.
 - Only comes through while that button is held.
 - Unless a handler calls [`request:prevent_default()`](#prevent_default), Hazel then moves or resizes the window with the pointer until every button is up. The pointer is [grabbed](./Pointer#grab) for that long, and `pointer_move` handlers still run before each step.
 - A resize sets [`box.size`](./WindowBox#size) back to nil, so the window is drawn at the size the app draws. A [`resized`](./Window#resized) handler may set it again.
+- A resize sets the `resizing` [state](./WindowStates) until it ends.
 - A resize keeps the opposite edge where it was and stays within the app's [`min_size`](./Window#min_size) and [`max_size`](./Window#max_size).
 - Nothing happens for a maximized or fullscreen window, or for a resize whose `edges` is `"none"`.
 

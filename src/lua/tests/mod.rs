@@ -14,6 +14,7 @@ mod object_data;
 mod odd_arguments;
 mod output_properties;
 mod points;
+mod size_configures;
 mod synthetic_input;
 mod window_drags;
 
