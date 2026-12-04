@@ -58,7 +58,7 @@ impl HazelCompositor {
         let output_scale = Scale::from(output.current_scale().fractional_scale());
 
         let layer_map = layer_map_for_output(output);
-        for surface in layer_map.layers_on(layer) {
+        for surface in layer_map.layers_on(layer).rev() {
             if !surface.alive() || !surface.wl_surface().alive() {
                 continue;
             }
