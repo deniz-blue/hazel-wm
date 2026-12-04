@@ -6,8 +6,8 @@ use crate::{
         api::{
             clipboard::SeatClipboard,
             input::{LuaFocusTarget, keyboard::Keyboard as LuaKeyboard, pointer::Pointer as LuaPointer},
-            list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
+            readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
         },
         object_data::{DataOwner, add_data_field},
@@ -24,7 +24,7 @@ pub struct SeatList;
 
 impl UserData for SeatList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_list_methods(methods, "Seat", |_| {
+        add_readonly_list_methods(methods, "Seat", |_| {
             GlobalHazel::try_with(|hazel| {
                 let mut seats: Vec<_> = hazel.compositor.seats.values().cloned().map(Seat).collect();
                 seats.sort_by_key(|seat| seat.0.name().to_owned());

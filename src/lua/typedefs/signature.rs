@@ -7,6 +7,7 @@ pub struct Param<'a> {
 #[derive(Debug)]
 pub struct FunctionSignature<'a> {
     pub name: &'a str,
+    pub generics: Option<&'a str>,
     pub params: Vec<Param<'a>>,
     pub returns: Option<&'a str>,
     pub description: Option<&'a str>,
@@ -20,7 +21,7 @@ pub struct FieldSignature<'a> {
 }
 
 pub fn signature_name(signature: &str) -> &str {
-    let end = signature.find(['(', ':']).unwrap_or(signature.len());
+    let end = signature.find(['(', ':', '<']).unwrap_or(signature.len());
     signature[..end].trim()
 }
 
@@ -72,7 +73,10 @@ impl<'a> FunctionSignature<'a> {
         let (signature, description) = split_description(text);
         let open = signature.find('(').ok_or_else(|| format!("{text:?} has no parameter list"))?;
         let close = closing_paren(signature, open).ok_or_else(|| format!("{text:?} has an unclosed parameter list"))?;
-        let name = signature[..open].trim();
+        let (name, generics) = match signature[..open].trim().split_once('<') {
+            Some((name, generics)) => (name, Some(generics.strip_suffix('>').ok_or_else(|| format!("{text:?} has unclosed generics"))?)),
+            None => (signature[..open].trim(), None),
+        };
         let params_text = signature[open + 1..close].trim();
         let params = if params_text.is_empty() {
             vec![]
@@ -91,7 +95,7 @@ impl<'a> FunctionSignature<'a> {
             None if rest.is_empty() => None,
             None => return Err(format!("{text:?} has {rest:?} after its parameters")),
         };
-        Ok(Self { name, params, returns, description })
+        Ok(Self { name, generics, params, returns, description })
     }
 
     pub fn lua_fun_type(&self, self_type: Option<&str>) -> String {
@@ -134,6 +138,13 @@ mod tests {
         assert_eq!(params, [("text", "string"), ("options", "{ wrap: boolean? }?"), ("done", "fun(a: integer, b: string)")]);
         assert_eq!(signature.returns, Some("Rect, Rect"));
         assert_eq!(signature.description, Some("lays text out"));
+    }
+
+    #[test]
+    fn a_signature_may_name_its_own_generics() {
+        let signature = FunctionSignature::parse("map<U>(fn: fun(item: T): U): List<U>").unwrap();
+        assert_eq!((signature.name, signature.generics, signature.returns), ("map", Some("U"), Some("List<U>")));
+        assert_eq!(signature_name("map<U>(fn: fun(item: T): U): List<U>"), "map");
     }
 
     #[test]

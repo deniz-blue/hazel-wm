@@ -122,7 +122,7 @@ local function show_label(label, left, top, z)
 end
 
 local function attach_everywhere()
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		for _, drawable in ipairs(items.all) do
 			if not drawable.attached_to[output.name] then
 				output.drawables:add(drawable.value)
@@ -133,7 +133,7 @@ local function attach_everywhere()
 end
 
 local function detach_everywhere(drawables)
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		for _, drawable in ipairs(drawables) do output.drawables:remove(drawable.value) end
 	end
 end
@@ -229,7 +229,7 @@ local function build()
 	items.hint = make(DrawableText, {
 		left = 16, bottom = 14, z = 1, layer = "overlay", text = hint_text(), font = { size = 12 }, color = colors.hint,
 	})
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		items.outputs[output.name] = {
 			output = output,
 			rect = make(DrawableRect, {
@@ -324,7 +324,7 @@ end
 
 local function layout_bounds()
 	local bounds
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		local area = output.area
 		bounds = bounds and bounds:merge(area) or area
 	end
@@ -334,7 +334,7 @@ end
 function map.fit()
 	local bounds = layout_bounds()
 	local view
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		local area = output.area
 		if not view or area.width * area.height < view.width * view.height then view = area end
 	end
@@ -399,7 +399,7 @@ function map.item_at(screen)
 		local rect = window_rect(item.window)
 		if rect and rect:contains(point) then return "window", item.window, rect, point end
 	end
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		local rect = output_rect(output)
 		if rect:contains(point) then return "output", output, rect, point end
 	end
@@ -409,7 +409,7 @@ end
 local function snapped_output_rect(output, rect)
 	local threshold = SNAP_SCREEN_PIXELS / goal.scale
 	local best_x, best_y
-	for _, other in ipairs(wm.outputs:all()) do
+	for _, other in ipairs(wm.outputs:to_list()) do
 		if other ~= output then
 			local area = other.area
 			for _, x in ipairs({ area.x - rect.width, area.x + area.width, area.x, area.x + area.width - rect.width }) do
@@ -426,7 +426,7 @@ local function snapped_output_rect(output, rect)
 end
 
 local function output_at_map_point(point)
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		if output.area:contains(point) then return output end
 	end
 end

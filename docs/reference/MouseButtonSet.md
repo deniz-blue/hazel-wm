@@ -15,4 +15,4 @@ Also `Right`, `Middle`, `Back` and `Forward`.
 
 ## Methods
 
-`buttons:has(button)` takes a `Button.*` value or a Linux input code. [`buttons:list()`](./Set#list) gives [`MouseButton`](./MouseButton)s, in the order they were pressed.
+`buttons:has(button)` takes a `Button.*` value or a Linux input code. [`buttons:to_list()`](./Set#to_list) gives [`MouseButton`](./MouseButton)s, in the order they were pressed.

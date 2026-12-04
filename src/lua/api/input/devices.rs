@@ -9,9 +9,9 @@ use crate::{
         api::{
             field_setter::add_field_setter,
             input::seats::Seat as LuaSeat,
-            list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
             name_set::{add_set_fields, add_set_methods},
+            readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
         },
         event_handler::ListenersById,
@@ -158,7 +158,7 @@ pub struct InputDeviceList;
 
 impl UserData for InputDeviceList {
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
-        add_list_methods(methods, "InputDevice", |_| {
+        add_readonly_list_methods(methods, "InputDevice", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.input_devices.iter().map(|device| LuaInputDevice(device.id)).collect()))
         });
         methods.add_typed_method("id(id: integer): InputDevice?", |_, _, id: u64| {

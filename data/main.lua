@@ -55,7 +55,7 @@ end
 
 local function apply_layout()
 	layout_loads = choices.keyboard ~= ""
-	for _, device in ipairs(wm.input.devices:all()) do set_layout(device) end
+	for _, device in ipairs(wm.input.devices:to_list()) do set_layout(device) end
 end
 
 local function text(spec)

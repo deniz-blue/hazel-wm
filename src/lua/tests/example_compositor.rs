@@ -224,9 +224,9 @@ fn the_example_keeps_its_windows_through_a_reload_and_a_replugged_output() {
 fn the_example_decorations_are_carried_through_a_reload() {
     let mut example = Example::with_windows("carry", 2);
     let decorated = r#"
-        for _, window in ipairs(wm.windows:all()) do
+        for _, window in ipairs(wm.windows:to_list()) do
             local made = require("windower").decoration(window)
-            assert(#window.drawables:all() == 5 and window.drawables[1] == made.frame, #window.drawables:all())
+            assert(#window.drawables:to_list() == 5 and window.drawables[1] == made.frame, #window.drawables:to_list())
         end
     "#;
     example.run(decorated);

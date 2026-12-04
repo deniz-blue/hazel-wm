@@ -29,9 +29,9 @@ Whether the device has this capability.
 
 - false for an unknown name.
 
-### `capabilities:list() -> string[]` {#list}
+### `capabilities:to_list() -> List<string>` {#to_list}
 
-Every capability the device has, in the order above, as a new table of names.
+Every capability the device has, in the order above, in a new List.
 
 ## Operators
 
@@ -40,7 +40,7 @@ Every capability the device has, in the order above, as a new table of names.
 True when `other` is a [Set](./Set) of the same names: `device.capabilities == Set("keyboard")` for a plain keyboard.
 
 ```lua
-for _, device in ipairs(wm.input.devices:all()) do
-	print(device.name, table.concat(device.capabilities:list(), ", "))
+for _, device in ipairs(wm.input.devices:to_list()) do
+	print(device.name, table.concat(device.capabilities:to_list(), ", "))
 end
 ```

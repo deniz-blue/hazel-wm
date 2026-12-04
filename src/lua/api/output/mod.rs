@@ -21,12 +21,12 @@ use crate::{
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             geometry::{LuaPoint, LuaRect, LuaSize},
-            list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
             output::{
                 modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
                 properties::properties_table,
             },
+            readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
         },
         event_handler::{LuaEventHandler, add_checked_events},
@@ -48,7 +48,7 @@ impl UserData for OutputList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_checked_events(methods, "wm.outputs", OUTPUT_LIST_EVENTS, |outputs: &Self| &outputs.events);
 
-        add_list_methods(methods, "Output", |_| {
+        add_readonly_list_methods(methods, "Output", |_| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.outputs_with_ignored_last().iter().map(|o| Output(o.downgrade())).collect()))
         });
 

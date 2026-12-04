@@ -36,11 +36,11 @@ Whether the set holds `value`. For a set of names, the same as `set.name`.
 
 - false for a value this kind of set never holds.
 
-### `set:list() -> T[]` {#list}
+### `set:to_list() -> List<T>` {#to_list}
 
-Everything held, as a new plain table.
+Everything held, in a new [List](./List).
 
-- Changing the table changes nothing else.
+- Changing the List changes nothing else.
 
 ## Operators
 

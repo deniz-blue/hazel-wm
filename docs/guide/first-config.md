@@ -96,7 +96,7 @@ local function output_of(window)
 end
 
 local function focus_topmost()
-	local windows = wm.windows:all()
+	local windows = wm.windows:to_list()
 	for index = #windows, 1, -1 do
 		local window = windows[index]
 		if window.box.visible and window.has_content then return focus(window) end

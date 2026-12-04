@@ -44,7 +44,7 @@ xkb's ISO_Level3_Shift, which is AltGr on layouts that have it.
 
 The same as `modifiers.name`. false for a name that isn't a modifier.
 
-### `modifiers:list() -> string[]` {#list}
+### `modifiers:to_list() -> List<string>` {#to_list}
 
 The modifiers held, in the order `shift`, `ctrl`, `alt`, `super`, `altgr`.
 

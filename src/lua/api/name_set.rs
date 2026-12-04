@@ -2,36 +2,34 @@ use mlua::{AnyUserData, FromLua, IntoLua, Lua, MetaMethod, ObjectLike, UserData,
 
 use crate::lua::{
     api::{
+        list::list_of,
         metamethods::{add_text_metamethods, joined_texts},
         unknown_fields::unknown_field_error,
     },
     typedefs::{
         descriptions::{Description, describe},
         luals::ClassTypedef,
-        signature::signature_name,
         typed_registration::describe_parent,
     },
 };
 
-const SET_HAS: &str = "has(name: T): boolean # false for a name this kind of set never holds.";
-const SET_LIST: &str = "list(): T[] # A new plain array of the names held.";
 pub const SET_CONSTRUCTORS: &[&str] = &["(...: string): Set<string>"];
 
-pub fn set_methods_of(name_type: &str) -> Vec<Vec<String>> {
-    [SET_HAS, SET_LIST].map(|signature| vec![signature.replace(": T", &format!(": {name_type}"))]).to_vec()
+pub fn set_method_signatures(name_type: &str) -> Vec<Vec<String>> {
+    [
+        format!("has(name: {name_type}): boolean # false for a name this kind of set never holds."),
+        format!("to_list(): List<{name_type}> # A new List of the names held."),
+    ]
+    .map(|signature| vec![signature])
+    .to_vec()
 }
 
 pub fn set_base_class() -> ClassTypedef {
-    ClassTypedef {
-        name: "Set<T>".to_owned(),
-        methods: [SET_HAS, SET_LIST].map(|signature| vec![signature.to_owned()]).to_vec(),
-        constructors: SET_CONSTRUCTORS.to_vec(),
-        ..Default::default()
-    }
+    ClassTypedef { name: "Set<T>".to_owned(), methods: set_method_signatures("T"), constructors: SET_CONSTRUCTORS.to_vec(), ..Default::default() }
 }
 
 fn sorted_names_of(set: &AnyUserData) -> Option<Vec<String>> {
-    let held: Vec<Value> = set.call_method("list", ()).ok()?;
+    let held: Vec<Value> = set.call_method("to_list", ()).ok()?;
     let mut names = held.iter().map(Value::to_string).collect::<mlua::Result<Vec<_>>>().ok()?;
     names.sort();
     Some(names)
@@ -44,8 +42,8 @@ where
     V: FromLua + IntoLua + PartialEq + 'static,
 {
     describe_parent(|| format!("Set<{element_type}>"));
-    methods.add_method(signature_name(SET_HAS), move |lua, this, value: Value| Ok(V::from_lua(value, lua).is_ok_and(|value| held(this).contains(&value))));
-    methods.add_method(signature_name(SET_LIST), move |_, this, ()| Ok(held(this)));
+    methods.add_method("has", move |lua, this, value: Value| Ok(V::from_lua(value, lua).is_ok_and(|value| held(this).contains(&value))));
+    methods.add_method("to_list", move |lua, this, ()| list_of(lua, held(this).into_iter().map(|value| value.into_lua(lua))));
     methods.add_meta_function(MetaMethod::Eq, |_, (left, right): (AnyUserData, AnyUserData)| {
         Ok(match (sorted_names_of(&left), sorted_names_of(&right)) {
             (Some(left), Some(right)) => left == right,
@@ -132,7 +130,7 @@ mod tests {
         let lua = lua_with_constructors();
         let (field, has, missing): (bool, bool, bool) = eval(&lua, r#"local m = Modifiers("ctrl") return m.ctrl, m:has("ctrl"), m:has("nothing")"#);
         assert_eq!((field, has, missing), (true, true, false));
-        let (held, not_held, listed): (bool, bool, String) = eval(&lua, r#"local s = Set("a", "b", "a") return s.a, s.c, table.concat(s:list(), ",")"#);
+        let (held, not_held, listed): (bool, bool, String) = eval(&lua, r#"local s = Set("a", "b", "a") return s.a, s.c, table.concat(s:to_list(), ",")"#);
         assert_eq!((held, not_held, listed.as_str()), (true, false, "a,b"));
     }
 
@@ -148,7 +146,7 @@ mod tests {
     #[test]
     fn modifiers_list_in_one_order() {
         let lua = lua_with_constructors();
-        let listed: String = eval(&lua, r#"return table.concat(Modifiers("altgr", "shift", "super"):list(), ",")"#);
+        let listed: String = eval(&lua, r#"return table.concat(Modifiers("altgr", "shift", "super"):to_list(), ",")"#);
         assert_eq!(listed, "shift,super,altgr");
     }
 

@@ -22,8 +22,8 @@ use crate::{
             field_setter::add_field_setter,
             geometry::{LuaPoint, LuaSize},
             input::seats::Seat as LuaSeat,
-            list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
+            readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
             window::{
                 events::{WINDOW_EVENTS, WindowListeners},
@@ -67,7 +67,7 @@ impl UserData for WindowList {
             this.events.add_function(lua, event_name, handler)
         });
 
-        add_list_methods(methods, "Window", |_| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect())));
+        add_readonly_list_methods(methods, "Window", |_| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect())));
 
         methods.add_typed_method("id(id: integer): Window?", |_, _, id: u64| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.windows().cloned().map(Window).find(|window| window.id() == id)))

@@ -17,6 +17,7 @@ use crate::{
             },
             insets,
             layers::LayerListeners,
+            list::{LIST_CONSTRUCTORS, create_list_constructor},
             name_set::{NameSet, SET_CONSTRUCTORS},
             process, timers,
             window::events::WindowListeners,
@@ -73,6 +74,7 @@ impl HazelLua {
         set_constructor(&self.lua, "Point", POINT_CONSTRUCTORS, LuaPoint::create_ctor(&self.lua)?)?;
         set_constructor(&self.lua, "Size", SIZE_CONSTRUCTORS, LuaSize::create_ctor(&self.lua)?)?;
         set_constructor(&self.lua, "Rect", RECT_CONSTRUCTORS, LuaRect::create_ctor(&self.lua)?)?;
+        set_constructor(&self.lua, "List", LIST_CONSTRUCTORS, create_list_constructor(&self.lua)?)?;
         set_constructor(&self.lua, "Set", SET_CONSTRUCTORS, NameSet::create_constructor(&self.lua)?)?;
         set_constructor(&self.lua, "Modifiers", MODIFIERS_CONSTRUCTORS, Modifiers::create_constructor(&self.lua)?)?;
 

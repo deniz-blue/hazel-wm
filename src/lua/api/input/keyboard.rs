@@ -223,7 +223,7 @@ mod tests {
         let (by_value, by_name, field, missing, listed): (bool, bool, bool, bool, String) = lua
             .load(
                 r#"return held:has(Key.w), held:has("Shift_L"), held.w, held.Escape,
-                tostring(held:list()[1]) .. "," .. tostring(held:list()[2])"#,
+                tostring(held:to_list()[1]) .. "," .. tostring(held:to_list()[2])"#,
             )
             .eval()
             .unwrap();

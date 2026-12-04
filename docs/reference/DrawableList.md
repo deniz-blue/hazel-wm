@@ -13,7 +13,7 @@ What each list's drawables are placed against:
 
 In the two boxes of size 0, `right` and `bottom` measure from the point, so `right = 0, width = 40` ends at the point.
 
-- Removing from a list while looping over it with `ipairs` skips items. Loop over [`drawables:all()`](./ReadonlyList#all) for that.
+- Removing from a list while looping over it with `ipairs` skips items. Loop over [`drawables:to_list()`](./ReadonlyList#to_list) for that.
 - A window's list goes when the window does, after its close animation. An output's list goes with the output.
 - A reload empties every list for the new config to fill, except for [drawables kept in data](./Drawable#reloading), which stay where they were. If the new config fails to load, the old lists come back.
 
@@ -30,7 +30,7 @@ Replaces the list's contents with `drawables`, in that order. Works the same on 
 ```lua
 local shadow = DrawableRect({ left = -8, right = -8, top = -8, bottom = -8, z = -2, radius = 14, color = "#00000040" })
 local outline = DrawableRect({ left = -1, right = -1, top = -1, bottom = -1, z = -1, radius = 8, border_width = 1, border_color = "#ffffff30" })
-local before = window.drawables:all()
+local before = window.drawables:to_list()
 window.drawables = { shadow, outline }
 window.drawables = before
 ```

@@ -23,12 +23,14 @@ where
     M: UserDataMethods<T>,
 {
     methods.add_meta_method(MetaMethod::ToString, move |lua, this, ()| text(lua, this));
-    methods.add_typed_operator(MetaMethod::Concat, "concat(other: any): string", |lua, (left, right): (Value, Value)| {
-        let tostring: mlua::Function = lua.globals().get("tostring")?;
-        let left: String = tostring.call(left)?;
-        let right: String = tostring.call(right)?;
-        Ok(format!("{left}{right}"))
-    });
+    methods.add_typed_operator(MetaMethod::Concat, "concat(other: any): string", |lua, (left, right): (Value, Value)| concatenated_texts(lua, left, right));
+}
+
+pub fn concatenated_texts(lua: &Lua, left: Value, right: Value) -> mlua::Result<String> {
+    let tostring: mlua::Function = lua.globals().get("tostring")?;
+    let left: String = tostring.call(left)?;
+    let right: String = tostring.call(right)?;
+    Ok(format!("{left}{right}"))
 }
 
 pub fn add_display_as_text<T: Display + 'static, M: UserDataMethods<T>>(methods: &mut M) {

@@ -82,7 +82,7 @@ end)
 
 Timer.every(1000, function()
 	local now = os.date("%H:%M")
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		if output.data.clock then output.data.clock.text = now end
 	end
 end)
@@ -110,7 +110,7 @@ local function new_dots()
 end
 
 local function light_dots(current)
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		for number, dot in ipairs(output.data.workspace_dots or {}) do
 			dot.color = Animated.tween(number == current and "#eceff4" or "#eceff440", 150)
 		end
@@ -191,7 +191,7 @@ end)
 
 Timer.every(1000, function()
 	local now = os.date("%H:%M")
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		if output.data.clock then output.data.clock.text = now end
 	end
 end)
@@ -207,7 +207,7 @@ local function new_dots()
 end
 
 local function light_dots(current)
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		for number, dot in ipairs(output.data.workspace_dots or {}) do
 			dot.color = Animated.tween(number == current and "#eceff4" or "#eceff440", 150)
 		end

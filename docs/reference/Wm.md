@@ -150,7 +150,7 @@ After every load, once the config has heard about every output, window and layer
 
 ```lua
 wm:on("ready", function()
-	for _, existing in ipairs(wm.windows:all()) do
+	for _, existing in ipairs(wm.windows:to_list()) do
 		print("window", existing.id, existing.app_id)
 	end
 end)

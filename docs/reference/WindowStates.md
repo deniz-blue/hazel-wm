@@ -43,12 +43,12 @@ Whether the state is set, even if the app hasn't caught up yet.
 local maximized = window.states:has("maximized")
 ```
 
-### `states:list() -> string[]` {#list}
+### `states:to_list() -> List<string>` {#to_list}
 
-Every state that is set, as a new table of names.
+Every state that is set, in a new List.
 
 ```lua
-print(table.concat(window.states:list(), ", "))
+print(table.concat(window.states:to_list(), ", "))
 ```
 
 ### `states:set(name: string, enabled: boolean) -> nil` {#set}

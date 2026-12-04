@@ -27,14 +27,15 @@ use crate::{
             },
             insets::LuaInsets,
             layers::{LAYER_ANCHOR, Layer, LayerList},
-            list::{list_base_class, list_methods_of},
-            name_set::{set_base_class, set_methods_of},
+            list::{list_class, list_method_signatures},
+            name_set::{set_base_class, set_method_signatures},
             named_values::names,
             output::{
                 Output, OutputList,
                 modes::{OUTPUT_MODE, TRANSFORMS},
             },
             process::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
+            readonly_list::readonly_list_base_class,
             session_lock::{LockSurface, SessionLock},
             text::TEXT_METRICS,
             timers::Timer,
@@ -123,7 +124,8 @@ pub fn catalogue() -> Vec<Typedef> {
         userdata::<Wm>("Wm"),
         shape(&OVERRUN_INFO),
         userdata::<Timer>("Timer"),
-        Typedef::Class(list_base_class()),
+        Typedef::Class(readonly_list_base_class()),
+        Typedef::Class(list_class()),
         Typedef::Class(set_base_class()),
         shape(&TEXT_METRICS),
         shape(&FONT),
@@ -182,7 +184,7 @@ pub fn catalogue() -> Vec<Typedef> {
 }
 
 pub fn base_classes() -> Vec<ClassTypedef> {
-    vec![list_base_class(), set_base_class(), drawable_base_class()]
+    vec![readonly_list_base_class(), set_base_class(), drawable_base_class()]
 }
 
 pub fn userdata_class_typedef(class: &UserdataClass, constructors: Vec<&'static str>) -> ClassTypedef {
@@ -196,11 +198,11 @@ pub fn userdata_class_typedef(class: &UserdataClass, constructors: Vec<&'static 
             Description::Events(events) => typedef.events = Some(events),
             Description::Parent(parent) => {
                 if let Some(item_type) = parent.strip_prefix("ReadonlyList<").and_then(|rest| rest.strip_suffix('>')) {
-                    typedef.methods.extend(list_methods_of(item_type));
-                    typedef.integer_index_type = Some(item_type.to_owned());
+                    typedef.methods.extend(list_method_signatures(item_type, item_type));
+                    typedef.integer_index_type = Some(format!("{item_type}?"));
                 }
                 if let Some(name_type) = parent.strip_prefix("Set<").and_then(|rest| rest.strip_suffix('>')) {
-                    typedef.methods.extend(set_methods_of(name_type));
+                    typedef.methods.extend(set_method_signatures(name_type));
                 }
                 typedef.parent = Some(parent);
             }

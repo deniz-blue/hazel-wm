@@ -59,7 +59,7 @@ See [`hazel errors`](/reference/socket#errors).
 
 ```sh
 hazel eval '#wm.windows'
-hazel eval 'local ids = {} for _, window in ipairs(wm.windows:all()) do ids[#ids + 1] = window.app_id end return ids'
+hazel eval 'return wm.windows:map(function(window) return window.app_id end)'
 ```
 
 It sees the same `wm` the config does, so it is the quickest way to find an app id for a window rule, an output's name, or what's in `wm.data`:

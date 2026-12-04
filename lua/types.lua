@@ -257,9 +257,52 @@ function Timer:cancel() end
 ---@operator len: integer
 local ReadonlyList = {}
 
---- A new plain array of the items; changing it changes nothing else.
----@return T[]
-function ReadonlyList:all() end
+--- A new List of the items; changing it changes nothing else.
+---@return List<T>
+function ReadonlyList:to_list() end
+
+--- The first item `fn` returns true for.
+---@param fn fun(item: T): boolean
+---@return T?
+function ReadonlyList:find(fn) end
+
+--- A new List of the items `fn` returns true for.
+---@param fn fun(item: T): boolean
+---@return List<T>
+function ReadonlyList:filter(fn) end
+
+--- A new List of what `fn` returns for each item.
+---@generic U
+---@param fn fun(item: T): U
+---@return List<U>
+function ReadonlyList:map(fn) end
+
+---@class List<T> : ReadonlyList<T>
+---@field [integer] T
+---@operator len: integer
+---@operator concat(any): string
+---@overload fun(items: T[]?): List<T>
+List = {}
+
+--- A new List of the items; changing it changes nothing else.
+---@return List<T>
+function List:to_list() end
+
+--- The first item `fn` returns true for.
+---@param fn fun(item: any): boolean
+---@return T?
+function List:find(fn) end
+
+--- A new List of the items `fn` returns true for.
+---@param fn fun(item: any): boolean
+---@return List<T>
+function List:filter(fn) end
+
+--- A new List of what `fn` returns for each item.
+---@generic U
+---@param fn fun(item: any): U
+---@return List<U>
+function List:map(fn) end
 
 ---@class Set<T>
 ---@overload fun(...: string): Set<string>
@@ -270,9 +313,9 @@ Set = {}
 ---@return boolean
 function Set:has(name) end
 
---- A new plain array of the names held.
----@return T[]
-function Set:list() end
+--- A new List of the names held.
+---@return List<T>
+function Set:to_list() end
 
 ---@class TextMetrics
 ---@field width number
@@ -389,9 +432,25 @@ function Input:on(event, callback) end
 ---@operator concat(any): string
 local SeatList = {}
 
---- A new plain array of the items; changing it changes nothing else.
----@return Seat[]
-function SeatList:all() end
+--- A new List of the items; changing it changes nothing else.
+---@return List<Seat>
+function SeatList:to_list() end
+
+--- The first item `fn` returns true for.
+---@param fn fun(item: Seat): boolean
+---@return Seat?
+function SeatList:find(fn) end
+
+--- A new List of the items `fn` returns true for.
+---@param fn fun(item: Seat): boolean
+---@return List<Seat>
+function SeatList:filter(fn) end
+
+--- A new List of what `fn` returns for each item.
+---@generic U
+---@param fn fun(item: Seat): U
+---@return List<U>
+function SeatList:map(fn) end
 
 ---@return Seat?
 function SeatList:default() end
@@ -405,9 +464,25 @@ function SeatList:name(name) end
 ---@operator concat(any): string
 local InputDeviceList = {}
 
---- A new plain array of the items; changing it changes nothing else.
----@return InputDevice[]
-function InputDeviceList:all() end
+--- A new List of the items; changing it changes nothing else.
+---@return List<InputDevice>
+function InputDeviceList:to_list() end
+
+--- The first item `fn` returns true for.
+---@param fn fun(item: InputDevice): boolean
+---@return InputDevice?
+function InputDeviceList:find(fn) end
+
+--- A new List of the items `fn` returns true for.
+---@param fn fun(item: InputDevice): boolean
+---@return List<InputDevice>
+function InputDeviceList:filter(fn) end
+
+--- A new List of what `fn` returns for each item.
+---@generic U
+---@param fn fun(item: InputDevice): U
+---@return List<U>
+function InputDeviceList:map(fn) end
 
 ---@param id integer
 ---@return InputDevice?
@@ -452,9 +527,9 @@ local InputCapabilities = {}
 ---@return boolean
 function InputCapabilities:has(name) end
 
---- A new plain array of the names held.
----@return InputCapability[]
-function InputCapabilities:list() end
+--- A new List of the names held.
+---@return List<InputCapability>
+function InputCapabilities:to_list() end
 
 ---@class ShortcutsInhibitor
 ---@field is_active boolean
@@ -471,9 +546,25 @@ function ShortcutsInhibitor:deactivate() end
 ---@operator concat(any): string
 local OutputList = {}
 
---- A new plain array of the items; changing it changes nothing else.
----@return Output[]
-function OutputList:all() end
+--- A new List of the items; changing it changes nothing else.
+---@return List<Output>
+function OutputList:to_list() end
+
+--- The first item `fn` returns true for.
+---@param fn fun(item: Output): boolean
+---@return Output?
+function OutputList:find(fn) end
+
+--- A new List of the items `fn` returns true for.
+---@param fn fun(item: Output): boolean
+---@return List<Output>
+function OutputList:filter(fn) end
+
+--- A new List of what `fn` returns for each item.
+---@generic U
+---@param fn fun(item: Output): U
+---@return List<U>
+function OutputList:map(fn) end
 
 ---@param point Point
 ---@return Output[]
@@ -732,9 +823,9 @@ Modifiers = {}
 ---@return boolean
 function Modifiers:has(name) end
 
---- A new plain array of the names held.
----@return ModifierName[]
-function Modifiers:list() end
+--- A new List of the names held.
+---@return List<ModifierName>
+function Modifiers:to_list() end
 
 ---@class LockKeys : Set<LockKeyName>
 ---@field caps_lock boolean
@@ -747,9 +838,9 @@ local LockKeys = {}
 ---@return boolean
 function LockKeys:has(name) end
 
---- A new plain array of the names held.
----@return LockKeyName[]
-function LockKeys:list() end
+--- A new List of the names held.
+---@return List<LockKeyName>
+function LockKeys:to_list() end
 
 ---@class KeysymSet : Set<Keysym>
 ---@operator concat(any): string
@@ -760,9 +851,9 @@ local KeysymSet = {}
 ---@return boolean
 function KeysymSet:has(name) end
 
---- A new plain array of the names held.
----@return Keysym[]
-function KeysymSet:list() end
+--- A new List of the names held.
+---@return List<Keysym>
+function KeysymSet:to_list() end
 
 ---@class MouseButtonSet : Set<MouseButton>
 ---@field Left boolean
@@ -778,9 +869,9 @@ local MouseButtonSet = {}
 ---@return boolean
 function MouseButtonSet:has(name) end
 
---- A new plain array of the names held.
----@return MouseButton[]
-function MouseButtonSet:list() end
+--- A new List of the names held.
+---@return List<MouseButton>
+function MouseButtonSet:to_list() end
 
 ---@class OutputMode
 ---@field size Size
@@ -817,9 +908,25 @@ function Output:remove() end
 ---@operator concat(any): string
 local WindowList = {}
 
---- A new plain array of the items; changing it changes nothing else.
----@return Window[]
-function WindowList:all() end
+--- A new List of the items; changing it changes nothing else.
+---@return List<Window>
+function WindowList:to_list() end
+
+--- The first item `fn` returns true for.
+---@param fn fun(item: Window): boolean
+---@return Window?
+function WindowList:find(fn) end
+
+--- A new List of the items `fn` returns true for.
+---@param fn fun(item: Window): boolean
+---@return List<Window>
+function WindowList:filter(fn) end
+
+--- A new List of what `fn` returns for each item.
+---@generic U
+---@param fn fun(item: Window): U
+---@return List<U>
+function WindowList:map(fn) end
 
 ---@param id integer
 ---@return Window?
@@ -980,9 +1087,9 @@ local WindowStates = {}
 ---@return boolean
 function WindowStates:has(name) end
 
---- A new plain array of the names held.
----@return WindowState[]
-function WindowStates:list() end
+--- A new List of the names held.
+---@return List<WindowState>
+function WindowStates:to_list() end
 
 ---@param name WindowState
 ---@param enabled boolean
@@ -1003,9 +1110,25 @@ function WindowDragRequest:prevent_default() end
 ---@operator concat(any): string
 local LayerList = {}
 
---- A new plain array of the items; changing it changes nothing else.
----@return Layer[]
-function LayerList:all() end
+--- A new List of the items; changing it changes nothing else.
+---@return List<Layer>
+function LayerList:to_list() end
+
+--- The first item `fn` returns true for.
+---@param fn fun(item: Layer): boolean
+---@return Layer?
+function LayerList:find(fn) end
+
+--- A new List of the items `fn` returns true for.
+---@param fn fun(item: Layer): boolean
+---@return List<Layer>
+function LayerList:filter(fn) end
+
+--- A new List of what `fn` returns for each item.
+---@generic U
+---@param fn fun(item: Layer): U
+---@return List<U>
+function LayerList:map(fn) end
 
 ---@param id integer
 ---@return Layer?
@@ -1224,9 +1347,25 @@ DrawableWindow = {}
 ---@operator concat(any): string
 local DrawableList = {}
 
---- A new plain array of the items; changing it changes nothing else.
----@return Drawable[]
-function DrawableList:all() end
+--- A new List of the items; changing it changes nothing else.
+---@return List<Drawable>
+function DrawableList:to_list() end
+
+--- The first item `fn` returns true for.
+---@param fn fun(item: Drawable): boolean
+---@return Drawable?
+function DrawableList:find(fn) end
+
+--- A new List of the items `fn` returns true for.
+---@param fn fun(item: Drawable): boolean
+---@return List<Drawable>
+function DrawableList:filter(fn) end
+
+--- A new List of what `fn` returns for each item.
+---@generic U
+---@param fn fun(item: Drawable): U
+---@return List<U>
+function DrawableList:map(fn) end
 
 ---@param drawable Drawable
 function DrawableList:add(drawable) end

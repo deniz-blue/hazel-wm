@@ -8,7 +8,7 @@ Implements: <ReferenceIcon page="ReadonlyList" /> [`ReadonlyList<Window>`](./Rea
 - A window is in the list from when the app creates it, before it has content, until it closes.
 
 ```lua
-for _, window in ipairs(wm.windows:all()) do
+for _, window in ipairs(wm.windows:to_list()) do
 	if window.app_id == "foot" then
 		window.box.opacity = 0.95
 	end

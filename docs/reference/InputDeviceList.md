@@ -8,7 +8,7 @@ Implements: <ReferenceIcon page="ReadonlyList" /> [`ReadonlyList<InputDevice>`](
 - After a reload the devices are already there, and `new_device` fires for each of them once the config has run.
 
 ```lua
-for _, device in ipairs(wm.input.devices:all()) do
+for _, device in ipairs(wm.input.devices:to_list()) do
 	print(device.name, device.seat and device.seat.name)
 end
 ```

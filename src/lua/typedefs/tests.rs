@@ -120,8 +120,7 @@ fn every_global_set_up_for_lua_is_described() {
 #[test]
 fn every_global_class_is_a_described_class() {
     let described = global_descriptions();
-    let mut classes: BTreeSet<String> = userdata_classes().iter().map(|class| class.name.to_owned()).collect();
-    classes.extend(base_classes().into_iter().map(|class| class.name.split('<').next().unwrap_or_default().to_owned()));
+    let (_, classes) = type_names_used_and_defined();
     for class in described.class_functions.keys().chain(described.constructors.keys()) {
         assert!(classes.contains(*class), "the global {class} has no class of that name");
     }
@@ -187,7 +186,7 @@ fn every_type_named_in_the_typedefs_is_defined() {
     let (used, defined) = type_names_used_and_defined();
     for lua_type in &used {
         for name in capitalised_words(lua_type) {
-            assert!(name == "T" || defined.contains(name), "{name} is used but never defined, in {lua_type}");
+            assert!(["T", "U"].contains(&name) || defined.contains(name), "{name} is used but never defined, in {lua_type}");
         }
     }
 }

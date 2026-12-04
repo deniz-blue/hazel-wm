@@ -8,6 +8,7 @@
 - <ReferenceIcon page="Rect" /> [`Rect`](./Rect#constructors)
 - <ReferenceIcon page="Insets" /> [`Insets`](./Insets#constructors)
 - <ReferenceIcon page="Color" /> [`Color`](./Color#constructors)
+- <ReferenceIcon page="List" /> [`List`](./List#new)
 - <ReferenceIcon page="Set" /> [`Set`](./Set#constructors)
 - <ReferenceIcon page="Modifiers" /> [`Modifiers`](./Modifiers#constructors)
 - <ReferenceIcon page="Animated" /> [`Animated`](./Animated)

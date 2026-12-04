@@ -259,7 +259,7 @@ function arrange.refresh(output, animated)
 			place(window, "tiled", arrange.content_for_frame(rects[index], "tiled"), animated)
 		end
 	end
-	for _, window in ipairs(wm.windows:all()) do
+	for _, window in ipairs(wm.windows:to_list()) do
 		local entry = arrange.entry(window)
 		if entry and entry.output == output and not entry.minimized then
 			if entry.fullscreen then
@@ -272,7 +272,7 @@ function arrange.refresh(output, animated)
 end
 
 function arrange.refresh_all(animated)
-	for _, output in ipairs(wm.outputs:all()) do arrange.refresh(output, animated) end
+	for _, output in ipairs(wm.outputs:to_list()) do arrange.refresh(output, animated) end
 end
 
 function arrange.set_mode(output, mode)
@@ -348,7 +348,7 @@ function arrange.neighbor(window, direction)
 	if not from then return nil end
 	local dx, dy = directions[direction][1], directions[direction][2]
 	local best, best_score
-	for _, other in ipairs(wm.windows:all()) do
+	for _, other in ipairs(wm.windows:to_list()) do
 		local to = other ~= window and arrange.entry(other) and other.box.visible and arrange.target_rect(other)
 		if to then
 			local offset = to:center() - from:center()
@@ -477,7 +477,7 @@ end
 
 function arrange.minimized_windows()
 	local result = {}
-	for _, window in ipairs(wm.windows:all()) do
+	for _, window in ipairs(wm.windows:to_list()) do
 		local entry = arrange.entry(window)
 		if entry and entry.minimized then result[#result + 1] = window end
 	end
@@ -492,7 +492,7 @@ end
 
 function arrange.windows()
 	local result = {}
-	for _, window in ipairs(wm.windows:all()) do
+	for _, window in ipairs(wm.windows:to_list()) do
 		if arrange.entry(window) then result[#result + 1] = window end
 	end
 	return result
@@ -565,7 +565,7 @@ end
 wm.windows:on("new_window", adopt)
 
 local function adopt_homeless_windows(output)
-	for _, window in ipairs(wm.windows:all()) do
+	for _, window in ipairs(wm.windows:to_list()) do
 		if arrange.entry(window) and not arrange.output_of(window) then arrange.move_to_output(window, output) end
 	end
 end
@@ -582,7 +582,7 @@ wm.outputs:on("changed", function(output)
 	local area = output.area
 	if state.area then
 		local offset = offset_between(state.area, area)
-		for _, window in ipairs(wm.windows:all()) do
+		for _, window in ipairs(wm.windows:to_list()) do
 			local entry = arrange.entry(window)
 			if entry and entry.output == output and entry.floating then
 				entry.floating = entry.floating + offset
@@ -595,11 +595,11 @@ end)
 
 wm.outputs:on("removed", function(output)
 	local target
-	for _, other in ipairs(wm.outputs:all()) do
+	for _, other in ipairs(wm.outputs:to_list()) do
 		if other ~= output then target = other break end
 	end
 	if not target then return end
-	for _, window in ipairs(wm.windows:all()) do
+	for _, window in ipairs(wm.windows:to_list()) do
 		local entry = arrange.entry(window)
 		if entry and entry.output == output then arrange.move_to_output(window, target) end
 	end

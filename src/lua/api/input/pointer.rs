@@ -275,7 +275,7 @@ mod tests {
         let (by_value, by_code, by_name, middle, listed, same): (bool, bool, bool, bool, String, bool) = lua
             .load(
                 r#"return held:has(Button.Left), held:has(272), held.Right, held.Middle,
-                table.concat((function() local t = {} for _, b in ipairs(held:list()) do t[#t + 1] = tostring(b) end return t end)(), ","),
+                table.concat((function() local t = {} for _, b in ipairs(held:to_list()) do t[#t + 1] = tostring(b) end return t end)(), ","),
                 held == Set("Left", "Right")"#,
             )
             .eval()

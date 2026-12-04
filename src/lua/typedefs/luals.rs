@@ -44,6 +44,9 @@ fn write_function(out: &mut String, owner: &str, separator: char, signatures: &[
     let [first, overloads @ ..] = signatures else { return };
     let signature = parsed(FunctionSignature::parse(first.as_ref()));
     write_description(out, signature.description);
+    if let Some(generics) = signature.generics {
+        let _ = writeln!(out, "---@generic {generics}");
+    }
     for param in &signature.params {
         let _ = writeln!(out, "---@param {} {}", param.name, param.lua_type);
     }
@@ -103,7 +106,7 @@ impl ClassTypedef {
             }
         }
         if let Some(item_type) = &self.integer_index_type {
-            let _ = writeln!(out, "---@field [integer] {item_type}?");
+            let _ = writeln!(out, "---@field [integer] {item_type}");
         }
         for operator in &self.operators {
             let operator = parsed(FunctionSignature::parse(operator));

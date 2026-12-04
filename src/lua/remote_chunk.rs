@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use mlua::{Function, Lua, Table, Value};
 
-use crate::lua::instruction_budget::run_lua_entry;
+use crate::lua::{api::list::is_list, instruction_budget::run_lua_entry};
 
 const REMOTE_CHUNK_SOURCE: &str = "socket";
 const SHOWN_TABLE_DEPTH: usize = 3;
@@ -20,8 +20,7 @@ pub fn run_remote_chunk(lua: &Lua, chunk: &str) -> Result<String, String> {
     run_lua_entry(lua, REMOTE_CHUNK_SOURCE, || {
         let function = compile_remote_chunk(lua, chunk)?;
         let results = call_packing_results(lua, &function)?;
-        let tostring: Function = lua.globals().get("tostring")?;
-        let shown = results.iter().map(|value| show_value(&tostring, value, true)).collect::<mlua::Result<Vec<_>>>()?;
+        let shown = results.iter().map(|value| show_value(lua, value, true)).collect::<mlua::Result<Vec<_>>>()?;
         Ok(shown.join("\t"))
     })
     .map_err(|error| error.to_string())
@@ -36,16 +35,20 @@ fn call_packing_results(lua: &Lua, function: &Function) -> mlua::Result<Vec<Valu
     (1..=count).map(|index| packed.raw_get(index)).collect()
 }
 
-fn show_value(tostring: &Function, value: &Value, at_top: bool) -> mlua::Result<String> {
+fn shows_contents(lua: &Lua, table: &Table) -> bool {
+    table.metatable().is_none() || is_list(lua, table)
+}
+
+fn show_value(lua: &Lua, value: &Value, at_top: bool) -> mlua::Result<String> {
     match value {
         Value::String(text) if at_top => Ok(text.to_string_lossy()),
         Value::String(text) => Ok(format!("{:?}", text.to_string_lossy())),
-        Value::Table(table) if table.metatable().is_none() => {
+        Value::Table(table) if shows_contents(lua, table) => {
             let mut shown = String::new();
-            show_table(tostring, table, 0, &mut HashSet::new(), &mut shown)?;
+            show_table(lua, table, 0, &mut HashSet::new(), &mut shown)?;
             Ok(shown)
         }
-        other => tostring.call::<String>(other),
+        other => lua.globals().get::<Function>("tostring")?.call::<String>(other),
     }
 }
 
@@ -55,7 +58,7 @@ fn is_identifier(key: &str) -> bool {
         && characters.all(|character| character.is_ascii_alphanumeric() || character == '_')
 }
 
-fn show_table(tostring: &Function, table: &Table, depth: usize, seen: &mut HashSet<usize>, shown: &mut String) -> mlua::Result<()> {
+fn show_table(lua: &Lua, table: &Table, depth: usize, seen: &mut HashSet<usize>, shown: &mut String) -> mlua::Result<()> {
     if !seen.insert(table.to_pointer() as usize) {
         shown.push_str("{ <cycle> }");
         return Ok(());
@@ -67,7 +70,7 @@ fn show_table(tostring: &Function, table: &Table, depth: usize, seen: &mut HashS
     let length = table.raw_len();
     let mut items = vec![];
     for index in 1..=length.min(SHOWN_TABLE_ITEMS) {
-        items.push(show_nested(tostring, &table.raw_get(index)?, depth, seen)?);
+        items.push(show_nested(lua, &table.raw_get(index)?, depth, seen)?);
     }
     let mut named = vec![];
     for pair in table.pairs::<Value, Value>() {
@@ -80,14 +83,14 @@ fn show_table(tostring: &Function, table: &Table, depth: usize, seen: &mut HashS
         }
         let key = match &key {
             Value::String(text) if is_identifier(&text.to_string_lossy()) => text.to_string_lossy(),
-            other => format!("[{}]", show_nested(tostring, other, depth, seen)?),
+            other => format!("[{}]", show_nested(lua, other, depth, seen)?),
         };
         named.push((key, value));
     }
     named.sort_by(|a, b| a.0.cmp(&b.0));
     let hidden = (length.saturating_sub(SHOWN_TABLE_ITEMS)) + named.len().saturating_sub(SHOWN_TABLE_ITEMS.saturating_sub(items.len()));
     for (key, value) in named.into_iter().take(SHOWN_TABLE_ITEMS.saturating_sub(items.len())) {
-        items.push(format!("{key} = {}", show_nested(tostring, &value, depth, seen)?));
+        items.push(format!("{key} = {}", show_nested(lua, &value, depth, seen)?));
     }
     if hidden > 0 {
         items.push(format!("... {hidden} more"));
@@ -103,14 +106,14 @@ fn show_table(tostring: &Function, table: &Table, depth: usize, seen: &mut HashS
     Ok(())
 }
 
-fn show_nested(tostring: &Function, value: &Value, depth: usize, seen: &mut HashSet<usize>) -> mlua::Result<String> {
+fn show_nested(lua: &Lua, value: &Value, depth: usize, seen: &mut HashSet<usize>) -> mlua::Result<String> {
     match value {
-        Value::Table(table) if table.metatable().is_none() => {
+        Value::Table(table) if shows_contents(lua, table) => {
             let mut shown = String::new();
-            show_table(tostring, table, depth + 1, seen, &mut shown)?;
+            show_table(lua, table, depth + 1, seen, &mut shown)?;
             Ok(shown)
         }
-        other => show_value(tostring, other, false),
+        other => show_value(lua, other, false),
     }
 }
 
@@ -119,7 +122,7 @@ mod tests {
     use mlua::{LuaOptions, StdLib};
 
     use super::*;
-    use crate::lua::{event_handler::LuaEventHandler, instruction_budget::InstructionBudget};
+    use crate::lua::{api::list::create_list_constructor, event_handler::LuaEventHandler, instruction_budget::InstructionBudget};
 
     fn lua() -> Lua {
         let lua = Lua::new_with(StdLib::ALL_SAFE, LuaOptions::new().catch_rust_panics(false)).unwrap();
@@ -148,6 +151,13 @@ mod tests {
         assert_eq!(cyclic, "{ self = { <cycle> } }");
         assert_eq!(run_remote_chunk(&lua, "{{{{1}}}}").unwrap(), "{ { { { ... } } } }");
         assert!(run_remote_chunk(&lua, "local t = {} for i = 1, 80 do t[i] = i end return t").unwrap().ends_with("50, ... 30 more }"));
+    }
+
+    #[test]
+    fn a_list_is_shown_with_its_contents() {
+        let lua = lua();
+        lua.globals().set("List", create_list_constructor(&lua).unwrap()).unwrap();
+        assert_eq!(run_remote_chunk(&lua, "List({ 'a', List({ 2 }) })").unwrap(), r#"{ "a", { 2 } }"#);
     }
 
     #[test]

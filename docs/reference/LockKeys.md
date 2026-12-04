@@ -27,7 +27,7 @@ end)
 
 The same as `locks.name`. false for any other name.
 
-### `locks:list() -> string[]` {#list}
+### `locks:to_list() -> List<string>` {#to_list}
 
 The locks that are on, in the order `caps_lock`, `num_lock`.
 

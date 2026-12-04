@@ -17,9 +17,9 @@ use crate::{
         api::{
             geometry::{LuaPoint, LuaSize},
             insets::LuaInsets,
-            list::add_list_methods,
             metamethods::{add_equality_by_value, add_text_metamethods},
             output::Output as LuaOutput,
+            readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
         },
         event_handler::{ListenersById, LuaEventHandler},
@@ -55,7 +55,7 @@ impl UserData for LayerList {
             this.events.add_function(lua, event_name, handler)
         });
 
-        add_list_methods(methods, "Layer", |_| {
+        add_readonly_list_methods(methods, "Layer", |_| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel.compositor.space.outputs().flat_map(|o| layer_map_for_output(o).layers().cloned().map(Layer).collect::<Vec<_>>()).collect())
             })

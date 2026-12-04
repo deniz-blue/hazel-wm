@@ -62,7 +62,7 @@ Works with [Tiling](./layouts#tiling): a tiled window joins the layout on the ot
 
 ```lua
 local function output_after(output, step)
-	local outputs = wm.outputs:all()
+	local outputs = wm.outputs:to_list()
 	for index, each in ipairs(outputs) do
 		if each == output then return outputs[(index - 1 + step) % #outputs + 1] end
 	end
@@ -102,13 +102,10 @@ Windows on an unplugged monitor would stay where it was, out of reach. This move
 
 ```lua
 wm.outputs:on("removed", function(removed)
-	local fallback
-	for _, output in ipairs(wm.outputs:all()) do
-		if output ~= removed and output.area then fallback = output break end
-	end
+	local fallback = wm.outputs:find(function(output) return output ~= removed and output.area ~= nil end)
 	if not fallback then return end
 	local from, to = removed.area, fallback.area
-	for _, window in ipairs(wm.windows:all()) do
+	for _, window in ipairs(wm.windows:to_list()) do
 		if from:contains(window.box.position.target) then
 			window.box.position = window.box.position.target - from.position + to.position
 		end
@@ -138,7 +135,7 @@ end
 wm.outputs:on("added", set_up_output)
 
 local function output_after(output, step)
-	local outputs = wm.outputs:all()
+	local outputs = wm.outputs:to_list()
 	for index, each in ipairs(outputs) do
 		if each == output then return outputs[(index - 1 + step) % #outputs + 1] end
 	end
@@ -172,13 +169,10 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 end
 
 wm.outputs:on("removed", function(removed)
-	local fallback
-	for _, output in ipairs(wm.outputs:all()) do
-		if output ~= removed and output.area then fallback = output break end
-	end
+	local fallback = wm.outputs:find(function(output) return output ~= removed and output.area ~= nil end)
 	if not fallback then return end
 	local from, to = removed.area, fallback.area
-	for _, window in ipairs(wm.windows:all()) do
+	for _, window in ipairs(wm.windows:to_list()) do
 		if from:contains(window.box.position.target) then
 			window.box.position = window.box.position.target - from.position + to.position
 		end

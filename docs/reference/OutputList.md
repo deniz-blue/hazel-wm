@@ -107,12 +107,12 @@ The output is about to go. Its name, `area()` and the windows on it can still be
 ```lua
 wm.outputs:on("removed", function(removed)
 	local fallback
-	for _, candidate in ipairs(wm.outputs:all()) do
+	for _, candidate in ipairs(wm.outputs:to_list()) do
 		if candidate ~= removed and candidate.area then fallback = candidate break end
 	end
 	if not fallback then return end
 	local from, to = removed.area, fallback.area
-	for _, moved in ipairs(wm.windows:all()) do
+	for _, moved in ipairs(wm.windows:to_list()) do
 		if from:contains(moved.box.position.target) then
 			moved.box.position = moved.box.position.target - from.position + to.position
 		end

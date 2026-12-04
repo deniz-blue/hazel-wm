@@ -67,7 +67,7 @@ The buttons held down now.
 
 ```lua
 local dragging = pointer.buttons:has(Button.Left)
-local any_held = #pointer.buttons:list() > 0
+local any_held = #pointer.buttons:to_list() > 0
 ```
 
 ### `pointer.grabbed: boolean` <Badge type="info" text="read only" /> {#grabbed}

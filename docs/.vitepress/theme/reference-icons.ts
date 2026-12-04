@@ -1,5 +1,5 @@
 import {
-	ALargeSmall, AppWindow, Armchair, ArrowBigUpDash, Baseline, Cable, CaseSensitive, ChevronsUpDown, Clipboard,
+	ALargeSmall, AppWindow, Armchair, ArrowBigUpDash, Baseline, Brackets, Cable, CaseSensitive, ChevronsUpDown, Clipboard,
 	ClipboardPaste, Command, Crosshair, Database, Frame, Gauge, Globe, Hand, Image, Joystick, Keyboard, KeyboardOff, KeySquare, Layers,
 	LayoutDashboard, LayoutGrid, List, ListChecks, ListTree, Lock, LockKeyhole, Monitor, MonitorCog, MonitorSmartphone, Mouse,
 	MouseLeft, MousePointer2, MousePointerClick, Move, Palette, PanelTop, PenTool, PictureInPicture2, Pin, Plug, Pointer,
@@ -12,6 +12,7 @@ export const referenceIcons: Record<string, Component> = {
 	Wm: LayoutDashboard,
 	DataOwner: Database,
 	ReadonlyList: List,
+	List: Brackets,
 	Set: Shapes,
 	Point: Crosshair,
 	Size: Ruler,

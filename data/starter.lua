@@ -50,7 +50,7 @@ local function output_of(window)
 end
 
 local function focus_topmost()
-	local windows = wm.windows:all()
+	local windows = wm.windows:to_list()
 	for index = #windows, 1, -1 do
 		local window = windows[index]
 		if window.box.visible and window.has_content then return focus(window) end
@@ -163,7 +163,7 @@ local function place(window, rect, output)
 end
 
 local function arrange()
-	for _, output in ipairs(wm.outputs:all()) do
+	for _, output in ipairs(wm.outputs:to_list()) do
 		local windows = tiled_windows(output)
 		if #windows > 0 then
 			local rects = layouts[tiling.layout](output:usable_area():inset(gap), windows, gap, output)
@@ -256,7 +256,7 @@ local workspaces = wm.data.workspaces
 
 local function show_workspace(number)
 	workspaces.current = number
-	for _, window in ipairs(wm.windows:all()) do
+	for _, window in ipairs(wm.windows:to_list()) do
 		window.box.visible = (window.data.workspace or 1) == number
 	end
 	wm:emit("arrange")

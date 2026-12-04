@@ -97,7 +97,7 @@ output.position = Animated.spring(cell + Point(output.area.width, 0))
 ```lua
 local function place_side_by_side()
 	local x = 0
-	for _, placed in ipairs(wm.outputs:all()) do
+	for _, placed in ipairs(wm.outputs:to_list()) do
 		placed.position = Point(x, 0)
 		x = x + placed.area.width
 	end
@@ -119,7 +119,7 @@ True takes the output out of the layout, as if it were unplugged, while it stays
 
 - Default: false.
 - Setting it to true fires [`removed`](./OutputList#removed) first, so the same handler that moves windows off an unplugged monitor moves them off this one. Then its layers are closed, its drawables dropped, apps lose its `wl_output`, and the monitor is switched off.
-- While ignored, [`area`](#area) and [`usable_area()`](#usable_area) are nil, [`wm.outputs:under`](./OutputList#under) skips it, and it comes last in `wm.outputs:all()`. Its name, modes and properties still read.
+- While ignored, [`area`](#area) and [`usable_area()`](#usable_area) are nil, [`wm.outputs:under`](./OutputList#under) skips it, and it comes last in `wm.outputs:to_list()`. Its name, modes and properties still read.
 - Setting `mode`, `scale`, `position` or `transform` while ignored keeps the value for when it comes back, without firing `changed`.
 - Setting it back to false puts the output where it was and fires [`added`](./OutputList#added).
 - A tool such as `wlr-randr --output DP-1 --off` sets it too.
@@ -139,7 +139,7 @@ False switches the monitor off. Unlike [`ignored`](#ignored), the output keeps i
 - Idle and power tools set it through the wlr output power protocol, `wlopm` for example.
 
 ```lua
-for _, output in ipairs(wm.outputs:all()) do output.powered = false end
+for _, output in ipairs(wm.outputs:to_list()) do output.powered = false end
 ```
 
 ### `output.drawables: DrawableList` {#drawables}

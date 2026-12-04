@@ -19,6 +19,7 @@ pub mod option_tables;
 pub mod output;
 pub mod process;
 pub mod process_observers;
+pub mod readonly_list;
 pub mod session_lock;
 pub mod text;
 pub mod timers;

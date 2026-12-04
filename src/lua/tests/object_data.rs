@@ -325,17 +325,17 @@ fn drawables_kept_in_data_stay_in_their_lists_through_a_reload_and_the_others_go
         r#"
         local parts, panel = window().data.parts, wm.data.panel
         assert(panel == wm.data.again and parts.title.text == "kept")
-        local listed = window().drawables:all()
+        local listed = window().drawables:to_list()
         assert(#listed == 2 and listed[1] == parts.below and listed[2] == parts.title)
-        assert(#output().drawables:all() == 1 and output().drawables[1] == panel)
-        assert(#wm.drawables:all() == 1 and wm.drawables[1] == panel)
+        assert(#output().drawables:to_list() == 1 and output().drawables[1] == panel)
+        assert(#wm.drawables:to_list() == 1 and wm.drawables[1] == panel)
         assert(seat().pointer.cursor.drawables[1] == parts.title)
         window().data.parts, wm.data.panel, wm.data.again = nil, nil, nil
         "#,
     );
     session.reload();
     session.run(HANDLES);
-    session.run("assert(#window().drawables:all() == 0 and #output().drawables:all() == 0 and #wm.drawables:all() == 0)");
+    session.run("assert(#window().drawables:to_list() == 0 and #output().drawables:to_list() == 0 and #wm.drawables:to_list() == 0)");
 }
 
 #[test]
@@ -346,7 +346,7 @@ fn a_config_that_fails_to_load_leaves_carried_drawables_as_they_were() {
     fs::write(session.dir.join("main.lua"), broken).expect("main.lua");
     session.reload();
     session.server.hazel.compositor.lua_errors.borrow().report(Instant::now()).unwrap_err();
-    assert!(session.evaluate("return #wm.drawables:all() == 2 and wm.drawables[1] == wm.data.panel and wm.data.panel.width.target == 20").unwrap());
+    assert!(session.evaluate("return #wm.drawables:to_list() == 2 and wm.drawables[1] == wm.data.panel and wm.data.panel.width.target == 20").unwrap());
 }
 
 #[test]
@@ -369,7 +369,7 @@ fn a_carried_drawable_outlives_its_window_without_a_list_and_a_picture_of_a_gone
     session.reload();
     session.run(
         r"
-        assert(#wm.drawables:all() == 1 and wm.drawables[1] == wm.data.picture)
+        assert(#wm.drawables:to_list() == 1 and wm.drawables[1] == wm.data.picture)
         assert(wm.data.picture.window == nil)
         assert(not wm.data.badge:contains(Point(0, 0)))
         wm.drawables:add(wm.data.badge)
@@ -418,4 +418,31 @@ fn a_carried_drawable_stays_on_a_window_that_is_still_animating_closed() {
     session.reload();
     assert_eq!(session.server.hazel.compositor.closing_windows.windows.len(), 1);
     assert_eq!(session.server.hazel.compositor.drawing.parents().count(), 1);
+}
+
+#[test]
+fn a_list_kept_in_data_is_still_a_list_after_a_reload() {
+    let mut session = Session::start("lists");
+    let _window = session.client_with_window();
+    session.run(HANDLES);
+    session.run(
+        r#"
+        wm.data.order = List({ window() })
+        window().data.badges = List({ DrawableRect({ width = 8, height = 8 }) })
+        window().drawables = window().data.badges
+        wm.drawables = List({ DrawableRect({ width = 20, height = 20 }), DrawableText({ text = "kept" }) })
+        wm.data.texts = wm.drawables:filter(function(drawable) return drawable.kind == "text" end)
+        "#,
+    );
+    session.run("assert(#wm.drawables == 2 and #window().drawables == 1)");
+    session.reload();
+    session.run(HANDLES);
+    session.run(
+        r"
+        assert(wm.data.order:find(function(held) return held == window() end) == window())
+        local function any() return true end
+        assert(#window().drawables == 1 and window().drawables[1] == window().data.badges:find(any))
+        assert(#wm.drawables == 1 and wm.drawables[1] == wm.data.texts:find(any))
+        ",
+    );
 }
