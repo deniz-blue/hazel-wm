@@ -7,7 +7,7 @@ use smithay::{
 
 use crate::{
     backend::{tty::HazelTtyBackend, winit::HazelWinitBackend},
-    core::{Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport},
+    core::{Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, output::is_output_powered},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -32,7 +32,6 @@ pub enum Backend {
 
 pub mod tty;
 pub mod winit;
-mod winit_capture;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ModeChange {
@@ -103,19 +102,28 @@ impl Backend {
 }
 
 impl Backend {
-    pub const fn supports_screencopy(&self) -> bool {
+    pub const fn window_output(&self) -> Option<&Output> {
         match self {
-            Self::Winit(_) => true,
-            Self::Udev(_) => false,
+            Self::Winit(backend) => Some(&backend.output),
+            Self::Udev(_) => None,
             #[cfg(test)]
-            Self::Headless => true,
+            Self::Headless => None,
         }
     }
 
-    pub const fn dmabuf_capture_support(&self) -> Option<&DmabufCaptureSupport> {
+    pub fn can_capture(&self, output: &Output, is_in_layout: bool) -> bool {
+        match self {
+            Self::Winit(backend) => is_in_layout || backend.output == *output,
+            Self::Udev(_) => is_in_layout && is_output_powered(output),
+            #[cfg(test)]
+            Self::Headless => is_in_layout && is_output_powered(output),
+        }
+    }
+
+    pub fn dmabuf_capture_support(&self, output: &Output) -> Option<&DmabufCaptureSupport> {
         match self {
             Self::Winit(backend) => backend.dmabuf_capture.as_ref(),
-            Self::Udev(_) => None,
+            Self::Udev(backend) => backend.dmabuf_capture_support(output),
             #[cfg(test)]
             Self::Headless => None,
         }

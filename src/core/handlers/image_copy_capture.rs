@@ -96,16 +96,8 @@ impl ImageCaptureState {
         }
     }
 
-    pub const fn has_pending(&self) -> bool {
-        !self.pending.is_empty()
-    }
-
-    pub fn take_all(&mut self) -> Vec<PendingFrame> {
-        std::mem::take(&mut self.pending)
-    }
-
-    pub fn take_for_output(&mut self, output: &Output) -> Vec<PendingFrame> {
-        self.pending.extract_if(.., |pending| pending.session.data::<SessionData>().is_some_and(|data| data.output.as_ref() == Some(output))).collect()
+    pub fn take_where(&mut self, is_wanted: impl Fn(&Output) -> bool) -> Vec<PendingFrame> {
+        self.pending.extract_if(.., |pending| pending.session.data::<SessionData>().and_then(|data| data.output.as_ref()).is_some_and(&is_wanted)).collect()
     }
 }
 
@@ -173,10 +165,10 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
                 let output = source.data::<Option<OutputSource>>().and_then(|source| source.as_ref()).map(|source| source.0.clone());
                 let size = output.as_ref().and_then(smithay::output::Output::current_mode).map(|mode| mode.size);
                 match (output, size) {
-                    (Some(output), Some(size)) if state.backend.supports_screencopy() => {
-                        let session =
-                            data_init.init(session, SessionData { output: Some(output), size: Mutex::new(size), has_unfinished_frame: Mutex::new(false) });
-                        announce_constraints(&session, size, state.backend.dmabuf_capture_support());
+                    (Some(output), Some(size)) => {
+                        let data = SessionData { output: Some(output.clone()), size: Mutex::new(size), has_unfinished_frame: Mutex::new(false) };
+                        let session = data_init.init(session, data);
+                        announce_constraints(&session, size, state.backend.dmabuf_capture_support(&output));
                     }
                     _ => {
                         data_init.init(session, SessionData::stopped()).stopped();
@@ -301,12 +293,12 @@ impl Hazel {
         if current != Some(announced) {
             if let Some(size) = current {
                 *data.size.lock_recovering() = size;
-                announce_constraints(&session, size, self.backend.dmabuf_capture_support());
+                announce_constraints(&session, size, self.backend.dmabuf_capture_support(output));
             }
             fail(frame, &session, FailureReason::BufferConstraints);
             return;
         }
-        let support = self.backend.dmabuf_capture_support();
+        let support = self.backend.dmabuf_capture_support(output);
         let Ok(target) = classify_buffer(buffer, announced, &ACCEPTED_FORMATS, support) else {
             fail(frame, &session, FailureReason::BufferConstraints);
             return;
@@ -430,7 +422,7 @@ mod protocol_tests {
         server.execute(|hazel| {
             let mode = smithay::output::Mode { size: (800, 600).into(), refresh: 60_000 };
             hazel.set_output_mode(&output, mode).unwrap();
-            assert!(hazel.take_capture_requests(&output).is_empty());
+            assert!(hazel.compositor.take_capture_requests(&output).is_empty());
         });
         client.roundtrip(&mut server).unwrap();
         assert!(client.has_received("ext_image_copy_capture_frame_v1.Failed"));

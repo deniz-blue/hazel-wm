@@ -20,6 +20,7 @@ impl Hazel {
 
         self.compositor.send_animated_client_sizes();
         self.compositor.drop_settled_closing_windows();
+        self.fail_unservable_captures();
         for window in self.compositor.all_windows() {
             window.send_due_configure();
         }

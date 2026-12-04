@@ -26,6 +26,7 @@ impl Hazel {
         self.prepare_frame();
         let Some(output) = self.backend.as_tty().and_then(|tty| tty.output_on(node, crtc)) else { return };
         self.apply_commits_timed_for_next_refresh(&output);
+        let is_main = self.main_output().as_ref() == Some(&output);
         let Backend::Udev(tty) = &mut self.backend else { return };
 
         let Some(device) = tty.output_devices.get_mut(&node) else {
@@ -56,6 +57,7 @@ impl Hazel {
             info!("Flip on {} ({} elements)", output.name(), elements.len());
         }
 
+        self.compositor.serve_captures(&mut renderer, &output, is_main);
         self.latch_fifo_barriers(&output);
         self.compositor.send_frame_callbacks(&output);
 

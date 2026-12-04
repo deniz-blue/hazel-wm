@@ -3,13 +3,14 @@ use smithay::{
         allocator::dmabuf::Dmabuf,
         renderer::{ImportDma, ImportEgl},
     },
+    output::Output,
     reexports::wayland_server::DisplayHandle,
     wayland::dmabuf::DmabufState,
 };
 use tracing::{info, warn};
 
 use super::HazelTtyBackend;
-use crate::core::handlers::dmabuf::create_dmabuf_global;
+use crate::core::{capture::target::DmabufCaptureSupport, handlers::dmabuf::create_dmabuf_global};
 
 impl HazelTtyBackend {
     pub(super) fn share_primary_gpu_with_clients(&mut self, display_handle: &DisplayHandle, dmabuf_state: &mut DmabufState) {
@@ -21,7 +22,15 @@ impl HazelTtyBackend {
             warn!("Failed to bind renderer to display: {e}");
         }
         create_dmabuf_global(display_handle, dmabuf_state, Some(self.primary_gpu), &renderer.dmabuf_formats());
+        self.primary_gpu_capture = DmabufCaptureSupport::for_renderer(self.primary_gpu, &renderer);
         info!("Initialized renderer");
+    }
+
+    pub fn dmabuf_capture_support(&self, output: &Output) -> Option<&DmabufCaptureSupport> {
+        let drawn_on_primary_gpu = self.output_devices.values().any(|device| {
+            device.render_node.unwrap_or(self.primary_gpu) == self.primary_gpu && device.surfaces.values().any(|surface| surface.output == *output)
+        });
+        self.primary_gpu_capture.as_ref().filter(|_| drawn_on_primary_gpu)
     }
 
     pub fn import_on_primary_gpu(&mut self, dmabuf: &Dmabuf) -> bool {

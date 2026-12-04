@@ -5,12 +5,14 @@ use smithay::{
 use target::CaptureTarget;
 
 use crate::core::{
-    Hazel,
+    compositor::HazelCompositor,
     handlers::{image_copy_capture::PendingFrame, screencopy::PendingCopy},
 };
 
+pub mod serving;
 pub mod shm;
 pub mod target;
+mod unservable;
 
 enum Requester {
     Screencopy(PendingCopy),
@@ -37,21 +39,24 @@ impl CaptureRequest {
             Requester::ImageCopy(pending) => pending.fail_for_outdated_size(),
         }
     }
+
+    pub fn fail(self) {
+        match self.requester {
+            Requester::Screencopy(pending) => pending.fail(),
+            Requester::ImageCopy(pending) => pending.fail(),
+        }
+    }
 }
 
-impl Hazel {
-    pub const fn has_pending_captures(&self) -> bool {
-        self.compositor.protocols.screencopy.has_pending() || self.compositor.protocols.image_capture.has_pending()
-    }
-
+impl HazelCompositor {
     pub fn take_capture_requests(&mut self, output: &Output) -> Vec<CaptureRequest> {
         let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-        let screencopies = self.compositor.protocols.screencopy.take_for_output(output).into_iter().map(|request| CaptureRequest {
+        let screencopies = self.protocols.screencopy.take_where(|wanted| wanted == output).into_iter().map(|request| CaptureRequest {
             target: request.target,
             region: request.pending.region(),
             requester: Requester::Screencopy(request.pending),
         });
-        let image_copies = self.compositor.protocols.image_capture.take_for_output(output).into_iter().map(|pending| CaptureRequest {
+        let image_copies = self.protocols.image_capture.take_where(|wanted| wanted == output).into_iter().map(|pending| CaptureRequest {
             target: pending.target().clone(),
             region: Rectangle::from_size(pending.size()),
             requester: Requester::ImageCopy(pending),
@@ -61,29 +66,11 @@ impl Hazel {
         current
     }
 
-    pub fn finish_capture(&mut self, request: CaptureRequest, output: &Output, size: Size<i32, Physical>) {
-        let now = std::time::Duration::from(self.compositor.presentation_clock.now());
+    pub fn finish_capture(&self, request: CaptureRequest, output: &Output, size: Size<i32, Physical>) {
+        let now = std::time::Duration::from(self.presentation_clock.now());
         match request.requester {
             Requester::Screencopy(pending) => pending.finish(now),
             Requester::ImageCopy(pending) => pending.finish(output, size, now),
-        }
-    }
-
-    pub fn fail_capture(&mut self, request: CaptureRequest) {
-        match request.requester {
-            Requester::Screencopy(pending) => pending.fail(),
-            Requester::ImageCopy(pending) => pending.fail(),
-        }
-    }
-
-    pub fn fail_pending_captures(&mut self) {
-        let screencopies = self.compositor.protocols.screencopy.take_all();
-        let image_copies = self.compositor.protocols.image_capture.take_all();
-        for request in screencopies {
-            request.pending.fail();
-        }
-        for pending in image_copies {
-            pending.fail();
         }
     }
 }

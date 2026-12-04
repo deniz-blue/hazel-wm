@@ -4,7 +4,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use smithay::output::{Output, WeakOutput};
+use smithay::{
+    output::{Output, WeakOutput},
+    utils::{Physical, Size},
+};
+use tracing::{error, info};
 
 use crate::core::compositor::HazelCompositor;
 
@@ -12,6 +16,15 @@ pub struct ScreenshotRequest {
     pub path: PathBuf,
     pub output: Option<WeakOutput>,
     pub with_cursor: bool,
+}
+
+impl ScreenshotRequest {
+    pub fn save(&self, size: Size<i32, Physical>, rgba_top_down: &[u8]) {
+        match write_png(&self.path, size.w as u32, size.h as u32, rgba_top_down) {
+            Ok(()) => info!("Screenshot saved to {}", self.path.display()),
+            Err(e) => error!("Screenshot to {} failed: {e}", self.path.display()),
+        }
+    }
 }
 
 impl HazelCompositor {
@@ -25,7 +38,7 @@ impl HazelCompositor {
     }
 }
 
-pub fn write_png(path: &Path, width: u32, height: u32, rgba_top_down: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
+fn write_png(path: &Path, width: u32, height: u32, rgba_top_down: &[u8]) -> Result<(), Box<dyn std::error::Error>> {
     let mut encoder = png::Encoder::new(BufWriter::new(File::create(path)?), width, height);
     encoder.set_color(png::ColorType::Rgba);
     encoder.set_depth(png::BitDepth::Eight);

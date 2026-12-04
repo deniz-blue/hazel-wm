@@ -2,9 +2,8 @@ use std::{cell::Cell, error::Error as StdError, rc::Rc, time::Instant};
 
 use smithay::{
     backend::{
-        allocator::dmabuf::Dmabuf,
         egl::EGLDevice,
-        renderer::{Bind, ImportDma, Renderer, damage::OutputDamageTracker, gles::GlesRenderer},
+        renderer::{ImportDma, Renderer, damage::OutputDamageTracker, gles::GlesRenderer},
         winit::{self, WinitEvent},
     },
     output::{Mode, Output, PhysicalProperties, Subpixel},
@@ -18,7 +17,7 @@ use smithay::{
 use tracing::{error, info};
 
 use crate::{
-    backend::{ModeChange, winit_capture::serve_capture_requests},
+    backend::ModeChange,
     core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, handlers::dmabuf::create_dmabuf_global, output::is_output_drawn},
 };
 
@@ -96,8 +95,7 @@ fn adopt_window_size(state: &mut Hazel, output: &Output, size: Size<i32, Physica
 fn advertise_dmabuf(display_handle: &DisplayHandle, dmabuf_state: &mut DmabufState, renderer: &mut GlesRenderer) -> Option<DmabufCaptureSupport> {
     let formats = renderer.dmabuf_formats();
     let render_node = EGLDevice::device_for_display(renderer.egl_context().display()).ok().and_then(|device| device.try_get_render_node().ok().flatten());
-    let support =
-        render_node.as_ref().zip(Bind::<Dmabuf>::supported_formats(renderer)).map(|(node, formats)| DmabufCaptureSupport { device: node.dev_id(), formats });
+    let support = render_node.and_then(|node| DmabufCaptureSupport::for_renderer(node, renderer));
     create_dmabuf_global(display_handle, dmabuf_state, render_node, &formats);
     support
 }
@@ -205,12 +203,11 @@ impl HazelWinitBackend {
                         next_buffer_age = backend.buffer_age().unwrap_or_default();
                     }
                     state.latch_fifo_barriers(&cloned_output);
-                    serve_capture_requests(state, backend.renderer(), &cloned_output, size, true);
+                    state.compositor.serve_captures(backend.renderer(), &cloned_output, true);
                     for output in state.compositor.virtual_outputs() {
                         state.apply_commits_timed_for_next_refresh(&output);
                         state.latch_fifo_barriers(&output);
-                        let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-                        serve_capture_requests(state, backend.renderer(), &output, size, false);
+                        state.compositor.serve_captures(backend.renderer(), &output, false);
                         state.compositor.send_layer_frame_callbacks(&output);
                     }
                     if let Err(e) = backend.renderer().cleanup_texture_cache() {

@@ -1,5 +1,9 @@
 use smithay::{
-    backend::allocator::{Buffer, Format, Fourcc, Modifier, dmabuf::Dmabuf, format::FormatSet},
+    backend::{
+        allocator::{Buffer, Format, Fourcc, Modifier, dmabuf::Dmabuf, format::FormatSet},
+        drm::DrmNode,
+        renderer::Bind,
+    },
     reexports::wayland_server::protocol::{wl_buffer::WlBuffer, wl_shm},
     utils::{Physical, Size},
     wayland::dmabuf::get_dmabuf,
@@ -16,6 +20,10 @@ pub struct DmabufCaptureSupport {
 }
 
 impl DmabufCaptureSupport {
+    pub fn for_renderer(render_node: DrmNode, renderer: &impl Bind<Dmabuf>) -> Option<Self> {
+        renderer.supported_formats().map(|formats| Self { device: render_node.dev_id(), formats })
+    }
+
     pub fn codes(&self) -> Vec<Fourcc> {
         PREFERRED_DMABUF_CODES.into_iter().filter(|code| self.formats.iter().any(|format| format.code == *code)).collect()
     }

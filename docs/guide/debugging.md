@@ -92,12 +92,12 @@ wm.instruction_budget = 2000000
 
 See [Instruction budget](/reference/instruction-budget).
 
-## Screenshots of a nested Hazel
+## Screenshots
 
-Nested, `wm:screenshot` writes a PNG of an output, which helps when you ask someone about a layout:
+[`wm:screenshot`](/reference/Wm#screenshot) writes a PNG of an output, which helps when you ask someone about a layout:
 
 ```sh
 hazel eval 'wm:screenshot("/tmp/hazel.png")'
 ```
 
-On a tty it writes nothing. Use `grim` there.
+`grim` works too, nested and on a tty.

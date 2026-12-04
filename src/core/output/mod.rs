@@ -133,9 +133,6 @@ impl Hazel {
     }
 
     fn take_output_out_of_layout(&mut self, output: &Output) {
-        for request in self.take_capture_requests(output) {
-            self.fail_capture(request);
-        }
         let layers: Vec<_> = layer_map_for_output(output).layers().cloned().collect();
         for layer in layers {
             layer.layer_surface().send_close();

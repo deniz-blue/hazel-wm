@@ -37,7 +37,7 @@ use smithay::{
 };
 use tracing::{error, info};
 
-use crate::core::{GlobalHazel, Hazel, HazelEventLoop};
+use crate::core::{GlobalHazel, Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport};
 
 #[derive(Debug)]
 pub struct HazelTtyBackend {
@@ -45,6 +45,7 @@ pub struct HazelTtyBackend {
     pub gpu_manager: GpuManager<GbmGlesBackend<GlesRenderer, DrmDeviceFd>>,
     pub primary_gpu: DrmNode,
     pub output_devices: HashMap<DrmNode, OutputDevice>,
+    primary_gpu_capture: Option<DmabufCaptureSupport>,
 }
 
 impl HazelTtyBackend {
@@ -66,7 +67,7 @@ impl HazelTtyBackend {
         watch_udev_events(event_loop, udev)?;
         info!("Initialized Udev backend");
 
-        let mut this = Self { session, gpu_manager, primary_gpu, output_devices: HashMap::new() };
+        let mut this = Self { session, gpu_manager, primary_gpu, output_devices: HashMap::new(), primary_gpu_capture: None };
         this.add_devices(&event_loop.handle(), &device_list, primary_device_id);
         this.share_primary_gpu_with_clients(display_handle, dmabuf_state);
         Ok(this)

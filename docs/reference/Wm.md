@@ -92,7 +92,8 @@ See [Instruction budget](./instruction-budget).
 
 Writes a PNG of `output`, or of the main output. The cursor is left out unless `cursor = true`.
 
-- Only works nested.
+- Nested, the main output is the window. On a tty it is the first output that is drawn.
+- An ignored output can't be pictured, and neither can a powered-off one on a tty. The error is logged.
 - The image is in physical pixels.
 - It returns before the file exists.
 

@@ -51,16 +51,8 @@ impl ScreencopyState {
         Self { _global: display.create_global::<Hazel, ZwlrScreencopyManagerV1, ()>(VERSION, ()), pending: vec![] }
     }
 
-    pub const fn has_pending(&self) -> bool {
-        !self.pending.is_empty()
-    }
-
-    pub fn take_all(&mut self) -> Vec<ScreencopyRequest> {
-        std::mem::take(&mut self.pending)
-    }
-
-    pub fn take_for_output(&mut self, output: &Output) -> Vec<ScreencopyRequest> {
-        self.pending.extract_if(.., |request| &request.pending.output == output).collect()
+    pub fn take_where(&mut self, is_wanted: impl Fn(&Output) -> bool) -> Vec<ScreencopyRequest> {
+        self.pending.extract_if(.., |request| is_wanted(&request.pending.output)).collect()
     }
 }
 
@@ -116,11 +108,11 @@ impl Dispatch<ZwlrScreencopyManagerV1, ()> for Hazel {
             (None, _) => None,
         };
         match region {
-            Some(region) if state.backend.supports_screencopy() => {
-                let frame = data_init.init(frame, FrameRequest { output: Some(output), region, used: AtomicBool::new(false) });
-                announce_buffer(&frame, region.size, state.backend.dmabuf_capture_support());
+            Some(region) => {
+                let frame = data_init.init(frame, FrameRequest { output: Some(output.clone()), region, used: AtomicBool::new(false) });
+                announce_buffer(&frame, region.size, state.backend.dmabuf_capture_support(&output));
             }
-            _ => data_init.init(frame, unavailable()).failed(),
+            None => data_init.init(frame, unavailable()).failed(),
         }
     }
 }
@@ -145,17 +137,17 @@ impl Dispatch<ZwlrScreencopyFrameV1, FrameRequest> for Hazel {
             frame.post_error(zwlr_screencopy_frame_v1::Error::AlreadyUsed, "the frame was already copied");
             return;
         }
-        let support = state.backend.dmabuf_capture_support();
+        let Some(output) = data.output.clone() else {
+            frame.failed();
+            return;
+        };
+        let support = state.backend.dmabuf_capture_support(&output);
         let target = match classify_buffer(&buffer, data.region.size, &[FORMAT], support) {
             Ok(target) => target,
             Err(reason) => {
                 frame.post_error(zwlr_screencopy_frame_v1::Error::InvalidBuffer, reason);
                 return;
             }
-        };
-        let Some(output) = data.output.clone() else {
-            frame.failed();
-            return;
         };
         let pending = PendingCopy { frame: frame.clone(), output, region: data.region, with_damage };
         state.compositor.protocols.screencopy.pending.push(ScreencopyRequest { pending, target });
@@ -302,7 +294,7 @@ mod protocol_tests {
         server.execute(|hazel| {
             let mode = smithay::output::Mode { size: (320, 240).into(), refresh: 60_000 };
             hazel.set_output_mode(&output, mode).unwrap();
-            assert!(hazel.take_capture_requests(&output).is_empty());
+            assert!(hazel.compositor.take_capture_requests(&output).is_empty());
         });
         client.roundtrip(&mut server).unwrap();
         assert!(client.has_received("zwlr_screencopy_frame_v1.Failed"));
