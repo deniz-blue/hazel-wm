@@ -12,3 +12,11 @@ for _, device in ipairs(wm.input.devices:all()) do
 	print(device.name, device.seat and device.seat.name)
 end
 ```
+
+## Methods
+
+### `wm.input.devices:id(id: integer) -> InputDevice?` {#id}
+
+The device with this [`id`](./InputDevice#id).
+
+- nil when there is none.

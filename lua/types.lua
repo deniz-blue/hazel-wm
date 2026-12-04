@@ -433,9 +433,14 @@ function InputDeviceList:all() end
 ---@return integer
 function InputDeviceList:count() end
 
+---@param id integer
+---@return InputDevice?
+function InputDeviceList:id(id) end
+
 ---@class InputDevice
 ---@field data table kept through reloads; nil once the device is gone
 ---@field seat Seat?
+---@field id integer
 ---@field name string
 ---@field capabilities InputCapabilities
 ---@field keyboard_layout string?
@@ -856,6 +861,10 @@ function WindowList:all() end
 ---@return integer
 function WindowList:count() end
 
+---@param id integer
+---@return Window?
+function WindowList:id(id) end
+
 ---@param point Point
 ---@return Window?
 function WindowList:under(point) end
@@ -1046,6 +1055,10 @@ function LayerList:all() end
 ---@return integer
 function LayerList:count() end
 
+---@param id integer
+---@return Layer?
+function LayerList:id(id) end
+
 ---@param name string
 ---@return Layer[]
 function LayerList:namespace(name) end
@@ -1069,6 +1082,7 @@ function LayerList:on(event, callback) end
 
 ---@class Layer
 ---@field data table kept through reloads; nil once the layer is gone
+---@field id integer
 ---@field namespace string
 ---@field kind "layer"
 ---@field depth LayerDepth

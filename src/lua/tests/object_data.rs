@@ -11,8 +11,8 @@ use crate::core::headless_session::{HeadlessHazel, Recorded, TestConnection};
 
 const PATIENCE: Duration = Duration::from_secs(5);
 
-struct Session {
-    server: HeadlessHazel,
+pub(super) struct Session {
+    pub(super) server: HeadlessHazel,
     dir: PathBuf,
 }
 
@@ -23,7 +23,7 @@ impl Drop for Session {
 }
 
 impl Session {
-    fn start(name: &str) -> Self {
+    pub(super) fn start(name: &str) -> Self {
         let mut server = HeadlessHazel::start();
         server.plug_in_keyboard_and_pointer();
         server.add_output("virt-1", 1280, 720);
@@ -35,19 +35,19 @@ impl Session {
         session
     }
 
-    fn reload(&mut self) {
+    pub(super) fn reload(&mut self) {
         let dir = self.dir.clone();
         self.server.execute(|hazel| hazel.load_lua_from(Ok(dir)));
         self.server.turn();
     }
 
-    fn client_with_window(&mut self) -> TestConnection {
+    pub(super) fn client_with_window(&mut self) -> TestConnection {
         let mut client = self.server.connect();
         client.map_window(&mut self.server, (200, 150));
         client
     }
 
-    fn client_with_layer(&mut self) -> TestConnection {
+    pub(super) fn client_with_layer(&mut self) -> TestConnection {
         let mut client = self.server.connect();
         let compositor: wayland_client::protocol::wl_compositor::WlCompositor = client.bind();
         let shell: ZwlrLayerShellV1 = client.bind();
@@ -59,19 +59,19 @@ impl Session {
         client
     }
 
-    fn evaluate(&mut self, code: &str) -> mlua::Result<bool> {
+    pub(super) fn evaluate(&mut self, code: &str) -> mlua::Result<bool> {
         let lua = self.server.hazel.lua.lua.clone();
         self.server.execute(|_| lua.load(code).eval::<Option<bool>>()).map(Option::unwrap_or_default)
     }
 
-    fn run(&mut self, code: &str) {
+    pub(super) fn run(&mut self, code: &str) {
         if let Err(error) = self.evaluate(code) {
             panic!("{code}\n{error}");
         }
         self.assert_no_lua_errors();
     }
 
-    fn turn_until(&mut self, condition: &str) {
+    pub(super) fn turn_until(&mut self, condition: &str) {
         let end = Instant::now() + PATIENCE;
         while !self.evaluate(&format!("return {condition}")).expect("condition") {
             assert!(Instant::now() < end, "never true: {condition}");
@@ -88,7 +88,7 @@ impl Session {
     }
 }
 
-const HANDLES: &str = r#"
+pub(super) const HANDLES: &str = r#"
 function window() return wm.windows:get(1) end
 function layer() return wm.layers:get(1) end
 function output() return wm.outputs:name("virt-1") end

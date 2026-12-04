@@ -7,6 +7,7 @@ mod buttons_and_keys;
 mod drawables;
 mod example_compositor;
 mod geometry;
+mod ids;
 mod layouts;
 mod object_data;
 mod odd_arguments;

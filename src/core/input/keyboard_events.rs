@@ -20,7 +20,7 @@ impl Hazel {
             return Ok(());
         };
         let device_keyboard =
-            self.compositor.input_device(&device_id).and_then(|device| device.applied.as_ref()).and_then(|settings| settings.keyboard.clone());
+            self.compositor.input_device_with_backend_id(&device_id).and_then(|device| device.applied.as_ref()).and_then(|settings| settings.keyboard.clone());
         if let Some(device_keyboard) = device_keyboard {
             self.configure_seat_keyboard(seat.name(), &device_keyboard);
         }
@@ -38,6 +38,7 @@ impl Hazel {
     ) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
         let serial = SERIAL_COUNTER.next_serial();
+        let device = device.and_then(|backend_id| self.compositor.input_device_with_backend_id(&backend_id)).map(|device| device.id);
         let keyboard = keyboard.clone();
         let event_keyboard = keyboard.clone();
 

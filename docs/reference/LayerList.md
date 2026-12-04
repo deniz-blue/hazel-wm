@@ -16,6 +16,12 @@ end
 
 ## Methods
 
+### `wm.layers:id(id: integer) -> Layer?` {#id}
+
+The layer with this [`id`](./Layer#id).
+
+- nil when there is none.
+
 ### `wm.layers:namespace(name: string) -> Layer[]` {#namespace}
 
 The layers whose [namespace](./Layer#namespace) is exactly `name`. Several layers can share one.

@@ -20,21 +20,21 @@ use crate::{
 impl Hazel {
     pub fn on_device_added(&mut self, device: &(impl Device + LibinputHandle)) -> std::result::Result<(), Box<dyn StdError>> {
         let mut added = InputDevice::new(device);
-        info!("Device added: {} ({})", added.id, added.name);
+        info!("Device added: {} ({}) as input device {}", added.backend_id, added.name, added.id);
         added.staged = Some(added.default_settings());
-        let id = added.id.clone();
+        let id = added.id;
         self.compositor.input_devices.push(added);
-        if let Err(e) = self.wm().input.events.emit("new_device", LuaInputDevice(id.clone())) {
-            error!("new_device handlers failed for {id}: {e}");
+        if let Err(e) = self.wm().input.events.emit("new_device", LuaInputDevice(id)) {
+            error!("new_device handlers failed for input device {id}: {e}");
         }
-        self.apply_staged_device_settings(&id);
+        self.apply_staged_device_settings(id);
         Ok(())
     }
 
     pub fn on_device_removed(&mut self, device: &impl Device) -> std::result::Result<(), Box<dyn StdError>> {
-        let id = device.id();
-        info!("Device removed: {id}");
-        let Some(index) = self.compositor.input_devices.iter().position(|device| device.id == id) else {
+        let backend_id = device.id();
+        info!("Device removed: {backend_id}");
+        let Some(index) = self.compositor.input_devices.iter().position(|device| device.backend_id == backend_id) else {
             return Ok(());
         };
         let removed = self.compositor.input_devices.remove(index);
@@ -46,22 +46,22 @@ impl Hazel {
     }
 
     pub fn announce_existing_devices(&mut self) {
-        let ids: Vec<String> = self
+        let ids: Vec<u64> = self
             .compositor
             .input_devices
             .iter_mut()
             .map(|device| {
                 device.staged = Some(device.default_settings());
-                device.id.clone()
+                device.id
             })
             .collect();
-        for id in &ids {
-            if let Err(e) = self.wm().input.events.emit("new_device", LuaInputDevice(id.clone())) {
-                error!("new_device handlers failed for {id}: {e}");
+        for &id in &ids {
+            if let Err(e) = self.wm().input.events.emit("new_device", LuaInputDevice(id)) {
+                error!("new_device handlers failed for input device {id}: {e}");
             }
         }
         let pointers_before: Vec<_> = self.compositor.seats.values().filter_map(smithay::input::Seat::get_pointer).collect();
-        for id in &ids {
+        for &id in &ids {
             self.apply_staged_device_settings(id);
         }
         let kept_pointers: Vec<_> = pointers_before.into_iter().filter(|pointer| self.compositor.pointers.contains_key(pointer)).collect();
@@ -72,7 +72,7 @@ impl Hazel {
         }
     }
 
-    pub fn change_device_settings(&mut self, id: &str, change: impl FnOnce(&mut DeviceSettings) -> Result<(), String>) -> Result<(), String> {
+    pub fn change_device_settings(&mut self, id: u64, change: impl FnOnce(&mut DeviceSettings) -> Result<(), String>) -> Result<(), String> {
         let device = self.compositor.input_device_mut(id).ok_or_else(|| format!("the input device {id} was unplugged"))?;
         if let Some(staged) = &mut device.staged {
             return change(staged);
@@ -83,13 +83,13 @@ impl Hazel {
         Ok(())
     }
 
-    fn apply_staged_device_settings(&mut self, id: &str) {
+    fn apply_staged_device_settings(&mut self, id: u64) {
         if let Some(wanted) = self.compositor.input_device_mut(id).and_then(|device| device.staged.take()) {
             self.apply_device_settings(id, &wanted);
         }
     }
 
-    fn apply_device_settings(&mut self, id: &str, wanted: &DeviceSettings) {
+    fn apply_device_settings(&mut self, id: u64, wanted: &DeviceSettings) {
         let Some(device) = self.compositor.input_device_mut(id) else {
             return;
         };
@@ -103,7 +103,7 @@ impl Hazel {
         device.applied = Some(wanted.clone());
 
         if changes.seat {
-            info!("Device {id} goes to seat {}", wanted.seat);
+            info!("Input device {id} goes to seat {}", wanted.seat);
             if let Some(previous) = previous_seat {
                 self.leave_seat(&capabilities, &previous);
             }
@@ -118,12 +118,12 @@ impl Hazel {
         if let (true, Some(enabled)) = (changes.tap_to_click, wanted.tap_to_click)
             && let Err(e) = libinput.config_tap_set_enabled(enabled)
         {
-            warn!("Could not set tap to click on {id}: {e:?}");
+            warn!("Could not set tap to click on input device {id}: {e:?}");
         }
         if let (true, Some(enabled)) = (changes.natural_scroll, wanted.natural_scroll)
             && let Err(e) = libinput.config_scroll_set_natural_scroll_enabled(enabled)
         {
-            warn!("Could not set natural scrolling on {id}: {e:?}");
+            warn!("Could not set natural scrolling on input device {id}: {e:?}");
         }
     }
 

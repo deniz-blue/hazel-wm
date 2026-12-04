@@ -69,6 +69,10 @@ impl UserData for WindowList {
 
         add_list_methods(methods, "Window", |_| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect())));
 
+        methods.add_typed_method("id(id: integer): Window?", |_, _, id: u64| {
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.windows().cloned().map(Window).find(|window| window.id() == id)))
+        });
+
         methods.add_typed_method("under(point: Point): Window?", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_under(point.0).map(Window)))
         });

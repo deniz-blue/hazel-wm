@@ -17,6 +17,12 @@ end
 
 ## Methods
 
+### `wm.windows:id(id: integer) -> Window?` {#id}
+
+The window with this [`id`](./Window#id).
+
+- nil when there is none.
+
 ### `wm.windows:under(point: Point) -> Window?` {#under}
 
 The frontmost window that would get a click at `point`, in global coordinates.

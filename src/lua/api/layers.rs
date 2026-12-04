@@ -61,6 +61,12 @@ impl UserData for LayerList {
             })
         });
 
+        methods.add_typed_method("id(id: integer): Layer?", |_, _, id: u64| {
+            GlobalHazel::try_with(|hazel| {
+                Ok(hazel.compositor.space.outputs().find_map(|output| layer_map_for_output(output).layers().cloned().map(Layer).find(|layer| layer.id() == id)))
+            })
+        });
+
         methods.add_typed_method("namespace(name: string): Layer[]", |_, _, ns: String| {
             GlobalHazel::try_with(|hazel| {
                 Ok(hazel
@@ -256,6 +262,7 @@ impl Hazel {
 impl UserData for Layer {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         add_data_field(fields, "data: table # kept through reloads; nil once the layer is gone", |this: &Self| DataOwner::Layer(this.0.clone()));
+        fields.add_typed_field("id: integer", |_, this| Ok(this.id()));
         fields.add_typed_field("namespace: string", |_, this| Ok(this.0.namespace().to_owned()));
         fields.add_typed_field("kind: \"layer\"", |_, _| Ok("layer"));
         fields.add_typed_field("depth: LayerDepth", |_, this| Ok(this.depth_name()));

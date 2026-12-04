@@ -25,9 +25,15 @@ Each time the config loads, every device starts from the defaults on `seat0` and
 
 A setting the device doesn't have reads as nil.
 
-**Errors** when setting one the device doesn't have, and when reading or setting anything but [`data`](./DataOwner#data) once the device is unplugged. [`removed`](#removed) handlers can still read it.
+**Errors** when setting one the device doesn't have, and when reading or setting anything but [`id`](#id) and [`data`](./DataOwner#data) once the device is unplugged. [`removed`](#removed) handlers can still read it.
 
 ## Properties
+
+### `device.id: integer` <Badge type="info" text="read only" /> {#id}
+
+A number unique to the device for the whole session, never reused.
+
+- A device plugged in again gets a new one.
 
 ### `device.name: string` <Badge type="info" text="read only" /> {#name}
 

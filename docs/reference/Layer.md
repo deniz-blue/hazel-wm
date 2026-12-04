@@ -24,6 +24,10 @@ end)
 
 Always `"layer"`. A window reads `"window"`, which tells the two apart where either can come back, such as [`seat:focused()`](./Seat#focused).
 
+### `layer.id: integer` <Badge type="info" text="read only" /> {#id}
+
+A number unique to the layer for the whole session, never reused.
+
 ### `layer.namespace: string` <Badge type="info" text="read only" /> {#namespace}
 
 The name the app gave, such as `"waybar"` or `"wallpaper"`. Apps pick it themselves, so it isn't unique.

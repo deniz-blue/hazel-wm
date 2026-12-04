@@ -28,7 +28,7 @@ pub enum DataOwner {
     Layer(LayerSurface),
     Output(WeakOutput),
     Seat(Seat<Hazel>),
-    InputDevice(String),
+    InputDevice(u64),
     Process(u32),
 }
 
@@ -47,7 +47,7 @@ impl DataOwner {
             return Some(Self::Seat(seat.0.clone()));
         }
         if let Ok(device) = handle.borrow::<LuaInputDevice>() {
-            return Some(Self::InputDevice(device.0.clone()));
+            return Some(Self::InputDevice(device.0));
         }
         handle.borrow::<LuaProcess>().ok().map(|process| Self::Process(process.pid))
     }
@@ -143,7 +143,7 @@ impl Hazel {
             DataOwner::Layer(layer) => compositor.space.outputs().any(|output| layer_map_for_output(output).layers().any(|known| known == layer)),
             DataOwner::Output(output) => compositor.all_outputs.iter().any(|known| output == known),
             DataOwner::Seat(seat) => compositor.seats.values().any(|known| known == seat),
-            DataOwner::InputDevice(id) => compositor.input_device(id).is_some(),
+            DataOwner::InputDevice(id) => compositor.input_device(*id).is_some(),
             DataOwner::Process(pid) => self.processes.is_running(*pid),
         }
     }

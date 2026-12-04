@@ -127,8 +127,8 @@ impl SettingsChanges {
 }
 
 pub struct InputDevice {
-    pub id: String,
-    pub listener_id: u64,
+    pub id: u64,
+    pub backend_id: String,
     pub name: String,
     pub capabilities: InputCapabilities,
     pub libinput: Option<libinput::Device>,
@@ -138,11 +138,11 @@ pub struct InputDevice {
 
 impl InputDevice {
     pub fn new(device: &(impl Device + LibinputHandle)) -> Self {
-        static NEXT_LISTENER_ID: AtomicU64 = AtomicU64::new(1);
+        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
         let libinput = device.libinput_device();
         Self {
-            id: device.id(),
-            listener_id: NEXT_LISTENER_ID.fetch_add(1, Ordering::Relaxed),
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            backend_id: device.id(),
             name: device.name(),
             capabilities: InputCapabilities::of(device, libinput.as_ref()),
             libinput,

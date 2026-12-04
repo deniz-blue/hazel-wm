@@ -33,13 +33,13 @@ impl PreventableDefault {
 
 #[derive(Clone, Debug)]
 pub struct InputEventCommon {
-    device: Option<String>,
+    device: Option<u64>,
     modifiers: ModifiersState,
     pub default_action: PreventableDefault,
 }
 
 impl InputEventCommon {
-    pub fn new(device: Option<String>, modifiers: ModifiersState) -> Self {
+    pub fn new(device: Option<u64>, modifiers: ModifiersState) -> Self {
         Self { device, modifiers, default_action: PreventableDefault::default() }
     }
 }
@@ -55,10 +55,10 @@ pub fn add_input_event_fields<T: InputEvent, F: UserDataFields<T>>(fields: &mut 
     fields.add_typed_field("modifiers: Modifiers", |_, this| Ok(Modifiers::held(this.common().modifiers)));
     fields.add_typed_field("locks: LockKeys", |_, this| Ok(LockKeys::on(this.common().modifiers)));
     fields.add_typed_field("device: InputDevice?", |_, this| {
-        let Some(id) = this.common().device.as_deref() else {
+        let Some(id) = this.common().device else {
             return Ok(None);
         };
-        GlobalHazel::try_with(|hazel| Ok(hazel.compositor.input_device(id).map(|device| LuaInputDevice(device.id.clone()))))
+        GlobalHazel::try_with(|hazel| Ok(hazel.compositor.input_device(id).map(|device| LuaInputDevice(device.id))))
     });
 }
 
