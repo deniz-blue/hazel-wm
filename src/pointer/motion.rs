@@ -12,17 +12,12 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        Hazel,
-        focus::FocusTarget,
-        input::{
-            pointer_constraints::{ConstraintEffect, clamp_to},
-            scroll::Scroll,
-        },
-    },
-    lua::{
-        api::input::pointer::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
-        ext::LuaErrorExt,
+    core::{Hazel, focus::FocusTarget},
+    lua::ext::LuaErrorExt,
+    pointer::{
+        constraints::{ConstraintEffect, clamp_to},
+        lua::{PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
+        scroll::Scroll,
     },
 };
 

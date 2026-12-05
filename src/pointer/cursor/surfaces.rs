@@ -12,7 +12,10 @@ use smithay::{
     wayland::compositor::{SurfaceAttributes, with_states},
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor, input::pointer::PointerState, locking::LockRecovering};
+use crate::{
+    core::{Hazel, compositor::HazelCompositor, locking::LockRecovering},
+    pointer::state::PointerState,
+};
 
 pub struct DragIcon {
     pub surface: WlSurface,
@@ -90,10 +93,12 @@ mod tests {
         wl_compositor::WlCompositor, wl_data_device_manager::WlDataDeviceManager, wl_pointer::WlPointer, wl_seat::WlSeat, wl_surface::WlSurface,
     };
 
-    use crate::core::{
-        Hazel,
-        headless_session::{HeadlessHazel, Recorded, TestConnection},
-        input::pointer_surfaces::cursor_hotspot,
+    use crate::{
+        core::{
+            Hazel,
+            headless_session::{HeadlessHazel, Recorded, TestConnection},
+        },
+        pointer::cursor::surfaces::cursor_hotspot,
     };
 
     const LEFT_BUTTON: u32 = 0x110;

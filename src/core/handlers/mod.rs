@@ -2,11 +2,9 @@ use crate::core::Hazel;
 
 pub mod compositor;
 pub mod dmabuf;
-pub mod dnd_grab;
 pub mod fractional_scale;
 pub mod input_method;
 pub mod pointer_constraints;
-pub mod pointer_gestures;
 pub mod seat;
 pub mod shm;
 pub mod shortcuts_inhibit;

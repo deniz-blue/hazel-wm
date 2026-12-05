@@ -8,12 +8,12 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        Hazel,
-        compositor::HazelCompositor,
-        input::{cursor::CursorSettings, gestures::ActiveGesture, pointer_surfaces::DragIcon},
-    },
+    core::{Hazel, compositor::HazelCompositor},
     output::view::OutputView,
+    pointer::{
+        cursor::{images::CursorSettings, surfaces::DragIcon},
+        gestures::ActiveGesture,
+    },
     window::drag::WindowDrag,
 };
 

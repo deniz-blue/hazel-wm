@@ -6,13 +6,7 @@ use crate::{
         lua::{LuaAnimated, values::animated_from_lua},
         value::{Value, ValueKind},
     },
-    core::{
-        GlobalHazel, Hazel,
-        input::{
-            cursor::{CursorSettings, CursorShape, app_shape_name, default_cursor_size},
-            pointer::PointerState,
-        },
-    },
+    core::{GlobalHazel, Hazel},
     drawing::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},
@@ -22,6 +16,10 @@ use crate::{
         event_handler::ListenersById,
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
+    pointer::{
+        cursor::images::{CursorSettings, CursorShape, app_shape_name, default_cursor_size},
+        state::PointerState,
     },
 };
 

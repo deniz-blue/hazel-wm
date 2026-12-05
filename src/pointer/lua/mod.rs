@@ -1,3 +1,6 @@
+pub mod constraints;
+pub mod gestures;
+
 use mlua::UserData;
 use smithay::{
     backend::input::{AxisSource, ButtonState},
@@ -6,17 +9,12 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        GlobalHazel, Hazel,
-        input::{pointer_grab::holds_exclusive_grab, scroll::Scroll},
-    },
+    core::{GlobalHazel, Hazel},
     geometry::LuaPoint,
     lua::{
         api::{
             input::{
-                cursor::Cursor,
                 events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
-                gestures::parse_gesture,
                 keyboard::press_state_name,
                 seats::{Seat as LuaSeat, seat_name_or_none},
                 sym::{LuaMouseButton, MOUSE_BUTTON_NAMES},
@@ -27,6 +25,7 @@ use crate::{
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    pointer::{cursor::lua::Cursor, grab::holds_exclusive_grab, lua::gestures::parse_gesture, scroll::Scroll},
     window::lua::Window as LuaWindow,
 };
 

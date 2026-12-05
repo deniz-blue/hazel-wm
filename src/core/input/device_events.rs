@@ -9,13 +9,10 @@ use crate::{
         input::{
             devices::{DeviceSettings, InputCapabilities, InputDevice, KeyboardSettings, LibinputHandle, SettingsChanges},
             lock_keys::LockKeyState,
-            pointer::PointerState,
         },
     },
-    lua::{
-        api::input::{devices::LuaInputDevice, pointer::Pointer as LuaPointer},
-        object_data::DataOwner,
-    },
+    lua::{api::input::devices::LuaInputDevice, object_data::DataOwner},
+    pointer::{lua::Pointer as LuaPointer, state::PointerState},
 };
 
 impl Hazel {

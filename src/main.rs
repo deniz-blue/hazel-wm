@@ -10,6 +10,7 @@ pub mod ipc;
 pub mod layers;
 pub mod lua;
 pub mod output;
+pub mod pointer;
 pub mod processes;
 pub mod render;
 pub mod session;

@@ -3,10 +3,7 @@ use mlua::UserData;
 use crate::{
     animation::lua::{LuaAnimated, SPRING_OPTIONS},
     clipboard::lua::{ClipboardOffer, SeatClipboard},
-    core::input::{
-        cursor::CursorShape,
-        devices::{CAPABILITY_NAMES, InputCapabilities},
-    },
+    core::input::devices::{CAPABILITY_NAMES, InputCapabilities},
     drawing::lua::{
         color::LuaColor,
         drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},
@@ -19,12 +16,8 @@ use crate::{
         api::{
             input::{
                 Input,
-                constraints::PointerConstraint,
-                cursor::Cursor,
                 devices::{InputDeviceList, LuaInputDevice},
-                gestures::{GESTURE_KINDS, GESTURE_PHASES, PointerGestureEvent},
                 keyboard::{KeyEvent, Keyboard, KeysymSet, LOCK_KEY_NAMES, LockKeys, MODIFIER_NAMES, Modifiers},
-                pointer::{MouseButtonSet, Pointer, PointerButtonEvent, PointerMoveEvent, PointerScrollEvent},
                 seats::{Seat, SeatList},
                 shortcuts::ShortcutsInhibitor,
                 sym::{LuaKeysym, LuaMouseButton},
@@ -48,6 +41,14 @@ use crate::{
     output::lua::{
         Output, OutputList,
         modes::{OUTPUT_MODE, TRANSFORMS},
+    },
+    pointer::{
+        cursor::{images::CursorShape, lua::Cursor},
+        lua::{
+            MouseButtonSet, Pointer, PointerButtonEvent, PointerMoveEvent, PointerScrollEvent,
+            constraints::PointerConstraint,
+            gestures::{GESTURE_KINDS, GESTURE_PHASES, PointerGestureEvent},
+        },
     },
     processes::lua::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
     session::lua::{LockSurface, SessionLock},

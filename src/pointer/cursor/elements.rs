@@ -10,13 +10,13 @@ use smithay::{
 
 use crate::{
     animation::value::Value,
-    core::{
-        compositor::HazelCompositor,
-        input::{
-            cursor::{CursorShape, default_cursor_size, default_cursor_theme},
-            pointer::PointerState,
-            pointer_surfaces::cursor_hotspot,
+    core::compositor::HazelCompositor,
+    pointer::{
+        cursor::{
+            images::{CursorShape, default_cursor_size, default_cursor_theme},
+            surfaces::cursor_hotspot,
         },
+        state::PointerState,
     },
     render::elements::{HazelElement, HazelRenderer},
 };

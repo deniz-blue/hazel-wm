@@ -2,26 +2,17 @@ use std::error::Error as StdError;
 
 use smithay::backend::input::{InputBackend, InputEvent};
 
-use crate::core::{
-    Hazel,
-    input::{devices::LibinputHandle, gestures::GestureKind},
+use crate::{
+    core::{Hazel, input::devices::LibinputHandle},
+    pointer::gestures::GestureKind,
 };
 
-pub mod cursor;
 pub mod device_events;
 pub mod devices;
-pub mod gestures;
 pub mod keyboard_events;
 pub mod keyboard_leds;
 pub mod lock_keys;
-pub mod pointer;
-pub mod pointer_constraints;
-pub mod pointer_events;
-pub mod pointer_grab;
-pub mod pointer_surfaces;
-pub mod scroll;
 pub mod seats;
-pub mod surface_under;
 pub mod virtual_devices;
 
 impl Hazel {

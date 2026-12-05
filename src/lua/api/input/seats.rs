@@ -5,7 +5,7 @@ use crate::{
     core::{GlobalHazel, Hazel, compositor::HazelCompositor, focus::FocusTarget, input::devices::DEFAULT_SEAT_NAME},
     lua::{
         api::{
-            input::{LuaFocusTarget, keyboard::Keyboard as LuaKeyboard, pointer::Pointer as LuaPointer},
+            input::{LuaFocusTarget, keyboard::Keyboard as LuaKeyboard},
             metamethods::{add_equality_by_value, add_text_metamethods},
             readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
@@ -13,6 +13,7 @@ use crate::{
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    pointer::lua::Pointer as LuaPointer,
 };
 
 pub fn seat_name_or_none(find: impl FnOnce(&HazelCompositor) -> Option<smithay::input::Seat<Hazel>>) -> String {

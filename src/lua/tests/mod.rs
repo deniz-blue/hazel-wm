@@ -9,7 +9,6 @@ mod ids;
 mod layouts;
 mod lock_keys;
 mod object_data;
-mod pointer_constraints;
 pub mod session;
 mod synthetic_input;
 pub mod virtual_input;

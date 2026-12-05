@@ -1,10 +1,6 @@
-pub mod constraints;
-pub mod cursor;
 pub mod devices;
 pub mod events;
-pub mod gestures;
 pub mod keyboard;
-pub mod pointer;
 pub mod seats;
 pub mod shortcuts;
 pub mod sym;

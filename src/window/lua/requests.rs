@@ -4,13 +4,10 @@ use smithay::{input::pointer::PointerHandle, reexports::wayland_protocols::xdg::
 use crate::{
     core::Hazel,
     lua::{
-        api::{
-            input::{events::PreventableDefault, pointer::Pointer as LuaPointer},
-            metamethods::add_text_metamethods,
-            unknown_fields::add_unknown_field_errors,
-        },
+        api::{input::events::PreventableDefault, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    pointer::lua::Pointer as LuaPointer,
     window::{drag::resize_edge_name, lua::Window as LuaWindow},
 };
 

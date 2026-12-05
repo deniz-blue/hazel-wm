@@ -3,7 +3,7 @@ use smithay::{
     output::WeakOutput,
 };
 
-use crate::core::input::scroll::Scroll;
+use crate::pointer::scroll::Scroll;
 
 const V120_PER_STEP: f64 = 120.0;
 

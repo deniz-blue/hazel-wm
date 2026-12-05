@@ -2,20 +2,18 @@ use mlua::{Table, UserData};
 use smithay::input::pointer::PointerHandle;
 
 use crate::{
-    core::{
-        Hazel,
-        input::gestures::{Gesture, GestureKind, GesturePhase},
-    },
+    core::Hazel,
     geometry::LuaPoint,
     lua::{
         api::{
-            input::{
-                events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
-                pointer::Pointer as LuaPointer,
-            },
+            input::events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
             named_values::{name_of, names, value_named},
         },
         typedefs::typed_registration::TypedFields,
+    },
+    pointer::{
+        gestures::{Gesture, GestureKind, GesturePhase},
+        lua::Pointer as LuaPointer,
     },
 };
 
