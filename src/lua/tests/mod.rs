@@ -13,6 +13,7 @@ mod ids;
 mod image_reloads;
 mod layer_input;
 mod layouts;
+mod lock_keys;
 mod object_data;
 mod odd_arguments;
 mod output_properties;

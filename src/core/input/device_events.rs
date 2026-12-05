@@ -8,6 +8,7 @@ use crate::{
         Hazel,
         input::{
             devices::{DeviceSettings, InputCapabilities, InputDevice, KeyboardSettings, LibinputHandle, SettingsChanges},
+            lock_keys::LockKeyState,
             pointer::PointerState,
         },
     },
@@ -152,8 +153,11 @@ impl Hazel {
             } else {
                 let config = XkbConfig { layout: &keyboard.layout, ..XkbConfig::default() };
                 match seat.add_keyboard(config, keyboard.repeat.delay, keyboard.repeat.rate) {
-                    Ok(_) => {
+                    Ok(seat_keyboard) => {
                         self.compositor.seat_keyboard_settings.insert(wanted.seat.clone(), keyboard.clone());
+                        if let Some(lock_keys) = self.compositor.lock_keys_of_removed_seat_keyboards.remove(&wanted.seat) {
+                            self.restore_lock_keys(&wanted.seat, &seat_keyboard, lock_keys);
+                        }
                     }
                     Err(e) => error!("Could not add a keyboard to seat {}: {e}", wanted.seat),
                 }
@@ -183,6 +187,9 @@ impl Hazel {
             return;
         };
         if capabilities.has("keyboard") && !keyboard_stays {
+            if let Some(keyboard) = seat.get_keyboard() {
+                self.compositor.lock_keys_of_removed_seat_keyboards.insert(seat_name.to_owned(), LockKeyState::of(&keyboard));
+            }
             seat.remove_keyboard();
             self.compositor.seat_keyboard_settings.remove(seat_name);
         }
@@ -211,10 +218,12 @@ impl Hazel {
         let current = self.compositor.seat_keyboard_settings.get(seat_name).cloned();
         if current.as_ref().map(|current| &current.layout) != Some(&wanted.layout) {
             let config = XkbConfig { layout: &wanted.layout, ..XkbConfig::default() };
+            let lock_keys = LockKeyState::of(&keyboard);
             if let Err(e) = keyboard.set_xkb_config(self, config) {
                 error!("Could not load the keyboard layout {:?} on seat {seat_name}: {e}", wanted.layout);
                 return;
             }
+            self.restore_lock_keys(seat_name, &keyboard, lock_keys);
         }
         if current.as_ref().map(|current| current.repeat) != Some(wanted.repeat) {
             keyboard.change_repeat_info(wanted.repeat.rate, wanted.repeat.delay);

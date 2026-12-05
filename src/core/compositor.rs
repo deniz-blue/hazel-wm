@@ -25,6 +25,7 @@ use crate::core::{
     input::{
         cursor::CursorImages,
         devices::{InputDevice, KeyboardSettings},
+        lock_keys::LockKeyState,
         pointer::PointerState,
         virtual_devices::VirtualDevices,
     },
@@ -47,6 +48,7 @@ pub struct HazelCompositor {
     pub just_removed_input_device: Option<InputDevice>,
     pub virtual_devices: VirtualDevices,
     pub seat_keyboard_settings: HashMap<String, KeyboardSettings>,
+    pub lock_keys_of_removed_seat_keyboards: HashMap<String, LockKeyState>,
     pub pointers: HashMap<PointerHandle<Hazel>, PointerState>,
     pub screenshot_requests: Vec<ScreenshotRequest>,
     pub clipboard: ClipboardState,
@@ -85,6 +87,7 @@ impl HazelCompositor {
             just_removed_input_device: None,
             virtual_devices: VirtualDevices::default(),
             seat_keyboard_settings: HashMap::new(),
+            lock_keys_of_removed_seat_keyboards: HashMap::new(),
             pointers: HashMap::new(),
             screenshot_requests: vec![],
             clipboard: ClipboardState::default(),

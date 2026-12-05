@@ -13,6 +13,7 @@ pub mod devices;
 pub mod gestures;
 pub mod keyboard_events;
 pub mod keyboard_leds;
+pub mod lock_keys;
 pub mod pointer;
 pub mod pointer_constraints;
 pub mod pointer_events;
