@@ -2,9 +2,12 @@ use mlua::{AppDataRef, Lua, UserData, Value as LuaValue};
 use smithay::input::pointer::PointerHandle;
 
 use crate::{
+    animation::{
+        lua::{LuaAnimated, values::animated_from_lua},
+        value::{Value, ValueKind},
+    },
     core::{
         GlobalHazel, Hazel,
-        animation::value::{Value, ValueKind},
         drawing::drawable::DrawableParent,
         input::{
             cursor::{CursorSettings, CursorShape, app_shape_name, default_cursor_size},
@@ -13,8 +16,6 @@ use crate::{
     },
     lua::{
         api::{
-            anim::LuaAnimated,
-            anim_values::animated_from_lua,
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             input::seats::seat_name_or_none,

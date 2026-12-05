@@ -8,15 +8,17 @@ use smithay::{
     utils::{IsAlive, Logical, Physical, Point, Scale, Size},
 };
 
-use crate::core::{
+use crate::{
     animation::value::Value,
-    compositor::HazelCompositor,
-    input::{
-        cursor::{CursorShape, default_cursor_size, default_cursor_theme},
-        pointer::PointerState,
-        pointer_surfaces::cursor_hotspot,
+    core::{
+        compositor::HazelCompositor,
+        input::{
+            cursor::{CursorShape, default_cursor_size, default_cursor_theme},
+            pointer::PointerState,
+            pointer_surfaces::cursor_hotspot,
+        },
+        render::{HazelElement, HazelRenderer},
     },
-    render::{HazelElement, HazelRenderer},
 };
 
 impl HazelCompositor {

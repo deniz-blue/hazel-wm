@@ -1,5 +1,3 @@
-pub mod anim;
-pub mod anim_values;
 pub mod backdrop_color;
 pub mod clipboard;
 pub mod color;

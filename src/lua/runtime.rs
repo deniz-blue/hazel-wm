@@ -4,10 +4,11 @@ use mlua::{IntoLua, Lua, LuaOptions, Result as LuaResult, StdLib, Table};
 use tracing::info;
 
 use crate::{
+    animation,
     core::lua_errors::SharedLuaErrors,
     lua::{
         api::{
-            anim, color, drawables,
+            color, drawables,
             geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS},
             input::{
                 cursor::CursorListeners,
@@ -79,7 +80,7 @@ impl HazelLua {
         set_constructor(&self.lua, "Modifiers", MODIFIERS_CONSTRUCTORS, Modifiers::create_constructor(&self.lua)?)?;
 
         process::register(&self.lua, self.wm.processes.clone())?;
-        anim::register(&self.lua)?;
+        animation::lua::register(&self.lua)?;
         color::register(&self.lua)?;
         insets::register(&self.lua)?;
         timers::register(&self.lua, self.wm.timers.clone())?;

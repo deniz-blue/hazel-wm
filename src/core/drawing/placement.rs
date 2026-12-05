@@ -124,7 +124,7 @@ impl DrawablePlacement {
 #[cfg(test)]
 mod tests {
     use super::{PlainOrAnimated::Plain, *};
-    use crate::core::animation::{
+    use crate::animation::{
         animated::{Animated, Motion},
         value::Value,
     };
@@ -175,12 +175,8 @@ mod tests {
 
     #[test]
     fn an_animated_offset_keeps_its_fractions_and_moves_from_where_it_was() {
-        let tween = Animated::new(Motion::Tween {
-            target: Value::number(100.0),
-            duration_ms: 100.0,
-            easing: crate::core::animation::easing::Easing::Linear,
-            start: None,
-        });
+        let tween =
+            Animated::new(Motion::Tween { target: Value::number(100.0), duration_ms: 100.0, easing: crate::animation::easing::Easing::Linear, start: None });
         let left = PlainOrAnimated::animated_from(Some(&PlainOrAnimated::Plain(0.0)), tween, 0.0, 1000.0);
         let anchors = AxisAnchors { start: Some(left), end: None, length: Some(Plain(10.0)) };
         assert_eq!(anchors.offsets_at(1000.0).start, Some(0.0));

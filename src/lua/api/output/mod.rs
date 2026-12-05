@@ -228,7 +228,7 @@ mod tests {
     };
 
     use super::*;
-    use crate::core::animation::{animated::Animated, value::Value as AnimatableValue};
+    use crate::animation::{animated::Animated, value::Value as AnimatableValue};
 
     fn removed_output() -> Output {
         let output = smithay::output::Output::new(

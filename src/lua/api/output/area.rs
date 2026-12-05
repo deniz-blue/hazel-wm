@@ -2,13 +2,17 @@ use mlua::Value;
 
 use super::Output;
 use crate::{
+    animation::{
+        animated::Animated,
+        lua::{LuaAnimated, values::animated_from_lua},
+        value::ValueKind,
+    },
     core::{
         GlobalHazel,
-        animation::{animated::Animated, value::ValueKind},
         output::area::{logical_output_size, output_area_animation},
     },
     lua::{
-        api::{anim::LuaAnimated, anim_values::animated_from_lua, field_setter::add_field_setter, geometry::LuaSize},
+        api::{field_setter::add_field_setter, geometry::LuaSize},
         typedefs::typed_registration::TypedFields,
     },
 };

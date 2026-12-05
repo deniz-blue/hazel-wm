@@ -1,4 +1,4 @@
-use crate::core::animation::{
+use crate::animation::{
     animated::Animated,
     value::{Value, ValueKind},
 };

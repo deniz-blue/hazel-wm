@@ -1,9 +1,10 @@
 use mlua::{IntoLua, Value};
 
 use crate::{
+    animation::lua::LuaAnimated,
     core::{GlobalHazel, backdrop::Backdrop, compositor::HazelCompositor},
     lua::{
-        api::{anim::LuaAnimated, drawable_fields::colour_or_animated, field_setter::add_field_setter},
+        api::{drawable_fields::colour_or_animated, field_setter::add_field_setter},
         typedefs::{signature::signature_name, typed_registration::TypedFields},
     },
 };

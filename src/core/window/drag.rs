@@ -6,12 +6,8 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        Hazel,
-        animation::{animated::Animated, value::Value},
-        input::pointer_grab::holds_exclusive_grab,
-        window::shell_window::ShellWindow,
-    },
+    animation::{animated::Animated, value::Value},
+    core::{Hazel, input::pointer_grab::holds_exclusive_grab, window::shell_window::ShellWindow},
     lua::api::window::{Window as LuaWindow, requests::WindowDragRequest},
 };
 

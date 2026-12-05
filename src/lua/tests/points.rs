@@ -2,11 +2,8 @@ use mlua::{Lua, Value};
 use smithay::utils::{Logical, Physical, Point, Size};
 
 use crate::{
-    core::animation::value::ValueKind,
-    lua::api::{
-        anim_values::animated_from_lua,
-        geometry::{LuaPoint, LuaSize},
-    },
+    animation::{lua::values::animated_from_lua, value::ValueKind},
+    lua::api::geometry::{LuaPoint, LuaSize},
 };
 
 #[test]

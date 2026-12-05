@@ -5,13 +5,13 @@ use smithay::{
     utils::{Logical, Point, Rectangle, Size},
 };
 
-use crate::core::{
+use crate::{
     animation::{
         animated::Animated,
         property::AnimatedProperty,
         value::{Value, ValueKind},
     },
-    corner_cutout::CornerRadius,
+    core::corner_cutout::CornerRadius,
 };
 
 #[derive(Debug, Default)]
@@ -109,7 +109,7 @@ pub fn point_in_window(input_box: Rectangle<f64, Logical>, geometry: Rectangle<i
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::animation::{animated::Motion, easing::Easing, spring::Spring};
+    use crate::animation::{animated::Motion, easing::Easing, spring::Spring};
 
     #[test]
     fn input_maps_coordinates_through_the_drawn_offset_and_scale() {

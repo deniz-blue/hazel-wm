@@ -9,15 +9,14 @@ use mlua::{UserData, Value as LuaValue};
 use smithay::{desktop, reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode};
 
 use crate::{
+    animation::{animated::Animated, lua::values::animated_from_lua, value::ValueKind},
     core::{
         GlobalHazel,
-        animation::{animated::Animated, value::ValueKind},
         drawing::drawable::DrawableParent,
         window::{mapping::is_mapped, shell_window::ShellWindow},
     },
     lua::{
         api::{
-            anim_values::animated_from_lua,
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             geometry::{LuaPoint, LuaSize},

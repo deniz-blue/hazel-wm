@@ -2,12 +2,12 @@ use mlua::{IntoLua, Lua, Table, Value as LuaValue};
 use smithay::utils::{Point, Rectangle, Size};
 
 use crate::{
-    core::animation::{
+    animation::{
         animated::Animated,
+        lua::LuaAnimated,
         value::{Value, ValueKind},
     },
     lua::api::{
-        anim::LuaAnimated,
         color::LuaColor,
         geometry::{LuaPoint, LuaRect, LuaSize},
         insets::{LuaInsets, SIDE_NAMES},

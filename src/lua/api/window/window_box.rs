@@ -2,18 +2,14 @@ use mlua::{IntoLua, Lua, UserData, Value as LuaValue};
 use smithay::desktop::Window;
 
 use crate::{
-    core::{
-        animation::{
-            animated::Animated,
-            value::{Value, ValueKind},
-        },
-        window::properties::window_properties,
+    animation::{
+        animated::Animated,
+        lua::{LuaAnimated, values::animated_from_lua},
+        value::{Value, ValueKind},
     },
+    core::window::properties::window_properties,
     lua::{
-        api::{
-            anim::LuaAnimated, anim_values::animated_from_lua, field_setter::add_field_setter, metamethods::add_text_metamethods,
-            unknown_fields::add_unknown_field_errors, window::Window as LuaWindow,
-        },
+        api::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, window::Window as LuaWindow},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
     with_hazel,
@@ -97,7 +93,7 @@ impl UserData for WindowBox {
         });
 
         fields.add_typed_field("corner_radius: CornerRadius?", |lua, this| {
-            let corners = window_properties(&this.0).borrow().corner_radius.each_ref().map(crate::core::animation::property::AnimatedProperty::animation);
+            let corners = window_properties(&this.0).borrow().corner_radius.each_ref().map(crate::animation::property::AnimatedProperty::animation);
             corner_radius_into_lua(lua, corners)
         });
         add_field_setter(fields, "corner_radius", |_, this, value: LuaValue| {

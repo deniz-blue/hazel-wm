@@ -1,6 +1,6 @@
 use smithay::utils::{Point, Rectangle, Size};
 
-use crate::core::animation::{
+use crate::animation::{
     animated::{Animated, Motion},
     easing::Easing,
     property::AnimatedProperty,

@@ -1,21 +1,18 @@
+pub mod values;
+
 use mlua::{Lua, Table, UserData, Value as LuaValue};
 
 use crate::{
-    core::{
-        GlobalHazel,
-        animation::{
-            animated::{Animated, Motion},
-            easing::Easing,
-            spring::Spring,
-            value::{Value, ValueKind},
-        },
+    animation::{
+        animated::{Animated, Motion},
+        easing::Easing,
+        lua::values::{animated_from_lua, plain_value_from_lua, value_into_lua},
+        spring::Spring,
+        value::{Value, ValueKind},
     },
+    core::GlobalHazel,
     lua::{
-        api::{
-            anim_values::{animated_from_lua, plain_value_from_lua, value_into_lua},
-            metamethods::add_text_metamethods,
-            unknown_fields::add_unknown_field_errors,
-        },
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::{
             TableShape,
             typed_registration::{GlobalClass, TypedFields, TypedMethods},

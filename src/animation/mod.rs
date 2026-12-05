@@ -5,6 +5,9 @@ pub mod property;
 pub mod spring;
 pub mod value;
 
+pub mod lua;
+#[cfg(test)]
+mod lua_tests;
 #[cfg(test)]
 mod tests;
 

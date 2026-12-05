@@ -5,10 +5,9 @@ use smithay::{
     utils::{Logical, Point, Rectangle, Size, Transform},
 };
 
-use crate::core::{
-    Hazel,
+use crate::{
     animation::{animated::Animated, property::AnimatedProperty, value::Value},
-    output::is_output_ignored,
+    core::{Hazel, output::is_output_ignored},
 };
 
 const ASPECT_ROUNDING_ERROR: f64 = 1e-6;

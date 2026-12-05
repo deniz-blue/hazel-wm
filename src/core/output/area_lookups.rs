@@ -5,13 +5,15 @@ use smithay::{
     utils::{Logical, Point, Rectangle},
 };
 
-use crate::core::{
-    Hazel,
+use crate::{
     animation::value::Value,
-    compositor::HazelCompositor,
-    output::{
-        area::{area_state, target_area_at},
-        view::OutputView,
+    core::{
+        Hazel,
+        compositor::HazelCompositor,
+        output::{
+            area::{area_state, target_area_at},
+            view::OutputView,
+        },
     },
 };
 

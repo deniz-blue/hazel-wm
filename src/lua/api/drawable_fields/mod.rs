@@ -15,6 +15,7 @@ use text::font_into_lua;
 pub use text::{FONT, TEXT_ALIGNS_X, TEXT_ALIGNS_Y, font_spec};
 
 use crate::{
+    animation::lua::LuaAnimated,
     core::drawing::{
         drawable::{Drawable, MAXIMUM_BORDER_WIDTH},
         image_cache::ImageCache,
@@ -22,7 +23,6 @@ use crate::{
         plain_or_animated::PlainOrAnimated,
     },
     lua::api::{
-        anim::LuaAnimated,
         geometry::{LuaPoint, LuaRect, LuaSize},
         insets::LuaInsets,
         named_values::name_of,

@@ -14,26 +14,28 @@ use smithay::{
 };
 use tracing::{error, info};
 
-use crate::core::{
-    Hazel, HazelEventLoop,
+use crate::{
     animation::FrameClock,
-    backdrop::Backdrop,
-    blur::Blur,
-    client_state::ClientState,
-    clipboard::ClipboardState,
-    drawing::{Drawing, pixels::Color},
-    input::{
-        cursor::CursorImages,
-        devices::{InputDevice, KeyboardSettings},
-        lock_keys::LockKeyState,
-        pointer::PointerState,
-        virtual_devices::VirtualDevices,
+    core::{
+        Hazel, HazelEventLoop,
+        backdrop::Backdrop,
+        blur::Blur,
+        client_state::ClientState,
+        clipboard::ClipboardState,
+        drawing::{Drawing, pixels::Color},
+        input::{
+            cursor::CursorImages,
+            devices::{InputDevice, KeyboardSettings},
+            lock_keys::LockKeyState,
+            pointer::PointerState,
+            virtual_devices::VirtualDevices,
+        },
+        lua_errors::{LuaErrorBoxes, SharedLuaErrors},
+        protocol_states::ProtocolStates,
+        screenshot::ScreenshotRequest,
+        session_lock::SessionLock,
+        window::closing::ClosingWindows,
     },
-    lua_errors::{LuaErrorBoxes, SharedLuaErrors},
-    protocol_states::ProtocolStates,
-    screenshot::ScreenshotRequest,
-    session_lock::SessionLock,
-    window::closing::ClosingWindows,
 };
 
 const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];

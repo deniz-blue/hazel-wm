@@ -22,7 +22,6 @@ use crate::{
     },
 };
 
-pub mod animation;
 pub mod backdrop;
 pub mod backend_post_init;
 pub mod blur;

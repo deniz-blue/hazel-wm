@@ -1,16 +1,15 @@
 use mlua::Value;
 
 use crate::{
-    core::{
-        animation::value::ValueKind,
-        drawing::{
-            pixels::Color,
-            plain_or_animated::{Animatable, PlainOrAnimated},
-        },
+    animation::{
+        lua::{LuaAnimated, values::animated_from_lua},
+        value::ValueKind,
+    },
+    core::drawing::{
+        pixels::Color,
+        plain_or_animated::{Animatable, PlainOrAnimated},
     },
     lua::api::{
-        anim::LuaAnimated,
-        anim_values::animated_from_lua,
         color::LuaColor,
         named_values::{quoted_name_list, value_named},
     },

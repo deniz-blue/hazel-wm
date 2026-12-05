@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc};
 
-use crate::core::animation::{
+use crate::animation::{
     easing::Easing,
     spring::{Spring, SpringMotion},
     value::{RectPart, Value, ValueKind},

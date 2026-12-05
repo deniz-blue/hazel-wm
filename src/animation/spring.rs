@@ -1,4 +1,4 @@
-use crate::core::animation::value::Value;
+use crate::animation::value::Value;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spring {

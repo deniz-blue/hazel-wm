@@ -3,14 +3,16 @@ use smithay::{
     utils::{Logical, Rectangle, Size},
 };
 
-use crate::core::{
+use crate::{
     animation::{
         animated::{Animated, Motion},
         property::AnimatedProperty,
         value::{RectPart, Value, ValueKind},
     },
-    compositor::HazelCompositor,
-    window::{properties::window_properties, shell_window::ShellWindow},
+    core::{
+        compositor::HazelCompositor,
+        window::{properties::window_properties, shell_window::ShellWindow},
+    },
 };
 
 impl HazelCompositor {

@@ -7,7 +7,7 @@ use smithay::{
 };
 use xcursor::{CursorTheme, parser::parse_xcursor};
 
-use crate::core::animation::property::AnimatedProperty;
+use crate::animation::property::AnimatedProperty;
 
 const FALLBACK_CURSOR_SIZE: f64 = 24.0;
 const FALLBACK_CURSOR_THEME: &str = "default";

@@ -1,6 +1,6 @@
-use crate::core::{
+use crate::{
     animation::{animated::Animated, value::Value},
-    drawing::pixels::Color,
+    core::drawing::pixels::Color,
 };
 
 pub trait Animatable: Copy {
@@ -70,7 +70,7 @@ impl<T: Animatable> PlainOrAnimated<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::animation::animated::Motion;
+    use crate::animation::animated::Motion;
 
     #[test]
     fn an_animated_colour_rests_on_its_target() {
@@ -78,7 +78,7 @@ mod tests {
         let tween = Animated::new(Motion::Tween {
             target: Value::color_from_srgba(red),
             duration_ms: 50.0,
-            easing: crate::core::animation::easing::Easing::Linear,
+            easing: crate::animation::easing::Easing::Linear,
             start: None,
         });
         let colour = PlainOrAnimated::animated_from(None, tween, [0.0, 0.0, 1.0, 1.0], 0.0);

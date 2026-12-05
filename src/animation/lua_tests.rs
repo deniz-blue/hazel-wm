@@ -1,12 +1,15 @@
 use mlua::Lua;
 use smithay::utils::Point;
 
-use crate::lua::api::{anim, anim_values::animated_from_lua, geometry::LuaPoint};
+use crate::{
+    animation::{self, lua::values::animated_from_lua},
+    lua::api::geometry::LuaPoint,
+};
 
 fn lua_with_anim() -> Lua {
     let lua = Lua::new();
     lua.globals().set("Point", LuaPoint::create_ctor(&lua).unwrap()).unwrap();
-    anim::register(&lua).unwrap();
+    animation::lua::register(&lua).unwrap();
     lua
 }
 
@@ -66,7 +69,7 @@ fn a_table_that_is_neither_a_point_nor_a_size_is_refused() {
 
 #[test]
 fn a_table_is_read_as_the_kind_the_property_expects() {
-    use crate::{core::animation::value::ValueKind, lua::api::anim_values::animated_from_lua};
+    use crate::animation::{lua::values::animated_from_lua, value::ValueKind};
     let lua = lua_with_anim();
     let area: mlua::Value = lua.load("return { x = 5, y = 6, width = 7, height = 8 }").eval().unwrap();
     let pair: mlua::Value = lua.load("return { 9, 10 }").eval().unwrap();

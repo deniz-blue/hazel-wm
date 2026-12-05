@@ -1,13 +1,13 @@
 use mlua::UserData;
 
 use crate::{
+    animation::lua::{LuaAnimated, SPRING_OPTIONS},
     core::input::{
         cursor::CursorShape,
         devices::{CAPABILITY_NAMES, InputCapabilities},
     },
     lua::{
         api::{
-            anim::{LuaAnimated, SPRING_OPTIONS},
             clipboard::{ClipboardOffer, SeatClipboard},
             color::LuaColor,
             drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},

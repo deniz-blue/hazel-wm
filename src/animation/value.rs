@@ -1,6 +1,6 @@
 use smithay::utils::{Logical, Point, Rectangle, Size};
 
-use crate::core::animation::oklab::{oklab_to_srgb, srgb_to_oklab};
+use crate::animation::oklab::{oklab_to_srgb, srgb_to_oklab};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ValueKind {
