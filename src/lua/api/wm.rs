@@ -3,8 +3,9 @@ use std::{path::PathBuf, rc::Rc};
 use mlua::{Table, UserData};
 
 use crate::{
+    capture::lua::add_screenshot_method,
     clipboard::lua::ClipboardCallbacks,
-    core::{GlobalHazel, blur::LARGEST_BLUR_RADIUS, drawing::drawable::DrawableParent, screenshot::ScreenshotRequest},
+    core::{GlobalHazel, blur::LARGEST_BLUR_RADIUS, drawing::drawable::DrawableParent},
     geometry::lua_number,
     lua::{
         api::{
@@ -14,8 +15,7 @@ use crate::{
             input::Input,
             layers::LayerList,
             metamethods::add_text_metamethods,
-            option_tables::single_boolean_option,
-            output::{Output as LuaOutput, OutputList},
+            output::OutputList,
             session_lock::SessionLock,
             timers::LuaTimers,
             unknown_fields::add_unknown_field_errors,
@@ -140,17 +140,7 @@ impl UserData for Wm {
             this.events.emit_with(lua, &event_name, args)
         });
 
-        methods.add_typed_method(
-            "screenshot(path: string, output: Output?, options: { cursor: boolean? }?)",
-            |_, _this, (path, output, options): (String, Option<LuaOutput>, Option<mlua::Table>)| {
-                let with_cursor = single_boolean_option(options, "wm:screenshot", "cursor")?;
-                GlobalHazel::try_with(|hazel| {
-                    let output = output.map(|handle| handle.0);
-                    hazel.compositor.screenshot_requests.push(ScreenshotRequest { path: path.into(), output, with_cursor });
-                    Ok(())
-                })
-            },
-        );
+        add_screenshot_method(methods);
 
         methods.add_typed_method("reload()", |_, _this, ()| {
             GlobalHazel::try_with(|hazel| {

@@ -24,10 +24,9 @@ use smithay::{
     utils::{Physical, Size},
 };
 
-use crate::core::{
-    Hazel,
+use crate::{
     capture::target::{CaptureTarget, DmabufCaptureSupport, classify_buffer},
-    locking::LockRecovering,
+    core::{Hazel, locking::LockRecovering},
 };
 
 const ACCEPTED_FORMATS: [wl_shm::Format; 2] = [wl_shm::Format::Argb8888, wl_shm::Format::Xrgb8888];

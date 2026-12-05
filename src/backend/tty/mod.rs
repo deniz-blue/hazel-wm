@@ -38,10 +38,12 @@ use smithay::{
 };
 use tracing::{error, info};
 
-use crate::core::{
-    GlobalHazel, Hazel, HazelEventLoop,
+use crate::{
     capture::target::DmabufCaptureSupport,
-    stall_log::{self, Wakeup, Work},
+    core::{
+        GlobalHazel, Hazel, HazelEventLoop,
+        stall_log::{self, Wakeup, Work},
+    },
 };
 
 #[derive(Debug)]

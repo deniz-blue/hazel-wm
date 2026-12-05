@@ -16,6 +16,7 @@ use tracing::{error, info};
 
 use crate::{
     animation::FrameClock,
+    capture::screenshot::ScreenshotRequest,
     clipboard::ClipboardState,
     core::{
         Hazel, HazelEventLoop,
@@ -32,7 +33,6 @@ use crate::{
         },
         lua_errors::{LuaErrorBoxes, SharedLuaErrors},
         protocol_states::ProtocolStates,
-        screenshot::ScreenshotRequest,
         session_lock::SessionLock,
         window::closing::ClosingWindows,
     },

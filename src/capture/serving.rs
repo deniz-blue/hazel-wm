@@ -10,11 +10,9 @@ use smithay::{
 };
 use tracing::{error, warn};
 
-use crate::core::{
-    capture::{CaptureRequest, shm::copy_region_to_shm, target::CaptureTarget},
-    compositor::HazelCompositor,
-    render::HazelRenderer,
-    screenshot::ScreenshotRequest,
+use crate::{
+    capture::{CaptureRequest, screenshot::ScreenshotRequest, shm::copy_region_to_shm, target::CaptureTarget},
+    core::{compositor::HazelCompositor, render::HazelRenderer},
 };
 
 pub trait CaptureRenderer: HazelRenderer + ExportMem + Blit + Bind<Dmabuf> + Offscreen<GlesTexture> {}

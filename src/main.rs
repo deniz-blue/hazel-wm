@@ -1,5 +1,6 @@
 pub mod animation;
 pub mod backend;
+pub mod capture;
 pub mod cli;
 pub mod clipboard;
 pub mod core;

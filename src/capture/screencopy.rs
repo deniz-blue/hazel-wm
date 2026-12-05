@@ -12,12 +12,12 @@ use smithay::{
     utils::{Physical, Rectangle, Size},
 };
 
-use crate::core::{
-    Hazel,
+use crate::{
     capture::{
         shm::BYTES_PER_PIXEL,
         target::{CaptureTarget, DmabufCaptureSupport, classify_buffer},
     },
+    core::Hazel,
 };
 
 const VERSION: u32 = 3;

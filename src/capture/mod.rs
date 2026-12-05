@@ -4,11 +4,17 @@ use smithay::{
 };
 use target::CaptureTarget;
 
-use crate::core::{
-    compositor::HazelCompositor,
-    handlers::{image_copy_capture::PendingFrame, screencopy::PendingCopy},
+use crate::{
+    capture::{image_copy_capture::PendingFrame, screencopy::PendingCopy},
+    core::compositor::HazelCompositor,
 };
 
+pub mod image_copy_capture;
+pub mod lua;
+#[cfg(test)]
+mod lua_tests;
+pub mod screencopy;
+pub mod screenshot;
 pub mod serving;
 pub mod shm;
 pub mod target;

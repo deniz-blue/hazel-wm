@@ -10,7 +10,10 @@ use smithay::{
 use tracing::{info, warn};
 
 use super::HazelTtyBackend;
-use crate::core::{capture::target::DmabufCaptureSupport, handlers::dmabuf::create_dmabuf_global, output::is_virtual_output};
+use crate::{
+    capture::target::DmabufCaptureSupport,
+    core::{handlers::dmabuf::create_dmabuf_global, output::is_virtual_output},
+};
 
 impl HazelTtyBackend {
     pub(super) fn share_primary_gpu_with_clients(&mut self, display_handle: &DisplayHandle, dmabuf_state: &mut DmabufState) {

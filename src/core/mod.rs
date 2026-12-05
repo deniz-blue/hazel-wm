@@ -24,7 +24,6 @@ use crate::{
 pub mod backdrop;
 pub mod backend_post_init;
 pub mod blur;
-pub mod capture;
 pub mod client_program;
 pub mod client_state;
 pub mod commit_barriers;
@@ -49,7 +48,6 @@ pub mod popups;
 pub mod presentation;
 pub mod protocol_states;
 pub mod render;
-pub mod screenshot;
 pub mod session_lock;
 pub mod shown_on_output;
 pub mod stall_log;

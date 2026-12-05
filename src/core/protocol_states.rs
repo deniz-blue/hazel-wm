@@ -44,12 +44,14 @@ use smithay::{
     },
 };
 
-use crate::core::{
-    Hazel, HazelEventLoop,
-    handlers::{
-        foreign_toplevel::ForeignToplevelState, image_copy_capture::ImageCaptureState, output_management::OutputManagementState,
-        output_power::OutputPowerState, screencopy::ScreencopyState, virtual_keyboard::create_virtual_keyboard_global,
-        virtual_pointer::create_virtual_pointer_global,
+use crate::{
+    capture::{image_copy_capture::ImageCaptureState, screencopy::ScreencopyState},
+    core::{
+        Hazel, HazelEventLoop,
+        handlers::{
+            foreign_toplevel::ForeignToplevelState, output_management::OutputManagementState, output_power::OutputPowerState,
+            virtual_keyboard::create_virtual_keyboard_global, virtual_pointer::create_virtual_pointer_global,
+        },
     },
 };
 
