@@ -11,7 +11,8 @@ use smithay::{
 use tracing::error;
 
 use crate::{
-    core::{Hazel, session_lock::LOCK_SURFACE_WAIT},
+    core::Hazel,
+    session::lock::LOCK_SURFACE_WAIT,
     stall_log::{self, Wakeup},
 };
 

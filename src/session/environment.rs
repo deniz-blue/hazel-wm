@@ -3,7 +3,7 @@ use std::{ffi::OsStr, process::Command, time::Duration};
 use rustix::process::Signal;
 use tracing::{info, warn};
 
-use super::{Processes, run_to_completion};
+use crate::processes::{Processes, run_to_completion};
 
 const TIMEOUT: Duration = Duration::from_secs(2);
 

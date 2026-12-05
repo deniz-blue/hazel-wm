@@ -30,10 +30,10 @@ use crate::{
         },
         lua_errors::{LuaErrorBoxes, SharedLuaErrors},
         protocol_states::ProtocolStates,
-        session_lock::SessionLock,
     },
     drawing::{Drawing, pixels::Color},
     render::{backdrop::Backdrop, blur::Blur},
+    session::lock::SessionLock,
     window::closing::ClosingWindows,
 };
 

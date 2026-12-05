@@ -34,7 +34,6 @@ use crate::{
             name_set::{set_base_class, set_method_signatures},
             named_values::names,
             readonly_list::readonly_list_base_class,
-            session_lock::{LockSurface, SessionLock},
             timers::Timer,
             wm::Wm,
         },
@@ -51,6 +50,7 @@ use crate::{
         modes::{OUTPUT_MODE, TRANSFORMS},
     },
     processes::lua::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
+    session::lua::{LockSurface, SessionLock},
     window::lua::{
         Window, WindowList,
         requests::WindowDragRequest,

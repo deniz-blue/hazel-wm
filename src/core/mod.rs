@@ -35,7 +35,6 @@ pub mod lua_errors;
 pub mod lua_loading;
 pub mod presentation;
 pub mod protocol_states;
-pub mod session_lock;
 pub mod shown_on_output;
 
 pub struct Hazel {

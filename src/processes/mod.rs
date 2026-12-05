@@ -2,7 +2,6 @@ mod child_environment;
 mod lines;
 pub mod lua;
 mod run;
-mod session_environment;
 
 use std::{
     io::{self, ErrorKind, Read},
@@ -18,7 +17,6 @@ use rustix::{
     fs::{OFlags, fcntl_getfl, fcntl_setfl},
     process::{Pid, Signal, kill_process_group},
 };
-pub use session_environment::{PublishedSessionEnvironment, import_environment, is_valid_name};
 
 const GRACE_BEFORE_KILL: Duration = Duration::from_secs(1);
 

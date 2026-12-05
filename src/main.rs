@@ -12,6 +12,7 @@ pub mod lua;
 pub mod output;
 pub mod processes;
 pub mod render;
+pub mod session;
 pub mod stall_log;
 pub mod window;
 
@@ -29,7 +30,8 @@ use crate::{
         compositor_dir::{search_compositor_dir, user_data_dir},
         typedefs::{file::write_if_different, lua_typedefs},
     },
-    processes::{PublishedSessionEnvironment, set_child_environment_defaults},
+    processes::set_child_environment_defaults,
+    session::environment::PublishedSessionEnvironment,
 };
 
 const CHILD_EXIT_GRACE: Duration = Duration::from_millis(500);
