@@ -3,10 +3,8 @@ use crate::core::Hazel;
 pub mod compositor;
 pub mod dmabuf;
 pub mod fractional_scale;
-pub mod input_method;
 pub mod seat;
 pub mod shm;
-pub mod shortcuts_inhibit;
 pub mod virtual_keyboard;
 pub mod virtual_pointer;
 

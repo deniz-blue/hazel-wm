@@ -3,8 +3,9 @@ use mlua::{AppDataRef, Lua, UserData};
 use crate::{
     core::{
         GlobalHazel, Hazel,
-        input::devices::{CAPABILITY_NAMES, DeviceSettings, InputCapabilities, InputDevice, KeyboardSettings, check_key_repeat, check_keyboard_layout},
+        input::devices::{CAPABILITY_NAMES, DeviceSettings, InputCapabilities, InputDevice},
     },
+    keyboard::settings::{KeyboardSettings, check_key_repeat, check_keyboard_layout},
     lua::{
         api::{
             field_setter::add_field_setter,

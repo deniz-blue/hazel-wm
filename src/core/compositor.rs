@@ -21,15 +21,12 @@ use crate::{
     core::{
         Hazel, HazelEventLoop,
         client_state::ClientState,
-        input::{
-            devices::{InputDevice, KeyboardSettings},
-            lock_keys::LockKeyState,
-            virtual_devices::VirtualDevices,
-        },
+        input::{devices::InputDevice, virtual_devices::VirtualDevices},
         lua_errors::{LuaErrorBoxes, SharedLuaErrors},
         protocol_states::ProtocolStates,
     },
     drawing::{Drawing, pixels::Color},
+    keyboard::{lock_keys::LockKeyState, settings::KeyboardSettings},
     pointer::{cursor::images::CursorImages, state::PointerState},
     render::{backdrop::Backdrop, blur::Blur},
     session::lock::SessionLock,

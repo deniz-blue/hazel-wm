@@ -7,6 +7,7 @@ pub mod core;
 pub mod drawing;
 pub mod geometry;
 pub mod ipc;
+pub mod keyboard;
 pub mod layers;
 pub mod lua;
 pub mod output;

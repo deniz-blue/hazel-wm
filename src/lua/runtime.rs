@@ -8,14 +8,11 @@ use crate::{
     core::lua_errors::SharedLuaErrors,
     drawing::lua::{color, drawables},
     geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS, insets},
+    keyboard::lua::{MODIFIERS_CONSTRUCTORS, Modifiers, keysym::LuaKeys},
     layers::lua::LayerListeners,
     lua::{
         api::{
-            input::{
-                devices::InputDeviceListeners,
-                keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
-                sym::LuaKeys,
-            },
+            input::devices::InputDeviceListeners,
             list::{LIST_CONSTRUCTORS, create_list_constructor},
             name_set::{NameSet, SET_CONSTRUCTORS},
             timers,

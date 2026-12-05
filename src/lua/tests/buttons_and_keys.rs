@@ -1,7 +1,7 @@
 use mlua::Lua;
 
 use crate::{
-    lua::api::input::sym::LuaKeys,
+    keyboard::lua::keysym::LuaKeys,
     pointer::lua::mouse_button::{LuaMouseButton, LuaMouseButtons},
 };
 

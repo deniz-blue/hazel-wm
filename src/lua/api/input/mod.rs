@@ -1,16 +1,14 @@
 pub mod devices;
 pub mod events;
-pub mod keyboard;
 pub mod seats;
-pub mod shortcuts;
-pub mod sym;
 pub mod virtual_device_request;
 
 use mlua::{FromLua, IntoLua, UserData, Value};
 
 use crate::{
-    core::{GlobalHazel, focus::FocusTarget},
+    core::GlobalHazel,
     geometry::LuaPoint,
+    keyboard::focus::FocusTarget,
     layers::lua::Layer as LuaLayer,
     lua::{
         api::{

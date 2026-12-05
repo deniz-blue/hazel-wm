@@ -24,7 +24,6 @@ pub mod commit_barriers;
 pub mod compositor;
 pub mod event_loop_turn;
 pub mod fd_transfer;
-pub mod focus;
 pub mod handlers;
 #[cfg(test)]
 pub mod headless_session;

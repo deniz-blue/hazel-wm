@@ -7,11 +7,7 @@ use smithay::{
     wayland::shell::wlr_layer::KeyboardInteractivity,
 };
 
-use crate::{
-    core::{Hazel, focus::FocusTarget},
-    lua::ext::LuaErrorExt,
-    pointer::lua::PointerButtonEvent,
-};
+use crate::{core::Hazel, keyboard::focus::FocusTarget, lua::ext::LuaErrorExt, pointer::lua::PointerButtonEvent};
 
 impl Hazel {
     pub fn on_pointer_button<B: InputBackend>(&mut self, event: &B::PointerButtonEvent) -> std::result::Result<(), Box<dyn StdError>> {

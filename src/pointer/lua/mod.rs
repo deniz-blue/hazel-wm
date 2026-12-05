@@ -12,11 +12,11 @@ use smithay::{
 use crate::{
     core::{GlobalHazel, Hazel},
     geometry::LuaPoint,
+    keyboard::lua::press_state_name,
     lua::{
         api::{
             input::{
                 events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
-                keyboard::press_state_name,
                 seats::{Seat as LuaSeat, seat_name_or_none},
             },
             metamethods::add_text_metamethods,

@@ -6,11 +6,9 @@ use tracing::{error, info, warn};
 use crate::{
     core::{
         Hazel,
-        input::{
-            devices::{DeviceSettings, InputCapabilities, InputDevice, KeyboardSettings, LibinputHandle, SettingsChanges},
-            lock_keys::LockKeyState,
-        },
+        input::devices::{DeviceSettings, InputCapabilities, InputDevice, LibinputHandle, SettingsChanges},
     },
+    keyboard::{lock_keys::LockKeyState, settings::KeyboardSettings},
     lua::{api::input::devices::LuaInputDevice, object_data::DataOwner},
     pointer::{lua::Pointer as LuaPointer, state::PointerState},
 };

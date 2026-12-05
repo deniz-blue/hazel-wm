@@ -17,7 +17,8 @@ use crate::{
             keymap_loans::{for_each_focused_wl_keyboard, send_modifiers},
         },
     },
-    lua::api::input::{events::InputEventCommon, keyboard::KeyEvent},
+    keyboard::lua::KeyEvent,
+    lua::api::input::events::InputEventCommon,
 };
 
 const XKB_KEYCODE_OFFSET: u32 = 8;

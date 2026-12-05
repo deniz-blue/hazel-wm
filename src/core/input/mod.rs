@@ -9,9 +9,6 @@ use crate::{
 
 pub mod device_events;
 pub mod devices;
-pub mod keyboard_events;
-pub mod keyboard_leds;
-pub mod lock_keys;
 pub mod seats;
 pub mod virtual_devices;
 

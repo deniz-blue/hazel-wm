@@ -11,16 +11,14 @@ use crate::{
         text::TEXT_METRICS,
     },
     geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
+    keyboard::lua::{KeyEvent, Keyboard, KeysymSet, LOCK_KEY_NAMES, LockKeys, MODIFIER_NAMES, Modifiers, keysym::LuaKeysym, shortcuts::ShortcutsInhibitor},
     layers::lua::{LAYER_ANCHOR, Layer, LayerList},
     lua::{
         api::{
             input::{
                 Input,
                 devices::{InputDeviceList, LuaInputDevice},
-                keyboard::{KeyEvent, Keyboard, KeysymSet, LOCK_KEY_NAMES, LockKeys, MODIFIER_NAMES, Modifiers},
                 seats::{Seat, SeatList},
-                shortcuts::ShortcutsInhibitor,
-                sym::LuaKeysym,
                 virtual_device_request::VirtualDeviceRequest,
             },
             list::{list_class, list_method_signatures},

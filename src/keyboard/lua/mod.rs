@@ -1,3 +1,6 @@
+pub mod keysym;
+pub mod shortcuts;
+
 use mlua::{MetaMethod, UserData, Value};
 use smithay::{
     backend::input::{KeyState, Keycode},
@@ -7,12 +10,12 @@ use smithay::{
 
 use crate::{
     core::{GlobalHazel, Hazel},
+    keyboard::lua::keysym::LuaKeysym,
     lua::{
         api::{
             input::{
                 events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
                 seats::{Seat as LuaSeat, seat_name_or_none},
-                sym::LuaKeysym,
             },
             metamethods::add_text_metamethods,
             name_set::{add_set_fields, add_set_methods},
@@ -229,7 +232,7 @@ mod tests {
     use smithay::input::keyboard::keysyms;
 
     use super::*;
-    use crate::lua::api::input::sym::LuaKeys;
+    use crate::keyboard::lua::keysym::LuaKeys;
 
     #[test]
     fn held_keys_answer_by_keysym_and_by_name() {

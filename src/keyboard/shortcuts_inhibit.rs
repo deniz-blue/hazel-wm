@@ -1,6 +1,6 @@
 use smithay::wayland::keyboard_shortcuts_inhibit::{KeyboardShortcutsInhibitHandler, KeyboardShortcutsInhibitState, KeyboardShortcutsInhibitor};
 
-use crate::{core::Hazel, lua::api::input::shortcuts::ShortcutsInhibitor};
+use crate::{core::Hazel, keyboard::lua::shortcuts::ShortcutsInhibitor};
 
 impl KeyboardShortcutsInhibitHandler for Hazel {
     fn keyboard_shortcuts_inhibit_state(&mut self) -> &mut KeyboardShortcutsInhibitState {

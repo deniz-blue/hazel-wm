@@ -5,15 +5,9 @@ use smithay::input::keyboard::ModifiersState;
 
 use crate::{
     core::GlobalHazel,
+    keyboard::lua::{LockKeys, Modifiers},
     lua::{
-        api::{
-            input::{
-                devices::LuaInputDevice,
-                keyboard::{LockKeys, Modifiers},
-            },
-            metamethods::add_text_metamethods,
-            unknown_fields::add_unknown_field_errors,
-        },
+        api::{input::devices::LuaInputDevice, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };
