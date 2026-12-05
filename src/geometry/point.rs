@@ -5,8 +5,8 @@ use smithay::utils::{Coordinate, Logical, Point};
 
 use super::{LuaRect, lua_number, number_of, rect::is_rect, scalar_operands};
 use crate::lua::{
-    api::{metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
     typedefs::typed_registration::{TypedFields, TypedMethods},
+    userdata::{metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
 };
 
 pub struct LuaPoint(pub Point<f64, Logical>);

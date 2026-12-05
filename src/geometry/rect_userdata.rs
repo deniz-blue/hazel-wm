@@ -10,8 +10,8 @@ use super::{
 use crate::{
     geometry::insets::LuaInsets,
     lua::{
-        api::{metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
     },
 };
 

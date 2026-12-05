@@ -16,12 +16,12 @@ use crate::{
     },
     keyboard::lua::keysym::LuaKeysym,
     lua::{
-        api::{
+        collections::name_set::{add_set_fields, add_set_methods},
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{
             metamethods::add_text_metamethods,
-            name_set::{add_set_fields, add_set_methods},
             unknown_fields::{add_unknown_field_errors, unknown_field_error},
         },
-        typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };
 

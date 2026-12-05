@@ -8,17 +8,19 @@ use crate::{
     },
     keyboard::settings::{KeyboardSettings, check_key_repeat, check_keyboard_layout},
     lua::{
-        api::{
-            field_setter::add_field_setter,
-            metamethods::{add_equality_by_value, add_text_metamethods},
+        collections::{
             name_set::{add_set_fields, add_set_methods},
             readonly_list::add_readonly_list_methods,
-            unknown_fields::add_unknown_field_errors,
         },
         event_handler::ListenersById,
         event_list::EventList,
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{
+            field_setter::add_field_setter,
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
+        },
     },
 };
 

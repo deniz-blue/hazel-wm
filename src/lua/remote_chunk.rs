@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use mlua::{Function, Lua, Table, Value};
 
 use crate::{
-    lua::{api::list::is_list, instruction_budget::run_lua_entry},
+    lua::{collections::list::is_list, instruction_budget::run_lua_entry},
     stall_log::{self, Work},
 };
 
@@ -126,7 +126,7 @@ mod tests {
     use mlua::{LuaOptions, StdLib};
 
     use super::*;
-    use crate::lua::{api::list::create_list_constructor, event_handler::LuaEventHandler, instruction_budget::InstructionBudget};
+    use crate::lua::{collections::list::create_list_constructor, event_handler::LuaEventHandler, instruction_budget::InstructionBudget};
 
     fn lua() -> Lua {
         let lua = Lua::new_with(StdLib::ALL_SAFE, LuaOptions::new().catch_rust_panics(false)).unwrap();

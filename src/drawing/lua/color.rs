@@ -3,8 +3,8 @@ use mlua::{FromLua, Lua, MetaMethod, MultiValue, UserData, Value};
 use crate::{
     drawing::pixels::Color,
     lua::{
-        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{GlobalClass, TypedFields, TypedMethods},
+        userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
 };
 

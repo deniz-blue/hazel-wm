@@ -10,9 +10,9 @@ use crate::{
     backend::{Backend, BackendKind},
     core::compositor::HazelCompositor,
     lua::{
-        api::wm::Wm,
         compositor_dir::{CompositorDirWatch, compositor_dir},
         runtime::HazelLua,
+        wm::Wm,
     },
     processes::Processes,
     stall_log::{self, Work, watch_event_loop_sleep},
@@ -26,8 +26,6 @@ pub mod handlers;
 #[cfg(test)]
 pub mod headless_session;
 pub mod locking;
-pub mod lua_errors;
-pub mod lua_loading;
 pub mod protocol_states;
 
 pub struct Hazel {
@@ -40,7 +38,7 @@ pub struct Hazel {
     pub lua: HazelLua,
     pub processes: Processes,
     pub reload_requested: bool,
-    compositor_dir_watch: Option<CompositorDirWatch>,
+    pub compositor_dir_watch: Option<CompositorDirWatch>,
 }
 
 pub type HazelEventLoop = EventLoop<'static, Hazel>;

@@ -1,6 +1,6 @@
 use mlua::{MetaMethod, UserData, Value};
 
-use crate::lua::api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors};
+use crate::lua::userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors};
 
 #[derive(Clone)]
 pub struct LuaMouseButton(pub u32);

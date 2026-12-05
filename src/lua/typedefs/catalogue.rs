@@ -22,21 +22,21 @@ use crate::{
     keyboard::lua::{KeyEvent, Keyboard, KeysymSet, LOCK_KEY_NAMES, LockKeys, MODIFIER_NAMES, Modifiers, keysym::LuaKeysym, shortcuts::ShortcutsInhibitor},
     layers::lua::{LAYER_ANCHOR, Layer, LayerList},
     lua::{
-        api::{
+        collections::{
             list::{list_class, list_method_signatures},
             name_set::{set_base_class, set_method_signatures},
-            named_values::names,
             readonly_list::readonly_list_base_class,
-            timers::Timer,
-            wm::Wm,
         },
         instruction_budget::OVERRUN_INFO,
+        named_values::names,
+        timers::Timer,
         typedefs::{
             TableShape,
             descriptions::Description,
             luals::{AliasTypedef, ClassTypedef},
             member_recorder::{RegisteredMembers, members_of},
         },
+        wm::Wm,
     },
     output::lua::{
         Output, OutputList,

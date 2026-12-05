@@ -9,7 +9,7 @@ use crate::{
     },
     core::GlobalHazel,
     geometry::LuaSize,
-    lua::{api::field_setter::add_field_setter, typedefs::typed_registration::TypedFields},
+    lua::{typedefs::typed_registration::TypedFields, userdata::field_setter::add_field_setter},
     output::area::{logical_output_size, output_area_animation},
 };
 

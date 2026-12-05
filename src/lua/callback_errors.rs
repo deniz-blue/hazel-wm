@@ -3,7 +3,7 @@ use std::{path::PathBuf, time::Instant};
 use mlua::Lua;
 use tracing::error;
 
-use crate::core::lua_errors::{SharedLuaErrors, first_line_of_lua_error};
+use crate::lua::errors::{SharedLuaErrors, first_line_of_lua_error};
 
 pub struct LuaErrorReporter {
     errors: SharedLuaErrors,

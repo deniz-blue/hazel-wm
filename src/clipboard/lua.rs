@@ -9,12 +9,12 @@ use crate::{
     core::{GlobalHazel, Hazel},
     input::lua::seats::Seat as LuaSeat,
     lua::{
-        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         callback_errors::report_callback_error,
         event_handler::LuaEventHandler,
         event_list::EventList,
         instruction_budget::run_lua_entry,
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     stall_log::{self, Work},
 };

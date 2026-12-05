@@ -1,12 +1,12 @@
 use mlua::{Function, IntoLua, Lua, MetaMethod, UserData, UserDataMethods, Value};
 
 use crate::lua::{
-    api::{
-        list::{find_item, list_method_signatures, list_of, list_of_matches, list_of_results},
+    collections::list::{find_item, list_method_signatures, list_of, list_of_matches, list_of_results},
+    typedefs::{luals::ClassTypedef, typed_registration::describe_parent},
+    userdata::{
         metamethods::add_text_metamethods,
         unknown_fields::{add_field_write_errors, unknown_field_error},
     },
-    typedefs::{luals::ClassTypedef, typed_registration::describe_parent},
 };
 
 pub fn readonly_list_base_class() -> ClassTypedef {
@@ -63,7 +63,7 @@ mod tests {
     use mlua::{Lua, UserDataMethods};
 
     use super::*;
-    use crate::lua::api::list::create_list_constructor;
+    use crate::lua::collections::list::create_list_constructor;
 
     struct Numbers(Vec<i64>);
 

@@ -9,7 +9,7 @@ use smithay::{
 
 use crate::{
     core::Hazel,
-    lua::ext::LuaErrorExt,
+    lua::conversions::LuaErrorExt,
     pointer::{
         constraints::{ConstraintEffect, clamp_to},
         lua::PointerMoveEvent,

@@ -6,13 +6,13 @@ use crate::{
     input::{devices::DEFAULT_SEAT_NAME, lua::LuaFocusTarget},
     keyboard::{focus::FocusTarget, lua::Keyboard as LuaKeyboard},
     lua::{
-        api::{
-            metamethods::{add_equality_by_value, add_text_metamethods},
-            readonly_list::add_readonly_list_methods,
-            unknown_fields::add_unknown_field_errors,
-        },
+        collections::readonly_list::add_readonly_list_methods,
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
+        },
     },
     pointer::lua::Pointer as LuaPointer,
 };

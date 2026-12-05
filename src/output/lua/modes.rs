@@ -4,7 +4,7 @@ use smithay::{output::Mode, utils::Transform};
 use crate::{
     geometry::LuaSize,
     lua::{
-        api::named_values::{name_of, names, value_named},
+        named_values::{name_of, names, value_named},
         typedefs::TableShape,
     },
 };

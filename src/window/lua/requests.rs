@@ -5,8 +5,8 @@ use crate::{
     core::Hazel,
     input::lua::events::PreventableDefault,
     lua::{
-        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     pointer::lua::Pointer as LuaPointer,
     window::{drag::resize_edge_name, lua::Window as LuaWindow},

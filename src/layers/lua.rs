@@ -15,18 +15,18 @@ use crate::{
         properties::{LayerProperties, edge_name},
     },
     lua::{
-        api::{
-            metamethods::{add_equality_by_value, add_text_metamethods},
-            readonly_list::add_readonly_list_methods,
-            unknown_fields::add_unknown_field_errors,
-        },
+        collections::readonly_list::add_readonly_list_methods,
+        conversions::clone_from_userdata,
         event_handler::{ListenersById, LuaEventHandler},
         event_list::EventList,
-        ext::clone_from_userdata,
         object_data::{DataOwner, add_data_field},
         typedefs::{
             TableShape,
             typed_registration::{TypedFields, TypedMethods},
+        },
+        userdata::{
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
         },
     },
     output::lua::Output as LuaOutput,

@@ -18,17 +18,17 @@ use crate::{
     geometry::{LuaPoint, LuaSize},
     input::lua::seats::Seat as LuaSeat,
     lua::{
-        api::{
-            field_setter::add_field_setter,
-            metamethods::{add_equality_by_value, add_text_metamethods},
-            readonly_list::add_readonly_list_methods,
-            unknown_fields::add_unknown_field_errors,
-        },
+        collections::readonly_list::add_readonly_list_methods,
+        conversions::clone_from_userdata,
         event_handler::LuaEventHandler,
         event_list::EventList,
-        ext::clone_from_userdata,
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{
+            field_setter::add_field_setter,
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
+        },
     },
     window::{
         lua::{

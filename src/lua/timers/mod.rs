@@ -1,3 +1,5 @@
+pub mod schedule;
+
 use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 use mlua::{Function, Lua, RegistryKey, UserData};
@@ -5,11 +7,11 @@ use mlua::{Function, Lua, RegistryKey, UserData};
 use crate::{
     core::GlobalHazel,
     lua::{
-        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         callback_errors::report_callback_error,
         instruction_budget::run_lua_entry,
-        timers::{TimerRepeat, TimerSchedule},
+        timers::schedule::{TimerRepeat, TimerSchedule},
         typedefs::typed_registration::{GlobalClass, TypedMethods},
+        userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     stall_log::{self, Wakeup, Work},
 };

@@ -4,8 +4,8 @@ use crate::{
     core::GlobalHazel,
     input::{devices::InputCapabilities, lua::events::PreventableDefault},
     lua::{
-        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
 };
 

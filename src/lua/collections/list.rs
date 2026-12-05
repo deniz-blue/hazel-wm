@@ -1,6 +1,6 @@
 use mlua::{Function, Lua, MetaMethod, Table, Value};
 
-use crate::lua::{api::metamethods::concatenated_texts, typedefs::luals::ClassTypedef};
+use crate::lua::{typedefs::luals::ClassTypedef, userdata::metamethods::concatenated_texts};
 
 pub const LIST_CONSTRUCTORS: &[&str] = &["(items: T[]?): List<T>"];
 const LIST_METATABLE_KEY: &str = "hazel.list_metatable";

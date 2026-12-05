@@ -8,8 +8,8 @@ use crate::{
         value::{Value, ValueKind},
     },
     lua::{
-        api::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     window::{lua::Window as LuaWindow, properties::window_properties},
     with_hazel,

@@ -5,11 +5,9 @@ use crate::{
     drawing::{lua::drawables::AnyDrawable, store::SharedDrawable},
     geometry::{LuaPoint, LuaRect, LuaSize},
     lua::{
-        api::{
-            list::{as_list, is_list},
-            wm::DATA_REGISTRY_KEY,
-        },
+        collections::list::{as_list, is_list},
         object_data::{DataOwner, ObjectTables},
+        wm::DATA_REGISTRY_KEY,
     },
 };
 
@@ -209,7 +207,7 @@ fn userdata_name(data: &AnyUserData) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lua::api::list::create_list_constructor;
+    use crate::lua::collections::list::create_list_constructor;
 
     fn read(lua: &Lua, table: &Table) -> (SnapshotEntries, LeftOutData) {
         let mut reader = Reader { lua, outlives_reload: &|_| true, left_out: vec![] };

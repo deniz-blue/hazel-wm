@@ -4,7 +4,7 @@ use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
-    core::{Hazel, lua_errors::first_line_of_lua_error},
+    core::Hazel,
     drawing::{
         drawable::{Drawable, DrawableParent},
         store::{ParentDrawables, SharedDrawable},
@@ -12,6 +12,7 @@ use crate::{
     layers::{layer_shell::layer_has_content, lua::Layer as LuaLayer},
     lua::{
         compositor_dir::{CompositorDirWatch, ConfigNotFound, compositor_dir},
+        errors::first_line_of_lua_error,
         object_data::DataOwner,
         reload_snapshot::{LeftOutData, ReloadSnapshot},
         runtime::HazelLua,

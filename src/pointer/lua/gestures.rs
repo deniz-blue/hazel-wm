@@ -6,7 +6,7 @@ use crate::{
     geometry::LuaPoint,
     input::lua::events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
     lua::{
-        api::named_values::{name_of, names, value_named},
+        named_values::{name_of, names, value_named},
         typedefs::typed_registration::TypedFields,
     },
     pointer::{

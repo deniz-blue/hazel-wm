@@ -8,14 +8,14 @@ use rustix::process::Signal;
 use crate::{
     core::GlobalHazel,
     lua::{
-        api::{
-            metamethods::{add_equality_by_value, add_text_metamethods},
-            unknown_fields::add_unknown_field_errors,
-        },
         object_data::{DataOwner, add_data_field},
         typedefs::{
             TableShape,
             typed_registration::{GlobalClass, TypedFields, TypedMethods},
+        },
+        userdata::{
+            metamethods::{add_equality_by_value, add_text_metamethods},
+            unknown_fields::add_unknown_field_errors,
         },
     },
     processes::{

@@ -18,12 +18,9 @@ use crate::{
     },
     keyboard::lua::press_state_name,
     lua::{
-        api::{
-            metamethods::add_text_metamethods,
-            name_set::{add_set_fields, add_set_methods},
-            unknown_fields::add_unknown_field_errors,
-        },
+        collections::name_set::{add_set_fields, add_set_methods},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     pointer::{
         cursor::lua::Cursor,
@@ -285,7 +282,7 @@ impl UserData for PointerMoveEvent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{lua::api::name_set::NameSet, pointer::lua::mouse_button::LuaMouseButtons};
+    use crate::{lua::collections::name_set::NameSet, pointer::lua::mouse_button::LuaMouseButtons};
 
     #[test]
     fn held_buttons_answer_by_value_by_name_and_as_a_set() {

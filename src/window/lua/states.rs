@@ -3,12 +3,10 @@ use smithay::{desktop::Window, reexports::wayland_protocols::xdg::shell::server:
 
 use crate::{
     lua::{
-        api::{
-            name_set::{add_set_fields, add_set_methods},
-            named_values::{name_of, names, value_named},
-            unknown_fields::add_unknown_field_errors,
-        },
+        collections::name_set::{add_set_fields, add_set_methods},
+        named_values::{name_of, names, value_named},
         typedefs::typed_registration::TypedMethods,
+        userdata::unknown_fields::add_unknown_field_errors,
     },
     window::shell_window::ShellWindow,
 };

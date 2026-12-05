@@ -11,10 +11,10 @@ use crate::{
     keyboard::focus::FocusTarget,
     layers::lua::Layer as LuaLayer,
     lua::{
-        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     window::lua::Window as LuaWindow,
 };

@@ -13,10 +13,10 @@ use crate::{
     },
     input::lua::seats::seat_name_or_none,
     lua::{
-        api::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         event_handler::ListenersById,
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
+        userdata::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     pointer::{
         cursor::images::{CursorSettings, CursorShape, app_shape_name, default_cursor_size},

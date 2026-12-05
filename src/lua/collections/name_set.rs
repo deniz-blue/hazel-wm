@@ -1,15 +1,15 @@
 use mlua::{AnyUserData, FromLua, IntoLua, Lua, MetaMethod, ObjectLike, UserData, UserDataFields, UserDataMethods, Value};
 
 use crate::lua::{
-    api::{
-        list::list_of,
-        metamethods::{add_text_metamethods, joined_texts},
-        unknown_fields::unknown_field_error,
-    },
+    collections::list::list_of,
     typedefs::{
         descriptions::{Description, describe},
         luals::ClassTypedef,
         typed_registration::describe_parent,
+    },
+    userdata::{
+        metamethods::{add_text_metamethods, joined_texts},
+        unknown_fields::unknown_field_error,
     },
 };
 

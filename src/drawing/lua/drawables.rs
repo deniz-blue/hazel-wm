@@ -19,12 +19,13 @@ use crate::{
     },
     geometry::LuaPoint,
     lua::{
-        api::{metamethods::add_text_metamethods, readonly_list::add_readonly_list_methods},
+        collections::readonly_list::add_readonly_list_methods,
         typedefs::{
             descriptions::{Description, describe},
             luals::ClassTypedef,
             typed_registration::{GlobalClass, TypedMethods, describe_parent},
         },
+        userdata::metamethods::add_text_metamethods,
     },
 };
 

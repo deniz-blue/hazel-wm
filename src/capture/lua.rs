@@ -3,10 +3,7 @@ use mlua::UserDataMethods;
 use crate::{
     capture::screenshot::ScreenshotRequest,
     core::GlobalHazel,
-    lua::{
-        api::{option_tables::single_boolean_option, wm::Wm},
-        typedefs::typed_registration::TypedMethods,
-    },
+    lua::{option_tables::single_boolean_option, typedefs::typed_registration::TypedMethods, wm::Wm},
     output::lua::Output as LuaOutput,
 };
 

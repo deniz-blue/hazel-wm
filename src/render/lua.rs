@@ -5,8 +5,8 @@ use crate::{
     core::{GlobalHazel, compositor::HazelCompositor},
     drawing::lua::drawable_fields::colour_or_animated,
     lua::{
-        api::field_setter::add_field_setter,
         typedefs::{signature::signature_name, typed_registration::TypedFields},
+        userdata::field_setter::add_field_setter,
     },
     render::backdrop::Backdrop,
 };

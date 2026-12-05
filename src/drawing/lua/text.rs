@@ -3,7 +3,7 @@ use mlua::{Lua, Table, Value};
 use crate::{
     core::GlobalHazel,
     drawing::{lua::drawable_fields::font_spec, text::TextWidthLimit},
-    lua::{api::option_tables::single_boolean_option, typedefs::TableShape},
+    lua::{option_tables::single_boolean_option, typedefs::TableShape},
 };
 
 pub const TEXT_METRICS: TableShape = TableShape {

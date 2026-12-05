@@ -10,7 +10,7 @@ use crate::{
         pixels::Color,
         plain_or_animated::{Animatable, PlainOrAnimated},
     },
-    lua::api::named_values::{quoted_name_list, value_named},
+    lua::named_values::{quoted_name_list, value_named},
 };
 
 pub(super) fn is_animated(value: &Value) -> bool {

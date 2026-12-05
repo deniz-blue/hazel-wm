@@ -157,7 +157,7 @@ mod tests {
     fn the_errors_request_reaches_the_socket_and_its_report_comes_back() {
         use std::{os::unix::net::UnixListener, time::Instant};
 
-        use crate::{core::lua_errors::LuaErrors, ipc::encode_reply};
+        use crate::{ipc::encode_reply, lua::errors::LuaErrors};
 
         let dir = std::env::temp_dir().join(format!("hazel-errors-ipc-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();

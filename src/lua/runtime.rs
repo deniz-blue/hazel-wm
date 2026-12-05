@@ -5,24 +5,24 @@ use tracing::info;
 
 use crate::{
     animation,
-    core::lua_errors::SharedLuaErrors,
     drawing::lua::{color, drawables},
     geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS, insets},
     input::lua::devices::InputDeviceListeners,
     keyboard::lua::{MODIFIERS_CONSTRUCTORS, Modifiers, keysym::LuaKeys},
     layers::lua::LayerListeners,
     lua::{
-        api::{
+        callback_errors::LuaErrorReporter,
+        collections::{
             list::{LIST_CONSTRUCTORS, create_list_constructor},
             name_set::{NameSet, SET_CONSTRUCTORS},
-            timers,
-            wm::Wm,
         },
-        callback_errors::LuaErrorReporter,
+        errors::SharedLuaErrors,
         instruction_budget::{InstructionBudget, run_lua_entry},
         object_data::ObjectTables,
         reload_snapshot::ReloadSnapshot,
+        timers,
         typedefs::typed_registration::{set_constructor, set_typed_global},
+        wm::Wm,
     },
     pointer::{cursor::lua::CursorListeners, lua::mouse_button::LuaMouseButtons},
     processes,
