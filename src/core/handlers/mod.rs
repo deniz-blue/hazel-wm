@@ -4,7 +4,6 @@ pub mod compositor;
 pub mod dmabuf;
 pub mod fractional_scale;
 pub mod input_method;
-pub mod pointer_constraints;
 pub mod seat;
 pub mod shm;
 pub mod shortcuts_inhibit;

@@ -1,5 +1,6 @@
 pub mod constraints;
 pub mod gestures;
+pub mod mouse_button;
 
 use mlua::UserData;
 use smithay::{
@@ -17,7 +18,6 @@ use crate::{
                 events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
                 keyboard::press_state_name,
                 seats::{Seat as LuaSeat, seat_name_or_none},
-                sym::{LuaMouseButton, MOUSE_BUTTON_NAMES},
             },
             metamethods::add_text_metamethods,
             name_set::{add_set_fields, add_set_methods},
@@ -25,7 +25,15 @@ use crate::{
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
-    pointer::{cursor::lua::Cursor, grab::holds_exclusive_grab, lua::gestures::parse_gesture, scroll::Scroll},
+    pointer::{
+        cursor::lua::Cursor,
+        grab::holds_exclusive_grab,
+        lua::{
+            gestures::parse_gesture,
+            mouse_button::{LuaMouseButton, MOUSE_BUTTON_NAMES},
+        },
+        scroll::Scroll,
+    },
     window::lua::Window as LuaWindow,
 };
 
@@ -277,7 +285,7 @@ impl UserData for PointerMoveEvent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::lua::api::{input::sym::LuaMouseButtons, name_set::NameSet};
+    use crate::{lua::api::name_set::NameSet, pointer::lua::mouse_button::LuaMouseButtons};
 
     #[test]
     fn held_buttons_answer_by_value_by_name_and_as_a_set() {

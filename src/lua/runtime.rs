@@ -14,7 +14,7 @@ use crate::{
             input::{
                 devices::InputDeviceListeners,
                 keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
-                sym::{LuaKeys, LuaMouseButtons},
+                sym::LuaKeys,
             },
             list::{LIST_CONSTRUCTORS, create_list_constructor},
             name_set::{NameSet, SET_CONSTRUCTORS},
@@ -27,7 +27,7 @@ use crate::{
         reload_snapshot::ReloadSnapshot,
         typedefs::typed_registration::{set_constructor, set_typed_global},
     },
-    pointer::cursor::lua::CursorListeners,
+    pointer::{cursor::lua::CursorListeners, lua::mouse_button::LuaMouseButtons},
     processes,
     window::lua::events::WindowListeners,
 };

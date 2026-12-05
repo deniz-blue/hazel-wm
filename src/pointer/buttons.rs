@@ -1,0 +1,81 @@
+use std::error::Error as StdError;
+
+use smithay::{
+    backend::input::{ButtonState, Device, Event, InputBackend, PointerButtonEvent as SmithayPointerButtonEvent},
+    input::pointer::PointerHandle,
+    utils::SERIAL_COUNTER,
+    wayland::shell::wlr_layer::KeyboardInteractivity,
+};
+
+use crate::{
+    core::{Hazel, focus::FocusTarget},
+    lua::ext::LuaErrorExt,
+    pointer::lua::PointerButtonEvent,
+};
+
+impl Hazel {
+    pub fn on_pointer_button<B: InputBackend>(&mut self, event: &B::PointerButtonEvent) -> std::result::Result<(), Box<dyn StdError>> {
+        let device_id = event.device().id();
+        let Some((_, pointer)) = self.compositor.get_pointer_handle(&device_id) else {
+            return Ok(());
+        };
+
+        self.press_pointer_button(&pointer, Some(device_id), event.button_code(), event.state(), event.time())
+    }
+
+    pub fn press_pointer_button(
+        &mut self,
+        pointer: &PointerHandle<Self>,
+        device: Option<String>,
+        button: u32,
+        state: ButtonState,
+        utime: u64,
+    ) -> std::result::Result<(), Box<dyn StdError>> {
+        self.notify_idle_activity();
+        let serial = SERIAL_COUNTER.next_serial();
+
+        let pressed = &mut self.compositor.pointers.entry(pointer.clone()).or_default().pressed_buttons;
+
+        if state == ButtonState::Pressed {
+            pressed.push(button);
+        } else {
+            pressed.retain(|&b| b != button);
+        }
+
+        let event =
+            PointerButtonEvent { common: self.compositor.pointer_event_common(pointer, device), button, state, serial, utime, pointer: pointer.clone() };
+
+        self.wm().input.events.emit(PointerButtonEvent::EVENT_NAME, event.clone()).into_box()?;
+
+        if !event.common.default_action.is_prevented() {
+            pointer.button(self, &event.button_event());
+            pointer.frame(self);
+            if state == ButtonState::Pressed {
+                self.focus_clicked_target(pointer);
+            }
+        }
+        if state == ButtonState::Released {
+            self.end_window_drag_on_release(pointer);
+        }
+
+        Ok(())
+    }
+
+    fn focus_clicked_target(&mut self, pointer: &PointerHandle<Self>) {
+        let Some(seat) = self.compositor.seat_of_pointer(pointer) else {
+            return;
+        };
+        let Some(target) = self.compositor.target_under(pointer.current_location()) else {
+            return;
+        };
+        if let FocusTarget::Layer(layer) = &target
+            && layer.cached_state().keyboard_interactivity != KeyboardInteractivity::OnDemand
+        {
+            return;
+        }
+        self.set_keyboard_focus(&seat, Some(&target));
+        if let FocusTarget::Window(window) = &target {
+            self.compositor.raise_window(window);
+        }
+    }
+}

@@ -5,11 +5,14 @@ use smithay::{
     utils::{IsAlive, Logical, Point, Rectangle},
     wayland::{
         compositor::{RectangleKind, RegionAttributes},
-        pointer_constraints::{PointerConstraint, with_pointer_constraint},
+        pointer_constraints::{PointerConstraint, PointerConstraintsHandler, with_pointer_constraint},
     },
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor};
+use crate::{
+    core::{Hazel, compositor::HazelCompositor},
+    pointer::lua::constraints::PointerConstraint as LuaPointerConstraint,
+};
 
 #[derive(Debug, PartialEq)]
 pub enum ConstraintEffect {
@@ -116,6 +119,15 @@ impl Hazel {
             },
         }
     }
+}
+
+impl PointerConstraintsHandler for Hazel {
+    fn new_constraint(&mut self, surface: &WlSurface, pointer: &PointerHandle<Self>) {
+        self.compositor.take_back_constraint_from_config(surface, pointer);
+        let _ = self.wm().input.events.emit(LuaPointerConstraint::EVENT_NAME, LuaPointerConstraint { surface: surface.clone(), pointer: pointer.clone() });
+    }
+
+    fn cursor_position_hint(&mut self, _: &WlSurface, _: &PointerHandle<Self>, _: Point<f64, Logical>) {}
 }
 
 #[cfg(test)]
