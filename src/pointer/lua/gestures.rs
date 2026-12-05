@@ -2,7 +2,7 @@ use mlua::{Table, UserData};
 use smithay::input::pointer::PointerHandle;
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     geometry::LuaPoint,
     input::lua::events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
     lua::{

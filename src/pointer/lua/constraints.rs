@@ -6,7 +6,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     lua::{
         typedefs::typed_registration::{TypedFields, TypedMethods},
         userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},

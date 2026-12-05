@@ -19,7 +19,7 @@ use smithay::{
     },
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 const MANAGER_VERSION: u32 = 4;
 

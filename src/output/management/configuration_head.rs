@@ -13,7 +13,7 @@ use smithay::{
 };
 
 use super::heads::HeadState;
-use crate::core::{Hazel, locking::LockRecovering};
+use crate::{compositor::Hazel, locking::LockRecovering};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct RequestedHeadChanges {

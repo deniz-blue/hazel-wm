@@ -22,7 +22,7 @@ use super::{
     output_device::{FIRST_RENDER_GENERATION, OutputDevice},
     start_rendering,
 };
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl HazelTtyBackend {
     pub(super) fn add_devices(&mut self, loop_handle: &LoopHandle<'static, Hazel>, device_list: &[(u64, PathBuf)], primary_device_id: Option<u64>) {

@@ -1,7 +1,7 @@
 use mlua::UserData;
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     input::{devices::InputCapabilities, lua::events::PreventableDefault},
     lua::{
         typedefs::typed_registration::{TypedFields, TypedMethods},

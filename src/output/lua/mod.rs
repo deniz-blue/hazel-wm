@@ -6,7 +6,7 @@ use mlua::{MetaMethod, UserData, Value};
 use smithay::output::{Mode, WeakOutput};
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     drawing::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},
@@ -162,7 +162,7 @@ impl Output {
         Ok(())
     }
 
-    fn switch(&self, set: impl FnOnce(&mut crate::core::Hazel, &smithay::output::Output)) -> mlua::Result<()> {
+    fn switch(&self, set: impl FnOnce(&mut crate::compositor::Hazel, &smithay::output::Output)) -> mlua::Result<()> {
         let Some(output) = self.0.upgrade() else {
             return Ok(());
         };

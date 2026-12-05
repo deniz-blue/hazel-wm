@@ -4,7 +4,7 @@ use smithay::{backend::input::Device, input::keyboard::XkbConfig};
 use tracing::{error, info, warn};
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     input::{
         devices::{DeviceSettings, InputCapabilities, InputDevice, LibinputHandle, SettingsChanges},
         lua::devices::LuaInputDevice,

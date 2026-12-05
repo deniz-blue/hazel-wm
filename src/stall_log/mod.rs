@@ -16,7 +16,7 @@ use tracing::warn;
 pub use names::{Wakeup, Work};
 pub use sleep_watch::watch_event_loop_sleep;
 
-use crate::core::event_loop_turn::LONGEST_WAIT_FOR_EVENTS;
+use crate::compositor::event_loop::LONGEST_WAIT_FOR_EVENTS;
 
 pub const STALL_THRESHOLD: Duration = Duration::from_millis(100);
 const SHORTEST_LISTED_WORK: Duration = Duration::from_millis(1);

@@ -10,7 +10,7 @@ use crate::{
         spring::Spring,
         value::{Value, ValueKind},
     },
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     lua::{
         typedefs::{
             TableShape,

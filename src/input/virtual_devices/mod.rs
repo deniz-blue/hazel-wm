@@ -6,7 +6,7 @@ use smithay::{
 };
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     input::{
         devices::{DEFAULT_SEAT_NAME, InputDevice},
         virtual_devices::{
@@ -30,6 +30,8 @@ pub mod lua_tests;
 pub mod pointer;
 pub mod pointer_protocol;
 mod pointer_requests;
+
+pub struct VirtualDeviceResource(pub u64);
 
 #[derive(Default)]
 pub struct VirtualDevices {

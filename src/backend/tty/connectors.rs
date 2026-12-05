@@ -14,7 +14,7 @@ use super::{
     output_device::{FIRST_RENDER_GENERATION, OutputDevice, Surface},
     start_rendering,
 };
-use crate::{backend::Backend, core::Hazel, output::edid::MonitorEdid};
+use crate::{backend::Backend, compositor::Hazel, output::edid::MonitorEdid};
 
 const SUPPORTED_COLOR_FORMATS: [Fourcc; 4] = [Fourcc::Xrgb8888, Fourcc::Xbgr8888, Fourcc::Argb8888, Fourcc::Abgr8888];
 

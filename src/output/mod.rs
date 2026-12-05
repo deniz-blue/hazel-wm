@@ -25,7 +25,7 @@ use tracing::info;
 
 use crate::{
     backend::{Backend, ModeChange},
-    core::{Hazel, compositor::HazelCompositor},
+    compositor::{Hazel, state::HazelCompositor},
     lua::object_data::DataOwner,
     output::lua::Output as LuaOutput,
 };

@@ -9,7 +9,7 @@ use std::{
 use tracing::Level;
 
 use super::*;
-use crate::core::headless_session::HeadlessHazel;
+use crate::compositor::headless_session::HeadlessHazel;
 
 const SLOW: Duration = Duration::from_millis(150);
 const SLOW_ONLY_TOGETHER: Duration = Duration::from_millis(60);

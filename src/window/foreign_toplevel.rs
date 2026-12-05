@@ -14,7 +14,7 @@ use smithay::{
 };
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     window::{lua::Window as LuaWindow, mapping::is_mapped, shell_window::ShellWindow},
 };
 

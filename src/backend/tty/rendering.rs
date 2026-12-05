@@ -21,7 +21,7 @@ use crate::{
         Backend,
         tty::{HazelTtyBackend, output_device::QueuedFrame},
     },
-    core::{Hazel, compositor::HazelCompositor},
+    compositor::{Hazel, state::HazelCompositor},
     output::{is_output_drawn, refresh_interval},
     stall_log::{self, Wakeup, Work},
 };

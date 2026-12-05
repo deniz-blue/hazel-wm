@@ -8,7 +8,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     geometry::{LuaPoint, LuaSize, insets::LuaInsets},
     layers::{
         layer_shell::{LayerOutput, layer_has_content},

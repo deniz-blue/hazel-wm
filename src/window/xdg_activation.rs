@@ -3,7 +3,7 @@ use smithay::{
     wayland::xdg_activation::{XdgActivationHandler, XdgActivationState, XdgActivationToken, XdgActivationTokenData},
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl XdgActivationHandler for Hazel {
     fn activation_state(&mut self) -> &mut XdgActivationState {

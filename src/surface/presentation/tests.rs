@@ -8,7 +8,7 @@ use wayland_protocols::{
 };
 
 use crate::{
-    core::headless_session::{HeadlessHazel, Recorded, TestConnection},
+    compositor::headless_session::{HeadlessHazel, Recorded, TestConnection},
     surface::presentation::ShownAt,
 };
 

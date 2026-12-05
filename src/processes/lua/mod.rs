@@ -6,7 +6,7 @@ use mlua::{FromLua, Function, Lua, Table, UserData, UserDataFields, UserDataMeth
 use rustix::process::Signal;
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     lua::{
         object_data::{DataOwner, add_data_field},
         typedefs::{

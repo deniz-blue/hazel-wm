@@ -2,7 +2,7 @@ use mlua::UserData;
 use smithay::wayland::keyboard_shortcuts_inhibit::KeyboardShortcutsInhibitor;
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     lua::{
         typedefs::typed_registration::{TypedFields, TypedMethods},
         userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},

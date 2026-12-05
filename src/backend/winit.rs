@@ -19,7 +19,7 @@ use tracing::{error, info};
 use crate::{
     backend::ModeChange,
     capture::target::DmabufCaptureSupport,
-    core::{GlobalHazel, Hazel, HazelEventLoop},
+    compositor::{GlobalHazel, Hazel, HazelEventLoop},
     output::is_output_drawn,
     stall_log::{self, Work},
     surface::{dmabuf::create_dmabuf_global, presentation::ShownAt},

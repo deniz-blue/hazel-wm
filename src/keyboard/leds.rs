@@ -1,6 +1,6 @@
 use smithay::{input::keyboard::LedState, reexports::input as libinput};
 
-use crate::core::compositor::HazelCompositor;
+use crate::compositor::state::HazelCompositor;
 
 impl HazelCompositor {
     pub fn set_leds_of_keyboards_on(&mut self, seat_name: &str, leds: LedState) {

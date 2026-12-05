@@ -7,7 +7,7 @@ use smithay::{
     utils::{Logical, Size},
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 pub fn is_mapped(window: &Window) -> bool {
     window.user_data().get_or_insert(Cell::<bool>::default).get()

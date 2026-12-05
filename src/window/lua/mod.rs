@@ -10,7 +10,7 @@ use smithay::{desktop, reexports::wayland_protocols::xdg::decoration::zv1::serve
 
 use crate::{
     animation::{animated::Animated, lua::values::animated_from_lua, value::ValueKind},
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     drawing::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},

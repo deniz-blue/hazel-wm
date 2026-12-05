@@ -6,7 +6,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor},
+    compositor::{Hazel, state::HazelCompositor},
     input::lua::seats::Seat as LuaSeat,
     window::shell_window::ShellWindow,
 };

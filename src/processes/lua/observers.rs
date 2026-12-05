@@ -3,7 +3,7 @@ use std::{cell::RefCell, collections::HashMap, time::Instant};
 use mlua::{Function, Lua, RegistryKey};
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     lua::{callback_errors::report_callback_error, instruction_budget::run_lua_entry, object_data::DataOwner},
     processes::{ExitReport, LineBuffer, ProcessEvent, ProcessStream},
     stall_log::{self, Work},

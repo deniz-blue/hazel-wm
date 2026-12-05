@@ -8,7 +8,7 @@ use smithay::{
 };
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     lua::conversions::LuaErrorExt,
     pointer::{
         constraints::{ConstraintEffect, clamp_to},

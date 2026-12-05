@@ -5,7 +5,7 @@ use wayland_protocols::wp::pointer_constraints::zv1::client::{
     zwp_pointer_constraints_v1::{Lifetime, ZwpPointerConstraintsV1},
 };
 
-use crate::core::headless_session::{Recorded, TestConnection};
+use crate::compositor::headless_session::{Recorded, TestConnection};
 use crate::lua::tests::session::{HANDLES, Session};
 
 const REFUSE_EVERY_CONSTRAINT: &str = r#"wm.input:on("pointer_constraint", function(constraint) constraint:prevent_default() end)"#;

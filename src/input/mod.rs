@@ -2,7 +2,7 @@ use std::error::Error as StdError;
 
 use smithay::backend::input::{InputBackend, InputEvent};
 
-use crate::{core::Hazel, input::devices::LibinputHandle, pointer::gestures::GestureKind};
+use crate::{compositor::Hazel, input::devices::LibinputHandle, pointer::gestures::GestureKind};
 
 mod device_registry;
 pub mod devices;

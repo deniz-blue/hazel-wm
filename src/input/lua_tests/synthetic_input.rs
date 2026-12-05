@@ -3,7 +3,7 @@ use std::{thread::sleep, time::Duration};
 use wayland_client::protocol::wl_seat::WlSeat;
 use wayland_protocols::wp::pointer_gestures::zv1::client::zwp_pointer_gestures_v1::ZwpPointerGesturesV1;
 
-use crate::core::headless_session::{Recorded, TestConnection};
+use crate::compositor::headless_session::{Recorded, TestConnection};
 use crate::lua::tests::session::Session;
 
 const EVERY_SENDER: &str = r#"

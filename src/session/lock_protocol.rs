@@ -11,7 +11,7 @@ use smithay::{
 use tracing::error;
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     session::lock::LOCK_SURFACE_WAIT,
     stall_log::{self, Wakeup},
 };
@@ -108,7 +108,7 @@ mod tests {
     use wayland_client::protocol::{wl_compositor::WlCompositor, wl_output::WlOutput};
     use wayland_protocols::ext::session_lock::v1::client::{ext_session_lock_manager_v1::ExtSessionLockManagerV1, ext_session_lock_v1::ExtSessionLockV1};
 
-    use crate::core::headless_session::{HeadlessHazel, Recorded, TestConnection};
+    use crate::compositor::headless_session::{HeadlessHazel, Recorded, TestConnection};
 
     fn lock(client: &mut TestConnection) -> ExtSessionLockV1 {
         let manager: ExtSessionLockManagerV1 = client.bind();

@@ -10,7 +10,7 @@ use super::{
     plain_or_animated::PlainOrAnimated,
     window_picture::DrawableWindow,
 };
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 pub const MAXIMUM_BORDER_WIDTH: i32 = 4096;
 

@@ -1,6 +1,6 @@
 use std::{thread, time::Duration};
 
-use crate::core::{Hazel, headless_session::TestConnection};
+use crate::compositor::{Hazel, headless_session::TestConnection};
 use crate::layers::lua_tests::{POPOUT_BODY, top_layer};
 use crate::lua::tests::session::{HANDLES, Session};
 

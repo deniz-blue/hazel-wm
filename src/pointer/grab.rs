@@ -8,7 +8,7 @@ use smithay::{
     utils::{Logical, Point, SERIAL_COUNTER},
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 struct ExclusivePointerGrab {
     start_data: GrabStartData<Hazel>,

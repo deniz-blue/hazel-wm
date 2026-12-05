@@ -10,7 +10,7 @@ use smithay::{
 
 use crate::{
     animation::value::Value,
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     pointer::{
         cursor::{
             images::{CursorShape, default_cursor_size, default_cursor_theme},

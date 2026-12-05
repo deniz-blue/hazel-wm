@@ -2,7 +2,7 @@ use mlua::UserData;
 
 use crate::{
     clipboard::lua::SeatClipboard,
-    core::{GlobalHazel, Hazel, compositor::HazelCompositor},
+    compositor::{GlobalHazel, Hazel, state::HazelCompositor},
     input::{devices::DEFAULT_SEAT_NAME, lua::LuaFocusTarget},
     keyboard::{focus::FocusTarget, lua::Keyboard as LuaKeyboard},
     lua::{

@@ -6,7 +6,7 @@ use crate::{
         lua::{LuaAnimated, values::animated_from_lua},
         value::{Value, ValueKind},
     },
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     drawing::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},

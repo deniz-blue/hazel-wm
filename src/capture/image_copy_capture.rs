@@ -26,7 +26,8 @@ use smithay::{
 
 use crate::{
     capture::target::{CaptureTarget, DmabufCaptureSupport, classify_buffer},
-    core::{Hazel, locking::LockRecovering},
+    compositor::Hazel,
+    locking::LockRecovering,
 };
 
 const ACCEPTED_FORMATS: [wl_shm::Format; 2] = [wl_shm::Format::Argb8888, wl_shm::Format::Xrgb8888];
@@ -359,7 +360,7 @@ mod protocol_tests {
         },
     };
 
-    use crate::core::headless_session::{HeadlessHazel, Recorded, TestConnection};
+    use crate::compositor::headless_session::{HeadlessHazel, Recorded, TestConnection};
 
     fn output_source(client: &mut TestConnection) -> ExtImageCaptureSourceV1 {
         let output: WlOutput = client.bind();

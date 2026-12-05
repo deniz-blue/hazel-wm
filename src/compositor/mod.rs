@@ -8,7 +8,7 @@ use tracing::{debug, error};
 
 use crate::{
     backend::{Backend, BackendKind},
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     lua::{
         compositor_dir::{CompositorDirWatch, compositor_dir},
         runtime::HazelLua,
@@ -19,14 +19,11 @@ use crate::{
     surface::commit_barriers::CommitBarriers,
 };
 
-pub mod compositor;
-pub mod event_loop_turn;
-pub mod fd_transfer;
-pub mod handlers;
+pub mod event_loop;
 #[cfg(test)]
 pub mod headless_session;
-pub mod locking;
 pub mod protocol_states;
+pub mod state;
 
 pub struct Hazel {
     pub start_time: Instant,
@@ -166,6 +163,6 @@ impl GlobalHazel {
 #[macro_export]
 macro_rules! with_hazel {
     ($var:ident => $expr:expr) => {
-        $crate::core::GlobalHazel::with(|$var| $expr)
+        $crate::compositor::GlobalHazel::with(|$var| $expr)
     };
 }

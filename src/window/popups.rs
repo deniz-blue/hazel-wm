@@ -10,7 +10,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor},
+    compositor::{Hazel, state::HazelCompositor},
     window::shell_window::ShellWindow,
 };
 
@@ -105,7 +105,7 @@ mod tests {
         xdg_wm_base::XdgWmBase,
     };
 
-    use crate::core::{
+    use crate::compositor::{
         Hazel,
         headless_session::{HeadlessHazel, Recorded, TestConnection},
     };

@@ -12,7 +12,7 @@ use smithay::{
 };
 
 use crate::{
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     drawing::{
         drawable::RectangleStyle,
         drawable_text::{TextAlignX, TextAlignY, TextStyle},

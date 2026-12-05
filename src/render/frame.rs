@@ -5,7 +5,7 @@ use smithay::{
     utils::IsAlive,
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor};
+use crate::compositor::{Hazel, state::HazelCompositor};
 
 impl Hazel {
     pub fn prepare_frame(&mut self) {

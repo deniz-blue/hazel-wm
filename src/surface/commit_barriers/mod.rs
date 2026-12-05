@@ -13,7 +13,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     output::refresh_interval,
     surface::commit_barriers::{
         fifo::FifoBarriers,

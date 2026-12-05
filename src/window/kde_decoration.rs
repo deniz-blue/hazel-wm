@@ -1,6 +1,6 @@
 use smithay::wayland::shell::kde::decoration::{KdeDecorationHandler, KdeDecorationState};
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl KdeDecorationHandler for Hazel {
     fn kde_decoration_state(&self) -> &KdeDecorationState {

@@ -2,7 +2,7 @@ use mlua::UserDataMethods;
 
 use crate::{
     capture::screenshot::ScreenshotRequest,
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     lua::{option_tables::single_boolean_option, typedefs::typed_registration::TypedMethods, wm::Wm},
     output::lua::Output as LuaOutput,
 };

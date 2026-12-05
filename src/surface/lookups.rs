@@ -4,7 +4,7 @@ use smithay::{
     wayland::{compositor::get_parent, shell::xdg::ToplevelSurface},
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor};
+use crate::compositor::{Hazel, state::HazelCompositor};
 
 fn subsurface_root(surface: &WlSurface) -> WlSurface {
     let mut root = surface.clone();

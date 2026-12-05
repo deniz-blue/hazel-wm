@@ -9,7 +9,7 @@ use smithay::{
 use tracing::warn;
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     input::{
         lua::events::InputEventCommon,
         virtual_devices::{

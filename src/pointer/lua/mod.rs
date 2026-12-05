@@ -10,7 +10,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     geometry::LuaPoint,
     input::lua::{
         events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},

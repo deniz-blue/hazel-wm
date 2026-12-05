@@ -18,7 +18,7 @@ use crate::{
     animation::FrameClock,
     capture::screenshot::ScreenshotRequest,
     clipboard::ClipboardState,
-    core::{Hazel, HazelEventLoop, protocol_states::ProtocolStates},
+    compositor::{Hazel, HazelEventLoop, protocol_states::ProtocolStates},
     drawing::{Drawing, pixels::Color},
     input::{devices::InputDevice, virtual_devices::VirtualDevices},
     keyboard::{lock_keys::LockKeyState, settings::KeyboardSettings},

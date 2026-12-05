@@ -9,7 +9,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     input::lua::{
         events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
         seats::{Seat as LuaSeat, seat_name_or_none},

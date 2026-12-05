@@ -2,7 +2,7 @@ use std::fs;
 
 use smithay::output::{Mode, Output, Subpixel};
 
-use crate::{core::headless_session::HeadlessHazel, output::edid::MonitorEdid};
+use crate::{compositor::headless_session::HeadlessHazel, output::edid::MonitorEdid};
 
 const LAPTOP_PANEL: &[u8] = include_bytes!("../edid_samples/cmn-n160jca.edid");
 const HDR_MONITOR: &[u8] = include_bytes!("../edid_samples/samsung-odyssey-g60sd.edid");

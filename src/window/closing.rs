@@ -13,7 +13,7 @@ use smithay::{
 };
 
 use crate::{
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     window::{properties::window_properties, shell_window::ShellWindow},
 };
 
@@ -252,7 +252,7 @@ mod tests {
 
     use super::{StackEntry::*, interleave_closing_windows, shows_a_buffer};
     use crate::{
-        core::headless_session::HeadlessHazel,
+        compositor::headless_session::HeadlessHazel,
         drawing::{
             drawable::{Drawable, DrawableParent},
             window_picture::DrawableWindow,

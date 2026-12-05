@@ -7,7 +7,7 @@ use smithay::{
     utils::{Logical, Point, SERIAL_COUNTER},
 };
 
-use crate::{core::Hazel, pointer::lua::gestures::PointerGestureEvent};
+use crate::{compositor::Hazel, pointer::lua::gestures::PointerGestureEvent};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GestureKind {

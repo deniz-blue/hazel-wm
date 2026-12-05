@@ -17,7 +17,7 @@ use smithay::{
 use tracing::info;
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     layers::{lua::Layer as LuaLayer, properties::LayerProperties},
 };
 
@@ -130,7 +130,7 @@ pub fn handle_commit(output: &smithay::output::Output, surface: &WlSurface) -> b
     map.arrange();
 
     let initial_configure_sent = with_states(surface, |states| {
-        states.data_map.get::<LayerSurfaceData>().is_some_and(|data| crate::core::locking::LockRecovering::lock_recovering(data).initial_configure_sent)
+        states.data_map.get::<LayerSurfaceData>().is_some_and(|data| crate::locking::LockRecovering::lock_recovering(data).initial_configure_sent)
     });
 
     if !initial_configure_sent {

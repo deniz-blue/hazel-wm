@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     stall_log::{self, Work},
     window::shell_window::ShellWindow,
 };

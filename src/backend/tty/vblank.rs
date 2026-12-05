@@ -9,7 +9,7 @@ use smithay::{
 };
 
 use super::{HazelTtyBackend, start_rendering};
-use crate::{backend::Backend, core::Hazel, output::refresh_interval, stall_log, surface::presentation::ShownAt};
+use crate::{backend::Backend, compositor::Hazel, output::refresh_interval, stall_log, surface::presentation::ShownAt};
 
 struct FinishedFlip {
     output: Output,

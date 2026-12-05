@@ -8,7 +8,7 @@ use smithay::{
     wayland::dmabuf::{DmabufFeedbackBuilder, DmabufGlobal, DmabufHandler, DmabufState, ImportNotifier},
 };
 
-use crate::{backend::Backend, core::Hazel};
+use crate::{backend::Backend, compositor::Hazel};
 
 const MAX_PENDING_DMABUF_IMPORTS: usize = 256;
 

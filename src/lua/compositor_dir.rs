@@ -13,7 +13,7 @@ use smithay::reexports::calloop::{
 use tracing::error;
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     stall_log::{self, Wakeup},
 };
 
@@ -153,7 +153,7 @@ mod tests {
     use std::{fs, path::Path};
 
     use super::*;
-    use crate::core::headless_session::HeadlessHazel;
+    use crate::compositor::headless_session::HeadlessHazel;
 
     struct Variables<'a> {
         home: &'a Path,

@@ -7,7 +7,7 @@ use smithay::{
 
 use crate::{
     animation::{animated::Animated, value::Value},
-    core::Hazel,
+    compositor::Hazel,
     pointer::grab::holds_exclusive_grab,
     window::{
         lua::{Window as LuaWindow, requests::WindowDragRequest},

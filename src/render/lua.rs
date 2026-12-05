@@ -2,7 +2,7 @@ use mlua::{IntoLua, Value};
 
 use crate::{
     animation::lua::LuaAnimated,
-    core::{GlobalHazel, compositor::HazelCompositor},
+    compositor::{GlobalHazel, state::HazelCompositor},
     drawing::lua::drawable_fields::colour_or_animated,
     lua::{
         typedefs::{signature::signature_name, typed_registration::TypedFields},

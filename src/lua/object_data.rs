@@ -9,7 +9,7 @@ use smithay::{
 use tracing::error;
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     input::lua::{devices::LuaInputDevice, seats::Seat as LuaSeat},
     layers::lua::Layer as LuaLayer,
     lua::typedefs::typed_registration::TypedFields,

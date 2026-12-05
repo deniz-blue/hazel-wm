@@ -7,7 +7,7 @@ use std::{
 
 use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1};
 
-use crate::core::headless_session::{HeadlessHazel, Recorded, TestConnection};
+use crate::compositor::headless_session::{HeadlessHazel, Recorded, TestConnection};
 
 const PATIENCE: Duration = Duration::from_secs(5);
 

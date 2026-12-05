@@ -46,7 +46,7 @@ use smithay::{
 
 use crate::{
     capture::{image_copy_capture::ImageCaptureState, screencopy::ScreencopyState},
-    core::{Hazel, HazelEventLoop},
+    compositor::{Hazel, HazelEventLoop},
     input::virtual_devices::{keyboard_protocol::create_virtual_keyboard_global, pointer_protocol::create_virtual_pointer_global},
     output::{management::OutputManagementState, power::OutputPowerState},
     window::foreign_toplevel::ForeignToplevelState,
@@ -172,3 +172,5 @@ impl ProtocolStates {
         }
     }
 }
+
+smithay::delegate_dispatch2!(Hazel);

@@ -10,7 +10,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor},
+    compositor::{Hazel, state::HazelCompositor},
     pointer::lua::constraints::PointerConstraint as LuaPointerConstraint,
 };
 

@@ -14,9 +14,9 @@ use smithay::{
 };
 
 use crate::{
-    core::{GlobalHazel, Hazel, handlers::VirtualDeviceResource},
+    compositor::{GlobalHazel, Hazel},
     input::virtual_devices::{
-        VirtualDevice, VirtualInput,
+        VirtualDevice, VirtualDeviceResource, VirtualInput,
         keyboard::{ModifierMasks, VirtualKeyboard},
     },
 };

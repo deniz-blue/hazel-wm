@@ -10,7 +10,7 @@ use smithay::{
 };
 use tracing::{error, info};
 
-use crate::core::compositor::HazelCompositor;
+use crate::compositor::state::HazelCompositor;
 
 pub struct ScreenshotRequest {
     pub path: PathBuf,

@@ -1,7 +1,7 @@
 use mlua::{Lua, Table, Value};
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     drawing::{lua::drawable_fields::font_spec, text::TextWidthLimit},
     lua::{option_tables::single_boolean_option, typedefs::TableShape},
 };

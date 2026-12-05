@@ -1,7 +1,7 @@
 use mlua::{AppDataRef, Lua, UserData};
 
 use crate::{
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     input::{
         devices::{CAPABILITY_NAMES, DeviceSettings, InputCapabilities, InputDevice},
         lua::seats::Seat as LuaSeat,

@@ -6,7 +6,7 @@ use smithay::{
     },
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl BufferHandler for Hazel {
     fn buffer_destroyed(&mut self, _buffer: &WlBuffer) {}

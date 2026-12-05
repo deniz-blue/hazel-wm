@@ -2,7 +2,7 @@ use mlua::UserData;
 use smithay::{output::Output, wayland::session_lock};
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     lua::{
         typedefs::typed_registration::TypedFields,
         userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},

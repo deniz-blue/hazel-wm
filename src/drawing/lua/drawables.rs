@@ -3,7 +3,7 @@ use std::{cell::RefCell, rc::Rc};
 use mlua::{AnyUserData, FromLua, IntoLua, Lua, Table, UserData, UserDataMethods, Value};
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     drawing::{
         drawable::{Drawable, DrawableImage, DrawableParent, DrawableRect},
         drawable_text::DrawableText,

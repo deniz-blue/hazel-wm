@@ -3,7 +3,7 @@ use smithay::wayland::selection::{
     wlr_data_control::{DataControlHandler as WlrDataControlHandler, DataControlState as WlrDataControlState},
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl WlrDataControlHandler for Hazel {
     fn data_control_state(&mut self) -> &mut WlrDataControlState {

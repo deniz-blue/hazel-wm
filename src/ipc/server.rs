@@ -16,10 +16,8 @@ use tracing::{info, warn};
 
 use super::{MAXIMUM_CHUNK_BYTES, Request, encode_reply};
 use crate::{
-    core::{
-        GlobalHazel, Hazel,
-        fd_transfer::{read_limited, write_all},
-    },
+    compositor::{GlobalHazel, Hazel},
+    fd_transfer::{read_limited, write_all},
     lua::remote_chunk::run_remote_chunk,
 };
 

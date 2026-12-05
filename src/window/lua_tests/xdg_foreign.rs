@@ -3,7 +3,7 @@ use wayland_protocols::xdg::{
     shell::client::xdg_toplevel::XdgToplevel,
 };
 
-use crate::core::headless_session::{Recorded, TestConnection};
+use crate::compositor::headless_session::{Recorded, TestConnection};
 use crate::lua::tests::session::Session;
 
 const WATCH_PARENTS: &str = r#"

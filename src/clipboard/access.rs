@@ -7,7 +7,8 @@ use smithay::{
 
 use crate::{
     clipboard::{ClipboardOffer, OfferOrigin, StoredContents},
-    core::{Hazel, fd_transfer},
+    compositor::Hazel,
+    fd_transfer,
 };
 
 impl Hazel {

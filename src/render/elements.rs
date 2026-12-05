@@ -16,7 +16,7 @@ use smithay::{
 };
 
 use crate::{
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     drawing::{pixels::Color, window_picture::PictureElement},
     render::{
         blur::{BlurElement, BlurRequest, SurfaceTreePlacement},

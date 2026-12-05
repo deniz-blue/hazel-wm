@@ -5,7 +5,7 @@ use smithay::{
 };
 use tracing::error;
 
-use crate::{core::Hazel, input::virtual_devices::backend_id_of_virtual_device};
+use crate::{compositor::Hazel, input::virtual_devices::backend_id_of_virtual_device};
 
 #[derive(Clone, Copy, Debug)]
 pub struct PositionInExtent {

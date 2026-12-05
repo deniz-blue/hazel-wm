@@ -11,7 +11,7 @@ use wayland_protocols_wlr::virtual_pointer::v1::client::{
 };
 
 use crate::{
-    core::headless_session::{Recorded, TestConnection},
+    compositor::headless_session::{Recorded, TestConnection},
     lua::tests::session::Session,
 };
 

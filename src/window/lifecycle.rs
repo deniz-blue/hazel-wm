@@ -1,7 +1,7 @@
 use smithay::desktop::Window;
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     drawing::window_picture::ClosedWindowFrame,
     lua::object_data::DataOwner,
     window::{closing::ClosingWindow, lua::Window as LuaWindow, properties::window_properties},

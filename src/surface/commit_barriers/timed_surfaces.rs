@@ -6,7 +6,7 @@ use smithay::{
     },
 };
 
-use crate::core::locking::LockRecovering;
+use crate::locking::LockRecovering;
 
 #[derive(Default)]
 pub struct TimedSurfaces {

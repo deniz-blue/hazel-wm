@@ -6,7 +6,7 @@ use smithay::{
 };
 use tracing::warn;
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl InputMethodHandler for Hazel {
     fn new_popup(&mut self, surface: PopupSurface) {

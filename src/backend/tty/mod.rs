@@ -40,7 +40,7 @@ use tracing::{error, info};
 
 use crate::{
     capture::target::DmabufCaptureSupport,
-    core::{GlobalHazel, Hazel, HazelEventLoop},
+    compositor::{GlobalHazel, Hazel, HazelEventLoop},
     stall_log::{self, Wakeup, Work},
 };
 

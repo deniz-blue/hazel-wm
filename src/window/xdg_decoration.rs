@@ -3,7 +3,7 @@ use smithay::{
     wayland::shell::xdg::{ToplevelSurface, decoration::XdgDecorationHandler},
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl Hazel {
     fn emit_decoration_request(&self, toplevel: &ToplevelSurface) {

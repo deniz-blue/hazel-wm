@@ -5,7 +5,7 @@ use smithay::{
     wayland::shell::wlr_layer::Layer,
 };
 
-use crate::{core::compositor::HazelCompositor, window::stacking::RelativeToTopLayer};
+use crate::{compositor::state::HazelCompositor, window::stacking::RelativeToTopLayer};
 
 impl HazelCompositor {
     fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {

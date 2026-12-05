@@ -18,7 +18,7 @@ use super::{
     text::TextEngine,
     window_picture::{ClosedWindowFrame, PictureElementIds},
 };
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 pub type SharedDrawable = Rc<RefCell<Drawable>>;
 

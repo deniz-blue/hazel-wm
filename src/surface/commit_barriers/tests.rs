@@ -11,7 +11,7 @@ use wayland_protocols::wp::{
 };
 
 use crate::{
-    core::headless_session::{HeadlessHazel, Recorded, TestConnection},
+    compositor::headless_session::{HeadlessHazel, Recorded, TestConnection},
     surface::commit_barriers::fifo::LONGEST_WAIT_FOR_A_REFRESH,
 };
 

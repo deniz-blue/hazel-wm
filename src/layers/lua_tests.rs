@@ -5,7 +5,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_surface_v1::Anchor,
 };
 
-use crate::core::headless_session::{Recorded, TestConnection};
+use crate::compositor::headless_session::{Recorded, TestConnection};
 use crate::lua::tests::session::{HANDLES, Session};
 
 pub type Area = (i32, i32, i32, i32);

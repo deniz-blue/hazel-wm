@@ -12,7 +12,7 @@ use tracing::{error, warn};
 
 use crate::{
     capture::{CaptureRequest, screenshot::ScreenshotRequest, shm::copy_region_to_shm, target::CaptureTarget},
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     render::elements::HazelRenderer,
 };
 

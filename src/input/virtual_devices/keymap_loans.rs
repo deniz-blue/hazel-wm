@@ -6,7 +6,7 @@ use smithay::{
 };
 use tracing::warn;
 
-use crate::{core::Hazel, input::virtual_devices::keyboard::VirtualKeymap};
+use crate::{compositor::Hazel, input::virtual_devices::keyboard::VirtualKeymap};
 
 pub struct KeymapLoan {
     wl_keyboard: WlKeyboard,

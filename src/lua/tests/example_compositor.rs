@@ -1,6 +1,6 @@
 use std::{fs, time::Instant};
 
-use crate::core::headless_session::{HeadlessHazel, TestConnection};
+use crate::compositor::headless_session::{HeadlessHazel, TestConnection};
 
 const ANIMATIONS_OVER_MS: f64 = 10_000.0;
 const TURNS_FOR_THE_MAP_CAMERA: usize = 40;

@@ -13,7 +13,8 @@ use smithay::{
 };
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor, locking::LockRecovering},
+    compositor::{Hazel, state::HazelCompositor},
+    locking::LockRecovering,
     pointer::state::PointerState,
 };
 
@@ -94,7 +95,7 @@ mod tests {
     };
 
     use crate::{
-        core::{
+        compositor::{
             Hazel,
             headless_session::{HeadlessHazel, Recorded, TestConnection},
         },

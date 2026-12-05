@@ -6,7 +6,7 @@ use smithay::{
     },
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl IdleNotifierHandler for Hazel {
     fn idle_notifier_state(&mut self) -> &mut IdleNotifierState<Self> {
@@ -52,7 +52,7 @@ mod tests {
     use wayland_client::protocol::{wl_compositor::WlCompositor, wl_surface::WlSurface};
     use wayland_protocols::wp::idle_inhibit::zv1::client::{zwp_idle_inhibit_manager_v1::ZwpIdleInhibitManagerV1, zwp_idle_inhibitor_v1::ZwpIdleInhibitorV1};
 
-    use crate::core::headless_session::{HeadlessHazel, Recorded, TestConnection};
+    use crate::compositor::headless_session::{HeadlessHazel, Recorded, TestConnection};
 
     fn inhibiting_surface(client: &mut TestConnection) -> (WlSurface, ZwpIdleInhibitorV1) {
         let compositor: WlCompositor = client.bind();

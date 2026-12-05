@@ -2,7 +2,7 @@ use smithay::output::Output;
 
 use crate::{
     backend::{Backend, winit::HazelWinitBackend},
-    core::Hazel,
+    compositor::Hazel,
 };
 
 impl Hazel {

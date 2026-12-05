@@ -9,7 +9,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor},
+    compositor::{Hazel, state::HazelCompositor},
     window::shell_window::ShellWindow,
 };
 

@@ -4,7 +4,7 @@ use mlua::{UserData, UserDataFields, UserDataMethods};
 use smithay::input::keyboard::ModifiersState;
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     input::lua::devices::LuaInputDevice,
     keyboard::lua::{LockKeys, Modifiers},
     lua::{

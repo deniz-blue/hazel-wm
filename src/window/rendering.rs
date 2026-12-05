@@ -15,7 +15,7 @@ use smithay::{
 };
 
 use crate::{
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     drawing::elements::physical_area,
     output::view::OutputView,
     render::{

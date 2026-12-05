@@ -2,7 +2,7 @@ use mlua::{AppDataRef, IntoLuaMulti, Lua};
 use smithay::desktop::Window;
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     lua::{event_handler::ListenersById, event_list::EventList},
     window::lua::Window as LuaWindow,
 };

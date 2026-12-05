@@ -6,7 +6,7 @@ use smithay::{
 };
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     lua::conversions::LuaErrorExt,
     pointer::{lua::PointerScrollEvent, scroll::Scroll},
 };

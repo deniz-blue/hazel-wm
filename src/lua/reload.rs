@@ -4,7 +4,7 @@ use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     drawing::{
         drawable::{Drawable, DrawableParent},
         store::{ParentDrawables, SharedDrawable},

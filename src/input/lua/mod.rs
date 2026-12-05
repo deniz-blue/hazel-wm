@@ -5,7 +5,7 @@ pub mod seats;
 use mlua::{FromLua, IntoLua, UserData, Value};
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     geometry::LuaPoint,
     input::lua::{devices::InputDeviceList, seats::SeatList},
     keyboard::focus::FocusTarget,

@@ -1,6 +1,6 @@
 use smithay::{reexports::wayland_server::protocol::wl_surface::WlSurface, wayland::xdg_system_bell::XdgSystemBellHandler};
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl XdgSystemBellHandler for Hazel {
     fn ring(&mut self, surface: Option<WlSurface>) {

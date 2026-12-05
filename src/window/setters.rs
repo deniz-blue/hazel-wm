@@ -9,7 +9,7 @@ use crate::{
         property::AnimatedProperty,
         value::{RectPart, Value, ValueKind},
     },
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     window::{properties::window_properties, shell_window::ShellWindow},
 };
 

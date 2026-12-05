@@ -6,7 +6,7 @@ use tracing::error;
 
 use crate::{
     clipboard::{self, ClipboardChange, FinishedRead},
-    core::{GlobalHazel, Hazel},
+    compositor::{GlobalHazel, Hazel},
     input::lua::seats::Seat as LuaSeat,
     lua::{
         callback_errors::report_callback_error,

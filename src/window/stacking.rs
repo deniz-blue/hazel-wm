@@ -1,6 +1,6 @@
 use smithay::{desktop::Window, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel};
 
-use crate::{core::compositor::HazelCompositor, window::properties::window_properties};
+use crate::{compositor::state::HazelCompositor, window::properties::window_properties};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum RelativeToTopLayer {

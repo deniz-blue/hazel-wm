@@ -6,7 +6,7 @@ use target::CaptureTarget;
 
 use crate::{
     capture::{image_copy_capture::PendingFrame, screencopy::PendingCopy},
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
 };
 
 pub mod image_copy_capture;

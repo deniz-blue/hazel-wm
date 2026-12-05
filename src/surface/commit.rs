@@ -6,7 +6,7 @@ use smithay::{
 };
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     layers::layer_shell,
     surface::client_state::{compositor_client_state, surface_created},
     window::xdg_shell,

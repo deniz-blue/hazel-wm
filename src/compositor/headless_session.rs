@@ -33,7 +33,7 @@ use wayland_protocols::xdg::shell::client::{
 
 use crate::{
     backend::Backend,
-    core::{GlobalHazel, Hazel, HazelEventLoop, compositor::HazelCompositor},
+    compositor::{GlobalHazel, Hazel, HazelEventLoop, state::HazelCompositor},
     input::devices::LibinputHandle,
     surface::client_state::ClientState,
 };

@@ -7,7 +7,7 @@ use smithay::{
 
 use crate::{
     animation::value::Value,
-    core::{Hazel, compositor::HazelCompositor},
+    compositor::{Hazel, state::HazelCompositor},
     output::{
         area::{area_state, target_area_at},
         view::OutputView,

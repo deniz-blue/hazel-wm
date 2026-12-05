@@ -17,7 +17,7 @@ use crate::{
         shm::BYTES_PER_PIXEL,
         target::{CaptureTarget, DmabufCaptureSupport, classify_buffer},
     },
-    core::Hazel,
+    compositor::Hazel,
 };
 
 const VERSION: u32 = 3;
@@ -255,7 +255,7 @@ mod protocol_tests {
     use wayland_client::protocol::wl_output::WlOutput;
     use wayland_protocols_wlr::screencopy::v1::client::{zwlr_screencopy_frame_v1::ZwlrScreencopyFrameV1, zwlr_screencopy_manager_v1::ZwlrScreencopyManagerV1};
 
-    use crate::core::headless_session::{HeadlessHazel, Recorded, TestConnection};
+    use crate::compositor::headless_session::{HeadlessHazel, Recorded, TestConnection};
 
     fn region_frame(client: &mut TestConnection, (x, y, width, height): (i32, i32, i32, i32)) -> ZwlrScreencopyFrameV1 {
         let output: WlOutput = client.bind();

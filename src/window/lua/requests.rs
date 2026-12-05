@@ -2,7 +2,7 @@ use mlua::UserData;
 use smithay::{input::pointer::PointerHandle, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge};
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     input::lua::events::PreventableDefault,
     lua::{
         typedefs::typed_registration::{TypedFields, TypedMethods},

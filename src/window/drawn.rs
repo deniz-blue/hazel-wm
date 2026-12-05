@@ -9,7 +9,7 @@ use crate::{
         animated::{Animated, Motion},
         value::Value,
     },
-    core::compositor::HazelCompositor,
+    compositor::state::HazelCompositor,
     render::corner_cutout::CornerRadius,
     window::{
         properties::{point_in_window, window_properties},

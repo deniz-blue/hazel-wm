@@ -5,7 +5,7 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 use mlua::{Function, Lua, RegistryKey, UserData};
 
 use crate::{
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     lua::{
         callback_errors::report_callback_error,
         instruction_budget::run_lua_entry,

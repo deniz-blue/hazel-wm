@@ -2,7 +2,7 @@ use std::{thread, time::Duration};
 
 use wayland_client::protocol::{wl_pointer::ButtonState, wl_seat::WlSeat};
 
-use crate::core::{Hazel, headless_session::Recorded};
+use crate::compositor::{Hazel, headless_session::Recorded};
 use crate::input::virtual_devices::lua_tests::virtual_pointer;
 use crate::layers::lua_tests::{POPOUT_BODY, top_layer};
 use crate::lua::tests::session::{HANDLES, Session};

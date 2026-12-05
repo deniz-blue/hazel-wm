@@ -2,7 +2,7 @@ use smithay::reexports::{wayland_protocols_misc::zwp_virtual_keyboard_v1::server
 use tracing::{error, info};
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     input::{
         devices::InputDevice,
         virtual_devices::{Admission, VirtualDevice, VirtualInput, backend_id_of_virtual_device, lua::VirtualDeviceRequest},

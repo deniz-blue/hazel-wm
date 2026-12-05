@@ -11,7 +11,8 @@ use tracing::warn;
 
 use crate::{
     clipboard::{OfferOrigin, StoredContents},
-    core::{Hazel, fd_transfer},
+    compositor::Hazel,
+    fd_transfer,
 };
 
 impl SelectionHandler for Hazel {

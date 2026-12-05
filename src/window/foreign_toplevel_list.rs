@@ -4,7 +4,7 @@ use smithay::{
 };
 
 use crate::{
-    core::Hazel,
+    compositor::Hazel,
     window::{mapping::is_mapped, shell_window::ShellWindow},
 };
 

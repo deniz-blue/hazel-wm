@@ -5,7 +5,7 @@ use mlua::{Table, UserData};
 use crate::{
     capture::lua::add_screenshot_method,
     clipboard::lua::ClipboardCallbacks,
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     drawing::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},

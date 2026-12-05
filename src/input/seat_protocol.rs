@@ -4,7 +4,7 @@ use smithay::{
     wayland::selection::{data_device::set_data_device_focus, primary_selection::set_primary_focus},
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl SeatHandler for Hazel {
     type KeyboardFocus = WlSurface;

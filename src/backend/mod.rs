@@ -8,7 +8,7 @@ use smithay::{
 use crate::{
     backend::{tty::HazelTtyBackend, winit::HazelWinitBackend},
     capture::target::DmabufCaptureSupport,
-    core::{Hazel, HazelEventLoop, compositor::HazelCompositor},
+    compositor::{Hazel, HazelEventLoop, state::HazelCompositor},
     output::{check_virtual_output_mode, is_output_powered, is_virtual_output},
 };
 

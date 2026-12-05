@@ -1,7 +1,7 @@
 use wayland_client::protocol::wl_seat::WlSeat;
 use wayland_protocols::xdg::shell::client::xdg_toplevel::ResizeEdge;
 
-use crate::core::headless_session::Recorded;
+use crate::compositor::headless_session::Recorded;
 use crate::lua::tests::session::{HANDLES, Session};
 
 #[test]

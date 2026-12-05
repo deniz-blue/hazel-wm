@@ -7,7 +7,7 @@ use crate::{
         lua::{LuaAnimated, values::animated_from_lua},
         value::ValueKind,
     },
-    core::GlobalHazel,
+    compositor::GlobalHazel,
     geometry::LuaSize,
     lua::{typedefs::typed_registration::TypedFields, userdata::field_setter::add_field_setter},
     output::area::{logical_output_size, output_area_animation},

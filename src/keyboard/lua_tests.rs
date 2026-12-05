@@ -1,6 +1,6 @@
 use wayland_client::protocol::wl_seat::WlSeat;
 
-use crate::core::headless_session::Recorded;
+use crate::compositor::headless_session::Recorded;
 use crate::lua::tests::session::{HANDLES, Session};
 
 const TAP_BOTH_LOCK_KEYS: &str = "seat().keyboard:tap(Key.Caps_Lock) seat().keyboard:tap(Key.Num_Lock)";

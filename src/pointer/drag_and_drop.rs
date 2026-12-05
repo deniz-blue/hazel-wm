@@ -9,7 +9,7 @@ use smithay::{
     wayland::selection::data_device::WaylandDndGrabHandler,
 };
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 impl WaylandDndGrabHandler for Hazel {
     fn dnd_requested<S: Source>(&mut self, source: S, icon: Option<WlSurface>, seat: Seat<Self>, serial: Serial, type_: GrabType) {

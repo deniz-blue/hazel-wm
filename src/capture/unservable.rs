@@ -1,7 +1,7 @@
 use smithay::output::{Output, WeakOutput};
 use tracing::{debug, error};
 
-use crate::{capture::screenshot::ScreenshotRequest, core::Hazel, output::is_output_drawn};
+use crate::{capture::screenshot::ScreenshotRequest, compositor::Hazel, output::is_output_drawn};
 
 impl Hazel {
     pub fn main_output(&self) -> Option<Output> {

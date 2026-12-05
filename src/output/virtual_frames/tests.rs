@@ -14,7 +14,7 @@ use wayland_client::protocol::wl_surface::WlSurface;
 use wayland_protocols::wp::{fifo::v1::client::wp_fifo_manager_v1::WpFifoManagerV1, presentation_time::client::wp_presentation::WpPresentation};
 
 use crate::{
-    core::headless_session::{HeadlessHazel, Recorded, TestConnection},
+    compositor::headless_session::{HeadlessHazel, Recorded, TestConnection},
     output::{check_virtual_output_mode, virtual_frames::next_frame_due},
 };
 

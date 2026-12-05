@@ -1,6 +1,6 @@
 use smithay::input::keyboard::KeyboardHandle;
 
-use crate::core::Hazel;
+use crate::compositor::Hazel;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LockKeyState {
