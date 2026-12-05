@@ -6,17 +6,16 @@ use tracing::info;
 use crate::{
     animation,
     core::lua_errors::SharedLuaErrors,
+    geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS, insets},
     lua::{
         api::{
             color, drawables,
-            geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS},
             input::{
                 cursor::CursorListeners,
                 devices::InputDeviceListeners,
                 keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
                 sym::{LuaKeys, LuaMouseButtons},
             },
-            insets,
             layers::LayerListeners,
             list::{LIST_CONSTRUCTORS, create_list_constructor},
             name_set::{NameSet, SET_CONSTRUCTORS},

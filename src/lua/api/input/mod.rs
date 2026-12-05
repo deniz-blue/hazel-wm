@@ -14,9 +14,9 @@ use mlua::{FromLua, IntoLua, UserData, Value};
 
 use crate::{
     core::{GlobalHazel, focus::FocusTarget},
+    geometry::LuaPoint,
     lua::{
         api::{
-            geometry::LuaPoint,
             input::{devices::InputDeviceList, seats::SeatList},
             layers::Layer as LuaLayer,
             metamethods::add_text_metamethods,

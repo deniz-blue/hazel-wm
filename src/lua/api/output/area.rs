@@ -11,10 +11,8 @@ use crate::{
         GlobalHazel,
         output::area::{logical_output_size, output_area_animation},
     },
-    lua::{
-        api::{field_setter::add_field_setter, geometry::LuaSize},
-        typedefs::typed_registration::TypedFields,
-    },
+    geometry::LuaSize,
+    lua::{api::field_setter::add_field_setter, typedefs::typed_registration::TypedFields},
 };
 
 pub(super) fn add_area_fields<F: mlua::prelude::LuaUserDataFields<Output>>(fields: &mut F) {

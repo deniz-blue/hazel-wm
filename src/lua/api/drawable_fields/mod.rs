@@ -22,12 +22,8 @@ use crate::{
         placement::MAXIMUM_SIZE,
         plain_or_animated::PlainOrAnimated,
     },
-    lua::api::{
-        geometry::{LuaPoint, LuaRect, LuaSize},
-        insets::LuaInsets,
-        named_values::name_of,
-        window::Window as LuaWindow,
-    },
+    geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
+    lua::api::{named_values::name_of, window::Window as LuaWindow},
 };
 
 pub struct DrawableField {

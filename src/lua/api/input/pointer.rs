@@ -10,9 +10,9 @@ use crate::{
         GlobalHazel, Hazel,
         input::{pointer_grab::holds_exclusive_grab, scroll::Scroll},
     },
+    geometry::LuaPoint,
     lua::{
         api::{
-            geometry::LuaPoint,
             input::{
                 cursor::Cursor,
                 events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},

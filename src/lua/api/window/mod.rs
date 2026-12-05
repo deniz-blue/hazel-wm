@@ -15,11 +15,11 @@ use crate::{
         drawing::drawable::DrawableParent,
         window::{mapping::is_mapped, shell_window::ShellWindow},
     },
+    geometry::{LuaPoint, LuaSize},
     lua::{
         api::{
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
-            geometry::{LuaPoint, LuaSize},
             input::seats::Seat as LuaSeat,
             metamethods::{add_equality_by_value, add_text_metamethods},
             readonly_list::add_readonly_list_methods,

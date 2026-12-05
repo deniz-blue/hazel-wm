@@ -1,3 +1,6 @@
+pub mod insets;
+#[cfg(test)]
+mod lua_tests;
 mod point;
 mod rect;
 mod rect_userdata;

@@ -7,9 +7,12 @@ use super::{
     rect::{SplitAxis, is_rect},
     scalar_operands,
 };
-use crate::lua::{
-    api::{insets::LuaInsets, metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
-    typedefs::typed_registration::{TypedFields, TypedMethods},
+use crate::{
+    geometry::insets::LuaInsets,
+    lua::{
+        api::{metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
+        typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
 };
 
 impl LuaRect {

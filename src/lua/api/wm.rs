@@ -10,13 +10,13 @@ use crate::{
         processes::{import_environment, is_valid_name},
         screenshot::ScreenshotRequest,
     },
+    geometry::lua_number,
     lua::{
         api::{
             backdrop_color::add_backdrop_color_field,
             clipboard::ClipboardCallbacks,
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
-            geometry::lua_number,
             input::Input,
             layers::LayerList,
             metamethods::add_text_metamethods,

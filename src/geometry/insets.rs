@@ -1,8 +1,11 @@
 use mlua::{FromLua, IntoLua, Lua, MetaMethod, MultiValue, UserData, Value};
 
-use crate::lua::{
-    api::{geometry::lua_number, metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
-    typedefs::typed_registration::{GlobalClass, TypedFields, TypedMethods},
+use crate::{
+    geometry::lua_number,
+    lua::{
+        api::{metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
+        typedefs::typed_registration::{GlobalClass, TypedFields, TypedMethods},
+    },
 };
 
 const INSETS_CONSTRUCTORS: &[&str] = &[

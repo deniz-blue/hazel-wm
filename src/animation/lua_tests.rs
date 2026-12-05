@@ -3,7 +3,7 @@ use smithay::utils::Point;
 
 use crate::{
     animation::{self, lua::values::animated_from_lua},
-    lua::api::geometry::LuaPoint,
+    geometry::LuaPoint,
 };
 
 fn lua_with_anim() -> Lua {

@@ -11,11 +11,11 @@ use crate::{
         drawing::drawable::DrawableParent,
         output::{check_output_scale, is_output_ignored, is_output_powered},
     },
+    geometry::{LuaPoint, LuaRect, LuaSize},
     lua::{
         api::{
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
-            geometry::{LuaPoint, LuaRect, LuaSize},
             metamethods::{add_equality_by_value, add_text_metamethods},
             output::{
                 area::add_area_fields,

@@ -12,13 +12,13 @@ use crate::{
             window_picture::DrawableWindow,
         },
     },
+    geometry::LuaPoint,
     lua::{
         api::{
             drawable_fields::{
                 DrawableField, IMAGE_FIELDS, PLACEMENT_FIELDS, RECT_FIELDS, SHORTHAND_FIELDS, TEXT_FIELDS, WINDOW_FIELDS, drawable_from_table, get_field,
                 image_path, load_image, pictured_window, set_field,
             },
-            geometry::LuaPoint,
             metamethods::add_text_metamethods,
             readonly_list::add_readonly_list_methods,
             text::{MEASURE_SIGNATURE, measure},

@@ -13,4 +13,4 @@ pub mod timers;
 pub mod typedefs;
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

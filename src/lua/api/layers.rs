@@ -13,10 +13,9 @@ use crate::{
         handlers::layer_shell::{LayerOutput, layer_has_content},
         layer_properties::{LayerProperties, edge_name},
     },
+    geometry::{LuaPoint, LuaSize, insets::LuaInsets},
     lua::{
         api::{
-            geometry::{LuaPoint, LuaSize},
-            insets::LuaInsets,
             metamethods::{add_equality_by_value, add_text_metamethods},
             output::Output as LuaOutput,
             readonly_list::add_readonly_list_methods,

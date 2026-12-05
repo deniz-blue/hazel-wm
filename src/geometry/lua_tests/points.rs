@@ -3,7 +3,7 @@ use smithay::utils::{Logical, Physical, Point, Size};
 
 use crate::{
     animation::{lua::values::animated_from_lua, value::ValueKind},
-    lua::api::geometry::{LuaPoint, LuaSize},
+    geometry::{LuaPoint, LuaSize},
 };
 
 #[test]

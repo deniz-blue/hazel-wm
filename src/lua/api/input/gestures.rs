@@ -6,9 +6,9 @@ use crate::{
         Hazel,
         input::gestures::{Gesture, GestureKind, GesturePhase},
     },
+    geometry::LuaPoint,
     lua::{
         api::{
-            geometry::LuaPoint,
             input::{
                 events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
                 pointer::Pointer as LuaPointer,

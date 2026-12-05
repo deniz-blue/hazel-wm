@@ -3,10 +3,10 @@ use smithay::utils::{Logical, Point, Rectangle, Size};
 
 use crate::{
     core::drawing::store::SharedDrawable,
+    geometry::{LuaPoint, LuaRect, LuaSize},
     lua::{
         api::{
             drawables::AnyDrawable,
-            geometry::{LuaPoint, LuaRect, LuaSize},
             list::{as_list, is_list},
             wm::DATA_REGISTRY_KEY,
         },

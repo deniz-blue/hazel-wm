@@ -1,4 +1,4 @@
-use super::lua_with_points_and_rects;
+use crate::lua::tests::lua_with_points_and_rects;
 
 fn text_of(code: &str) -> String {
     match lua_with_points_and_rects().load(code).eval::<mlua::Value>() {

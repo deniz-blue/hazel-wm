@@ -3,7 +3,7 @@ use smithay::output::{Output, Subpixel};
 
 use crate::{
     core::output::edid::{HdrSupport, MonitorEdid, RefreshRange, UNSTATED_ON_THE_WIRE},
-    lua::api::geometry::LuaSize,
+    geometry::LuaSize,
 };
 
 pub fn properties_table(lua: &Lua, output: &Output) -> mlua::Result<Table> {

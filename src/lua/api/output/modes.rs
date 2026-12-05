@@ -1,12 +1,12 @@
 use mlua::{FromLua, IntoLua, Lua, Table, Value};
 use smithay::{output::Mode, utils::Transform};
 
-use crate::lua::{
-    api::{
-        geometry::LuaSize,
-        named_values::{name_of, names, value_named},
+use crate::{
+    geometry::LuaSize,
+    lua::{
+        api::named_values::{name_of, names, value_named},
+        typedefs::TableShape,
     },
-    typedefs::TableShape,
 };
 
 pub const OUTPUT_MODE: TableShape =
