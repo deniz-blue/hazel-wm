@@ -9,10 +9,9 @@ use smithay::{
 };
 use tracing::warn;
 
-use crate::core::{
-    Hazel,
+use crate::{
     clipboard::{OfferOrigin, StoredContents},
-    fd_transfer,
+    core::{Hazel, fd_transfer},
 };
 
 impl SelectionHandler for Hazel {

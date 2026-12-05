@@ -16,12 +16,12 @@ use tracing::{error, info};
 
 use crate::{
     animation::FrameClock,
+    clipboard::ClipboardState,
     core::{
         Hazel, HazelEventLoop,
         backdrop::Backdrop,
         blur::Blur,
         client_state::ClientState,
-        clipboard::ClipboardState,
         drawing::{Drawing, pixels::Color},
         input::{
             cursor::CursorImages,

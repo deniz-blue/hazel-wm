@@ -2,8 +2,6 @@ use crate::core::Hazel;
 
 pub mod background_effect;
 pub mod compositor;
-pub mod data_control;
-pub mod data_device;
 pub mod dmabuf;
 pub mod dnd_grab;
 pub mod foreign_toplevel;
@@ -21,7 +19,6 @@ pub mod pointer_constraints;
 pub mod pointer_gestures;
 pub mod screencopy;
 pub mod seat;
-pub mod selection;
 pub mod session_lock;
 pub mod shm;
 pub mod shortcuts_inhibit;

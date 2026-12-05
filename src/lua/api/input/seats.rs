@@ -1,10 +1,10 @@
 use mlua::UserData;
 
 use crate::{
+    clipboard::lua::SeatClipboard,
     core::{GlobalHazel, Hazel, compositor::HazelCompositor, focus::FocusTarget, input::devices::DEFAULT_SEAT_NAME},
     lua::{
         api::{
-            clipboard::SeatClipboard,
             input::{LuaFocusTarget, keyboard::Keyboard as LuaKeyboard, pointer::Pointer as LuaPointer},
             metamethods::{add_equality_by_value, add_text_metamethods},
             readonly_list::add_readonly_list_methods,

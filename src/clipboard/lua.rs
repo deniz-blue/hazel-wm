@@ -5,9 +5,9 @@ use smithay::input::Seat;
 use tracing::error;
 
 use crate::{
+    clipboard::{self, ClipboardChange, FinishedRead},
     core::{
         GlobalHazel, Hazel,
-        clipboard::{self, ClipboardChange, FinishedRead},
         stall_log::{self, Work},
     },
     lua::{
@@ -144,5 +144,15 @@ impl UserData for ClipboardOffer {
                 clipboard.start_read(lua, this.0.id, &mime_type, max_bytes, callback)
             },
         );
+    }
+}
+
+impl Hazel {
+    pub fn deliver_clipboard_events(&mut self) {
+        let changes = self.compositor.clipboard.take_changes();
+        let reads = self.compositor.clipboard.take_finished_reads();
+        let clipboard = self.wm().clipboard.clone();
+        clipboard.deliver_changes(&self.lua.lua, changes);
+        clipboard.deliver_reads(&self.lua.lua, reads);
     }
 }

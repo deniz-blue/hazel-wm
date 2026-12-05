@@ -2,6 +2,7 @@ use mlua::UserData;
 
 use crate::{
     animation::lua::{LuaAnimated, SPRING_OPTIONS},
+    clipboard::lua::{ClipboardOffer, SeatClipboard},
     core::input::{
         cursor::CursorShape,
         devices::{CAPABILITY_NAMES, InputCapabilities},
@@ -9,7 +10,6 @@ use crate::{
     geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
     lua::{
         api::{
-            clipboard::{ClipboardOffer, SeatClipboard},
             color::LuaColor,
             drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},
             drawables::{DrawableList, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class, drawable_spec_classes},

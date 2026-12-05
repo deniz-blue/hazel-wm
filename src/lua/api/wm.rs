@@ -3,12 +3,12 @@ use std::{path::PathBuf, rc::Rc};
 use mlua::{Table, UserData};
 
 use crate::{
+    clipboard::lua::ClipboardCallbacks,
     core::{GlobalHazel, blur::LARGEST_BLUR_RADIUS, drawing::drawable::DrawableParent, screenshot::ScreenshotRequest},
     geometry::lua_number,
     lua::{
         api::{
             backdrop_color::add_backdrop_color_field,
-            clipboard::ClipboardCallbacks,
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             input::Input,

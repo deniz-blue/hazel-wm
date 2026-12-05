@@ -27,7 +27,6 @@ pub mod blur;
 pub mod capture;
 pub mod client_program;
 pub mod client_state;
-pub mod clipboard;
 pub mod commit_barriers;
 pub mod compositor;
 pub mod corner_cutout;
@@ -136,14 +135,6 @@ impl Hazel {
 
     pub fn wm(&self) -> Rc<Wm> {
         self.lua.wm.clone()
-    }
-
-    fn deliver_clipboard_events(&mut self) {
-        let changes = self.compositor.clipboard.take_changes();
-        let reads = self.compositor.clipboard.take_finished_reads();
-        let clipboard = self.wm().clipboard.clone();
-        clipboard.deliver_changes(&self.lua.lua, changes);
-        clipboard.deliver_reads(&self.lua.lua, reads);
     }
 
     pub fn run_scheduled_work(&mut self) {

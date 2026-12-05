@@ -1,6 +1,7 @@
 pub mod animation;
 pub mod backend;
 pub mod cli;
+pub mod clipboard;
 pub mod core;
 pub mod geometry;
 pub mod ipc;

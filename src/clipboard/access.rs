@@ -5,10 +5,9 @@ use smithay::{
     wayland::selection::data_device::{SelectionRequestError, clear_data_device_selection, request_data_device_client_selection, set_data_device_selection},
 };
 
-use crate::core::{
-    Hazel,
+use crate::{
     clipboard::{ClipboardOffer, OfferOrigin, StoredContents},
-    fd_transfer,
+    core::{Hazel, fd_transfer},
 };
 
 impl Hazel {
