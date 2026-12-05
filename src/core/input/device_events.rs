@@ -158,6 +158,9 @@ impl Hazel {
                     Err(e) => error!("Could not add a keyboard to seat {}: {e}", wanted.seat),
                 }
             }
+            if let Some(seat_keyboard) = seat.get_keyboard() {
+                self.compositor.set_leds_of_keyboards_on(&wanted.seat, seat_keyboard.led_state());
+            }
         }
 
         if capabilities.has("pointer") && seat.get_pointer().is_none() {

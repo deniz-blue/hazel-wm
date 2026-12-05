@@ -1,5 +1,5 @@
 use smithay::{
-    input::{Seat as SmithaySeat, SeatHandler, SeatState, pointer::CursorImageStatus, tablet::TabletSeatHandler},
+    input::{Seat as SmithaySeat, SeatHandler, SeatState, keyboard::LedState, pointer::CursorImageStatus, tablet::TabletSeatHandler},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     wayland::selection::{data_device::set_data_device_focus, primary_selection::set_primary_focus},
 };
@@ -17,6 +17,10 @@ impl SeatHandler for Hazel {
 
     fn focus_changed(&mut self, seat: &SmithaySeat<Self>, focused: Option<&WlSurface>) {
         self.apply_keyboard_focus(seat, focused);
+    }
+
+    fn led_state_changed(&mut self, seat: &SmithaySeat<Self>, led_state: LedState) {
+        self.compositor.set_leds_of_keyboards_on(seat.name(), led_state);
     }
 
     fn cursor_image(&mut self, seat: &SmithaySeat<Self>, image: CursorImageStatus) {
