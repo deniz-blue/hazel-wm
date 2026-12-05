@@ -17,13 +17,13 @@ use smithay::{
 use crate::{
     core::{
         compositor::HazelCompositor,
-        output::view::OutputView,
         window::{
             closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
             stacking::RelativeToTopLayer,
         },
     },
     drawing::elements::physical_area,
+    output::view::OutputView,
     render::{
         blur::{BlurRequest, SurfaceTreePlacement},
         corner_cutout::CornerCutout,

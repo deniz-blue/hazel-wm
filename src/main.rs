@@ -8,6 +8,7 @@ pub mod drawing;
 pub mod geometry;
 pub mod ipc;
 pub mod lua;
+pub mod output;
 pub mod processes;
 pub mod render;
 pub mod stall_log;

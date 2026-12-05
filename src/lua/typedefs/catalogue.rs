@@ -33,10 +33,6 @@ use crate::{
             list::{list_class, list_method_signatures},
             name_set::{set_base_class, set_method_signatures},
             named_values::names,
-            output::{
-                Output, OutputList,
-                modes::{OUTPUT_MODE, TRANSFORMS},
-            },
             readonly_list::readonly_list_base_class,
             session_lock::{LockSurface, SessionLock},
             timers::Timer,
@@ -55,6 +51,10 @@ use crate::{
             luals::{AliasTypedef, ClassTypedef},
             member_recorder::{RegisteredMembers, members_of},
         },
+    },
+    output::lua::{
+        Output, OutputList,
+        modes::{OUTPUT_MODE, TRANSFORMS},
     },
     processes::lua::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
 };

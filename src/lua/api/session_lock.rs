@@ -4,9 +4,10 @@ use smithay::{output::Output, wayland::session_lock};
 use crate::{
     core::GlobalHazel,
     lua::{
-        api::{metamethods::add_text_metamethods, output::Output as LuaOutput, unknown_fields::add_unknown_field_errors},
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::TypedFields,
     },
+    output::lua::Output as LuaOutput,
     render::lua::add_backdrop_color_field,
 };
 

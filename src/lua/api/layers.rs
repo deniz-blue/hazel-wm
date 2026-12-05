@@ -17,7 +17,6 @@ use crate::{
     lua::{
         api::{
             metamethods::{add_equality_by_value, add_text_metamethods},
-            output::Output as LuaOutput,
             readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
         },
@@ -30,6 +29,7 @@ use crate::{
             typed_registration::{TypedFields, TypedMethods},
         },
     },
+    output::lua::Output as LuaOutput,
     with_hazel,
 };
 

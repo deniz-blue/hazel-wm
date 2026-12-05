@@ -13,8 +13,8 @@ use crate::{
     geometry::lua_number,
     lua::{
         api::{
-            field_setter::add_field_setter, input::Input, layers::LayerList, metamethods::add_text_metamethods, output::OutputList, session_lock::SessionLock,
-            timers::LuaTimers, unknown_fields::add_unknown_field_errors, window::WindowList,
+            field_setter::add_field_setter, input::Input, layers::LayerList, metamethods::add_text_metamethods, session_lock::SessionLock, timers::LuaTimers,
+            unknown_fields::add_unknown_field_errors, window::WindowList,
         },
         compositor_dir::config_dir,
         event_handler::LuaEventHandler,
@@ -22,6 +22,7 @@ use crate::{
         instruction_budget::InstructionBudget,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    output::lua::OutputList,
     processes::{import_environment, is_valid_name, lua::observers::ProcessObservers},
     render::{blur::LARGEST_BLUR_RADIUS, lua::add_backdrop_color_field},
 };

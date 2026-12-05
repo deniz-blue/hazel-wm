@@ -7,12 +7,14 @@ use smithay::{
     utils::{Logical, Point, Rectangle},
 };
 
-use crate::core::{
-    Hazel,
-    compositor::HazelCompositor,
-    input::{cursor::CursorSettings, gestures::ActiveGesture, pointer_surfaces::DragIcon},
+use crate::{
+    core::{
+        Hazel,
+        compositor::HazelCompositor,
+        input::{cursor::CursorSettings, gestures::ActiveGesture, pointer_surfaces::DragIcon},
+        window::drag::WindowDrag,
+    },
     output::view::OutputView,
-    window::drag::WindowDrag,
 };
 
 pub struct PointerState {

@@ -12,8 +12,8 @@ use smithay::{
     },
 };
 
-use crate::core::{
-    Hazel,
+use crate::{
+    core::Hazel,
     output::{is_output_ignored, is_output_powered},
 };
 

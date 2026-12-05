@@ -16,7 +16,7 @@ use tracing::{error, info};
 
 use crate::{
     core::{Hazel, compositor::HazelCompositor, window::shell_window::ShellWindow},
-    lua::api::output::Output as LuaOutput,
+    output::lua::Output as LuaOutput,
 };
 
 impl XdgShellHandler for Hazel {

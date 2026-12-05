@@ -7,11 +7,8 @@ use smithay::{
 use tracing::error;
 
 use crate::{
-    core::{
-        Hazel,
-        output::{is_output_drawn, refresh_interval},
-        presentation::ShownAt,
-    },
+    core::{Hazel, presentation::ShownAt},
+    output::{is_output_drawn, refresh_interval},
     stall_log::{self, Wakeup, Work},
 };
 

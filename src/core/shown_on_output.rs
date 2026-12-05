@@ -6,7 +6,7 @@ use smithay::{
     wayland::compositor::{SurfaceData, TraversalAction, with_surface_tree_downward},
 };
 
-use crate::core::{compositor::HazelCompositor, output::is_output_drawn};
+use crate::{core::compositor::HazelCompositor, output::is_output_drawn};
 
 pub enum ShownOnOutput<'a> {
     Window(&'a Window),

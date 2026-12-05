@@ -18,7 +18,6 @@ use crate::{
     stall_log::{self, Work, watch_event_loop_sleep},
 };
 
-pub mod backend_post_init;
 pub mod client_program;
 pub mod client_state;
 pub mod commit_barriers;
@@ -35,7 +34,6 @@ pub mod layer_properties;
 pub mod locking;
 pub mod lua_errors;
 pub mod lua_loading;
-pub mod output;
 pub mod popups;
 pub mod presentation;
 pub mod protocol_states;
@@ -78,7 +76,7 @@ impl Hazel {
 
         let mut this = Self::assemble(event_loop, display, compositor, backend)?;
 
-        this.backend_post_init()?;
+        this.register_backend_outputs()?;
 
         debug!("Backend post-init completed");
 

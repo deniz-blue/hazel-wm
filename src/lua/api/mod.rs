@@ -7,7 +7,6 @@ pub mod metamethods;
 pub mod name_set;
 pub mod named_values;
 pub mod option_tables;
-pub mod output;
 pub mod readonly_list;
 pub mod session_lock;
 pub mod timers;

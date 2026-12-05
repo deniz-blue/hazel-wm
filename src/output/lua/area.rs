@@ -7,12 +7,10 @@ use crate::{
         lua::{LuaAnimated, values::animated_from_lua},
         value::ValueKind,
     },
-    core::{
-        GlobalHazel,
-        output::area::{logical_output_size, output_area_animation},
-    },
+    core::GlobalHazel,
     geometry::LuaSize,
     lua::{api::field_setter::add_field_setter, typedefs::typed_registration::TypedFields},
+    output::area::{logical_output_size, output_area_animation},
 };
 
 pub(super) fn add_area_fields<F: mlua::prelude::LuaUserDataFields<Output>>(fields: &mut F) {

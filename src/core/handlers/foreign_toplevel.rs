@@ -136,7 +136,7 @@ impl Hazel {
     fn emit_toplevel_request(&self, event: &str, window: &Window, output: Option<&Output>) {
         match (event, output) {
             ("fullscreen_request", output) => {
-                self.emit_window_event(window, event, output.map(crate::lua::api::output::Output::new));
+                self.emit_window_event(window, event, output.map(crate::output::lua::Output::new));
             }
             ("activation_request", _) => self.emit_window_event(window, event, None::<u64>),
             _ => self.emit_window_event(window, event, ()),

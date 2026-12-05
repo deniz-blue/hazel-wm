@@ -33,7 +33,7 @@ impl HazelCompositor {
         self.space.outputs().find(|output| layer_map_for_output(output).layer_for_surface(surface, WindowSurfaceType::TOPLEVEL).is_some()).cloned()
     }
 
-    pub(in crate::core) fn refresh_fractional_scales(&self) {
+    pub fn refresh_fractional_scales(&self) {
         let toplevels = self.windows().filter_map(ShellWindow::root_surface);
         let layers = self.space.outputs().flat_map(|output| layer_map_for_output(output).layers().map(|layer| layer.wl_surface().clone()).collect::<Vec<_>>());
         for root in toplevels.chain(layers) {

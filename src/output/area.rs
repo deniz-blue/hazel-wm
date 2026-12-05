@@ -7,7 +7,8 @@ use smithay::{
 
 use crate::{
     animation::{animated::Animated, property::AnimatedProperty, value::Value},
-    core::{Hazel, output::is_output_ignored},
+    core::Hazel,
+    output::is_output_ignored,
 };
 
 const ASPECT_ROUNDING_ERROR: f64 = 1e-6;

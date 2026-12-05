@@ -12,11 +12,13 @@ use smithay::{
     },
 };
 
-use crate::core::{
-    GlobalHazel, Hazel,
-    commit_barriers::{
-        fifo::FifoBarriers,
-        timed_surfaces::{TimedSurfaces, has_pending_timestamp, signal_timers_until},
+use crate::{
+    core::{
+        GlobalHazel, Hazel,
+        commit_barriers::{
+            fifo::FifoBarriers,
+            timed_surfaces::{TimedSurfaces, has_pending_timestamp, signal_timers_until},
+        },
     },
     output::refresh_interval,
 };

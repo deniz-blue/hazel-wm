@@ -8,10 +8,10 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 use crate::core::headless_session::{Recorded, TestConnection};
 use crate::lua::tests::session::{HANDLES, Session};
 
-pub(super) type Area = (i32, i32, i32, i32);
+pub type Area = (i32, i32, i32, i32);
 
 const WHOLE_OUTPUT: Area = (0, 0, 1280, 720);
-pub(super) const POPOUT_BODY: Area = (440, 0, 400, 720);
+pub const POPOUT_BODY: Area = (440, 0, 400, 720);
 const CARD_ON_POPOUT: Area = (0, 0, 400, 300);
 
 fn client_with_pointer(session: &mut Session) -> TestConnection {
@@ -21,7 +21,7 @@ fn client_with_pointer(session: &mut Session) -> TestConnection {
     client
 }
 
-pub(super) fn top_layer(session: &mut Session, area: Area, input: &[Area]) -> TestConnection {
+pub fn top_layer(session: &mut Session, area: Area, input: &[Area]) -> TestConnection {
     let mut client = client_with_pointer(session);
     let compositor: WlCompositor = client.bind();
     let shell: ZwlrLayerShellV1 = client.bind();

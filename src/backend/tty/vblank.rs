@@ -11,7 +11,8 @@ use smithay::{
 use super::{HazelTtyBackend, start_rendering};
 use crate::{
     backend::Backend,
-    core::{Hazel, output::refresh_interval, presentation::ShownAt},
+    core::{Hazel, presentation::ShownAt},
+    output::refresh_interval,
     stall_log,
 };
 

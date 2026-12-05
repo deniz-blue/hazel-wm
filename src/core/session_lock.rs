@@ -7,7 +7,7 @@ use smithay::{
     wayland::session_lock::{LockSurface, SessionLocker},
 };
 
-use crate::{core::output::view::OutputView, render::backdrop::Backdrop};
+use crate::{output::view::OutputView, render::backdrop::Backdrop};
 
 // ext-session-lock-v1 requires a time limit on waiting for lock surfaces before `locked` is sent.
 pub const LOCK_SURFACE_WAIT: Duration = Duration::from_secs(1);

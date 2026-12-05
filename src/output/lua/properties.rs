@@ -2,8 +2,8 @@ use mlua::{Lua, Table};
 use smithay::output::{Output, Subpixel};
 
 use crate::{
-    core::output::edid::{HdrSupport, MonitorEdid, RefreshRange, UNSTATED_ON_THE_WIRE},
     geometry::LuaSize,
+    output::edid::{HdrSupport, MonitorEdid, RefreshRange, UNSTATED_ON_THE_WIRE},
 };
 
 pub fn properties_table(lua: &Lua, output: &Output) -> mlua::Result<Table> {

@@ -10,12 +10,13 @@ use crate::{
         store::{ParentDrawables, SharedDrawable},
     },
     lua::{
-        api::{layers::Layer as LuaLayer, output::Output as LuaOutput, window::Window as LuaWindow},
+        api::{layers::Layer as LuaLayer, window::Window as LuaWindow},
         compositor_dir::{CompositorDirWatch, ConfigNotFound, compositor_dir},
         object_data::DataOwner,
         reload_snapshot::{LeftOutData, ReloadSnapshot},
         runtime::HazelLua,
     },
+    output::lua::Output as LuaOutput,
     stall_log::{self, Work},
 };
 

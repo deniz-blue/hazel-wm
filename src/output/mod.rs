@@ -1,8 +1,14 @@
 pub mod area;
 mod area_lookups;
 pub mod edid;
+pub mod lua;
+#[cfg(test)]
+mod lua_tests;
+pub mod management;
+pub mod power;
 pub mod view;
 mod virtual_frames;
+mod wl_output;
 
 use std::{
     cell::{Cell, RefCell},
@@ -20,7 +26,8 @@ use tracing::info;
 use crate::{
     backend::{Backend, ModeChange},
     core::{Hazel, compositor::HazelCompositor},
-    lua::{api::output::Output as LuaOutput, object_data::DataOwner},
+    lua::object_data::DataOwner,
+    output::lua::Output as LuaOutput,
 };
 
 const MAXIMUM_VIRTUAL_OUTPUT_SIZE: i32 = 16384;

@@ -4,9 +4,10 @@ use crate::{
     capture::screenshot::ScreenshotRequest,
     core::GlobalHazel,
     lua::{
-        api::{option_tables::single_boolean_option, output::Output as LuaOutput, wm::Wm},
+        api::{option_tables::single_boolean_option, wm::Wm},
         typedefs::typed_registration::TypedMethods,
     },
+    output::lua::Output as LuaOutput,
 };
 
 pub fn add_screenshot_method<M: UserDataMethods<Wm>>(methods: &mut M) {

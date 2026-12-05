@@ -6,10 +6,7 @@ use mlua::{MetaMethod, UserData, Value};
 use smithay::output::{Mode, WeakOutput};
 
 use crate::{
-    core::{
-        GlobalHazel,
-        output::{check_output_scale, is_output_ignored, is_output_powered},
-    },
+    core::GlobalHazel,
     drawing::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},
@@ -19,11 +16,6 @@ use crate::{
         api::{
             field_setter::add_field_setter,
             metamethods::{add_equality_by_value, add_text_metamethods},
-            output::{
-                area::add_area_fields,
-                modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
-                properties::properties_table,
-            },
             readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
         },
@@ -32,6 +24,14 @@ use crate::{
         ext::clone_from_userdata,
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
+    output::{
+        check_output_scale, is_output_ignored, is_output_powered,
+        lua::{
+            area::add_area_fields,
+            modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
+            properties::properties_table,
+        },
     },
 };
 

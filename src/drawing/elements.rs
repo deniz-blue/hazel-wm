@@ -11,7 +11,8 @@ use smithay::{
 
 use super::{drawable::Drawable, image::fit_image, store::ListedDrawable};
 use crate::{
-    core::{Hazel, compositor::HazelCompositor, output::view::OutputView},
+    core::{Hazel, compositor::HazelCompositor},
+    output::view::OutputView,
     render::elements::{HazelElement, HazelRenderer},
 };
 

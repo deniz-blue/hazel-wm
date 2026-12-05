@@ -6,7 +6,7 @@ use crate::{
 };
 
 impl Hazel {
-    pub fn backend_post_init(&mut self) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn register_backend_outputs(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         match self.backend {
             Backend::Winit(HazelWinitBackend { ref output, .. }) => {
                 let output = output.clone();

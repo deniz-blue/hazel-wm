@@ -9,7 +9,7 @@ use smithay::{
     utils::{Logical, Point, Size, Transform},
 };
 
-use crate::core::{Hazel, output::is_output_ignored};
+use crate::{core::Hazel, output::is_output_ignored};
 
 const HEAD_DETAILS_SINCE: u32 = 2;
 

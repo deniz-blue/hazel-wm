@@ -8,11 +8,8 @@ use smithay::{
 use crate::{
     backend::{tty::HazelTtyBackend, winit::HazelWinitBackend},
     capture::target::DmabufCaptureSupport,
-    core::{
-        Hazel, HazelEventLoop,
-        compositor::HazelCompositor,
-        output::{check_virtual_output_mode, is_output_powered, is_virtual_output},
-    },
+    core::{Hazel, HazelEventLoop, compositor::HazelCompositor},
+    output::{check_virtual_output_mode, is_output_powered, is_virtual_output},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -37,6 +34,7 @@ pub enum Backend {
     },
 }
 
+mod outputs;
 pub mod tty;
 pub mod winit;
 

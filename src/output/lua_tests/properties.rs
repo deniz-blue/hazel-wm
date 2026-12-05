@@ -2,10 +2,10 @@ use std::fs;
 
 use smithay::output::{Mode, Output, Subpixel};
 
-use crate::core::{headless_session::HeadlessHazel, output::edid::MonitorEdid};
+use crate::{core::headless_session::HeadlessHazel, output::edid::MonitorEdid};
 
-const LAPTOP_PANEL: &[u8] = include_bytes!("../../core/output/edid_samples/cmn-n160jca.edid");
-const HDR_MONITOR: &[u8] = include_bytes!("../../core/output/edid_samples/samsung-odyssey-g60sd.edid");
+const LAPTOP_PANEL: &[u8] = include_bytes!("../edid_samples/cmn-n160jca.edid");
+const HDR_MONITOR: &[u8] = include_bytes!("../edid_samples/samsung-odyssey-g60sd.edid");
 
 fn plug_in(server: &mut HeadlessHazel, name: &str, blob: &[u8]) {
     let edid = MonitorEdid::parse(blob).unwrap();
