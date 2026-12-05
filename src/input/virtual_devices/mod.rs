@@ -5,12 +5,12 @@ use smithay::{
     reexports::wayland_server::{Client, DisplayHandle, protocol::wl_seat::WlSeat},
 };
 
-use crate::core::{
-    Hazel,
-    client_program::program_name_of,
+use crate::{
+    core::Hazel,
     input::{
         devices::{DEFAULT_SEAT_NAME, InputDevice},
         virtual_devices::{
+            client_program::program_name_of,
             keyboard::{VirtualKeyboard, VirtualKeymap},
             keymap_loans::KeymapLoans,
             pointer::VirtualPointer,
@@ -19,11 +19,17 @@ use crate::core::{
 };
 
 pub mod admission;
+mod client_program;
 pub mod keyboard;
-pub mod keyboard_events;
+pub mod keyboard_protocol;
+mod keyboard_requests;
 pub mod keymap_loans;
+pub mod lua;
+#[cfg(test)]
+pub mod lua_tests;
 pub mod pointer;
-pub mod pointer_events;
+pub mod pointer_protocol;
+mod pointer_requests;
 
 #[derive(Default)]
 pub struct VirtualDevices {

@@ -7,7 +7,7 @@ use smithay::{
 };
 use tracing::{error, info, warn};
 
-use crate::{core::Hazel, keyboard::lua::KeyEvent, lua::api::input::events::InputEventCommon};
+use crate::{core::Hazel, input::lua::events::InputEventCommon, keyboard::lua::KeyEvent};
 
 impl Hazel {
     pub fn on_keyboard_key<B: InputBackend>(&mut self, event: &B::KeyboardKeyEvent) -> std::result::Result<(), Box<dyn StdError>> {

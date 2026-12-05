@@ -11,8 +11,9 @@ use crate::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},
     },
+    input::lua::seats::seat_name_or_none,
     lua::{
-        api::{field_setter::add_field_setter, input::seats::seat_name_or_none, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
+        api::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         event_handler::ListenersById,
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},

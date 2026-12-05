@@ -7,8 +7,9 @@ use tracing::error;
 use crate::{
     clipboard::{self, ClipboardChange, FinishedRead},
     core::{GlobalHazel, Hazel},
+    input::lua::seats::Seat as LuaSeat,
     lua::{
-        api::{input::seats::Seat as LuaSeat, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         callback_errors::report_callback_error,
         event_handler::LuaEventHandler,
         event_list::EventList,

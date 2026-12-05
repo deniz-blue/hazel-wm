@@ -10,13 +10,13 @@ use smithay::{
 
 use crate::{
     core::{GlobalHazel, Hazel},
+    input::lua::{
+        events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
+        seats::{Seat as LuaSeat, seat_name_or_none},
+    },
     keyboard::lua::keysym::LuaKeysym,
     lua::{
         api::{
-            input::{
-                events::{InputEvent, InputEventCommon, add_input_event_fields, add_input_event_methods},
-                seats::{Seat as LuaSeat, seat_name_or_none},
-            },
             metamethods::add_text_metamethods,
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::{add_unknown_field_errors, unknown_field_error},

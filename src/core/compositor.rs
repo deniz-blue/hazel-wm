@@ -21,11 +21,11 @@ use crate::{
     core::{
         Hazel, HazelEventLoop,
         client_state::ClientState,
-        input::{devices::InputDevice, virtual_devices::VirtualDevices},
         lua_errors::{LuaErrorBoxes, SharedLuaErrors},
         protocol_states::ProtocolStates,
     },
     drawing::{Drawing, pixels::Color},
+    input::{devices::InputDevice, virtual_devices::VirtualDevices},
     keyboard::{lock_keys::LockKeyState, settings::KeyboardSettings},
     pointer::{cursor::images::CursorImages, state::PointerState},
     render::{backdrop::Backdrop, blur::Blur},

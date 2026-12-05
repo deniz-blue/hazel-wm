@@ -1,6 +1,6 @@
-use crate::lua::tests::{
-    session::Session,
-    virtual_input::{EVDEV_Y, RECORD_KEYS, tap, this_program, virtual_devices_listed, virtual_keyboard, virtual_pointer},
+use crate::{
+    input::virtual_devices::lua_tests::{EVDEV_Y, RECORD_KEYS, tap, this_program, virtual_devices_listed, virtual_keyboard, virtual_pointer},
+    lua::tests::session::Session,
 };
 
 const REFUSED: &str = "protocol error 0 on zwp_virtual_keyboard_manager_v1";

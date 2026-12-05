@@ -2,13 +2,14 @@ use std::error::Error as StdError;
 
 use smithay::backend::input::{InputBackend, InputEvent};
 
-use crate::{
-    core::{Hazel, input::devices::LibinputHandle},
-    pointer::gestures::GestureKind,
-};
+use crate::{core::Hazel, input::devices::LibinputHandle, pointer::gestures::GestureKind};
 
-pub mod device_events;
+mod device_registry;
 pub mod devices;
+pub mod lua;
+#[cfg(test)]
+mod lua_tests;
+mod seat_protocol;
 pub mod seats;
 pub mod virtual_devices;
 

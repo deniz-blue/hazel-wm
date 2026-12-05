@@ -1,6 +1,5 @@
 pub mod field_setter;
 pub mod globals;
-pub mod input;
 pub mod list;
 pub mod metamethods;
 pub mod name_set;

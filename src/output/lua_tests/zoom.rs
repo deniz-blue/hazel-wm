@@ -3,9 +3,9 @@ use std::{thread, time::Duration};
 use wayland_client::protocol::{wl_pointer::ButtonState, wl_seat::WlSeat};
 
 use crate::core::{Hazel, headless_session::Recorded};
+use crate::input::virtual_devices::lua_tests::virtual_pointer;
 use crate::layers::lua_tests::{POPOUT_BODY, top_layer};
 use crate::lua::tests::session::{HANDLES, Session};
-use crate::lua::tests::virtual_input::virtual_pointer;
 
 const ZOOMED_OUT: &str = "output().area = Rect(100, 50, 2560, 1440)";
 const LEFT_BUTTON: u32 = 0x110;

@@ -5,8 +5,8 @@ use smithay::input::{
 };
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor, input::devices::InputDevice},
-    lua::api::input::events::InputEventCommon,
+    core::{Hazel, compositor::HazelCompositor},
+    input::{devices::InputDevice, lua::events::InputEventCommon},
 };
 
 impl HazelCompositor {

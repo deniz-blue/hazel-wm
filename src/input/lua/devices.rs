@@ -1,15 +1,15 @@
 use mlua::{AppDataRef, Lua, UserData};
 
 use crate::{
-    core::{
-        GlobalHazel, Hazel,
-        input::devices::{CAPABILITY_NAMES, DeviceSettings, InputCapabilities, InputDevice},
+    core::{GlobalHazel, Hazel},
+    input::{
+        devices::{CAPABILITY_NAMES, DeviceSettings, InputCapabilities, InputDevice},
+        lua::seats::Seat as LuaSeat,
     },
     keyboard::settings::{KeyboardSettings, check_key_repeat, check_keyboard_layout},
     lua::{
         api::{
             field_setter::add_field_setter,
-            input::seats::Seat as LuaSeat,
             metamethods::{add_equality_by_value, add_text_metamethods},
             name_set::{add_set_fields, add_set_methods},
             readonly_list::add_readonly_list_methods,

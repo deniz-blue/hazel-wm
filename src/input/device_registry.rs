@@ -4,12 +4,13 @@ use smithay::{backend::input::Device, input::keyboard::XkbConfig};
 use tracing::{error, info, warn};
 
 use crate::{
-    core::{
-        Hazel,
-        input::devices::{DeviceSettings, InputCapabilities, InputDevice, LibinputHandle, SettingsChanges},
+    core::Hazel,
+    input::{
+        devices::{DeviceSettings, InputCapabilities, InputDevice, LibinputHandle, SettingsChanges},
+        lua::devices::LuaInputDevice,
     },
     keyboard::{lock_keys::LockKeyState, settings::KeyboardSettings},
-    lua::{api::input::devices::LuaInputDevice, object_data::DataOwner},
+    lua::object_data::DataOwner,
     pointer::{lua::Pointer as LuaPointer, state::PointerState},
 };
 

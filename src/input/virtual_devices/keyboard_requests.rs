@@ -9,16 +9,16 @@ use smithay::{
 use tracing::warn;
 
 use crate::{
-    core::{
-        Hazel,
-        input::virtual_devices::{
+    core::Hazel,
+    input::{
+        lua::events::InputEventCommon,
+        virtual_devices::{
             backend_id_of_virtual_device,
             keyboard::{ModifierMasks, VirtualKeymap, read_keymap_text},
             keymap_loans::{for_each_focused_wl_keyboard, send_modifiers},
         },
     },
     keyboard::lua::KeyEvent,
-    lua::api::input::events::InputEventCommon,
 };
 
 const XKB_KEYCODE_OFFSET: u32 = 8;

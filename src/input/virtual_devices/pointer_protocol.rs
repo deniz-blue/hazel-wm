@@ -14,10 +14,9 @@ use smithay::{
     },
 };
 
-use crate::core::{
-    GlobalHazel, Hazel,
-    handlers::VirtualDeviceResource,
-    input::virtual_devices::{VirtualDevice, VirtualInput, pointer::VirtualPointer, pointer_events::PositionInExtent},
+use crate::{
+    core::{GlobalHazel, Hazel, handlers::VirtualDeviceResource},
+    input::virtual_devices::{VirtualDevice, VirtualInput, pointer::VirtualPointer, pointer_requests::PositionInExtent},
 };
 
 const VERSION: u32 = 2;

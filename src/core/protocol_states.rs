@@ -46,10 +46,8 @@ use smithay::{
 
 use crate::{
     capture::{image_copy_capture::ImageCaptureState, screencopy::ScreencopyState},
-    core::{
-        Hazel, HazelEventLoop,
-        handlers::{virtual_keyboard::create_virtual_keyboard_global, virtual_pointer::create_virtual_pointer_global},
-    },
+    core::{Hazel, HazelEventLoop},
+    input::virtual_devices::{keyboard_protocol::create_virtual_keyboard_global, pointer_protocol::create_virtual_pointer_global},
     output::{management::OutputManagementState, power::OutputPowerState},
     window::foreign_toplevel::ForeignToplevelState,
 };

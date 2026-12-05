@@ -3,13 +3,11 @@ use wayland_client::protocol::wl_seat::WlSeat;
 
 use crate::{
     core::headless_session::{Recorded, TestConnection},
-    lua::tests::{
-        session::Session,
-        virtual_input::{
-            ALT_MASK, CTRL_MASK, EVDEV_ENTER, EVDEV_F2, EVDEV_LEFT_ALT, EVDEV_LEFT_CTRL, EVDEV_LEFT_SHIFT, EVDEV_Y, PRESSED, RECORD_KEYS, SUPER_MASK, tap,
-            this_program, virtual_devices_listed, virtual_keyboard,
-        },
+    input::virtual_devices::lua_tests::{
+        ALT_MASK, CTRL_MASK, EVDEV_ENTER, EVDEV_F2, EVDEV_LEFT_ALT, EVDEV_LEFT_CTRL, EVDEV_LEFT_SHIFT, EVDEV_Y, PRESSED, RECORD_KEYS, SUPER_MASK, tap,
+        this_program, virtual_devices_listed, virtual_keyboard,
     },
+    lua::tests::session::Session,
 };
 
 fn focused_app(session: &mut Session) -> TestConnection {

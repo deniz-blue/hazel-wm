@@ -1,9 +1,10 @@
 use mlua::UserData;
 
 use crate::{
-    core::{GlobalHazel, input::devices::InputCapabilities},
+    core::GlobalHazel,
+    input::{devices::InputCapabilities, lua::events::PreventableDefault},
     lua::{
-        api::{input::events::PreventableDefault, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
 };

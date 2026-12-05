@@ -2,15 +2,11 @@ use mlua::Lua;
 
 use crate::geometry::{LuaPoint, LuaRect, LuaSize};
 
-mod buttons_and_keys;
-mod event_pressed;
 mod example_compositor;
 mod ids;
 mod layouts;
 mod object_data;
 pub mod session;
-mod synthetic_input;
-pub mod virtual_input;
 
 pub fn lua_with_points_and_rects() -> Lua {
     let lua = Lua::new();

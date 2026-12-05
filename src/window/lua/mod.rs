@@ -16,10 +16,10 @@ use crate::{
         lua::drawables::{DrawableList, replace_drawables},
     },
     geometry::{LuaPoint, LuaSize},
+    input::lua::seats::Seat as LuaSeat,
     lua::{
         api::{
             field_setter::add_field_setter,
-            input::seats::Seat as LuaSeat,
             metamethods::{add_equality_by_value, add_text_metamethods},
             readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,

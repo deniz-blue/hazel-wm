@@ -6,6 +6,7 @@ pub mod clipboard;
 pub mod core;
 pub mod drawing;
 pub mod geometry;
+pub mod input;
 pub mod ipc;
 pub mod keyboard;
 pub mod layers;

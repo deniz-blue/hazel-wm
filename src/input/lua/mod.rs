@@ -1,21 +1,17 @@
 pub mod devices;
 pub mod events;
 pub mod seats;
-pub mod virtual_device_request;
 
 use mlua::{FromLua, IntoLua, UserData, Value};
 
 use crate::{
     core::GlobalHazel,
     geometry::LuaPoint,
+    input::lua::{devices::InputDeviceList, seats::SeatList},
     keyboard::focus::FocusTarget,
     layers::lua::Layer as LuaLayer,
     lua::{
-        api::{
-            input::{devices::InputDeviceList, seats::SeatList},
-            metamethods::add_text_metamethods,
-            unknown_fields::add_unknown_field_errors,
-        },
+        api::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},

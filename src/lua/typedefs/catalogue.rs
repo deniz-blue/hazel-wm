@@ -3,7 +3,6 @@ use mlua::UserData;
 use crate::{
     animation::lua::{LuaAnimated, SPRING_OPTIONS},
     clipboard::lua::{ClipboardOffer, SeatClipboard},
-    core::input::devices::{CAPABILITY_NAMES, InputCapabilities},
     drawing::lua::{
         color::LuaColor,
         drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},
@@ -11,16 +10,19 @@ use crate::{
         text::TEXT_METRICS,
     },
     geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
+    input::{
+        devices::{CAPABILITY_NAMES, InputCapabilities},
+        lua::{
+            Input,
+            devices::{InputDeviceList, LuaInputDevice},
+            seats::{Seat, SeatList},
+        },
+        virtual_devices::lua::VirtualDeviceRequest,
+    },
     keyboard::lua::{KeyEvent, Keyboard, KeysymSet, LOCK_KEY_NAMES, LockKeys, MODIFIER_NAMES, Modifiers, keysym::LuaKeysym, shortcuts::ShortcutsInhibitor},
     layers::lua::{LAYER_ANCHOR, Layer, LayerList},
     lua::{
         api::{
-            input::{
-                Input,
-                devices::{InputDeviceList, LuaInputDevice},
-                seats::{Seat, SeatList},
-                virtual_device_request::VirtualDeviceRequest,
-            },
             list::{list_class, list_method_signatures},
             name_set::{set_base_class, set_method_signatures},
             named_values::names,

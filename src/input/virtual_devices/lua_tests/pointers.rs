@@ -1,8 +1,8 @@
 use wayland_client::protocol::wl_pointer::{Axis, AxisSource, ButtonState};
 
-use crate::lua::tests::{
-    session::Session,
-    virtual_input::{SUPER_MASK, this_program, virtual_keyboard, virtual_pointer},
+use crate::{
+    input::virtual_devices::lua_tests::{SUPER_MASK, this_program, virtual_keyboard, virtual_pointer},
+    lua::tests::session::Session,
 };
 
 const LEFT_BUTTON: u32 = 0x110;

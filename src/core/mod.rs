@@ -18,7 +18,6 @@ use crate::{
     stall_log::{self, Work, watch_event_loop_sleep},
 };
 
-pub mod client_program;
 pub mod client_state;
 pub mod commit_barriers;
 pub mod compositor;
@@ -27,7 +26,6 @@ pub mod fd_transfer;
 pub mod handlers;
 #[cfg(test)]
 pub mod headless_session;
-pub mod input;
 pub mod locking;
 pub mod lua_errors;
 pub mod lua_loading;

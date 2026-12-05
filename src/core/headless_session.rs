@@ -33,7 +33,8 @@ use wayland_protocols::xdg::shell::client::{
 
 use crate::{
     backend::Backend,
-    core::{GlobalHazel, Hazel, HazelEventLoop, client_state::ClientState, compositor::HazelCompositor, input::devices::LibinputHandle},
+    core::{GlobalHazel, Hazel, HazelEventLoop, client_state::ClientState, compositor::HazelCompositor},
+    input::devices::LibinputHandle,
 };
 
 const ROUNDTRIP_TURNS: usize = 500;
