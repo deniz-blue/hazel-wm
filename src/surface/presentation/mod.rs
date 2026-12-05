@@ -11,7 +11,7 @@ use smithay::{
     wayland::{compositor::SurfaceData, presentation::Refresh},
 };
 
-use crate::core::{compositor::HazelCompositor, shown_on_output::ShownOnOutput};
+use crate::{core::compositor::HazelCompositor, surface::shown_on_output::ShownOnOutput};
 
 #[derive(Debug, Clone, Copy)]
 pub enum ShownAt {

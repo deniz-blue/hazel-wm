@@ -9,12 +9,7 @@ use smithay::{
 };
 
 use super::{HazelTtyBackend, start_rendering};
-use crate::{
-    backend::Backend,
-    core::{Hazel, presentation::ShownAt},
-    output::refresh_interval,
-    stall_log,
-};
+use crate::{backend::Backend, core::Hazel, output::refresh_interval, stall_log, surface::presentation::ShownAt};
 
 struct FinishedFlip {
     output: Output,
@@ -71,7 +66,7 @@ mod tests {
     use smithay::backend::drm::DrmEventTime;
 
     use super::shown_at;
-    use crate::core::presentation::ShownAt;
+    use crate::surface::presentation::ShownAt;
 
     #[test]
     fn a_monotonic_vblank_stamp_is_passed_on_with_its_sequence() {

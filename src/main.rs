@@ -17,6 +17,7 @@ pub mod processes;
 pub mod render;
 pub mod session;
 pub mod stall_log;
+pub mod surface;
 pub mod window;
 
 use std::{io::IsTerminal, path::PathBuf, process::ExitCode, time::Duration};

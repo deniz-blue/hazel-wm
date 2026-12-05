@@ -20,7 +20,6 @@ use crate::{
     clipboard::ClipboardState,
     core::{
         Hazel, HazelEventLoop,
-        client_state::ClientState,
         lua_errors::{LuaErrorBoxes, SharedLuaErrors},
         protocol_states::ProtocolStates,
     },
@@ -30,6 +29,7 @@ use crate::{
     pointer::{cursor::images::CursorImages, state::PointerState},
     render::{backdrop::Backdrop, blur::Blur},
     session::lock::SessionLock,
+    surface::client_state::ClientState,
     window::closing::ClosingWindows,
 };
 

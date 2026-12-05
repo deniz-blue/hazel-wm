@@ -7,9 +7,10 @@ use smithay::{
 use tracing::error;
 
 use crate::{
-    core::{Hazel, presentation::ShownAt},
+    core::Hazel,
     output::{is_output_drawn, refresh_interval},
     stall_log::{self, Wakeup, Work},
+    surface::presentation::ShownAt,
 };
 
 fn next_frame_due(previous_due: Instant, now: Instant, interval: Duration) -> Instant {

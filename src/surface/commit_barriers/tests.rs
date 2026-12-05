@@ -10,9 +10,9 @@ use wayland_protocols::wp::{
     fifo::v1::client::{wp_fifo_manager_v1::WpFifoManagerV1, wp_fifo_v1::WpFifoV1},
 };
 
-use crate::core::{
-    commit_barriers::fifo::LONGEST_WAIT_FOR_A_REFRESH,
-    headless_session::{HeadlessHazel, Recorded, TestConnection},
+use crate::{
+    core::headless_session::{HeadlessHazel, Recorded, TestConnection},
+    surface::commit_barriers::fifo::LONGEST_WAIT_FOR_A_REFRESH,
 };
 
 const FIRST_WIDTH: i32 = 100;

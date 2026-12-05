@@ -13,14 +13,12 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        GlobalHazel, Hazel,
-        commit_barriers::{
-            fifo::FifoBarriers,
-            timed_surfaces::{TimedSurfaces, has_pending_timestamp, signal_timers_until},
-        },
-    },
+    core::{GlobalHazel, Hazel},
     output::refresh_interval,
+    surface::commit_barriers::{
+        fifo::FifoBarriers,
+        timed_surfaces::{TimedSurfaces, has_pending_timestamp, signal_timers_until},
+    },
 };
 
 #[derive(Default)]

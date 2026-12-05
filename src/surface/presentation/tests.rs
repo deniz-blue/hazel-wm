@@ -7,9 +7,9 @@ use wayland_protocols::{
     wp::presentation_time::client::wp_presentation::WpPresentation,
 };
 
-use crate::core::{
-    headless_session::{HeadlessHazel, Recorded, TestConnection},
-    presentation::ShownAt,
+use crate::{
+    core::headless_session::{HeadlessHazel, Recorded, TestConnection},
+    surface::presentation::ShownAt,
 };
 
 const REFRESH: Duration = Duration::from_micros(6_944);
