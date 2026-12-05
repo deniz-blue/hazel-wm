@@ -1,6 +1,6 @@
 # Module tree
 
-Where each file of `06a3ebf` goes. Paths are under `src/`.
+Where each file of `06a3ebf` went. Paths are under `src/`.
 
 - One top-level module per thing: its state, protocol handlers and Lua API
 - A thing's Lua API is `lua.rs` or `lua/`, its tests through Lua are `lua_tests.rs` or `lua_tests/`
@@ -55,7 +55,7 @@ Where each file of `06a3ebf` goes. Paths are under `src/`.
 
 ## render (what an output draws each frame)
 
-- `core/render.rs` → `render/elements.rs`, `Hazel::prepare_frame` → `render/frame.rs`
+- `core/render.rs` → `render/elements.rs`, `Hazel::prepare_frame` and the frame callbacks → `render/frame.rs`
 - `core/gles_backed.rs` → `render/gles_backed.rs`
 - `core/blur/*` → `render/blur/*`
 - `core/handlers/background_effect.rs` → `render/blur/background_effect.rs`
@@ -81,7 +81,7 @@ Where each file of `06a3ebf` goes. Paths are under `src/`.
 - `core/handlers/output_power.rs` → `output/power.rs`
 - `core/backend_post_init.rs` → `backend/outputs.rs`
 - `lua/api/output/*` → `output/lua/*`
-- `lua/tests/output_{properties,slides,zoom}.rs` → `output/lua_tests/`
+- `lua/tests/output_{properties,slides,zoom}.rs` → `output/lua_tests/{properties,slides,zoom}.rs`
 
 ## window
 
@@ -113,7 +113,8 @@ Where each file of `06a3ebf` goes. Paths are under `src/`.
 - `core/input/pointer_surfaces.rs` → `pointer/cursor/surfaces.rs`
 - `core/handlers/dnd_grab.rs` → `pointer/drag_and_drop.rs`
 - `core/handlers/pointer_gestures.rs` is empty and goes
-- `lua/api/input/{pointer,constraints,gestures}.rs` → `pointer/lua/`
+- `lua/api/input/pointer.rs` → `pointer/lua/mod.rs`
+- `lua/api/input/{constraints,gestures}.rs` → `pointer/lua/`
 - `lua/api/input/cursor.rs` → `pointer/cursor/lua.rs`
 - `MouseButton` in `lua/api/input/sym.rs` → `pointer/lua/mouse_button.rs`
 - `lua/tests/pointer_constraints.rs` → `pointer/lua_tests.rs`
@@ -121,12 +122,12 @@ Where each file of `06a3ebf` goes. Paths are under `src/`.
 ## keyboard
 
 - `core/input/keyboard_events.rs` → `keyboard/keys.rs`
-- `core/focus.rs` → `keyboard/focus.rs`, surface lookups → `surface/lookups.rs`
+- `core/focus.rs` → `keyboard/focus.rs`, its surface lookups, `window_for_toplevel` and `client_of` → `surface/lookups.rs`
 - `core/input/keyboard_leds.rs` → `keyboard/leds.rs`
 - `core/input/lock_keys.rs` → `keyboard/lock_keys.rs`
 - layout and repeat settings in `core/input/devices.rs` → `keyboard/settings.rs`
 - `core/handlers/{shortcuts_inhibit,input_method}.rs` → `keyboard/`
-- `lua/api/input/keyboard.rs` → `keyboard/lua/keyboard.rs`
+- `lua/api/input/keyboard.rs` → `keyboard/lua/mod.rs`
 - `lua/api/input/shortcuts.rs` → `keyboard/lua/shortcuts.rs`
 - `Keysym` in `lua/api/input/sym.rs` → `keyboard/lua/keysym.rs`
 - `lua/tests/lock_keys.rs` → `keyboard/lua_tests.rs`
@@ -149,7 +150,7 @@ Where each file of `06a3ebf` goes. Paths are under `src/`.
 
 ## surface (client surfaces)
 
-- `core/handlers/compositor.rs` → `surface/commit.rs`
+- `core/handlers/compositor.rs` → `surface/wl_compositor.rs`
 - `core/client_state.rs` → `surface/client_state.rs`
 - `core/commit_barriers/*` → `surface/commit_barriers/*`
 - `core/presentation/*` → `surface/presentation/*`
@@ -167,13 +168,15 @@ Where each file of `06a3ebf` goes. Paths are under `src/`.
 - `lua/api/{named_values,option_tables}.rs` → `lua/`
 - `lua/ext.rs` → `lua/conversions.rs`
 - `lua/api/globals.rs` is empty and goes
-- `Session` in `lua/tests/object_data.rs` → `lua/tests/session.rs`
+- `Session` and `HANDLES` in `lua/tests/object_data.rs` → `lua/tests/session.rs`
+- `lua/tests/{example_compositor,ids,layouts,object_data}.rs` stay
 
 ## compositor (the whole state)
 
 - `core/mod.rs` → `compositor/mod.rs`
 - `core/compositor.rs` → `compositor/state.rs`
-- `core/protocol_states.rs` and `core/handlers/mod.rs` → `compositor/protocol_states.rs`
+- `core/protocol_states.rs` → `compositor/protocol_states.rs`
+- `core/handlers/mod.rs`: `delegate_dispatch2!` → `compositor/protocol_states.rs`, `VirtualDeviceResource` → `input/virtual_devices/mod.rs`
 - `core/event_loop_turn.rs` → `compositor/event_loop.rs`
 - `core/headless_session.rs` → `compositor/headless_session.rs`
 

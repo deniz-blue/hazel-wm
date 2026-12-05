@@ -22,7 +22,7 @@ A `stall:` warning means something took, or was handled late by, more than 100 m
 To see only the config's own lines and errors, start Hazel with `RUST_LOG`:
 
 ```sh
-RUST_LOG=warn,hazel::lua=info hazel run
+RUST_LOG=warn,hazel::lua::runtime=info hazel run
 ```
 
 ## When the config has an error
@@ -32,7 +32,7 @@ A config that fails to load on save leaves the one that was running. At start, H
 Hazel shows the error in a red box in the top-left corner of every output, such as `main.lua:12: attempt to call a nil value (global 'bnid')`. Only the first line is shown. The log has all of it, with the traceback:
 
 ```text
-ERROR hazel::core::lua_loading: Error loading Lua, keeping the current one: runtime error: /home/you/.config/hazel/main.lua:12: attempt to call a nil value (global 'bnid')
+ERROR hazel::lua::reload: Error loading Lua, keeping the current one: runtime error: /home/you/.config/hazel/main.lua:12: attempt to call a nil value (global 'bnid')
 ```
 
 Fix it and save again. The box goes away once a config loads.
