@@ -45,9 +45,11 @@ Adds an output with no monitor behind it. It is drawn like any other and fires [
 - It goes right of the rightmost output, at y 0.
 - Its one mode is `size` at 60 Hz.
 - Its [`properties`](./Output#output_properties) have make `"Hazel"` and model `"Virtual"`.
+- On a tty it has no connector. Hazel ticks it 60 times a second, which is when apps on it are told to draw, and renders it on the GPU only when something captures it.
+- Screen capture and streaming tools list it under `name`, like a monitor. The cursor is in the picture when the tool asks for it.
 - Take a picture of it with [`wm:screenshot`](./Wm#screenshot) and remove it with [`output:remove()`](./Output#remove).
 
-**Errors** on a tty, for a size outside 1x1 to 16384x16384, and when an output called `name` already exists.
+**Errors** for a size outside 1x1 to 16384x16384, and when an output called `name` already exists.
 
 ```lua
 wm.input:on("key", function(event)

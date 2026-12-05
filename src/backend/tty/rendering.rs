@@ -1,7 +1,10 @@
 use std::time::Instant;
 
 use smithay::{
-    backend::drm::{DrmNode, compositor::FrameFlags},
+    backend::{
+        drm::{DrmNode, compositor::FrameFlags},
+        renderer::Renderer,
+    },
     output::Output,
     reexports::{
         calloop::{
@@ -11,16 +14,36 @@ use smithay::{
         drm::control::crtc,
     },
 };
-use tracing::info;
+use tracing::{error, info};
 
 use crate::{
-    backend::{Backend, tty::output_device::QueuedFrame},
+    backend::{
+        Backend,
+        tty::{HazelTtyBackend, output_device::QueuedFrame},
+    },
     core::{
         Hazel,
+        compositor::HazelCompositor,
         output::{is_output_drawn, refresh_interval},
         stall_log::{self, Wakeup, Work},
     },
 };
+
+impl HazelTtyBackend {
+    pub fn serve_virtual_output_captures(&mut self, compositor: &mut HazelCompositor, output: &Output, is_main: bool) {
+        let mut renderer = match self.gpu_manager.single_renderer(&self.primary_gpu) {
+            Ok(renderer) => renderer,
+            Err(e) => {
+                error!("No renderer to draw {}: {e}", output.name());
+                return;
+            }
+        };
+        compositor.serve_captures(&mut renderer, output, is_main);
+        if let Err(e) = renderer.cleanup_texture_cache() {
+            error!("Could not clean up the texture cache: {e}");
+        }
+    }
+}
 
 impl Hazel {
     pub(super) fn render_tty_output(&mut self, node: DrmNode, crtc: crtc::Handle, generation: u64, handle: &LoopHandle<Self>) {

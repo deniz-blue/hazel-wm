@@ -1,5 +1,6 @@
 pub mod edid;
 pub mod position;
+mod virtual_frames;
 
 use std::{
     cell::{Cell, RefCell},
@@ -67,8 +68,13 @@ pub fn check_output_scale(scale: f64) -> Result<(), String> {
     if scale.is_finite() && (0.25..=8.0).contains(&scale) { Ok(()) } else { Err(format!("scale must be between 0.25 and 8, got {scale}")) }
 }
 
-fn is_virtual_output(output: &Output) -> bool {
+pub fn is_virtual_output(output: &Output) -> bool {
     output.user_data().get::<VirtualOutput>().is_some()
+}
+
+pub fn check_virtual_output_mode(output: &Output, wanted: Mode) -> Result<(), String> {
+    let kept = output.current_mode().is_some_and(|own| own.size == wanted.size && (wanted.refresh == 0 || own.refresh == wanted.refresh));
+    if kept { Ok(()) } else { Err(format!("{} is virtual and keeps the mode it was added with", output.name())) }
 }
 
 fn mark_virtual_output(output: &Output) {
@@ -93,9 +99,9 @@ impl HazelCompositor {
         outputs
     }
 
-    pub fn is_window_only_on_undrawn_outputs(&self, window: &smithay::desktop::Window) -> bool {
-        let outputs = self.space.outputs_for_element(window);
-        !outputs.is_empty() && outputs.iter().all(|output| !is_output_drawn(output))
+    pub fn does_output_pace_window(&self, output: &Output, window: &smithay::desktop::Window) -> bool {
+        let shown_on = self.space.outputs_for_element(window);
+        shown_on.is_empty() || shown_on.contains(output)
     }
 
     pub fn virtual_outputs(&self) -> Vec<Output> {
@@ -180,9 +186,6 @@ impl Hazel {
     }
 
     pub fn add_virtual_output(&mut self, name: &str, size: Size<i32, Logical>) -> mlua::Result<Output> {
-        if matches!(self.backend, Backend::Udev(_)) {
-            return Err(mlua::Error::external("virtual outputs exist only on the nested backend"));
-        }
         if !(1..=MAXIMUM_VIRTUAL_OUTPUT_SIZE).contains(&size.w) || !(1..=MAXIMUM_VIRTUAL_OUTPUT_SIZE).contains(&size.h) {
             return Err(mlua::Error::external(format!(
                 "a virtual output is between 1x1 and {0}x{0}, got {1}x{2}",
@@ -207,6 +210,9 @@ impl Hazel {
         output.set_preferred(mode);
         mark_virtual_output(&output);
         self.add_output(&output);
+        if matches!(self.backend, Backend::Udev(_)) {
+            self.start_virtual_output_frames(&output);
+        }
         Ok(output)
     }
 

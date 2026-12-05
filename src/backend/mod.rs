@@ -7,7 +7,12 @@ use smithay::{
 
 use crate::{
     backend::{tty::HazelTtyBackend, winit::HazelWinitBackend},
-    core::{Hazel, HazelEventLoop, capture::target::DmabufCaptureSupport, output::is_output_powered},
+    core::{
+        Hazel, HazelEventLoop,
+        capture::target::DmabufCaptureSupport,
+        compositor::HazelCompositor,
+        output::{check_virtual_output_mode, is_output_powered, is_virtual_output},
+    },
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -72,6 +77,7 @@ impl Backend {
     pub fn request_output_mode(&mut self, output: &Output, mode: Mode) -> Result<ModeChange, String> {
         match self {
             Self::Winit(backend) => backend.request_mode(mode),
+            Self::Udev(_) if is_virtual_output(output) => check_virtual_output_mode(output, mode).map(|()| ModeChange::Applied),
             Self::Udev(backend) => backend.use_mode(output, mode),
             #[cfg(test)]
             Self::Headless { .. } => {
@@ -87,9 +93,16 @@ impl Backend {
         }
     }
 
+    pub fn serve_virtual_output_captures(&mut self, compositor: &mut HazelCompositor, output: &Output, is_main: bool) {
+        if let Self::Udev(backend) = self {
+            backend.serve_virtual_output_captures(compositor, output, is_main);
+        }
+    }
+
     pub fn check_output_mode(&self, output: &Output, mode: Mode) -> Result<(), String> {
         match self {
             Self::Winit(_) => winit::check_window_size(mode.size),
+            Self::Udev(_) if is_virtual_output(output) => check_virtual_output_mode(output, mode),
             Self::Udev(backend) => backend.drm_mode_for(output, mode).map(|_| ()),
             #[cfg(test)]
             Self::Headless { .. } => Ok(()),

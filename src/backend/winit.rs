@@ -215,7 +215,9 @@ impl HazelWinitBackend {
                         state.apply_commits_timed_for_next_refresh(&output);
                         state.latch_fifo_barriers(&output);
                         state.compositor.serve_captures(backend.renderer(), &output, false);
-                        state.compositor.send_layer_frame_callbacks(&output);
+                        if is_output_drawn(&output) {
+                            state.compositor.send_frame_callbacks(&output);
+                        }
                     }
                     if let Err(e) = backend.renderer().cleanup_texture_cache() {
                         error!("Could not clean up the texture cache: {e}");

@@ -88,13 +88,13 @@ impl HazelCompositor {
             }
             return;
         }
-        for window in self.space.elements().filter(|window| !self.is_window_only_on_undrawn_outputs(window)).chain(self.windows_only_in_pictures().iter()) {
+        for window in self.space.elements().filter(|window| self.does_output_pace_window(output, window)).chain(self.windows_only_in_pictures().iter()) {
             window.send_frame(output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
         }
         self.send_layer_frame_callbacks(output);
     }
 
-    pub fn send_layer_frame_callbacks(&self, output: &smithay::output::Output) {
+    fn send_layer_frame_callbacks(&self, output: &smithay::output::Output) {
         let time = Duration::from(self.presentation_clock.now());
         for layer in layer_map_for_output(output).layers() {
             if layer.alive() {

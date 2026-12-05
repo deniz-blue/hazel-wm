@@ -54,7 +54,7 @@ The mode in use. Assign one of [`output.modes`](#modes), or a table with `size` 
 - Under the nested backend it asks the host to resize Hazel's window. The mode changes when the window does.
 - [`changed`](./OutputList#changed) fires once the new mode is in use.
 
-**Errors** on a tty when the monitor has no mode of that size and refresh. Under the nested backend, for a size outside 1x1 to 16384x16384.
+**Errors** on a tty when the monitor has no mode of that size and refresh, and for any mode but its own on a virtual output. Under the nested backend, for a size outside 1x1 to 16384x16384.
 
 ```lua
 local function use_highest_refresh(target)

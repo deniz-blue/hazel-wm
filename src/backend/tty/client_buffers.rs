@@ -10,7 +10,7 @@ use smithay::{
 use tracing::{info, warn};
 
 use super::HazelTtyBackend;
-use crate::core::{capture::target::DmabufCaptureSupport, handlers::dmabuf::create_dmabuf_global};
+use crate::core::{capture::target::DmabufCaptureSupport, handlers::dmabuf::create_dmabuf_global, output::is_virtual_output};
 
 impl HazelTtyBackend {
     pub(super) fn share_primary_gpu_with_clients(&mut self, display_handle: &DisplayHandle, dmabuf_state: &mut DmabufState) {
@@ -30,7 +30,7 @@ impl HazelTtyBackend {
         let drawn_on_primary_gpu = self.output_devices.values().any(|device| {
             device.render_node.unwrap_or(self.primary_gpu) == self.primary_gpu && device.surfaces.values().any(|surface| surface.output == *output)
         });
-        self.primary_gpu_capture.as_ref().filter(|_| drawn_on_primary_gpu)
+        self.primary_gpu_capture.as_ref().filter(|_| drawn_on_primary_gpu || is_virtual_output(output))
     }
 
     pub fn import_on_primary_gpu(&mut self, dmabuf: &Dmabuf) -> bool {
