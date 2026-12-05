@@ -6,10 +6,7 @@ use tracing::error;
 
 use crate::{
     clipboard::{self, ClipboardChange, FinishedRead},
-    core::{
-        GlobalHazel, Hazel,
-        stall_log::{self, Work},
-    },
+    core::{GlobalHazel, Hazel},
     lua::{
         api::{input::seats::Seat as LuaSeat, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         callback_errors::report_callback_error,
@@ -18,6 +15,7 @@ use crate::{
         instruction_budget::run_lua_entry,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    stall_log::{self, Work},
 };
 
 const SEAT_CLIPBOARD_EVENTS: EventList = EventList::only(&["changed(offer: ClipboardOffer?)"]);

@@ -3,11 +3,9 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc};
 use mlua::{Function, IntoLua, IntoLuaMulti, Lua, MultiValue, RegistryKey, UserDataMethods, Value};
 
 use crate::{
-    core::{
-        GlobalHazel,
-        stall_log::{self, Work},
-    },
+    core::GlobalHazel,
     lua::{callback_errors::report_callback_error, event_list::EventList, instruction_budget::run_lua_entry, typedefs::typed_registration::TypedMethods},
+    stall_log::{self, Work},
 };
 
 #[derive(Default)]

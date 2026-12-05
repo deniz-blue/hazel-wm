@@ -12,8 +12,8 @@ use smithay::reexports::calloop::{
 };
 use tracing::error;
 
-use crate::core::{
-    Hazel,
+use crate::{
+    core::Hazel,
     stall_log::{self, Wakeup},
 };
 

@@ -11,7 +11,8 @@ use smithay::{
 use super::{HazelTtyBackend, start_rendering};
 use crate::{
     backend::Backend,
-    core::{Hazel, output::refresh_interval, presentation::ShownAt, stall_log},
+    core::{Hazel, output::refresh_interval, presentation::ShownAt},
+    stall_log,
 };
 
 struct FinishedFlip {

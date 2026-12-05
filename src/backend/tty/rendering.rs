@@ -25,8 +25,8 @@ use crate::{
         Hazel,
         compositor::HazelCompositor,
         output::{is_output_drawn, refresh_interval},
-        stall_log::{self, Wakeup, Work},
     },
+    stall_log::{self, Wakeup, Work},
 };
 
 impl HazelTtyBackend {

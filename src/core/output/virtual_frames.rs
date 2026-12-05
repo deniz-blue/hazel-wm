@@ -6,10 +6,12 @@ use smithay::{
 };
 use tracing::error;
 
-use crate::core::{
-    Hazel,
-    output::{is_output_drawn, refresh_interval},
-    presentation::ShownAt,
+use crate::{
+    core::{
+        Hazel,
+        output::{is_output_drawn, refresh_interval},
+        presentation::ShownAt,
+    },
     stall_log::{self, Wakeup, Work},
 };
 

@@ -8,6 +8,7 @@ pub mod geometry;
 pub mod ipc;
 pub mod lua;
 pub mod processes;
+pub mod stall_log;
 
 use std::{io::IsTerminal, path::PathBuf, process::ExitCode, time::Duration};
 

@@ -19,13 +19,8 @@ use tracing::{error, info};
 use crate::{
     backend::ModeChange,
     capture::target::DmabufCaptureSupport,
-    core::{
-        GlobalHazel, Hazel, HazelEventLoop,
-        handlers::dmabuf::create_dmabuf_global,
-        output::is_output_drawn,
-        presentation::ShownAt,
-        stall_log::{self, Work},
-    },
+    core::{GlobalHazel, Hazel, HazelEventLoop, handlers::dmabuf::create_dmabuf_global, output::is_output_drawn, presentation::ShownAt},
+    stall_log::{self, Work},
 };
 
 const FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_micros(16_667);

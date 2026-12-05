@@ -3,12 +3,10 @@ use std::{cell::RefCell, collections::HashMap, time::Instant};
 use mlua::{Function, Lua, RegistryKey};
 
 use crate::{
-    core::{
-        Hazel,
-        stall_log::{self, Work},
-    },
+    core::Hazel,
     lua::{callback_errors::report_callback_error, instruction_budget::run_lua_entry, object_data::DataOwner},
     processes::{ExitReport, LineBuffer, ProcessEvent, ProcessStream},
+    stall_log::{self, Work},
 };
 
 #[derive(Default)]

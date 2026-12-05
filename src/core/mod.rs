@@ -8,17 +8,14 @@ use tracing::{debug, error};
 
 use crate::{
     backend::{Backend, BackendKind},
-    core::{
-        commit_barriers::CommitBarriers,
-        compositor::HazelCompositor,
-        stall_log::{Work, watch_event_loop_sleep},
-    },
+    core::{commit_barriers::CommitBarriers, compositor::HazelCompositor},
     lua::{
         api::wm::Wm,
         compositor_dir::{CompositorDirWatch, compositor_dir},
         runtime::HazelLua,
     },
     processes::Processes,
+    stall_log::{self, Work, watch_event_loop_sleep},
 };
 
 pub mod backdrop;
@@ -50,7 +47,6 @@ pub mod protocol_states;
 pub mod render;
 pub mod session_lock;
 pub mod shown_on_output;
-pub mod stall_log;
 pub mod window;
 
 pub struct Hazel {

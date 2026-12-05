@@ -3,8 +3,8 @@ use std::collections::HashSet;
 use mlua::{Function, Lua, Table, Value};
 
 use crate::{
-    core::stall_log::{self, Work},
     lua::{api::list::is_list, instruction_budget::run_lua_entry},
+    stall_log::{self, Work},
 };
 
 const REMOTE_CHUNK_SOURCE: &str = "socket";

@@ -12,7 +12,6 @@ use crate::{
         },
         handlers::layer_shell::layer_has_content,
         lua_errors::first_line_of_lua_error,
-        stall_log::{self, Work},
         window::mapping::is_mapped,
     },
     lua::{
@@ -22,6 +21,7 @@ use crate::{
         reload_snapshot::{LeftOutData, ReloadSnapshot},
         runtime::HazelLua,
     },
+    stall_log::{self, Work},
 };
 
 struct DrawablesBeforeReload {
