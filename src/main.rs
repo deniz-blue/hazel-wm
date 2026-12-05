@@ -5,6 +5,7 @@ pub mod core;
 pub mod geometry;
 pub mod ipc;
 pub mod lua;
+pub mod processes;
 
 use std::{io::IsTerminal, path::PathBuf, process::ExitCode, time::Duration};
 
@@ -15,15 +16,12 @@ use tracing::{debug, error, info, warn};
 use crate::{
     backend::BackendKind,
     cli::{Cli, Command, RunOptions},
-    core::{
-        GlobalHazel, Hazel, HazelEventLoop,
-        event_loop_turn::LONGEST_WAIT_FOR_EVENTS,
-        processes::{PublishedSessionEnvironment, set_child_environment_defaults},
-    },
+    core::{GlobalHazel, Hazel, HazelEventLoop, event_loop_turn::LONGEST_WAIT_FOR_EVENTS},
     lua::{
         compositor_dir::{search_compositor_dir, user_data_dir},
         typedefs::{file::write_if_different, lua_typedefs},
     },
+    processes::{PublishedSessionEnvironment, set_child_environment_defaults},
 };
 
 const CHILD_EXIT_GRACE: Duration = Duration::from_millis(500);

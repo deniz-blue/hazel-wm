@@ -1,13 +1,14 @@
-use std::{cell::RefCell, collections::HashMap};
+use std::{cell::RefCell, collections::HashMap, time::Instant};
 
 use mlua::{Function, Lua, RegistryKey};
 
 use crate::{
     core::{
-        processes::{ExitReport, LineBuffer, ProcessEvent, ProcessStream},
+        Hazel,
         stall_log::{self, Work},
     },
-    lua::{callback_errors::report_callback_error, instruction_budget::run_lua_entry},
+    lua::{callback_errors::report_callback_error, instruction_budget::run_lua_entry, object_data::DataOwner},
+    processes::{ExitReport, LineBuffer, ProcessEvent, ProcessStream},
 };
 
 #[derive(Default)]
@@ -115,4 +116,21 @@ fn exit_table(lua: &Lua, report: ExitReport) -> mlua::Result<mlua::Table> {
     table.set("signal", report.signal)?;
     table.set("timed_out", report.timed_out)?;
     Ok(table)
+}
+
+impl Hazel {
+    pub fn deliver_process_events(&mut self) {
+        let wm = self.wm();
+        let events = self.processes.poll(Instant::now());
+        let exited: Vec<DataOwner> = events.iter().filter_map(ProcessEvent::exited_pid).map(DataOwner::Process).collect();
+        for owner in &exited {
+            self.ensure_object_data(owner);
+        }
+        for event in events {
+            wm.processes.dispatch(&self.lua.lua, event);
+        }
+        for owner in &exited {
+            self.drop_object_data(owner);
+        }
+    }
 }

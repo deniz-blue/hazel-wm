@@ -11,15 +11,14 @@ use crate::{
     core::{
         commit_barriers::CommitBarriers,
         compositor::HazelCompositor,
-        processes::ProcessEvent,
         stall_log::{Work, watch_event_loop_sleep},
     },
     lua::{
         api::wm::Wm,
         compositor_dir::{CompositorDirWatch, compositor_dir},
-        object_data::DataOwner,
         runtime::HazelLua,
     },
+    processes::Processes,
 };
 
 pub mod backdrop;
@@ -49,7 +48,6 @@ pub mod lua_loading;
 pub mod output;
 pub mod popups;
 pub mod presentation;
-pub mod processes;
 pub mod protocol_states;
 pub mod render;
 pub mod screenshot;
@@ -66,7 +64,7 @@ pub struct Hazel {
     pub commit_barriers: CommitBarriers,
     pub backend: Backend,
     pub lua: HazelLua,
-    pub processes: processes::Processes,
+    pub processes: Processes,
     pub reload_requested: bool,
     compositor_dir_watch: Option<CompositorDirWatch>,
 }
@@ -130,7 +128,7 @@ impl Hazel {
             commit_barriers: CommitBarriers::default(),
             lua: HazelLua::new_uninit(),
             backend,
-            processes: processes::Processes::default(),
+            processes: Processes::default(),
             reload_requested: false,
             compositor_dir_watch: None,
         })
@@ -146,21 +144,6 @@ impl Hazel {
         let clipboard = self.wm().clipboard.clone();
         clipboard.deliver_changes(&self.lua.lua, changes);
         clipboard.deliver_reads(&self.lua.lua, reads);
-    }
-
-    fn deliver_process_events(&mut self) {
-        let wm = self.wm();
-        let events = self.processes.poll(Instant::now());
-        let exited: Vec<DataOwner> = events.iter().filter_map(ProcessEvent::exited_pid).map(DataOwner::Process).collect();
-        for owner in &exited {
-            self.ensure_object_data(owner);
-        }
-        for event in events {
-            wm.processes.dispatch(&self.lua.lua, event);
-        }
-        for owner in &exited {
-            self.drop_object_data(owner);
-        }
     }
 
     pub fn run_scheduled_work(&mut self) {

@@ -19,7 +19,7 @@ use crate::{
             layers::LayerListeners,
             list::{LIST_CONSTRUCTORS, create_list_constructor},
             name_set::{NameSet, SET_CONSTRUCTORS},
-            process, timers,
+            timers,
             window::events::WindowListeners,
             wm::Wm,
         },
@@ -29,6 +29,7 @@ use crate::{
         reload_snapshot::ReloadSnapshot,
         typedefs::typed_registration::{set_constructor, set_typed_global},
     },
+    processes,
 };
 
 pub struct HazelLua {
@@ -78,7 +79,7 @@ impl HazelLua {
         set_constructor(&self.lua, "Set", SET_CONSTRUCTORS, NameSet::create_constructor(&self.lua)?)?;
         set_constructor(&self.lua, "Modifiers", MODIFIERS_CONSTRUCTORS, Modifiers::create_constructor(&self.lua)?)?;
 
-        process::register(&self.lua, self.wm.processes.clone())?;
+        processes::lua::register(&self.lua, self.wm.processes.clone())?;
         animation::lua::register(&self.lua)?;
         color::register(&self.lua)?;
         insets::register(&self.lua)?;

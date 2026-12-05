@@ -1,5 +1,6 @@
 mod child_environment;
 mod lines;
+pub mod lua;
 mod run;
 mod session_environment;
 

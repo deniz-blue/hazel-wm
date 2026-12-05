@@ -34,7 +34,6 @@ use crate::{
                 Output, OutputList,
                 modes::{OUTPUT_MODE, TRANSFORMS},
             },
-            process::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
             readonly_list::readonly_list_base_class,
             session_lock::{LockSurface, SessionLock},
             text::TEXT_METRICS,
@@ -55,6 +54,7 @@ use crate::{
             member_recorder::{RegisteredMembers, members_of},
         },
     },
+    processes::lua::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
 };
 
 pub struct UserdataClass {

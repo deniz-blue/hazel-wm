@@ -3,13 +3,7 @@ use std::{path::PathBuf, rc::Rc};
 use mlua::{Table, UserData};
 
 use crate::{
-    core::{
-        GlobalHazel,
-        blur::LARGEST_BLUR_RADIUS,
-        drawing::drawable::DrawableParent,
-        processes::{import_environment, is_valid_name},
-        screenshot::ScreenshotRequest,
-    },
+    core::{GlobalHazel, blur::LARGEST_BLUR_RADIUS, drawing::drawable::DrawableParent, screenshot::ScreenshotRequest},
     geometry::lua_number,
     lua::{
         api::{
@@ -22,7 +16,6 @@ use crate::{
             metamethods::add_text_metamethods,
             option_tables::single_boolean_option,
             output::{Output as LuaOutput, OutputList},
-            process_observers::ProcessObservers,
             session_lock::SessionLock,
             timers::LuaTimers,
             unknown_fields::add_unknown_field_errors,
@@ -34,6 +27,7 @@ use crate::{
         instruction_budget::InstructionBudget,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    processes::{import_environment, is_valid_name, lua::observers::ProcessObservers},
 };
 
 pub const DATA_REGISTRY_KEY: &str = "hazel.data";

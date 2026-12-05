@@ -15,11 +15,11 @@ use crate::{
             input::{devices::LuaInputDevice, seats::Seat as LuaSeat},
             layers::Layer as LuaLayer,
             output::Output as LuaOutput,
-            process::LuaProcess,
             window::Window as LuaWindow,
         },
         typedefs::typed_registration::TypedFields,
     },
+    processes::lua::LuaProcess,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

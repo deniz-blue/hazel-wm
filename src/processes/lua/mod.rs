@@ -1,17 +1,15 @@
+pub mod observers;
+
 use std::{ffi::OsStr, os::unix::ffi::OsStrExt, path::PathBuf, process::Command, rc::Rc, time::Duration};
 
 use mlua::{FromLua, Function, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
 use rustix::process::Signal;
 
 use crate::{
-    core::{
-        GlobalHazel,
-        processes::{OnReload, Watch},
-    },
+    core::GlobalHazel,
     lua::{
         api::{
             metamethods::{add_equality_by_value, add_text_metamethods},
-            process_observers::{ProcessCallbacks, ProcessObservers},
             unknown_fields::add_unknown_field_errors,
         },
         object_data::{DataOwner, add_data_field},
@@ -19,6 +17,10 @@ use crate::{
             TableShape,
             typed_registration::{GlobalClass, TypedFields, TypedMethods},
         },
+    },
+    processes::{
+        OnReload, Watch,
+        lua::observers::{ProcessCallbacks, ProcessObservers},
     },
 };
 
@@ -208,7 +210,7 @@ fn kill(pid: u32, signal: Option<&str>) -> mlua::Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::processes::{Completed, run_to_completion};
+    use crate::processes::{Completed, run_to_completion};
 
     fn run(lua: &Lua, program: &str, args: &[&str], options: &str) -> Completed {
         let program = lua.create_string(program).unwrap();
