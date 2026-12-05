@@ -11,17 +11,19 @@ use smithay::{
     utils::{Logical, Point, Rectangle, Size},
 };
 
-use crate::core::{
-    compositor::HazelCompositor,
-    drawing::{
-        drawable::RectangleStyle,
-        drawable_text::{TextAlignX, TextAlignY, TextStyle},
-        elements::physical_area,
-        fonts::{FontSource, FontSpec},
-        pixels::Color,
-        prepared::PreparedByScale,
+use crate::{
+    core::{
+        compositor::HazelCompositor,
+        drawing::{
+            drawable::RectangleStyle,
+            drawable_text::{TextAlignX, TextAlignY, TextStyle},
+            elements::physical_area,
+            fonts::{FontSource, FontSpec},
+            pixels::Color,
+            prepared::PreparedByScale,
+        },
     },
-    render::{HazelElement, HazelRenderer},
+    render::elements::{HazelElement, HazelRenderer},
 };
 
 const CALLBACK_ERROR_SHOWN_FOR: Duration = Duration::from_secs(10);

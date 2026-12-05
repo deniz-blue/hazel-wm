@@ -21,10 +21,12 @@ use super::{
     placement::DrawablePlacement,
     store::ListedDrawable,
 };
-use crate::core::{
-    compositor::HazelCompositor,
-    render::{HazelElement, HazelRenderer},
-    window::{closing::WindowSnapshot, rendering::popup_elements},
+use crate::{
+    core::{
+        compositor::HazelCompositor,
+        window::{closing::WindowSnapshot, rendering::popup_elements},
+    },
+    render::elements::{HazelElement, HazelRenderer},
 };
 
 #[derive(Clone)]

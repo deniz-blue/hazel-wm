@@ -19,7 +19,7 @@ use smithay::{
 pub use text::PreparedText;
 
 use super::{drawable::RectangleStyle, drawable_text::TextStyle, image::DecodedImage, text::TextEngine};
-use crate::core::render::{HazelElement, HazelRenderer};
+use crate::render::elements::{HazelElement, HazelRenderer};
 
 pub struct PreparedImage {
     image: Rc<DecodedImage>,

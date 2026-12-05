@@ -9,9 +9,9 @@ use smithay::{
     utils::{Logical, Physical, Point, Rectangle, Size, Transform},
 };
 
-use crate::core::{
-    drawing::pixels::{MAXIMUM_PIXELS, logical_length_holding},
-    render::{HazelElement, HazelRenderer},
+use crate::{
+    core::drawing::pixels::{MAXIMUM_PIXELS, logical_length_holding},
+    render::elements::{HazelElement, HazelRenderer},
 };
 
 pub struct Bitmap {

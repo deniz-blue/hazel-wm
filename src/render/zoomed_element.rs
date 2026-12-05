@@ -7,7 +7,7 @@ use smithay::{
     utils::{Buffer, Physical, Point, Rectangle, Scale, Transform, user_data::UserDataMap},
 };
 
-use crate::core::render::{HazelElement, HazelRenderer};
+use crate::render::elements::{HazelElement, HazelRenderer};
 
 pub struct ZoomedElement<E> {
     element: E,

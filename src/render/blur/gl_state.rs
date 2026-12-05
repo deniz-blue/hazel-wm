@@ -3,7 +3,7 @@ use smithay::{
     utils::{Physical, Point, Rectangle},
 };
 
-use crate::core::corner_cutout::Matrix3;
+use crate::render::corner_cutout::Matrix3;
 
 const PIXEL_TOLERANCE: f64 = 1.0e-3;
 

@@ -14,16 +14,20 @@ use smithay::{
     wayland::seat::WaylandFocus,
 };
 
-use crate::core::{
-    blur::{BlurRequest, SurfaceTreePlacement},
-    compositor::HazelCompositor,
-    corner_cutout::CornerCutout,
-    drawing::elements::physical_area,
-    output::view::OutputView,
-    render::{HazelElement, HazelRenderer},
-    window::{
-        closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
-        stacking::RelativeToTopLayer,
+use crate::{
+    core::{
+        compositor::HazelCompositor,
+        drawing::elements::physical_area,
+        output::view::OutputView,
+        window::{
+            closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
+            stacking::RelativeToTopLayer,
+        },
+    },
+    render::{
+        blur::{BlurRequest, SurfaceTreePlacement},
+        corner_cutout::CornerCutout,
+        elements::{HazelElement, HazelRenderer},
     },
 };
 

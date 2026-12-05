@@ -2,11 +2,12 @@ use mlua::{IntoLua, Value};
 
 use crate::{
     animation::lua::LuaAnimated,
-    core::{GlobalHazel, backdrop::Backdrop, compositor::HazelCompositor},
+    core::{GlobalHazel, compositor::HazelCompositor},
     lua::{
         api::{drawable_fields::colour_or_animated, field_setter::add_field_setter},
         typedefs::{signature::signature_name, typed_registration::TypedFields},
     },
+    render::backdrop::Backdrop,
 };
 
 pub fn add_backdrop_color_field<T: mlua::UserData + 'static, F: mlua::UserDataFields<T>>(

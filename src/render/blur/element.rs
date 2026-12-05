@@ -17,7 +17,7 @@ use super::{
     programs::{BlurPrograms, PassProgram},
     textures::{BlurTextures, GlTarget},
 };
-use crate::core::{
+use crate::render::{
     corner_cutout::{Matrix3, fragment_to_output_matrix},
     gles_backed::GlesBackedRenderer,
 };

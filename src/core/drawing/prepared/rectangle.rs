@@ -9,12 +9,12 @@ use smithay::{
 use tracing::warn;
 
 use super::bitmap::{Bitmap, too_many_pixels};
-use crate::core::{
-    drawing::{
+use crate::{
+    core::drawing::{
         drawable::RectangleStyle,
         pixels::{RoundedRectangle, logical_length_holding},
     },
-    render::{HazelElement, HazelRenderer},
+    render::elements::{HazelElement, HazelRenderer},
 };
 
 fn is_clear(pixel: [u8; 4]) -> bool {

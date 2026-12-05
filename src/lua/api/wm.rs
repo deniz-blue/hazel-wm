@@ -5,11 +5,10 @@ use mlua::{Table, UserData};
 use crate::{
     capture::lua::add_screenshot_method,
     clipboard::lua::ClipboardCallbacks,
-    core::{GlobalHazel, blur::LARGEST_BLUR_RADIUS, drawing::drawable::DrawableParent},
+    core::{GlobalHazel, drawing::drawable::DrawableParent},
     geometry::lua_number,
     lua::{
         api::{
-            backdrop_color::add_backdrop_color_field,
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             input::Input,
@@ -28,6 +27,7 @@ use crate::{
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
     processes::{import_environment, is_valid_name, lua::observers::ProcessObservers},
+    render::{blur::LARGEST_BLUR_RADIUS, lua::add_backdrop_color_field},
 };
 
 pub const DATA_REGISTRY_KEY: &str = "hazel.data";

@@ -17,8 +17,8 @@ use crate::{
             pointer::PointerState,
             pointer_surfaces::cursor_hotspot,
         },
-        render::{HazelElement, HazelRenderer},
     },
+    render::elements::{HazelElement, HazelRenderer},
 };
 
 impl HazelCompositor {
@@ -78,7 +78,7 @@ impl HazelCompositor {
         SurfaceTree::from_surface(&icon.surface).render_elements(renderer, location, output_scale, 1.0)
     }
 
-    pub(super) fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
+    pub fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,

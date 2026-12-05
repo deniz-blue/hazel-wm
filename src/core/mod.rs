@@ -18,20 +18,16 @@ use crate::{
     stall_log::{self, Work, watch_event_loop_sleep},
 };
 
-pub mod backdrop;
 pub mod backend_post_init;
-pub mod blur;
 pub mod client_program;
 pub mod client_state;
 pub mod commit_barriers;
 pub mod compositor;
-pub mod corner_cutout;
 mod cursor_rendering;
 pub mod drawing;
 pub mod event_loop_turn;
 pub mod fd_transfer;
 pub mod focus;
-pub mod gles_backed;
 pub mod handlers;
 #[cfg(test)]
 pub mod headless_session;
@@ -44,7 +40,6 @@ pub mod output;
 pub mod popups;
 pub mod presentation;
 pub mod protocol_states;
-pub mod render;
 pub mod session_lock;
 pub mod shown_on_output;
 pub mod window;

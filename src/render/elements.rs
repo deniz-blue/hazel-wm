@@ -1,5 +1,3 @@
-use std::time::Duration;
-
 use smithay::{
     backend::renderer::{
         ImportAll, ImportMem, RendererSuper,
@@ -12,19 +10,23 @@ use smithay::{
             utils::{CropRenderElement, RescaleRenderElement},
         },
     },
-    desktop::{layer_map_for_output, utils::send_frames_surface_tree},
+    desktop::layer_map_for_output,
     utils::{IsAlive, Scale},
     wayland::shell::wlr_layer::Layer,
 };
 
-use crate::core::{
-    Hazel,
-    blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
-    compositor::HazelCompositor,
-    corner_cutout::CornerCutoutElement,
-    drawing::{pixels::Color, window_picture::PictureElement, zoomed_element::ZoomedElement},
-    gles_backed::GlesBackedRenderer,
-    window::stacking::RelativeToTopLayer,
+use crate::{
+    core::{
+        compositor::HazelCompositor,
+        drawing::{pixels::Color, window_picture::PictureElement},
+        window::stacking::RelativeToTopLayer,
+    },
+    render::{
+        blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
+        corner_cutout::CornerCutoutElement,
+        gles_backed::GlesBackedRenderer,
+        zoomed_element::ZoomedElement,
+    },
 };
 
 pub trait HazelRenderer: ImportAll + ImportMem + GlesBackedRenderer {}
@@ -82,30 +84,6 @@ impl HazelCompositor {
         }
 
         elements
-    }
-
-    pub fn send_frame_callbacks(&self, output: &smithay::output::Output) {
-        let time = Duration::from(self.presentation_clock.now());
-        self.send_pointer_surface_frame_callbacks(output);
-        if self.session_lock.is_active() {
-            if let Some(lock_surface) = self.session_lock.surface_on(output) {
-                send_frames_surface_tree(lock_surface.wl_surface(), output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
-            }
-            return;
-        }
-        for window in self.space.elements().filter(|window| self.does_output_pace_window(output, window)).chain(self.windows_only_in_pictures().iter()) {
-            window.send_frame(output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
-        }
-        self.send_layer_frame_callbacks(output);
-    }
-
-    fn send_layer_frame_callbacks(&self, output: &smithay::output::Output) {
-        let time = Duration::from(self.presentation_clock.now());
-        for layer in layer_map_for_output(output).layers() {
-            if layer.alive() {
-                layer.send_frame(output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
-            }
-        }
     }
 
     fn locked_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
@@ -175,13 +153,5 @@ impl HazelCompositor {
             return self.session_lock.backdrop.color.value_at(self.frame_clock.now_ms());
         }
         self.backdrop.color.value_at(self.frame_clock.now_ms())
-    }
-}
-
-impl Hazel {
-    pub fn prepare_frame(&mut self) {
-        let now_ms = self.start_time.elapsed().as_secs_f64() * 1000.0;
-        self.compositor.frame_clock.advance_to(now_ms);
-        self.refocus_pointers_on_outputs_that_slid();
     }
 }

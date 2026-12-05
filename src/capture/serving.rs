@@ -12,7 +12,8 @@ use tracing::{error, warn};
 
 use crate::{
     capture::{CaptureRequest, screenshot::ScreenshotRequest, shm::copy_region_to_shm, target::CaptureTarget},
-    core::{compositor::HazelCompositor, render::HazelRenderer},
+    core::compositor::HazelCompositor,
+    render::elements::HazelRenderer,
 };
 
 pub trait CaptureRenderer: HazelRenderer + ExportMem + Blit + Bind<Dmabuf> + Offscreen<GlesTexture> {}

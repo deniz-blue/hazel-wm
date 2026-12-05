@@ -10,11 +10,9 @@ use smithay::{
 };
 
 use super::{drawable::Drawable, image::fit_image, store::ListedDrawable};
-use crate::core::{
-    Hazel,
-    compositor::HazelCompositor,
-    output::view::OutputView,
-    render::{HazelElement, HazelRenderer},
+use crate::{
+    core::{Hazel, compositor::HazelCompositor, output::view::OutputView},
+    render::elements::{HazelElement, HazelRenderer},
 };
 
 pub struct DrawableElements<R: HazelRenderer> {

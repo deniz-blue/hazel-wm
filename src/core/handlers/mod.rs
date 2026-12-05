@@ -1,6 +1,5 @@
 use crate::core::Hazel;
 
-pub mod background_effect;
 pub mod compositor;
 pub mod dmabuf;
 pub mod dnd_grab;

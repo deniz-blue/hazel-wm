@@ -1,3 +1,4 @@
+mod background_effect;
 mod element;
 mod gl_state;
 mod programs;
@@ -21,9 +22,9 @@ use smithay::{
 use textures::BlurTextures;
 use tracing::warn;
 
-use crate::core::{
+use crate::render::{
+    elements::{HazelElement, HazelRenderer},
     gles_backed::GlesBackedRenderer,
-    render::{HazelElement, HazelRenderer},
 };
 
 const DEFAULT_BLUR_RADIUS: f64 = 24.0;

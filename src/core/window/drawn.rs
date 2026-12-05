@@ -11,13 +11,13 @@ use crate::{
     },
     core::{
         compositor::HazelCompositor,
-        corner_cutout::CornerRadius,
         window::{
             properties::{point_in_window, window_properties},
             shell_window::ShellWindow,
             stacking::RelativeToTopLayer,
         },
     },
+    render::corner_cutout::CornerRadius,
 };
 
 impl HazelCompositor {

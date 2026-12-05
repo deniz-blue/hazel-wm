@@ -20,8 +20,6 @@ use crate::{
     clipboard::ClipboardState,
     core::{
         Hazel, HazelEventLoop,
-        backdrop::Backdrop,
-        blur::Blur,
         client_state::ClientState,
         drawing::{Drawing, pixels::Color},
         input::{
@@ -36,6 +34,7 @@ use crate::{
         session_lock::SessionLock,
         window::closing::ClosingWindows,
     },
+    render::{backdrop::Backdrop, blur::Blur},
 };
 
 const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];

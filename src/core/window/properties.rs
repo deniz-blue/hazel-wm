@@ -11,7 +11,7 @@ use crate::{
         property::AnimatedProperty,
         value::{Value, ValueKind},
     },
-    core::corner_cutout::CornerRadius,
+    render::corner_cutout::CornerRadius,
 };
 
 #[derive(Debug, Default)]
