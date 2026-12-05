@@ -26,6 +26,7 @@ const FORMAT: wl_shm::Format = wl_shm::Format::Argb8888;
 struct FrameRequest {
     output: Option<Output>,
     region: Rectangle<i32, Physical>,
+    with_cursor: bool,
     used: AtomicBool,
 }
 
@@ -33,6 +34,7 @@ pub struct PendingCopy {
     frame: ZwlrScreencopyFrameV1,
     output: Output,
     region: Rectangle<i32, Physical>,
+    with_cursor: bool,
     with_damage: bool,
 }
 
@@ -59,6 +61,10 @@ impl ScreencopyState {
 impl PendingCopy {
     pub const fn region(&self) -> Rectangle<i32, Physical> {
         self.region
+    }
+
+    pub const fn with_cursor(&self) -> bool {
+        self.with_cursor
     }
 
     pub fn finish(&self, now: std::time::Duration) {
@@ -92,9 +98,9 @@ impl Dispatch<ZwlrScreencopyManagerV1, ()> for Hazel {
         data_init: &mut DataInit<'_, Self>,
     ) {
         use zwlr_screencopy_manager_v1::Request;
-        let (frame, output, logical_region) = match request {
-            Request::CaptureOutput { frame, output, .. } => (frame, output, None),
-            Request::CaptureOutputRegion { frame, output, x, y, width, height, .. } => (frame, output, Some((x, y, width, height))),
+        let (frame, overlay_cursor, output, logical_region) = match request {
+            Request::CaptureOutput { frame, overlay_cursor, output } => (frame, overlay_cursor, output, None),
+            Request::CaptureOutputRegion { frame, overlay_cursor, output, x, y, width, height } => (frame, overlay_cursor, output, Some((x, y, width, height))),
             _ => return,
         };
         let Some(output) = Output::from_resource(&output) else {
@@ -109,7 +115,8 @@ impl Dispatch<ZwlrScreencopyManagerV1, ()> for Hazel {
         };
         match region {
             Some(region) => {
-                let frame = data_init.init(frame, FrameRequest { output: Some(output.clone()), region, used: AtomicBool::new(false) });
+                let data = FrameRequest { output: Some(output.clone()), region, with_cursor: overlay_cursor != 0, used: AtomicBool::new(false) };
+                let frame = data_init.init(frame, data);
                 announce_buffer(&frame, region.size, state.backend.dmabuf_capture_support(&output));
             }
             None => data_init.init(frame, unavailable()).failed(),
@@ -149,7 +156,7 @@ impl Dispatch<ZwlrScreencopyFrameV1, FrameRequest> for Hazel {
                 return;
             }
         };
-        let pending = PendingCopy { frame: frame.clone(), output, region: data.region, with_damage };
+        let pending = PendingCopy { frame: frame.clone(), output, region: data.region, with_cursor: data.with_cursor, with_damage };
         state.compositor.protocols.screencopy.pending.push(ScreencopyRequest { pending, target });
     }
 
@@ -169,7 +176,7 @@ fn announce_buffer(frame: &ZwlrScreencopyFrameV1, size: Size<i32, Physical>, dma
 }
 
 fn unavailable() -> FrameRequest {
-    FrameRequest { output: None, region: Rectangle::default(), used: AtomicBool::new(true) }
+    FrameRequest { output: None, region: Rectangle::default(), with_cursor: false, used: AtomicBool::new(true) }
 }
 
 fn physical_region(output: &Output, (x, y, width, height): (i32, i32, i32, i32), size: Size<i32, Physical>) -> Option<Rectangle<i32, Physical>> {
@@ -254,6 +261,24 @@ mod protocol_tests {
         let output: WlOutput = client.bind();
         let manager: ZwlrScreencopyManagerV1 = client.bind();
         manager.capture_output_region(0, &output, x, y, width, height, &client.handle(), Recorded)
+    }
+
+    #[test]
+    fn a_copy_remembers_whether_the_cursor_was_asked_for() {
+        let mut server = HeadlessHazel::start();
+        let output = server.add_output("test", 640, 480);
+        let mut client = server.connect();
+        let wl_output: WlOutput = client.bind();
+        let manager: ZwlrScreencopyManagerV1 = client.bind();
+        for overlay_cursor in [0, 1] {
+            let frame = manager.capture_output(overlay_cursor, &wl_output, &client.handle(), Recorded);
+            let buffer = client.shm_buffer((640, 480), 640 * 4);
+            frame.copy(&buffer);
+        }
+        client.roundtrip(&mut server).unwrap();
+
+        let requests = server.hazel.compositor.take_capture_requests(&output);
+        assert_eq!(requests.iter().map(|request| request.with_cursor).collect::<Vec<_>>(), [false, true]);
     }
 
     #[test]

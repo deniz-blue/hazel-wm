@@ -30,22 +30,28 @@ impl HazelCompositor {
         R::Error: 'static,
         R::TextureId: Send + Clone + 'static,
     {
-        let requests = self.take_capture_requests(output);
-        let (with_cursor, without_cursor): (Vec<_>, Vec<_>) = self.take_screenshots(output, is_main).into_iter().partition(|shot| shot.with_cursor);
-        let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-        if !requests.is_empty() || !without_cursor.is_empty() {
-            match self.copy_output(renderer, output, size, &requests, &without_cursor) {
-                Ok(copies) => requests.into_iter().zip(copies).for_each(|(request, copy)| self.answer_capture(request, copy, output, size)),
-                Err(e) => {
-                    error!("Capturing {} failed: {e}", output.name());
-                    requests.into_iter().for_each(CaptureRequest::fail);
-                }
-            }
+        let (requests_with_cursor, requests): (Vec<_>, Vec<_>) = self.take_capture_requests(output).into_iter().partition(|request| request.with_cursor);
+        let (shots_with_cursor, shots): (Vec<_>, Vec<_>) = self.take_screenshots(output, is_main).into_iter().partition(|shot| shot.with_cursor);
+        self.serve_one_picture(renderer, output, false, requests, &shots);
+        self.serve_one_picture(renderer, output, true, requests_with_cursor, &shots_with_cursor);
+    }
+
+    fn serve_one_picture<R>(&self, renderer: &mut R, output: &Output, with_cursor: bool, requests: Vec<CaptureRequest>, screenshots: &[ScreenshotRequest])
+    where
+        R: CaptureRenderer,
+        R::Error: 'static,
+        R::TextureId: Send + Clone + 'static,
+    {
+        if requests.is_empty() && screenshots.is_empty() {
+            return;
         }
-        if !with_cursor.is_empty()
-            && let Err(e) = self.screenshot_with_cursor(renderer, output, size, &with_cursor)
-        {
-            error!("Capturing {} with its cursor failed: {e}", output.name());
+        let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
+        match self.copy_output(renderer, output, with_cursor, &requests, screenshots) {
+            Ok(copies) => requests.into_iter().zip(copies).for_each(|(request, copy)| self.answer_capture(request, copy, output, size)),
+            Err(e) => {
+                error!("Capturing {} failed: {e}", output.name());
+                requests.into_iter().for_each(CaptureRequest::fail);
+            }
         }
     }
 
@@ -63,7 +69,7 @@ impl HazelCompositor {
         &self,
         renderer: &mut R,
         output: &Output,
-        size: Size<i32, Physical>,
+        with_cursor: bool,
         requests: &[CaptureRequest],
         screenshots: &[ScreenshotRequest],
     ) -> CaptureResult<Vec<CaptureResult<()>>>
@@ -72,8 +78,9 @@ impl HazelCompositor {
         R::Error: 'static,
         R::TextureId: Send + Clone + 'static,
     {
+        let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
         let mut texture = offscreen_texture(renderer, size)?;
-        let framebuffer = self.render_offscreen(renderer, &mut texture, output, false)?;
+        let framebuffer = self.render_offscreen(renderer, &mut texture, output, with_cursor)?;
         // NOTE: smithay's copy_framebuffer leaves the GL read buffer at GL_NONE, so a later blit from the framebuffer copies nothing and reports no error.
         let blits: Vec<_> = requests.iter().map(|request| blit_if_dmabuf(renderer, &framebuffer, request)).collect();
         let needs_pixels = !screenshots.is_empty() || blits.iter().any(Option::is_none);
@@ -83,20 +90,6 @@ impl HazelCompositor {
             save_screenshots(screenshots, size, pixels);
         }
         Ok(requests.iter().zip(blits).map(|(request, blit)| blit.unwrap_or_else(|| copy_to_shm(request, size, pixels))).collect())
-    }
-
-    fn screenshot_with_cursor<R>(&self, renderer: &mut R, output: &Output, size: Size<i32, Physical>, screenshots: &[ScreenshotRequest]) -> CaptureResult<()>
-    where
-        R: CaptureRenderer,
-        R::Error: 'static,
-        R::TextureId: Send + Clone + 'static,
-    {
-        let mut texture = offscreen_texture(renderer, size)?;
-        let framebuffer = self.render_offscreen(renderer, &mut texture, output, true)?;
-        let mapping = read_back(renderer, &framebuffer, size)?;
-        let pixels = renderer.map_texture(&mapping)?;
-        save_screenshots(screenshots, size, pixels);
-        Ok(())
     }
 
     fn render_offscreen<'texture, R>(

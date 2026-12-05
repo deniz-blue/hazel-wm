@@ -36,6 +36,7 @@ struct OutputSource(Output);
 
 struct SessionData {
     output: Option<Output>,
+    with_cursor: bool,
     size: Mutex<Size<i32, Physical>>,
     has_unfinished_frame: Mutex<bool>,
 }
@@ -51,6 +52,7 @@ pub struct PendingFrame {
     session: ExtImageCopyCaptureSessionV1,
     target: CaptureTarget,
     size: Size<i32, Physical>,
+    with_cursor: bool,
 }
 
 impl PendingFrame {
@@ -73,6 +75,10 @@ impl PendingFrame {
 
     pub const fn size(&self) -> Size<i32, Physical> {
         self.size
+    }
+
+    pub const fn with_cursor(&self) -> bool {
+        self.with_cursor
     }
 
     pub const fn target(&self) -> &CaptureTarget {
@@ -161,12 +167,13 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
     ) {
         use ext_image_copy_capture_manager_v1::Request;
         match request {
-            Request::CreateSession { session, source, .. } => {
+            Request::CreateSession { session, source, options } => {
+                let with_cursor = options.into_result().is_ok_and(|options| options.contains(ext_image_copy_capture_manager_v1::Options::PaintCursors));
                 let output = source.data::<Option<OutputSource>>().and_then(|source| source.as_ref()).map(|source| source.0.clone());
                 let size = output.as_ref().and_then(smithay::output::Output::current_mode).map(|mode| mode.size);
                 match (output, size) {
                     (Some(output), Some(size)) => {
-                        let data = SessionData { output: Some(output.clone()), size: Mutex::new(size), has_unfinished_frame: Mutex::new(false) };
+                        let data = SessionData { output: Some(output.clone()), with_cursor, size: Mutex::new(size), has_unfinished_frame: Mutex::new(false) };
                         let session = data_init.init(session, data);
                         announce_constraints(&session, size, state.backend.dmabuf_capture_support(&output));
                     }
@@ -185,7 +192,7 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
 
 impl SessionData {
     fn stopped() -> Self {
-        Self { output: None, size: Mutex::new(Size::default()), has_unfinished_frame: Mutex::new(false) }
+        Self { output: None, with_cursor: false, size: Mutex::new(Size::default()), has_unfinished_frame: Mutex::new(false) }
     }
 }
 
@@ -303,7 +310,14 @@ impl Hazel {
             fail(frame, &session, FailureReason::BufferConstraints);
             return;
         };
-        self.compositor.protocols.image_capture.pending.push(PendingFrame { frame: frame.clone(), session, target, size: announced });
+        let with_cursor = data.with_cursor;
+        self.compositor.protocols.image_capture.pending.push(PendingFrame {
+            frame: frame.clone(),
+            session: session.clone(),
+            target,
+            size: announced,
+            with_cursor,
+        });
     }
 }
 
@@ -359,6 +373,27 @@ mod protocol_tests {
         let source = output_source(client);
         let manager: ExtImageCopyCaptureManagerV1 = client.bind();
         manager.create_session(&source, Options::empty(), &client.handle(), Recorded)
+    }
+
+    #[test]
+    fn a_session_asked_to_paint_cursors_captures_with_the_cursor() {
+        use wayland_protocols::ext::image_copy_capture::v1::client::ext_image_copy_capture_manager_v1::Options;
+        let mut server = HeadlessHazel::start();
+        let output = server.add_output("test", 640, 480);
+        let mut client = server.connect();
+        let source = output_source(&mut client);
+        let manager: ExtImageCopyCaptureManagerV1 = client.bind();
+        for options in [Options::empty(), Options::PaintCursors] {
+            let session = manager.create_session(&source, options, &client.handle(), Recorded);
+            let frame: ExtImageCopyCaptureFrameV1 = session.create_frame(&client.handle(), Recorded);
+            let buffer = client.shm_buffer((640, 480), 640 * 4);
+            frame.attach_buffer(&buffer);
+            frame.capture();
+        }
+        client.roundtrip(&mut server).unwrap();
+
+        let requests = server.hazel.compositor.take_capture_requests(&output);
+        assert_eq!(requests.iter().map(|request| request.with_cursor).collect::<Vec<_>>(), [false, true]);
     }
 
     #[test]

@@ -22,6 +22,7 @@ enum Requester {
 pub struct CaptureRequest {
     pub target: CaptureTarget,
     pub region: Rectangle<i32, Physical>,
+    pub with_cursor: bool,
     requester: Requester,
 }
 
@@ -54,11 +55,13 @@ impl HazelCompositor {
         let screencopies = self.protocols.screencopy.take_where(|wanted| wanted == output).into_iter().map(|request| CaptureRequest {
             target: request.target,
             region: request.pending.region(),
+            with_cursor: request.pending.with_cursor(),
             requester: Requester::Screencopy(request.pending),
         });
         let image_copies = self.protocols.image_capture.take_where(|wanted| wanted == output).into_iter().map(|pending| CaptureRequest {
             target: pending.target().clone(),
             region: Rectangle::from_size(pending.size()),
+            with_cursor: pending.with_cursor(),
             requester: Requester::ImageCopy(pending),
         });
         let (current, outdated): (Vec<_>, Vec<_>) = screencopies.chain(image_copies).partition(|request| request.still_matches_output_size(size));
