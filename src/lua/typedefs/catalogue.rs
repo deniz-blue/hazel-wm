@@ -14,6 +14,7 @@ use crate::{
         text::TEXT_METRICS,
     },
     geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
+    layers::lua::{LAYER_ANCHOR, Layer, LayerList},
     lua::{
         api::{
             input::{
@@ -29,7 +30,6 @@ use crate::{
                 sym::{LuaKeysym, LuaMouseButton},
                 virtual_device_request::VirtualDeviceRequest,
             },
-            layers::{LAYER_ANCHOR, Layer, LayerList},
             list::{list_class, list_method_signatures},
             name_set::{set_base_class, set_method_signatures},
             named_values::names,

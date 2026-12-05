@@ -6,7 +6,6 @@ pub mod dnd_grab;
 pub mod fractional_scale;
 pub mod idle;
 pub mod input_method;
-pub mod layer_shell;
 pub mod pointer_constraints;
 pub mod pointer_gestures;
 pub mod seat;

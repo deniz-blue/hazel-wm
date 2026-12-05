@@ -6,7 +6,6 @@ mod buttons_and_keys;
 mod event_pressed;
 mod example_compositor;
 mod ids;
-pub mod layer_input;
 mod layouts;
 mod lock_keys;
 mod object_data;

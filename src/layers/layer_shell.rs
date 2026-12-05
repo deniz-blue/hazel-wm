@@ -17,8 +17,8 @@ use smithay::{
 use tracing::info;
 
 use crate::{
-    core::{Hazel, layer_properties::LayerProperties},
-    lua::api::layers::Layer as LuaLayer,
+    core::Hazel,
+    layers::{lua::Layer as LuaLayer, properties::LayerProperties},
 };
 
 impl WlrLayerShellHandler for Hazel {

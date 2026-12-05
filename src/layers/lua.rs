@@ -8,12 +8,12 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        GlobalHazel, Hazel,
-        handlers::layer_shell::{LayerOutput, layer_has_content},
-        layer_properties::{LayerProperties, edge_name},
-    },
+    core::{GlobalHazel, Hazel},
     geometry::{LuaPoint, LuaSize, insets::LuaInsets},
+    layers::{
+        layer_shell::{LayerOutput, layer_has_content},
+        properties::{LayerProperties, edge_name},
+    },
     lua::{
         api::{
             metamethods::{add_equality_by_value, add_text_metamethods},

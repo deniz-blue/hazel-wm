@@ -30,7 +30,6 @@ pub mod handlers;
 #[cfg(test)]
 pub mod headless_session;
 pub mod input;
-pub mod layer_properties;
 pub mod locking;
 pub mod lua_errors;
 pub mod lua_loading;

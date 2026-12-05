@@ -10,11 +10,9 @@ use tracing::error;
 
 use crate::{
     core::{GlobalHazel, Hazel},
+    layers::lua::Layer as LuaLayer,
     lua::{
-        api::{
-            input::{devices::LuaInputDevice, seats::Seat as LuaSeat},
-            layers::Layer as LuaLayer,
-        },
+        api::input::{devices::LuaInputDevice, seats::Seat as LuaSeat},
         typedefs::typed_registration::TypedFields,
     },
     output::lua::Output as LuaOutput,

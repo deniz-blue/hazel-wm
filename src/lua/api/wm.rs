@@ -11,9 +11,10 @@ use crate::{
         lua::drawables::{DrawableList, replace_drawables},
     },
     geometry::lua_number,
+    layers::lua::LayerList,
     lua::{
         api::{
-            field_setter::add_field_setter, input::Input, layers::LayerList, metamethods::add_text_metamethods, session_lock::SessionLock, timers::LuaTimers,
+            field_setter::add_field_setter, input::Input, metamethods::add_text_metamethods, session_lock::SessionLock, timers::LuaTimers,
             unknown_fields::add_unknown_field_errors,
         },
         compositor_dir::config_dir,

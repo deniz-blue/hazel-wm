@@ -8,6 +8,7 @@ use crate::{
     core::lua_errors::SharedLuaErrors,
     drawing::lua::{color, drawables},
     geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS, insets},
+    layers::lua::LayerListeners,
     lua::{
         api::{
             input::{
@@ -16,7 +17,6 @@ use crate::{
                 keyboard::{MODIFIERS_CONSTRUCTORS, Modifiers},
                 sym::{LuaKeys, LuaMouseButtons},
             },
-            layers::LayerListeners,
             list::{LIST_CONSTRUCTORS, create_list_constructor},
             name_set::{NameSet, SET_CONSTRUCTORS},
             timers,

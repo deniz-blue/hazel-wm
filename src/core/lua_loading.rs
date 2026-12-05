@@ -4,13 +4,13 @@ use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
-    core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error},
+    core::{Hazel, lua_errors::first_line_of_lua_error},
     drawing::{
         drawable::{Drawable, DrawableParent},
         store::{ParentDrawables, SharedDrawable},
     },
+    layers::{layer_shell::layer_has_content, lua::Layer as LuaLayer},
     lua::{
-        api::layers::Layer as LuaLayer,
         compositor_dir::{CompositorDirWatch, ConfigNotFound, compositor_dir},
         object_data::DataOwner,
         reload_snapshot::{LeftOutData, ReloadSnapshot},

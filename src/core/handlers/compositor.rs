@@ -9,8 +9,8 @@ use crate::{
     core::{
         Hazel,
         client_state::{compositor_client_state, surface_created},
-        handlers::layer_shell,
     },
+    layers::layer_shell,
     window::xdg_shell,
 };
 

@@ -15,10 +15,10 @@ use mlua::{FromLua, IntoLua, UserData, Value};
 use crate::{
     core::{GlobalHazel, focus::FocusTarget},
     geometry::LuaPoint,
+    layers::lua::Layer as LuaLayer,
     lua::{
         api::{
             input::{devices::InputDeviceList, seats::SeatList},
-            layers::Layer as LuaLayer,
             metamethods::add_text_metamethods,
             unknown_fields::add_unknown_field_errors,
         },
