@@ -229,7 +229,7 @@ mod tests {
     use smithay::output::{PhysicalProperties, Subpixel};
 
     use super::*;
-    use crate::core::drawing::{drawable::DrawableRect, plain_or_animated::PlainOrAnimated, window_picture::DrawableWindow};
+    use crate::drawing::{drawable::DrawableRect, plain_or_animated::PlainOrAnimated, window_picture::DrawableWindow};
 
     fn output(name: &str) -> Output {
         Output::new(

@@ -59,7 +59,7 @@ mod tests {
     use std::{fs::File, time::Duration};
 
     use super::*;
-    use crate::core::drawing::image::{empty_test_dir, write_test_png};
+    use crate::drawing::image::{empty_test_dir, write_test_png};
 
     fn set_modified(path: &Path, seconds: u64) {
         File::options().write(true).open(path).unwrap().set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)).unwrap();

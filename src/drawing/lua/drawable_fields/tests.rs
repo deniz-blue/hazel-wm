@@ -1,5 +1,5 @@
 use super::{placement::layer_from_value, *};
-use crate::core::drawing::{
+use crate::drawing::{
     drawable::{DrawableImage, DrawableRect},
     drawable_text::DrawableText,
     placement::MAXIMUM_OFFSET,
@@ -104,7 +104,7 @@ fn nil_or_false_clears_an_anchor_and_the_color() {
 
 #[test]
 fn an_image_loads_its_path_and_reads_back_its_fit() {
-    use crate::core::drawing::image::{empty_test_dir, write_test_png};
+    use crate::drawing::image::{empty_test_dir, write_test_png};
     let lua = Lua::new();
     let path = empty_test_dir("fields").join("dot.png");
     write_test_png(&path, 2, 3, png::ColorType::Rgb, &[0; 18]);
@@ -126,8 +126,8 @@ fn an_image_refuses_a_missing_file_naming_it_and_an_unknown_fit() {
     let error = load_image("/nonexistent/hazel/picture.png", &mut images).unwrap_err().to_string();
     assert!(error.contains("/nonexistent/hazel/picture.png"), "{error}");
     assert!(image_path(&Value::Nil).unwrap_err().to_string().contains("needs a path"));
-    let path = crate::core::drawing::image::empty_test_dir("fit").join("dot.png");
-    crate::core::drawing::image::write_test_png(&path, 1, 1, png::ColorType::Rgb, &[0; 3]);
+    let path = crate::drawing::image::empty_test_dir("fit").join("dot.png");
+    crate::drawing::image::write_test_png(&path, 1, 1, png::ColorType::Rgb, &[0; 3]);
     let image = load_image(&path.to_string_lossy(), &mut images).unwrap();
     let mut drawable = Drawable::Image(DrawableImage::new(path.to_string_lossy().into_owned(), image));
     let fit = Value::String(lua.create_string("fill").unwrap());

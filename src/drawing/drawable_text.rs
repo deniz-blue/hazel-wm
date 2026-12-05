@@ -101,7 +101,7 @@ impl DrawableText {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::drawing::{placement::AxisAnchors, plain_or_animated::PlainOrAnimated::Plain};
+    use crate::drawing::{placement::AxisAnchors, plain_or_animated::PlainOrAnimated::Plain};
 
     #[test]
     fn text_is_cut_or_wrapped_to_its_box_width_when_the_box_has_one() {

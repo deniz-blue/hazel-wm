@@ -10,7 +10,7 @@ use smithay::{
 };
 
 use crate::{
-    core::drawing::pixels::{MAXIMUM_PIXELS, logical_length_holding},
+    drawing::pixels::{MAXIMUM_PIXELS, logical_length_holding},
     render::elements::{HazelElement, HazelRenderer},
 };
 

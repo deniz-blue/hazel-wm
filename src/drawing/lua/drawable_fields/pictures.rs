@@ -3,7 +3,7 @@ use std::{path::PathBuf, rc::Rc};
 use mlua::Value;
 
 use crate::{
-    core::drawing::{
+    drawing::{
         image::{DecodedImage, ImageFit},
         image_cache::ImageCache,
     },

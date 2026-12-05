@@ -1,7 +1,7 @@
 use wayland_client::protocol::wl_pointer::{Axis, AxisSource, ButtonState};
 
 use crate::lua::tests::{
-    object_data::Session,
+    session::Session,
     virtual_input::{SUPER_MASK, this_program, virtual_keyboard, virtual_pointer},
 };
 

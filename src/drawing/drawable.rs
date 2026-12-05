@@ -149,7 +149,7 @@ impl Drawable {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::drawing::{placement::AxisAnchors, plain_or_animated::PlainOrAnimated::Plain};
+    use crate::drawing::{placement::AxisAnchors, plain_or_animated::PlainOrAnimated::Plain};
 
     #[test]
     fn an_axis_with_all_three_set_is_refused() {

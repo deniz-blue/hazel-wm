@@ -1,6 +1,6 @@
 use crate::{
     animation::{animated::Animated, value::Value},
-    core::drawing::pixels::Color,
+    drawing::pixels::Color,
 };
 
 pub trait Animatable: Copy {

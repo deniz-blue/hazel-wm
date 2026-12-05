@@ -2,11 +2,10 @@ use mlua::{AnyUserData, IntoLua, Lua, Table, Value};
 use smithay::utils::{Logical, Point, Rectangle, Size};
 
 use crate::{
-    core::drawing::store::SharedDrawable,
+    drawing::{lua::drawables::AnyDrawable, store::SharedDrawable},
     geometry::{LuaPoint, LuaRect, LuaSize},
     lua::{
         api::{
-            drawables::AnyDrawable,
             list::{as_list, is_list},
             wm::DATA_REGISTRY_KEY,
         },

@@ -6,7 +6,7 @@ use wayland_protocols::wp::pointer_constraints::zv1::client::{
 };
 
 use crate::core::headless_session::{Recorded, TestConnection};
-use crate::lua::tests::object_data::{HANDLES, Session};
+use crate::lua::tests::session::{HANDLES, Session};
 
 const REFUSE_EVERY_CONSTRAINT: &str = r#"wm.input:on("pointer_constraint", function(constraint) constraint:prevent_default() end)"#;
 const KEEP_THE_CONSTRAINT: &str = r#"wm.input:on("pointer_constraint", function(constraint) kept = constraint end)"#;

@@ -21,7 +21,6 @@ use crate::{
     core::{
         Hazel, HazelEventLoop,
         client_state::ClientState,
-        drawing::{Drawing, pixels::Color},
         input::{
             cursor::CursorImages,
             devices::{InputDevice, KeyboardSettings},
@@ -34,6 +33,7 @@ use crate::{
         session_lock::SessionLock,
         window::closing::ClosingWindows,
     },
+    drawing::{Drawing, pixels::Color},
     render::{backdrop::Backdrop, blur::Blur},
 };
 

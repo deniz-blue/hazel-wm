@@ -16,11 +16,8 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        compositor::HazelCompositor,
-        drawing::{pixels::Color, window_picture::PictureElement},
-        window::stacking::RelativeToTopLayer,
-    },
+    core::{compositor::HazelCompositor, window::stacking::RelativeToTopLayer},
+    drawing::{pixels::Color, window_picture::PictureElement},
     render::{
         blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
         corner_cutout::CornerCutoutElement,

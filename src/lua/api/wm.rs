@@ -5,20 +5,16 @@ use mlua::{Table, UserData};
 use crate::{
     capture::lua::add_screenshot_method,
     clipboard::lua::ClipboardCallbacks,
-    core::{GlobalHazel, drawing::drawable::DrawableParent},
+    core::GlobalHazel,
+    drawing::{
+        drawable::DrawableParent,
+        lua::drawables::{DrawableList, replace_drawables},
+    },
     geometry::lua_number,
     lua::{
         api::{
-            drawables::{DrawableList, replace_drawables},
-            field_setter::add_field_setter,
-            input::Input,
-            layers::LayerList,
-            metamethods::add_text_metamethods,
-            output::OutputList,
-            session_lock::SessionLock,
-            timers::LuaTimers,
-            unknown_fields::add_unknown_field_errors,
-            window::WindowList,
+            field_setter::add_field_setter, input::Input, layers::LayerList, metamethods::add_text_metamethods, output::OutputList, session_lock::SessionLock,
+            timers::LuaTimers, unknown_fields::add_unknown_field_errors, window::WindowList,
         },
         compositor_dir::config_dir,
         event_handler::LuaEventHandler,

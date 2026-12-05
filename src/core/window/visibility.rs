@@ -4,7 +4,10 @@ use smithay::{
     utils::{Logical, Point},
 };
 
-use crate::core::{Hazel, compositor::HazelCompositor, drawing::drawable::DrawableParent, window::shell_window::ShellWindow};
+use crate::{
+    core::{Hazel, compositor::HazelCompositor, window::shell_window::ShellWindow},
+    drawing::drawable::DrawableParent,
+};
 
 impl HazelCompositor {
     pub fn windows(&self) -> impl Iterator<Item = &Window> {

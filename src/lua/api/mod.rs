@@ -1,6 +1,3 @@
-pub mod color;
-pub mod drawable_fields;
-pub mod drawables;
 pub mod field_setter;
 pub mod globals;
 pub mod input;
@@ -13,7 +10,6 @@ pub mod option_tables;
 pub mod output;
 pub mod readonly_list;
 pub mod session_lock;
-pub mod text;
 pub mod timers;
 pub mod unknown_fields;
 pub mod window;

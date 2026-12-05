@@ -12,16 +12,14 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        compositor::HazelCompositor,
-        drawing::{
-            drawable::RectangleStyle,
-            drawable_text::{TextAlignX, TextAlignY, TextStyle},
-            elements::physical_area,
-            fonts::{FontSource, FontSpec},
-            pixels::Color,
-            prepared::PreparedByScale,
-        },
+    core::compositor::HazelCompositor,
+    drawing::{
+        drawable::RectangleStyle,
+        drawable_text::{TextAlignX, TextAlignY, TextStyle},
+        elements::physical_area,
+        fonts::{FontSource, FontSpec},
+        pixels::Color,
+        prepared::PreparedByScale,
     },
     render::elements::{HazelElement, HazelRenderer},
 };

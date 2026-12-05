@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use mlua::{Lua, Table, Value};
 
 use crate::{
-    core::drawing::{
+    drawing::{
         drawable_text::{MAXIMUM_FONT_SIZE, TextAlignX, TextAlignY},
         fonts::{FontSource, FontSpec},
     },

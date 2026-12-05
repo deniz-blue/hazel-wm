@@ -10,7 +10,7 @@ use tracing::warn;
 
 use super::bitmap::{Bitmap, too_many_pixels};
 use crate::{
-    core::drawing::{
+    drawing::{
         drawable::RectangleStyle,
         pixels::{RoundedRectangle, logical_length_holding},
     },
@@ -206,7 +206,7 @@ fn sliced_pieces(slices: &Slices, size: Size<i32, Physical>) -> Vec<RectanglePie
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::drawing::pixels::BYTES_PER_PIXEL;
+    use crate::drawing::pixels::BYTES_PER_PIXEL;
 
     const RED: [f32; 4] = [1.0, 0.0, 0.0, 1.0];
     const BLUE: [f32; 4] = [0.0, 0.0, 1.0, 1.0];

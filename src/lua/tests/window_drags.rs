@@ -2,7 +2,7 @@ use wayland_client::protocol::wl_seat::WlSeat;
 use wayland_protocols::xdg::shell::client::xdg_toplevel::ResizeEdge;
 
 use crate::core::headless_session::Recorded;
-use crate::lua::tests::object_data::{HANDLES, Session};
+use crate::lua::tests::session::{HANDLES, Session};
 
 #[test]
 fn a_resize_the_app_asks_for_changes_a_box_whose_size_the_config_had_set() {

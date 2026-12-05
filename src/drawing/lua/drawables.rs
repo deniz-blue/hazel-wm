@@ -3,26 +3,23 @@ use std::{cell::RefCell, rc::Rc};
 use mlua::{AnyUserData, FromLua, IntoLua, Lua, Table, UserData, UserDataMethods, Value};
 
 use crate::{
-    core::{
-        GlobalHazel,
-        drawing::{
-            drawable::{Drawable, DrawableImage, DrawableParent, DrawableRect},
-            drawable_text::DrawableText,
-            store::SharedDrawable,
-            window_picture::DrawableWindow,
-        },
-    },
-    geometry::LuaPoint,
-    lua::{
-        api::{
+    core::GlobalHazel,
+    drawing::{
+        drawable::{Drawable, DrawableImage, DrawableParent, DrawableRect},
+        drawable_text::DrawableText,
+        lua::{
             drawable_fields::{
                 DrawableField, IMAGE_FIELDS, PLACEMENT_FIELDS, RECT_FIELDS, SHORTHAND_FIELDS, TEXT_FIELDS, WINDOW_FIELDS, drawable_from_table, get_field,
                 image_path, load_image, pictured_window, set_field,
             },
-            metamethods::add_text_metamethods,
-            readonly_list::add_readonly_list_methods,
             text::{MEASURE_SIGNATURE, measure},
         },
+        store::SharedDrawable,
+        window_picture::DrawableWindow,
+    },
+    geometry::LuaPoint,
+    lua::{
+        api::{metamethods::add_text_metamethods, readonly_list::add_readonly_list_methods},
         typedefs::{
             descriptions::{Description, describe},
             luals::ClassTypedef,

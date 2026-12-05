@@ -8,20 +8,17 @@ use crate::{
     },
     core::{
         GlobalHazel, Hazel,
-        drawing::drawable::DrawableParent,
         input::{
             cursor::{CursorSettings, CursorShape, app_shape_name, default_cursor_size},
             pointer::PointerState,
         },
     },
+    drawing::{
+        drawable::DrawableParent,
+        lua::drawables::{DrawableList, replace_drawables},
+    },
     lua::{
-        api::{
-            drawables::{DrawableList, replace_drawables},
-            field_setter::add_field_setter,
-            input::seats::seat_name_or_none,
-            metamethods::add_text_metamethods,
-            unknown_fields::add_unknown_field_errors,
-        },
+        api::{field_setter::add_field_setter, input::seats::seat_name_or_none, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         event_handler::ListenersById,
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},

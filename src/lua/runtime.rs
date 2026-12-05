@@ -6,10 +6,10 @@ use tracing::info;
 use crate::{
     animation,
     core::lua_errors::SharedLuaErrors,
+    drawing::lua::{color, drawables},
     geometry::{LuaPoint, LuaRect, LuaSize, POINT_CONSTRUCTORS, RECT_CONSTRUCTORS, SIZE_CONSTRUCTORS, insets},
     lua::{
         api::{
-            color, drawables,
             input::{
                 cursor::CursorListeners,
                 devices::InputDeviceListeners,

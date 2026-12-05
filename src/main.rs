@@ -4,6 +4,7 @@ pub mod capture;
 pub mod cli;
 pub mod clipboard;
 pub mod core;
+pub mod drawing;
 pub mod geometry;
 pub mod ipc;
 pub mod lua;

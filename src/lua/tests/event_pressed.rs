@@ -1,6 +1,6 @@
 use smithay::backend::input::{ButtonState, KeyState, Keycode};
 
-use crate::lua::tests::object_data::Session;
+use crate::lua::tests::session::Session;
 
 const BTN_LEFT: u32 = 0x110;
 

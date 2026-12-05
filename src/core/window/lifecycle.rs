@@ -3,9 +3,9 @@ use smithay::desktop::Window;
 use crate::{
     core::{
         Hazel,
-        drawing::window_picture::ClosedWindowFrame,
         window::{closing::ClosingWindow, properties::window_properties},
     },
+    drawing::window_picture::ClosedWindowFrame,
     lua::{api::window::Window as LuaWindow, object_data::DataOwner},
 };
 

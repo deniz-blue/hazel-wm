@@ -6,7 +6,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 };
 
 use crate::core::headless_session::{Recorded, TestConnection};
-use crate::lua::tests::object_data::{HANDLES, Session};
+use crate::lua::tests::session::{HANDLES, Session};
 
 pub(super) type Area = (i32, i32, i32, i32);
 

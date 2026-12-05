@@ -4,7 +4,7 @@ use wayland_protocols::xdg::{
 };
 
 use crate::core::headless_session::{Recorded, TestConnection};
-use crate::lua::tests::object_data::Session;
+use crate::lua::tests::session::Session;
 
 const WATCH_PARENTS: &str = r#"
 opened, parents_seen = {}, {}

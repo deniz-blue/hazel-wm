@@ -251,12 +251,12 @@ mod tests {
     use std::{cell::RefCell, rc::Rc};
 
     use super::{StackEntry::*, interleave_closing_windows, shows_a_buffer};
-    use crate::core::{
+    use crate::{
+        core::headless_session::HeadlessHazel,
         drawing::{
             drawable::{Drawable, DrawableParent},
             window_picture::DrawableWindow,
         },
-        headless_session::HeadlessHazel,
     };
 
     #[test]

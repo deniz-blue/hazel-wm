@@ -13,7 +13,7 @@ use smithay::{
 };
 use tracing::warn;
 
-use crate::{core::drawing::pixels::distance_to_rounded_box, render::gles_backed::GlesBackedRenderer};
+use crate::{drawing::pixels::distance_to_rounded_box, render::gles_backed::GlesBackedRenderer};
 
 const CUTOUT_SHADER: &str = include_str!("corner_cutout.frag");
 

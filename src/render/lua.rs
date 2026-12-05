@@ -3,8 +3,9 @@ use mlua::{IntoLua, Value};
 use crate::{
     animation::lua::LuaAnimated,
     core::{GlobalHazel, compositor::HazelCompositor},
+    drawing::lua::drawable_fields::colour_or_animated,
     lua::{
-        api::{drawable_fields::colour_or_animated, field_setter::add_field_setter},
+        api::field_setter::add_field_setter,
         typedefs::{signature::signature_name, typed_registration::TypedFields},
     },
     render::backdrop::Backdrop,

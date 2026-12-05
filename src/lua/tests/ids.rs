@@ -1,6 +1,6 @@
 use smithay::backend::input::{KeyState, Keycode};
 
-use crate::lua::tests::object_data::{HANDLES, Session};
+use crate::lua::tests::session::{HANDLES, Session};
 
 const REMEMBER_IDS: &str = "wm.data.ids = { window = window().id, layer = layer().id, device = device().id }";
 

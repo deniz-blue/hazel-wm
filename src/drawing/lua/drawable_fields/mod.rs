@@ -16,7 +16,7 @@ pub use text::{FONT, TEXT_ALIGNS_X, TEXT_ALIGNS_Y, font_spec};
 
 use crate::{
     animation::lua::LuaAnimated,
-    core::drawing::{
+    drawing::{
         drawable::{Drawable, MAXIMUM_BORDER_WIDTH},
         image_cache::ImageCache,
         placement::MAXIMUM_SIZE,

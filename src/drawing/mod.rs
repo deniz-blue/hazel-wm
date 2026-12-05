@@ -4,6 +4,9 @@ pub mod elements;
 pub mod fonts;
 pub mod image;
 pub mod image_cache;
+pub mod lua;
+#[cfg(test)]
+mod lua_tests;
 pub mod pixels;
 pub mod placement;
 pub mod plain_or_animated;

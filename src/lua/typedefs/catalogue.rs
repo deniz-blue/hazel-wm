@@ -7,12 +7,15 @@ use crate::{
         cursor::CursorShape,
         devices::{CAPABILITY_NAMES, InputCapabilities},
     },
+    drawing::lua::{
+        color::LuaColor,
+        drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},
+        drawables::{DrawableList, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class, drawable_spec_classes},
+        text::TEXT_METRICS,
+    },
     geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
     lua::{
         api::{
-            color::LuaColor,
-            drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},
-            drawables::{DrawableList, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class, drawable_spec_classes},
             input::{
                 Input,
                 constraints::PointerConstraint,
@@ -36,7 +39,6 @@ use crate::{
             },
             readonly_list::readonly_list_base_class,
             session_lock::{LockSurface, SessionLock},
-            text::TEXT_METRICS,
             timers::Timer,
             window::{
                 Window, WindowList,

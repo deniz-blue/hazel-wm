@@ -24,7 +24,6 @@ pub mod client_state;
 pub mod commit_barriers;
 pub mod compositor;
 mod cursor_rendering;
-pub mod drawing;
 pub mod event_loop_turn;
 pub mod fd_transfer;
 pub mod focus;

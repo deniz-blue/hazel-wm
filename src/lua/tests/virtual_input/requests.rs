@@ -1,5 +1,5 @@
 use crate::lua::tests::{
-    object_data::Session,
+    session::Session,
     virtual_input::{EVDEV_Y, RECORD_KEYS, tap, this_program, virtual_devices_listed, virtual_keyboard, virtual_pointer},
 };
 

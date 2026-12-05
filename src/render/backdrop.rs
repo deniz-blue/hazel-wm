@@ -9,7 +9,7 @@ use smithay::{
     utils::{Logical, Scale, Size},
 };
 
-use crate::core::drawing::{pixels::Color, plain_or_animated::PlainOrAnimated};
+use crate::drawing::{pixels::Color, plain_or_animated::PlainOrAnimated};
 
 pub struct Backdrop {
     pub color: PlainOrAnimated<Color>,

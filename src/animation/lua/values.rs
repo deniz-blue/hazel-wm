@@ -7,11 +7,11 @@ use crate::{
         lua::LuaAnimated,
         value::{Value, ValueKind},
     },
+    drawing::lua::color::LuaColor,
     geometry::{
         LuaPoint, LuaRect, LuaSize,
         insets::{LuaInsets, SIDE_NAMES},
     },
-    lua::api::color::LuaColor,
 };
 
 fn kind_mismatch(expected: ValueKind, got: ValueKind) -> mlua::Error {

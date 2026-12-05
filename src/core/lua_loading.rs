@@ -4,15 +4,10 @@ use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
-    core::{
-        Hazel,
-        drawing::{
-            drawable::{Drawable, DrawableParent},
-            store::{ParentDrawables, SharedDrawable},
-        },
-        handlers::layer_shell::layer_has_content,
-        lua_errors::first_line_of_lua_error,
-        window::mapping::is_mapped,
+    core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error, window::mapping::is_mapped},
+    drawing::{
+        drawable::{Drawable, DrawableParent},
+        store::{ParentDrawables, SharedDrawable},
     },
     lua::{
         api::{layers::Layer as LuaLayer, output::Output as LuaOutput, window::Window as LuaWindow},

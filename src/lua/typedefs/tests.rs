@@ -1,13 +1,15 @@
 use std::collections::BTreeSet;
 
-use crate::lua::{
-    api::drawables::register as register_drawables,
-    runtime::HazelLua,
-    typedefs::{
-        catalogue::{Typedef, UserdataClass, base_classes, catalogue, userdata_class_typedef},
-        global_descriptions, lua_typedefs,
-        luals::ClassTypedef,
-        signature::{FieldSignature, FunctionSignature, signature_name},
+use crate::{
+    drawing::lua::drawables::register as register_drawables,
+    lua::{
+        runtime::HazelLua,
+        typedefs::{
+            catalogue::{Typedef, UserdataClass, base_classes, catalogue, userdata_class_typedef},
+            global_descriptions, lua_typedefs,
+            luals::ClassTypedef,
+            signature::{FieldSignature, FunctionSignature, signature_name},
+        },
     },
 };
 

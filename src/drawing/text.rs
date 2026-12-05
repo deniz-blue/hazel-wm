@@ -166,7 +166,7 @@ impl TextEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::core::drawing::fonts::FontSource;
+    use crate::drawing::fonts::FontSource;
 
     const WHITE: Color = [1.0, 1.0, 1.0, 1.0];
 

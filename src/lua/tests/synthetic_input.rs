@@ -4,7 +4,7 @@ use wayland_client::protocol::wl_seat::WlSeat;
 use wayland_protocols::wp::pointer_gestures::zv1::client::zwp_pointer_gestures_v1::ZwpPointerGesturesV1;
 
 use crate::core::headless_session::{Recorded, TestConnection};
-use crate::lua::tests::object_data::Session;
+use crate::lua::tests::session::Session;
 
 const EVERY_SENDER: &str = r#"
 local seat = wm.input.seats:default()

@@ -3,7 +3,7 @@ use tracing::warn;
 
 use super::bitmap::{Bitmap, too_many_pixels};
 use crate::{
-    core::drawing::{drawable_text::TextStyle, pixels::logical_length_holding, text::TextEngine},
+    drawing::{drawable_text::TextStyle, pixels::logical_length_holding, text::TextEngine},
     render::elements::{HazelElement, HazelRenderer},
 };
 

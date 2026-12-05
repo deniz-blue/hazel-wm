@@ -5,11 +5,11 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use super::object_data::Session;
-use crate::core::drawing::{
+use crate::drawing::{
     drawable::Drawable,
     image::{DecodedImage, write_test_png},
 };
+use crate::lua::tests::session::Session;
 
 fn session_showing_an_image(name: &str) -> (Session, PathBuf) {
     let mut session = Session::start(name);

@@ -12,13 +12,15 @@ use crate::{
     animation::{animated::Animated, lua::values::animated_from_lua, value::ValueKind},
     core::{
         GlobalHazel,
-        drawing::drawable::DrawableParent,
         window::{mapping::is_mapped, shell_window::ShellWindow},
+    },
+    drawing::{
+        drawable::DrawableParent,
+        lua::drawables::{DrawableList, replace_drawables},
     },
     geometry::{LuaPoint, LuaSize},
     lua::{
         api::{
-            drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             input::seats::Seat as LuaSeat,
             metamethods::{add_equality_by_value, add_text_metamethods},

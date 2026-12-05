@@ -2,7 +2,7 @@ use std::{thread, time::Duration};
 
 use crate::core::{Hazel, headless_session::TestConnection};
 use crate::lua::tests::layer_input::{POPOUT_BODY, top_layer};
-use crate::lua::tests::object_data::{HANDLES, Session};
+use crate::lua::tests::session::{HANDLES, Session};
 
 const SLIDE_MS: u64 = 20;
 

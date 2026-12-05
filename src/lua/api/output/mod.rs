@@ -8,13 +8,15 @@ use smithay::output::{Mode, WeakOutput};
 use crate::{
     core::{
         GlobalHazel,
-        drawing::drawable::DrawableParent,
         output::{check_output_scale, is_output_ignored, is_output_powered},
+    },
+    drawing::{
+        drawable::DrawableParent,
+        lua::drawables::{DrawableList, replace_drawables},
     },
     geometry::{LuaPoint, LuaRect, LuaSize},
     lua::{
         api::{
-            drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             metamethods::{add_equality_by_value, add_text_metamethods},
             output::{

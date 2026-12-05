@@ -5,14 +5,12 @@ use crate::{
         lua::{LuaAnimated, values::animated_from_lua},
         value::ValueKind,
     },
-    core::drawing::{
+    drawing::{
+        lua::color::LuaColor,
         pixels::Color,
         plain_or_animated::{Animatable, PlainOrAnimated},
     },
-    lua::api::{
-        color::LuaColor,
-        named_values::{quoted_name_list, value_named},
-    },
+    lua::api::named_values::{quoted_name_list, value_named},
 };
 
 pub(super) fn is_animated(value: &Value) -> bool {
