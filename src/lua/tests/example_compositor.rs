@@ -203,8 +203,7 @@ fn the_example_keeps_its_windows_through_a_reload_and_a_replugged_output() {
         for index, window in ipairs(order) do assert(window == expected.order[index], 'order') end
     ",
     );
-    drop(other);
-    example.server.turn();
+    example.server.disconnect(other);
     example.settle();
     example.run(r"assert(#desktop.arrange.windows() == 3 and #desktop.arrange.output_state(output()).order == 3, 'closed')");
     example.run(r"output():remove()");

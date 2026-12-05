@@ -86,7 +86,7 @@ fn closing_the_exporting_window_clears_the_parent() {
 #[test]
 fn an_exporting_app_that_disconnects_clears_the_parent() {
     let (mut session, app, _dialog) = app_with_dialog("foreign-disconnect");
-    drop(app);
+    session.server.disconnect(app.client);
     session.turn_until("#wm.windows == 1 and #parents_seen == 2");
     session.run("assert(opened[2].parent == nil)");
     assert_parents_seen(&mut session, "app nil");
@@ -95,7 +95,7 @@ fn an_exporting_app_that_disconnects_clears_the_parent() {
 #[test]
 fn a_dialog_that_disconnects_leaves_the_exporting_app_working() {
     let (mut session, mut app, dialog) = app_with_dialog("foreign-dialog-gone");
-    drop(dialog);
+    session.server.disconnect(dialog);
     session.turn_until("#wm.windows == 1");
     app.export.destroy();
     app.client.roundtrip(&mut session.server).expect("unexport");

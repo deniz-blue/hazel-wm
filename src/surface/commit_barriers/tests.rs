@@ -178,8 +178,7 @@ fn an_app_that_quits_with_a_commit_held_is_forgotten() {
     app.draw_behind_a_barrier();
     app.draw_timed(SOON, 130);
     let PacedApp { mut server, client, output, .. } = app;
-    drop(client);
-    server.turn();
+    server.disconnect(client);
     server.execute(|hazel| {
         hazel.apply_commits_timed_for_next_refresh(&output);
         hazel.latch_fifo_barriers(&output);

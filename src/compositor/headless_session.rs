@@ -6,13 +6,17 @@ use std::{
         Arc,
         atomic::{AtomicBool, AtomicU32, Ordering},
     },
+    thread,
     time::{Duration, Instant},
 };
 
 use rustix::fs::{MemfdFlags, ftruncate, memfd_create};
 use smithay::{
     backend::input::{Device, DeviceCapability},
-    reexports::{calloop::EventLoop, wayland_server::Display},
+    reexports::{
+        calloop::EventLoop,
+        wayland_server::{Display, backend::ClientId},
+    },
 };
 use wayland_client::{
     Connection, Dispatch, EventQueue, Proxy, QueueHandle,
@@ -39,6 +43,7 @@ use crate::{
 };
 
 const ROUNDTRIP_TURNS: usize = 500;
+const LONGEST_WAIT_FOR_A_HANGUP: Duration = Duration::from_secs(5);
 
 pub struct HeadlessHazel {
     event_loop: HazelEventLoop,
@@ -97,13 +102,26 @@ impl HeadlessHazel {
 
     pub fn connect(&mut self) -> TestConnection {
         let (client_end, server_end) = UnixStream::pair().expect("socket pair");
-        self.hazel.display_handle.insert_client(server_end, Arc::new(ClientState::default())).expect("client");
+        let id_on_server = self.hazel.display_handle.insert_client(server_end, Arc::new(ClientState::default())).expect("client").id();
         let connection = Connection::from_socket(client_end).expect("connection");
         let queue = connection.new_event_queue();
         let registry = connection.display().get_registry(&queue.handle(), ());
-        let mut connected = TestConnection { connection, queue, registry, client: TestClient::default() };
+        let mut connected = TestConnection { connection, queue, registry, id_on_server, client: TestClient::default() };
         connected.roundtrip(self).expect("globals");
         connected
+    }
+
+    pub fn disconnect(&mut self, connection: TestConnection) {
+        let id = connection.id_on_server.clone();
+        drop(connection);
+        let end = Instant::now() + LONGEST_WAIT_FOR_A_HANGUP;
+        // A child another thread has forked holds a copy of the socket until it execs, so the hangup can arrive late.
+        while self.hazel.display_handle.backend_handle().get_client_data(id.clone()).is_ok() {
+            assert!(Instant::now() < end, "the compositor never saw the client disconnect");
+            thread::sleep(Duration::from_millis(1));
+            self.turn();
+        }
+        self.turn();
     }
 }
 
@@ -150,6 +168,7 @@ pub struct TestConnection {
     connection: Connection,
     queue: EventQueue<TestClient>,
     registry: wl_registry::WlRegistry,
+    id_on_server: ClientId,
     pub client: TestClient,
 }
 

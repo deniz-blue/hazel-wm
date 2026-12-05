@@ -74,9 +74,7 @@ mod tests {
         client.roundtrip(&mut server).unwrap();
         assert!(is_inhibited(&mut server));
 
-        drop(client);
-        server.turn();
-        server.turn();
+        server.disconnect(client);
         assert!(!is_inhibited(&mut server));
     }
 

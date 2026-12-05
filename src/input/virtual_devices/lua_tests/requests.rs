@@ -86,13 +86,9 @@ fn answering_after_the_program_left_does_nothing() {
     let mut session = Session::start("virtual-gone");
     session.run(HOLD);
     let mut client = session.server.connect();
-    let keyboard = virtual_keyboard(&mut client);
+    virtual_keyboard(&mut client);
     client.roundtrip(&mut session.server).unwrap();
-    drop(keyboard);
-    drop(client);
-    for _ in 0..20 {
-        session.server.turn();
-    }
+    session.server.disconnect(client);
     session.run("held:allow() held:refuse()");
     assert!(session.server.hazel.compositor.virtual_devices.devices.is_empty());
     assert_eq!(virtual_devices_listed(&mut session), 0);

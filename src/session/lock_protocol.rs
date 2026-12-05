@@ -127,8 +127,7 @@ mod tests {
         let mut first = server.connect();
         lock(&mut first);
         first.roundtrip(&mut server).unwrap();
-        drop(first);
-        server.turn();
+        server.disconnect(first);
 
         let mut second = server.connect();
         lock(&mut second);

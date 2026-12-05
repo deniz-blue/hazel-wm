@@ -148,8 +148,7 @@ fn a_disconnect_releases_what_was_held_hands_the_keymap_back_and_fires_removed()
     keyboard.key(0, EVDEV_LEFT_SHIFT, PRESSED);
     client.roundtrip(&mut session.server).unwrap();
     assert_eq!(virtual_devices_listed(&mut session), 1);
-    drop(keyboard);
-    drop(client);
+    session.server.disconnect(client);
     session.turn_until("removed ~= nil");
     app.roundtrip(&mut session.server).unwrap();
     assert_eq!(virtual_devices_listed(&mut session), 0);

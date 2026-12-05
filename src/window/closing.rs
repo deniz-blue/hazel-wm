@@ -300,9 +300,7 @@ mod tests {
         let picture = Rc::new(RefCell::new(Drawable::Window(DrawableWindow::new(Some(window)))));
         server.hazel.compositor.drawing.add(&DrawableParent::Output(output.downgrade()), picture.clone()).unwrap();
 
-        drop(client);
-        server.turn();
-        server.turn();
+        server.disconnect(client);
 
         let Drawable::Window(picture) = &*picture.borrow() else { unreachable!() };
         let frame = picture.closed_frame.as_ref().expect("a last frame");

@@ -33,8 +33,8 @@ fn the_id_of_a_gone_object_finds_nothing_and_is_not_given_out_again() {
     session.run(HANDLES);
     session.run(REMEMBER_IDS);
     session.run("held = { window = window(), layer = layer(), device = device() }");
-    drop(window);
-    drop(layer);
+    session.server.disconnect(window);
+    session.server.disconnect(layer);
     session.server.unplug_keyboard_and_pointer();
     session.turn_until("held.window.data == nil and held.layer.data == nil");
     let _window = session.client_with_window();

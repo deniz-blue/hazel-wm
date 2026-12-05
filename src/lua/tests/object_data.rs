@@ -56,8 +56,8 @@ fn data_dies_with_its_window_and_layer_after_their_closed_handlers() {
         held.layer:on("closed", function(closing) closing.data.seen = true; wm.data.layer_seen = closing.data.seen end)
         "#,
     );
-    drop(window);
-    drop(layer);
+    session.server.disconnect(window);
+    session.server.disconnect(layer);
     session.turn_until("held.window.data == nil and held.layer.data == nil");
     session.run(r#"assert(wm.data.window_mark == "window" and wm.data.layer_seen)"#);
 }
@@ -178,7 +178,7 @@ fn references_to_objects_survive_a_reload_and_read_nil_once_they_are_gone() {
         held = { first = first, second = second }
         ",
     );
-    drop(second);
+    session.server.disconnect(second);
     session.turn_until("held.second.data == nil");
     session.reload();
     session.run("assert(wm.data.windows[1] ~= nil and wm.data.windows[2] == nil); assert(wm.data.windows[1].data.partner == nil)");
@@ -269,7 +269,7 @@ fn a_carried_drawable_outlives_its_window_without_a_list_and_a_picture_of_a_gone
         wm.drawables:add(wm.data.picture)
         ",
     );
-    drop(window);
+    session.server.disconnect(window);
     session.turn_until("held.data == nil");
     session.run("held.drawables:add(wm.data.badge)");
     session.reload();
@@ -319,7 +319,7 @@ fn a_carried_drawable_stays_on_a_window_that_is_still_animating_closed() {
         held:on("closed", function(closing) closing.box.opacity = Animated.tween(0, 60000) end)
         "#,
     );
-    drop(window);
+    session.server.disconnect(window);
     session.turn_until("held.data == nil");
     session.reload();
     assert_eq!(session.server.hazel.compositor.closing_windows.windows.len(), 1);
