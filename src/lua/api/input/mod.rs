@@ -21,12 +21,12 @@ use crate::{
             layers::Layer as LuaLayer,
             metamethods::add_text_metamethods,
             unknown_fields::add_unknown_field_errors,
-            window::Window as LuaWindow,
         },
         event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    window::lua::Window as LuaWindow,
 };
 
 const INPUT_EVENTS: EventList = EventList::only(&[

@@ -23,7 +23,8 @@ use crate::{
         plain_or_animated::PlainOrAnimated,
     },
     geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
-    lua::api::{named_values::name_of, window::Window as LuaWindow},
+    lua::api::named_values::name_of,
+    window::lua::Window as LuaWindow,
 };
 
 pub struct DrawableField {

@@ -15,19 +15,17 @@ use smithay::{
 };
 
 use crate::{
-    core::{
-        compositor::HazelCompositor,
-        window::{
-            closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
-            stacking::RelativeToTopLayer,
-        },
-    },
+    core::compositor::HazelCompositor,
     drawing::elements::physical_area,
     output::view::OutputView,
     render::{
         blur::{BlurRequest, SurfaceTreePlacement},
         corner_cutout::CornerCutout,
         elements::{HazelElement, HazelRenderer},
+    },
+    window::{
+        closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
+        stacking::RelativeToTopLayer,
     },
 };
 

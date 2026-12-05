@@ -9,15 +9,13 @@ use crate::{
         animated::{Animated, Motion},
         value::Value,
     },
-    core::{
-        compositor::HazelCompositor,
-        window::{
-            properties::{point_in_window, window_properties},
-            shell_window::ShellWindow,
-            stacking::RelativeToTopLayer,
-        },
-    },
+    core::compositor::HazelCompositor,
     render::corner_cutout::CornerRadius,
+    window::{
+        properties::{point_in_window, window_properties},
+        shell_window::ShellWindow,
+        stacking::RelativeToTopLayer,
+    },
 };
 
 impl HazelCompositor {

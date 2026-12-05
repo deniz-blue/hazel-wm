@@ -34,12 +34,10 @@ pub mod layer_properties;
 pub mod locking;
 pub mod lua_errors;
 pub mod lua_loading;
-pub mod popups;
 pub mod presentation;
 pub mod protocol_states;
 pub mod session_lock;
 pub mod shown_on_output;
-pub mod window;
 
 pub struct Hazel {
     pub start_time: Instant,

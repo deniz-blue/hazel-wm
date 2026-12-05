@@ -20,7 +20,6 @@ use crate::{
             list::{LIST_CONSTRUCTORS, create_list_constructor},
             name_set::{NameSet, SET_CONSTRUCTORS},
             timers,
-            window::events::WindowListeners,
             wm::Wm,
         },
         callback_errors::LuaErrorReporter,
@@ -30,6 +29,7 @@ use crate::{
         typedefs::typed_registration::{set_constructor, set_typed_global},
     },
     processes,
+    window::lua::events::WindowListeners,
 };
 
 pub struct HazelLua {

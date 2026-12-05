@@ -24,10 +24,10 @@ use crate::{
             metamethods::add_text_metamethods,
             name_set::{add_set_fields, add_set_methods},
             unknown_fields::add_unknown_field_errors,
-            window::Window as LuaWindow,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    window::lua::Window as LuaWindow,
 };
 
 pub struct Pointer(pub PointerHandle<Hazel>);

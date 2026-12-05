@@ -7,8 +7,11 @@ use smithay::{
 
 use crate::{
     animation::{animated::Animated, value::Value},
-    core::{Hazel, input::pointer_grab::holds_exclusive_grab, window::shell_window::ShellWindow},
-    lua::api::window::{Window as LuaWindow, requests::WindowDragRequest},
+    core::{Hazel, input::pointer_grab::holds_exclusive_grab},
+    window::{
+        lua::{Window as LuaWindow, requests::WindowDragRequest},
+        shell_window::ShellWindow,
+    },
 };
 
 pub const fn resize_edge_name(edges: ResizeEdge) -> &'static str {

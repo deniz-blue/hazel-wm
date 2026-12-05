@@ -1,12 +1,10 @@
 use smithay::desktop::Window;
 
 use crate::{
-    core::{
-        Hazel,
-        window::{closing::ClosingWindow, properties::window_properties},
-    },
+    core::Hazel,
     drawing::window_picture::ClosedWindowFrame,
-    lua::{api::window::Window as LuaWindow, object_data::DataOwner},
+    lua::object_data::DataOwner,
+    window::{closing::ClosingWindow, lua::Window as LuaWindow, properties::window_properties},
 };
 
 impl Hazel {

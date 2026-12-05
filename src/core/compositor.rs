@@ -31,10 +31,10 @@ use crate::{
         lua_errors::{LuaErrorBoxes, SharedLuaErrors},
         protocol_states::ProtocolStates,
         session_lock::SessionLock,
-        window::closing::ClosingWindows,
     },
     drawing::{Drawing, pixels::Color},
     render::{backdrop::Backdrop, blur::Blur},
+    window::closing::ClosingWindows,
 };
 
 const DEFAULT_BACKDROP_COLOR: Color = [26.0 / 255.0, 26.0 / 255.0, 26.0 / 255.0, 1.0];

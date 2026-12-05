@@ -3,7 +3,8 @@ use smithay::desktop::Window;
 
 use crate::{
     core::Hazel,
-    lua::{api::window::Window as LuaWindow, event_handler::ListenersById, event_list::EventList},
+    lua::{event_handler::ListenersById, event_list::EventList},
+    window::lua::Window as LuaWindow,
 };
 
 pub const WINDOW_EVENTS: EventList = EventList::only(&[

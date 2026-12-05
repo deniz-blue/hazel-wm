@@ -4,13 +4,13 @@ use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
-    core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error, window::mapping::is_mapped},
+    core::{Hazel, handlers::layer_shell::layer_has_content, lua_errors::first_line_of_lua_error},
     drawing::{
         drawable::{Drawable, DrawableParent},
         store::{ParentDrawables, SharedDrawable},
     },
     lua::{
-        api::{layers::Layer as LuaLayer, window::Window as LuaWindow},
+        api::layers::Layer as LuaLayer,
         compositor_dir::{CompositorDirWatch, ConfigNotFound, compositor_dir},
         object_data::DataOwner,
         reload_snapshot::{LeftOutData, ReloadSnapshot},
@@ -18,6 +18,7 @@ use crate::{
     },
     output::lua::Output as LuaOutput,
     stall_log::{self, Work},
+    window::{lua::Window as LuaWindow, mapping::is_mapped},
 };
 
 struct DrawablesBeforeReload {

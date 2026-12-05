@@ -15,8 +15,9 @@ use smithay::{
 use tracing::{error, info};
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor, window::shell_window::ShellWindow},
+    core::{Hazel, compositor::HazelCompositor},
     output::lua::Output as LuaOutput,
+    window::shell_window::ShellWindow,
 };
 
 impl XdgShellHandler for Hazel {

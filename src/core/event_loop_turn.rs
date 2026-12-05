@@ -1,8 +1,9 @@
 use std::time::Duration;
 
 use crate::{
-    core::{GlobalHazel, Hazel, window::shell_window::ShellWindow},
+    core::{GlobalHazel, Hazel},
     stall_log::{self, Work},
+    window::shell_window::ShellWindow,
 };
 
 pub const LONGEST_WAIT_FOR_EVENTS: Duration = Duration::from_millis(20);

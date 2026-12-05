@@ -14,12 +14,12 @@ use crate::{
         api::{
             input::{devices::LuaInputDevice, seats::Seat as LuaSeat},
             layers::Layer as LuaLayer,
-            window::Window as LuaWindow,
         },
         typedefs::typed_registration::TypedFields,
     },
     output::lua::Output as LuaOutput,
     processes::lua::LuaProcess,
+    window::lua::Window as LuaWindow,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]

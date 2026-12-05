@@ -5,10 +5,13 @@ use smithay::{
     wayland::compositor::{CompositorClientState, CompositorHandler, CompositorState, get_parent, is_sync_subsurface},
 };
 
-use crate::core::{
-    Hazel,
-    client_state::{compositor_client_state, surface_created},
-    handlers::{layer_shell, xdg_shell},
+use crate::{
+    core::{
+        Hazel,
+        client_state::{compositor_client_state, surface_created},
+        handlers::layer_shell,
+    },
+    window::xdg_shell,
 };
 
 impl CompositorHandler for Hazel {

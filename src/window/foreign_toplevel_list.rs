@@ -3,8 +3,8 @@ use smithay::{
     wayland::foreign_toplevel_list::{ForeignToplevelListHandler, ForeignToplevelListState},
 };
 
-use crate::core::{
-    Hazel,
+use crate::{
+    core::Hazel,
     window::{mapping::is_mapped, shell_window::ShellWindow},
 };
 

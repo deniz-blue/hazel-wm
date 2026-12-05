@@ -5,8 +5,9 @@ use smithay::{
 };
 
 use crate::{
-    core::{Hazel, compositor::HazelCompositor, window::shell_window::ShellWindow},
+    core::{Hazel, compositor::HazelCompositor},
     drawing::drawable::DrawableParent,
+    window::shell_window::ShellWindow,
 };
 
 impl HazelCompositor {

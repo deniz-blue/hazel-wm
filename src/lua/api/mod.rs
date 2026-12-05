@@ -11,5 +11,4 @@ pub mod readonly_list;
 pub mod session_lock;
 pub mod timers;
 pub mod unknown_fields;
-pub mod window;
 pub mod wm;

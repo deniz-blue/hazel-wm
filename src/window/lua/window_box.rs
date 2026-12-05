@@ -7,11 +7,11 @@ use crate::{
         lua::{LuaAnimated, values::animated_from_lua},
         value::{Value, ValueKind},
     },
-    core::window::properties::window_properties,
     lua::{
-        api::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, window::Window as LuaWindow},
+        api::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    window::{lua::Window as LuaWindow, properties::window_properties},
     with_hazel,
 };
 

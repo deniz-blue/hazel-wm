@@ -5,7 +5,7 @@ use smithay::{
     utils::{Logical, Rectangle},
 };
 
-use crate::core::{compositor::HazelCompositor, window::shell_window::ShellWindow};
+use crate::{core::compositor::HazelCompositor, window::shell_window::ShellWindow};
 
 impl HazelCompositor {
     pub fn output_of_window(&self, window: &Window) -> Option<Output> {

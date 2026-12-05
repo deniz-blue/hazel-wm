@@ -8,11 +8,10 @@ use smithay::{
 use crate::{
     core::{GlobalHazel, Hazel},
     lua::{
-        api::{
-            input::pointer::Pointer as LuaPointer, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors, window::Window as LuaWindow,
-        },
+        api::{input::pointer::Pointer as LuaPointer, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    window::lua::Window as LuaWindow,
 };
 
 pub struct PointerConstraint {

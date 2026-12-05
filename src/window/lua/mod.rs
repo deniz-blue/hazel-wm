@@ -10,10 +10,7 @@ use smithay::{desktop, reexports::wayland_protocols::xdg::decoration::zv1::serve
 
 use crate::{
     animation::{animated::Animated, lua::values::animated_from_lua, value::ValueKind},
-    core::{
-        GlobalHazel,
-        window::{mapping::is_mapped, shell_window::ShellWindow},
-    },
+    core::GlobalHazel,
     drawing::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},
@@ -26,17 +23,21 @@ use crate::{
             metamethods::{add_equality_by_value, add_text_metamethods},
             readonly_list::add_readonly_list_methods,
             unknown_fields::add_unknown_field_errors,
-            window::{
-                events::{WINDOW_EVENTS, WindowListeners},
-                states::WindowStates,
-                window_box::WindowBox,
-            },
         },
         event_handler::LuaEventHandler,
         event_list::EventList,
         ext::clone_from_userdata,
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
+    },
+    window::{
+        lua::{
+            events::{WINDOW_EVENTS, WindowListeners},
+            states::WindowStates,
+            window_box::WindowBox,
+        },
+        mapping::is_mapped,
+        shell_window::ShellWindow,
     },
     with_hazel,
 };

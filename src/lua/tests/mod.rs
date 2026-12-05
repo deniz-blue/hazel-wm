@@ -12,11 +12,8 @@ mod lock_keys;
 mod object_data;
 mod pointer_constraints;
 pub mod session;
-mod size_configures;
 mod synthetic_input;
 pub mod virtual_input;
-mod window_drags;
-mod xdg_foreign;
 
 pub fn lua_with_points_and_rects() -> Lua {
     let lua = Lua::new();

@@ -4,8 +4,8 @@ use wayland_client::protocol::wl_surface::WlSurface;
 use wayland_protocols::xdg::shell::client::xdg_surface::XdgSurface;
 
 use crate::core::headless_session::TestConnection;
-use crate::core::window::size_configures::UNANSWERED_SIZE_TIMEOUT;
 use crate::lua::tests::session::{HANDLES, Session};
+use crate::window::size_configures::UNANSWERED_SIZE_TIMEOUT;
 
 struct App {
     session: Session,

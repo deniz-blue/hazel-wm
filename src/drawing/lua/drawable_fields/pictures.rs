@@ -7,7 +7,8 @@ use crate::{
         image::{DecodedImage, ImageFit},
         image_cache::ImageCache,
     },
-    lua::{api::window::Window as LuaWindow, compositor_dir::compositor_dir},
+    lua::compositor_dir::compositor_dir,
+    window::lua::Window as LuaWindow,
 };
 
 pub const IMAGE_FITS: [(&str, ImageFit); 3] = [("stretch", ImageFit::Stretch), ("contain", ImageFit::Contain), ("cover", ImageFit::Cover)];

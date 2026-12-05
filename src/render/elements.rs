@@ -16,7 +16,7 @@ use smithay::{
 };
 
 use crate::{
-    core::{compositor::HazelCompositor, window::stacking::RelativeToTopLayer},
+    core::compositor::HazelCompositor,
     drawing::{pixels::Color, window_picture::PictureElement},
     render::{
         blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
@@ -24,6 +24,7 @@ use crate::{
         gles_backed::GlesBackedRenderer,
         zoomed_element::ZoomedElement,
     },
+    window::stacking::RelativeToTopLayer,
 };
 
 pub trait HazelRenderer: ImportAll + ImportMem + GlesBackedRenderer {}

@@ -2,16 +2,16 @@ use mlua::UserData;
 use smithay::{input::pointer::PointerHandle, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel::ResizeEdge};
 
 use crate::{
-    core::{Hazel, window::drag::resize_edge_name},
+    core::Hazel,
     lua::{
         api::{
             input::{events::PreventableDefault, pointer::Pointer as LuaPointer},
             metamethods::add_text_metamethods,
             unknown_fields::add_unknown_field_errors,
-            window::Window as LuaWindow,
         },
         typedefs::typed_registration::{TypedFields, TypedMethods},
     },
+    window::{drag::resize_edge_name, lua::Window as LuaWindow},
 };
 
 #[derive(Clone)]

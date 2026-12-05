@@ -12,8 +12,8 @@ use smithay::{
     wayland::compositor::{BufferAssignment, SurfaceAttributes, TraversalAction, get_parent, with_states, with_surface_tree_downward},
 };
 
-use crate::core::{
-    compositor::HazelCompositor,
+use crate::{
+    core::compositor::HazelCompositor,
     window::{properties::window_properties, shell_window::ShellWindow},
 };
 

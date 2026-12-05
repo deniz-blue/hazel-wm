@@ -14,7 +14,7 @@ use crate::{
     lua::{
         api::{
             field_setter::add_field_setter, input::Input, layers::LayerList, metamethods::add_text_metamethods, session_lock::SessionLock, timers::LuaTimers,
-            unknown_fields::add_unknown_field_errors, window::WindowList,
+            unknown_fields::add_unknown_field_errors,
         },
         compositor_dir::config_dir,
         event_handler::LuaEventHandler,
@@ -25,6 +25,7 @@ use crate::{
     output::lua::OutputList,
     processes::{import_environment, is_valid_name, lua::observers::ProcessObservers},
     render::{blur::LARGEST_BLUR_RADIUS, lua::add_backdrop_color_field},
+    window::lua::WindowList,
 };
 
 pub const DATA_REGISTRY_KEY: &str = "hazel.data";

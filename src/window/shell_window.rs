@@ -14,7 +14,7 @@ use smithay::{
     },
 };
 
-use crate::core::window::size_configures;
+use crate::window::size_configures;
 
 #[derive(Default)]
 struct LastShellNames {

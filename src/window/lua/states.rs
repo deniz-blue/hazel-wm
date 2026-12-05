@@ -2,7 +2,6 @@ use mlua::UserData;
 use smithay::{desktop::Window, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel};
 
 use crate::{
-    core::window::shell_window::ShellWindow,
     lua::{
         api::{
             name_set::{add_set_fields, add_set_methods},
@@ -11,6 +10,7 @@ use crate::{
         },
         typedefs::typed_registration::TypedMethods,
     },
+    window::shell_window::ShellWindow,
 };
 
 pub struct WindowStates(pub Window);

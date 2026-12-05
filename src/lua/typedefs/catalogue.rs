@@ -36,12 +36,6 @@ use crate::{
             readonly_list::readonly_list_base_class,
             session_lock::{LockSurface, SessionLock},
             timers::Timer,
-            window::{
-                Window, WindowList,
-                requests::WindowDragRequest,
-                states::{WINDOW_STATES, WindowStates},
-                window_box::WindowBox,
-            },
             wm::Wm,
         },
         instruction_budget::OVERRUN_INFO,
@@ -57,6 +51,12 @@ use crate::{
         modes::{OUTPUT_MODE, TRANSFORMS},
     },
     processes::lua::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
+    window::lua::{
+        Window, WindowList,
+        requests::WindowDragRequest,
+        states::{WINDOW_STATES, WindowStates},
+        window_box::WindowBox,
+    },
 };
 
 pub struct UserdataClass {
