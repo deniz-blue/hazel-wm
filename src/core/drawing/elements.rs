@@ -13,6 +13,7 @@ use super::{drawable::Drawable, image::fit_image, store::ListedDrawable};
 use crate::core::{
     Hazel,
     compositor::HazelCompositor,
+    output::view::OutputView,
     render::{HazelElement, HazelRenderer},
 };
 
@@ -23,7 +24,9 @@ pub struct DrawableElements<R: HazelRenderer> {
 
 pub struct DrawableParentArea {
     pub area: Rectangle<f64, Logical>,
-    output_origin: Point<f64, Logical>,
+    canvas_origin: Point<f64, Logical>,
+    canvas_per_unit: f64,
+    zoom: f64,
     pub output_area: Rectangle<i32, Physical>,
     pub scale: Scale<f64>,
     pub alpha: f32,
@@ -36,12 +39,25 @@ pub fn physical_area(area: Rectangle<f64, Logical>, scale: Scale<f64>) -> Rectan
 }
 
 impl DrawableParentArea {
+    fn on_canvas(output: &Output, view: OutputView, area_from_view_corner: Rectangle<f64, Logical>, alpha: f32) -> Self {
+        let scale = Scale::from(output.current_scale().fractional_scale());
+        let output_area = Rectangle::from_size(view.area.size.to_physical(scale).to_i32_round());
+        Self { area: area_from_view_corner, canvas_origin: view.area.loc, canvas_per_unit: 1.0, zoom: view.zoom(), output_area, scale, alpha }
+    }
+
+    fn on_screen(output: &Output, view: OutputView, area: Rectangle<f64, Logical>) -> Self {
+        let scale = Scale::from(output.current_scale().fractional_scale());
+        let output_area = Rectangle::from_size(view.screen_size.to_f64().to_physical(scale).to_i32_round());
+        Self { area, canvas_origin: view.area.loc, canvas_per_unit: view.zoom().recip(), zoom: 1.0, output_area, scale, alpha: 1.0 }
+    }
+
     pub fn physical(&self, area: Rectangle<f64, Logical>) -> Rectangle<i32, Physical> {
         physical_area(area, self.scale)
     }
 
     pub fn record_drawn_area(&self, drawn_area: &Cell<Option<Rectangle<f64, Logical>>>, area: Rectangle<f64, Logical>) {
-        drawn_area.set(Some(Rectangle::new(area.loc + self.output_origin, area.size)));
+        let on_canvas = Rectangle::new(self.canvas_origin + area.loc.upscale(self.canvas_per_unit), area.size.upscale(self.canvas_per_unit));
+        drawn_area.set(Some(on_canvas));
     }
 }
 
@@ -99,7 +115,8 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        drawables.iter().flat_map(|drawable| self.drawable_elements(renderer, drawable, parent)).collect()
+        let elements = drawables.iter().flat_map(|drawable| self.drawable_elements(renderer, drawable, parent));
+        elements.map(|element| element.zoomed_from_screen_corner(parent.zoom)).collect()
     }
 
     fn elements_in_front_and_behind<R>(&self, renderer: &mut R, drawables: Vec<&ListedDrawable>, parent: &DrawableParentArea) -> DrawableElements<R>
@@ -112,24 +129,15 @@ impl HazelCompositor {
         DrawableElements { in_front: self.elements_of_drawables(renderer, &in_front, parent), behind: self.elements_of_drawables(renderer, &behind, parent) }
     }
 
-    fn output_parent(&self, output: &Output, area: Rectangle<f64, Logical>, alpha: f32) -> Option<DrawableParentArea> {
-        let geometry = self.drawn_output_area(output)?;
-        let scale = Scale::from(output.current_scale().fractional_scale());
-        let output_area = Rectangle::from_size(geometry.size.to_f64().to_physical(scale).to_i32_round());
-        Some(DrawableParentArea { area, output_origin: geometry.loc.to_f64(), output_area, scale, alpha })
-    }
-
     pub fn output_drawable_elements<R>(&self, renderer: &mut R, output: &Output, layer: Layer) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let Some(geometry) = self.drawn_output_area(output) else {
+        let Some(view) = self.drawn_view_of(output) else {
             return vec![];
         };
-        let Some(parent) = self.output_parent(output, Rectangle::from_size(geometry.size.to_f64()), 1.0) else {
-            return vec![];
-        };
+        let parent = DrawableParentArea::on_screen(output, view, Rectangle::from_size(view.screen_size.to_f64()));
         let drawables = self.drawing.on_output(output, layer);
         self.elements_of_drawables(renderer, &drawables, &parent)
     }
@@ -139,12 +147,12 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let origin = self.drawn_output_area(output).map(|geometry| geometry.loc).unwrap_or_default();
-        let area = Rectangle::new(Point::from((-f64::from(origin.x), -f64::from(origin.y))), Size::default());
-        match self.output_parent(output, area, 1.0) {
-            Some(parent) => self.elements_in_front_and_behind(renderer, self.drawing.on_desktop(), &parent),
-            None => DrawableElements { in_front: vec![], behind: vec![] },
-        }
+        let Some(view) = self.drawn_view_of(output) else {
+            return DrawableElements { in_front: vec![], behind: vec![] };
+        };
+        let canvas_origin = Rectangle::new(Point::from((-view.area.loc.x, -view.area.loc.y)), Size::default());
+        let parent = DrawableParentArea::on_canvas(output, view, canvas_origin, 1.0);
+        self.elements_in_front_and_behind(renderer, self.drawing.on_desktop(), &parent)
     }
 
     pub fn cursor_drawable_elements<R>(&self, renderer: &mut R, pointer: &PointerHandle<Hazel>, output: &Output) -> Vec<HazelElement<R>>
@@ -152,12 +160,12 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let origin = self.drawn_output_area(output).map(|geometry| geometry.loc).unwrap_or_default();
-        let area = Rectangle::new(pointer.current_location() - origin.to_f64(), Size::default());
-        match self.output_parent(output, area, 1.0) {
-            Some(parent) => self.elements_of_drawables(renderer, &self.drawing.on_cursor(pointer), &parent),
-            None => vec![],
-        }
+        let Some(view) = self.drawn_view_of(output) else {
+            return vec![];
+        };
+        let at_pointer = Rectangle::new(view.screen_point_of(pointer.current_location()), Size::default());
+        let parent = DrawableParentArea::on_screen(output, view, at_pointer);
+        self.elements_of_drawables(renderer, &self.drawing.on_cursor(pointer), &parent)
     }
 
     pub fn window_drawable_elements<R>(
@@ -172,11 +180,10 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let origin = self.drawn_output_area(output).map(|geometry| geometry.loc).unwrap_or_default();
-        let area = Rectangle::new(drawn.loc - origin.to_f64(), drawn.size);
-        match self.output_parent(output, area, alpha) {
-            Some(parent) => self.elements_in_front_and_behind(renderer, self.drawing.on_window(window), &parent),
-            None => DrawableElements { in_front: vec![], behind: vec![] },
-        }
+        let Some(view) = self.drawn_view_of(output) else {
+            return DrawableElements { in_front: vec![], behind: vec![] };
+        };
+        let parent = DrawableParentArea::on_canvas(output, view, Rectangle::new(drawn.loc - view.area.loc, drawn.size), alpha);
+        self.elements_in_front_and_behind(renderer, self.drawing.on_window(window), &parent)
     }
 }

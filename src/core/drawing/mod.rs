@@ -11,5 +11,6 @@ pub mod prepared;
 pub mod store;
 pub mod text;
 pub mod window_picture;
+pub mod zoomed_element;
 
 pub use store::Drawing;

@@ -1,5 +1,7 @@
+pub mod area;
+mod area_lookups;
 pub mod edid;
-pub mod position;
+pub mod view;
 mod virtual_frames;
 
 use std::{
@@ -97,11 +99,6 @@ impl HazelCompositor {
         let mut outputs = self.all_outputs.clone();
         outputs.sort_by_key(is_output_ignored);
         outputs
-    }
-
-    pub fn does_output_pace_window(&self, output: &Output, window: &smithay::desktop::Window) -> bool {
-        let shown_on = self.space.outputs_for_element(window);
-        shown_on.is_empty() || shown_on.contains(output)
     }
 
     pub fn virtual_outputs(&self) -> Vec<Output> {
@@ -248,6 +245,7 @@ impl Hazel {
     }
 
     pub fn output_geometry_changed(&mut self, output: &Output) {
+        area::reset_area_size_if_screen_changed(output);
         if is_output_ignored(output) {
             return;
         }

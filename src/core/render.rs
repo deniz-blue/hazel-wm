@@ -22,7 +22,7 @@ use crate::core::{
     blur::{BlurElement, BlurRequest, SurfaceTreePlacement},
     compositor::HazelCompositor,
     corner_cutout::CornerCutoutElement,
-    drawing::{pixels::Color, window_picture::PictureElement},
+    drawing::{pixels::Color, window_picture::PictureElement, zoomed_element::ZoomedElement},
     gles_backed::GlesBackedRenderer,
     window::stacking::RelativeToTopLayer,
 };
@@ -44,6 +44,11 @@ smithay::backend::renderer::element::render_elements! {
     PictureSurface=PictureElement<CropRenderElement<RescaleRenderElement<WaylandSurfaceRenderElement<R>>>>,
     PicturePopup=PictureElement<RescaleRenderElement<WaylandSurfaceRenderElement<R>>>,
     PictureSnapshot=PictureElement<CropRenderElement<RescaleRenderElement<TextureRenderElement<<R as RendererSuper>::TextureId>>>>,
+    ZoomedMemory=ZoomedElement<MemoryRenderBufferRenderElement<R>>,
+    ZoomedSolid=ZoomedElement<SolidColorRenderElement>,
+    ZoomedPictureSurface=ZoomedElement<PictureElement<CropRenderElement<RescaleRenderElement<WaylandSurfaceRenderElement<R>>>>>,
+    ZoomedPicturePopup=ZoomedElement<PictureElement<RescaleRenderElement<WaylandSurfaceRenderElement<R>>>>,
+    ZoomedPictureSnapshot=ZoomedElement<PictureElement<CropRenderElement<RescaleRenderElement<TextureRenderElement<<R as RendererSuper>::TextureId>>>>>,
     Blur=BlurElement,
 }
 
@@ -108,7 +113,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let Some(geometry) = self.drawn_output_area(output) else {
+        let Some(view) = self.drawn_view_of(output) else {
             return vec![];
         };
         let scale = Scale::from(output.current_scale().fractional_scale());
@@ -120,7 +125,7 @@ impl HazelCompositor {
             .into_iter()
             .flatten()
             .map(HazelElement::Space)
-            .chain([HazelElement::Solid(self.session_lock.backdrop.element(output, geometry.size, scale, self.frame_clock.now_ms()))])
+            .chain([HazelElement::Solid(self.session_lock.backdrop.element(output, view.screen_size, scale, self.frame_clock.now_ms()))])
             .collect()
     }
 
@@ -159,9 +164,9 @@ impl HazelCompositor {
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Bottom));
         elements.extend(self.layer_elements(renderer, output, Layer::Background));
         elements.extend(self.output_drawable_elements(renderer, output, Layer::Background));
-        if let Some(geometry) = self.drawn_output_area(output) {
+        if let Some(view) = self.drawn_view_of(output) {
             let scale = Scale::from(output.current_scale().fractional_scale());
-            elements.push(HazelElement::Solid(self.backdrop.element(output, geometry.size, scale, self.frame_clock.now_ms())));
+            elements.push(HazelElement::Solid(self.backdrop.element(output, view.screen_size, scale, self.frame_clock.now_ms())));
         }
     }
 

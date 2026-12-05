@@ -58,7 +58,7 @@ local function place(window, rect, output)
 	window.box.position = Animated.spring(Point(x, y), spring)
 	window.box.size = Animated.spring(size, spring)
 	window:request_size(size)
-	local outside = not output.area:contains(Point(x + size.width / 2, y + size.height / 2))
+	local outside = not output.area.target:contains(Point(x + size.width / 2, y + size.height / 2))
 	if outside ~= (window.data.offscreen or false) then
 		window.data.offscreen = outside
 		window.box.opacity = Animated.tween(outside and 0 or 1, 150)
@@ -338,7 +338,7 @@ local function place(window, rect, output)
 	window.box.position = Animated.spring(Point(x, y), spring)
 	window.box.size = Animated.spring(size, spring)
 	window:request_size(size)
-	local outside = not output.area:contains(Point(x + size.width / 2, y + size.height / 2))
+	local outside = not output.area.target:contains(Point(x + size.width / 2, y + size.height / 2))
 	if outside ~= (window.data.offscreen or false) then
 		window.data.offscreen = outside
 		window.box.opacity = Animated.tween(outside and 0 or 1, 150)

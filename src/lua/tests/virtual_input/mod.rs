@@ -76,7 +76,7 @@ fn tap(keyboard: &ZwpVirtualKeyboardV1, key: u32) {
     keyboard.key(0, key, RELEASED);
 }
 
-fn virtual_pointer(client: &mut TestConnection, output: Option<usize>) -> ZwlrVirtualPointerV1 {
+pub(super) fn virtual_pointer(client: &mut TestConnection, output: Option<usize>) -> ZwlrVirtualPointerV1 {
     let manager: ZwlrVirtualPointerManagerV1 = client.bind();
     match output {
         Some(index) => {

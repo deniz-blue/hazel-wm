@@ -163,7 +163,7 @@ fn the_example_map_moves_windows_between_outputs() {
             return point * camera.scale + Point(camera.x, camera.y)
         end
         moved = focused()
-        local target = wm.outputs:name('virt-2').area
+        local target = wm.outputs:name('virt-2').area.target
         drag(on_map(desktop.arrange.drawn_rect(moved):center()), on_map(target:center()))
         assert(desktop.arrange.output_of(moved).name == 'virt-2', desktop.arrange.output_of(moved).name)
     ",

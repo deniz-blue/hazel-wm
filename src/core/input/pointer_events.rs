@@ -16,7 +16,6 @@ use crate::{
         Hazel,
         focus::FocusTarget,
         input::{
-            pointer::PointerAbsoluteMapping,
             pointer_constraints::{ConstraintEffect, clamp_to},
             scroll::Scroll,
         },
@@ -110,6 +109,7 @@ impl Hazel {
         delta_unaccel: Point<f64, Logical>,
         utime: u64,
     ) -> std::result::Result<(), Box<dyn StdError>> {
+        let zoom = self.compositor.drawn_view_showing(pointer.current_location()).map_or(1.0, |view| view.zoom());
         self.send_pointer_motion(PointerMoveEvent {
             common: self.compositor.pointer_event_common(pointer, device),
             pointer: pointer.clone(),
@@ -118,7 +118,7 @@ impl Hazel {
             delta,
             delta_unaccel,
             output_position: None,
-            position: pointer.current_location() + delta,
+            position: pointer.current_location() + delta.downscale(zoom),
         })
     }
 
@@ -190,26 +190,13 @@ impl Hazel {
         let previous_output_position =
             self.compositor.pointers.get(&pointer_handle).map_or_else(|| pointer_handle.current_location(), |s| s.previous_absolute_position);
 
-        let mapping = self.compositor.pointers.get(&pointer_handle).map_or(&PointerAbsoluteMapping::FirstContainingOutput, |s| &s.absolute_mapping);
-
-        let coordinate_space = match mapping {
-            PointerAbsoluteMapping::FirstContainingOutput => self
-                .compositor
-                .space
-                .output_under(pointer_handle.current_location())
-                .next()
-                .or_else(|| self.compositor.space.outputs().next())
-                .and_then(|o| self.compositor.drawn_output_area(o))
-                .unwrap_or_default(),
-
-            PointerAbsoluteMapping::Output(output) => self.compositor.drawn_output_area(output).unwrap_or_default(),
-
-            PointerAbsoluteMapping::Space(rect) => *rect,
+        let Some(view) = self.compositor.view_mapped_by_absolute_pointer(&pointer_handle) else {
+            return Ok(());
         };
 
         let serial = SERIAL_COUNTER.next_serial();
-        let location_output = event.position_transformed(coordinate_space.size);
-        let location = location_output + coordinate_space.loc.to_f64();
+        let location_output = event.position_transformed(view.screen_size);
+        let location = view.canvas_point_at(location_output);
         let utime = event.time();
 
         let delta = location_output - previous_output_position;

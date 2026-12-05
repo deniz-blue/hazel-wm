@@ -181,7 +181,7 @@ end
 function windower.snap_zone(point)
 	local output = wm.outputs:under(point)[1]
 	if not output then return nil end
-	local area = output.area
+	local area = output.area.target
 	local right, bottom = area.x + area.width - 1, area.y + area.height - 1
 	local high, low = point.y < area.y + SNAP_CORNER, point.y > bottom - SNAP_CORNER
 	local zone

@@ -1,3 +1,4 @@
+mod area;
 pub mod modes;
 pub mod properties;
 
@@ -7,22 +8,17 @@ use smithay::output::{Mode, WeakOutput};
 use crate::{
     core::{
         GlobalHazel,
-        animation::{
-            animated::Animated,
-            value::{Value as AnimatableValue, ValueKind},
-        },
         drawing::drawable::DrawableParent,
-        output::{check_output_scale, is_output_ignored, is_output_powered, position::output_position_animation_of},
+        output::{check_output_scale, is_output_ignored, is_output_powered},
     },
     lua::{
         api::{
-            anim::LuaAnimated,
-            anim_values::animated_from_lua,
             drawables::{DrawableList, replace_drawables},
             field_setter::add_field_setter,
             geometry::{LuaPoint, LuaRect, LuaSize},
             metamethods::{add_equality_by_value, add_text_metamethods},
             output::{
+                area::add_area_fields,
                 modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
                 properties::properties_table,
             },
@@ -59,7 +55,7 @@ impl UserData for OutputList {
 
         methods.add_typed_method("under(point: Point): Output[]", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| {
-                let outputs: Vec<_> = hazel.compositor.space.output_under(point.0).map(|o| Output(o.downgrade())).collect();
+                let outputs: Vec<_> = hazel.compositor.outputs_whose_area_contains(point.0).into_iter().map(Output::new).collect();
                 Ok(outputs)
             })
         });
@@ -142,23 +138,11 @@ impl Output {
         Ok(())
     }
 
-    fn position(&self) -> Option<LuaAnimated> {
-        let output = self.0.upgrade()?;
-        Some(LuaAnimated::settled_or(output_position_animation_of(&output), AnimatableValue::point(output.current_location().to_f64())))
-    }
-
     fn usable_area(&self) -> mlua::Result<Option<LuaRect>> {
         let Some(output) = self.0.upgrade() else {
             return Ok(None);
         };
         GlobalHazel::with(|hazel| hazel.compositor.usable_area(&output).map(|area| LuaRect(area.to_f64())))
-    }
-
-    fn area(&self) -> mlua::Result<Option<LuaRect>> {
-        let Some(output) = self.0.upgrade() else {
-            return Ok(None);
-        };
-        GlobalHazel::with(|hazel| hazel.compositor.space.output_geometry(&output).map(|area| LuaRect(area.to_f64())))
     }
 
     fn scale(&self) -> Option<f64> {
@@ -182,16 +166,6 @@ impl Output {
         };
         GlobalHazel::with(|hazel| set(hazel, &output))
     }
-
-    fn set_position(&self, position: Animated) -> mlua::Result<()> {
-        let Some(output) = self.0.upgrade() else {
-            return Ok(());
-        };
-        GlobalHazel::try_with(|hazel| {
-            hazel.animate_output_position(&output, position);
-            Ok(())
-        })
-    }
 }
 
 impl mlua::FromLua for Output {
@@ -203,12 +177,9 @@ impl mlua::FromLua for Output {
 impl UserData for Output {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         add_data_field(fields, "data: table # kept through reloads; nil once the output is gone", |this: &Self| DataOwner::Output(this.0.clone()));
-        fields.add_typed_field("area: Rect # nil once the output is gone", |_, this| this.area());
+        add_area_fields(fields);
         fields.add_typed_field("modes: OutputMode[]", |lua, this| mode_list(lua, this.modes()));
-        fields.add_typed_field("size: Size # nil once the output is gone", |_, this| Ok(this.current_mode().map(|mode| LuaSize::of(mode.mode.size))));
         fields.add_typed_field("name: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.name())));
-        fields.add_typed_field("position: AnimatedOr<Point> # nil once the output is gone", |_, this| Ok(this.position()));
-        add_field_setter(fields, "position", |_, this, value: mlua::Value| this.set_position(animated_from_lua(&value, Some(ValueKind::Point))?));
         fields.add_typed_field("scale: number # nil once the output is gone", |_, this| Ok(this.scale()));
         add_field_setter(fields, "scale", |_, this, scale: f64| this.set_scale(scale));
         fields.add_typed_field("mode: OutputMode?", |_, this| Ok(this.current_mode()));
@@ -251,9 +222,13 @@ impl UserData for Output {
 
 #[cfg(test)]
 mod tests {
-    use smithay::output::{PhysicalProperties, Subpixel};
+    use smithay::{
+        output::{PhysicalProperties, Subpixel},
+        utils::{Rectangle, Size},
+    };
 
     use super::*;
+    use crate::core::animation::{animated::Animated, value::Value as AnimatableValue};
 
     fn removed_output() -> Output {
         let output = smithay::output::Output::new(
@@ -270,7 +245,7 @@ mod tests {
         assert_eq!(handle.description(), None);
         assert!(handle.current_mode().is_none());
         assert!(handle.modes().is_empty());
-        assert!(handle.position().is_none());
+        assert!(handle.size().is_none());
         assert_eq!(handle.scale(), None);
         assert!(matches!(handle.usable_area(), Ok(None)));
         assert!(matches!(handle.area(), Ok(None)));
@@ -282,6 +257,7 @@ mod tests {
         assert!(handle.set_mode(Mode { size: (800, 600).into(), refresh: 60000 }).is_ok());
         assert!(handle.set_transform("90").is_ok());
         assert!(handle.set_scale(2.0).is_ok());
-        assert!(handle.set_position(Animated::fixed(AnimatableValue::point(smithay::utils::Point::from((1.0, 2.0))))).is_ok());
+        let area = Rectangle::from_size(Size::from((800.0, 600.0)));
+        assert!(handle.set_area(Animated::fixed(AnimatableValue::rect(area))).is_ok());
     }
 }

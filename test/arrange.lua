@@ -263,7 +263,7 @@ function arrange.refresh(output, animated)
 		local entry = arrange.entry(window)
 		if entry and entry.output == output and not entry.minimized then
 			if entry.fullscreen then
-				place(window, "fullscreen", output.area, animated)
+				place(window, "fullscreen", Rect(output.area.target.position, output.size), animated)
 			elseif entry.transient then
 				place_transient(window, animated)
 			end
@@ -417,7 +417,7 @@ function arrange.move_to_output(window, output, position)
 	if from ~= output then
 		if from then
 			remove_value(arrange.output_state(from).order, window)
-			if entry.floating then entry.floating = entry.floating + offset_between(from.area, output.area) end
+			if entry.floating then entry.floating = entry.floating + offset_between(from.area.target, output.area.target) end
 		end
 		if not entry.transient then table.insert(arrange.output_state(output).order, window) end
 		entry.output = output
@@ -572,14 +572,14 @@ end
 
 wm.outputs:on("added", function(output)
 	local state = arrange.output_state(output)
-	state.area = output.area
+	state.area = output.area.target
 	if ready then adopt_homeless_windows(output) end
 	arrange.refresh(output)
 end)
 
 wm.outputs:on("changed", function(output)
 	local state = arrange.output_state(output)
-	local area = output.area
+	local area = output.area.target
 	if state.area then
 		local offset = offset_between(state.area, area)
 		for _, window in ipairs(wm.windows:to_list()) do

@@ -41,7 +41,7 @@ A new size, subtracting each side.
 **Errors** when either side would go below 0.
 
 ```lua
-local inner = output.area.size - Size(16, 16)
+local inner = output.size - Size(16, 16)
 ```
 
 ### `size * number -> Size` {#multiply}

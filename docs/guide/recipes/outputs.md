@@ -27,8 +27,8 @@ local function set_up_output(output)
 	if not wanted then return end
 	if wanted.mode then output.mode = wanted.mode end
 	if wanted.scale then output.scale = wanted.scale end
-	if wanted.position then output.position = wanted.position end
 	if wanted.transform then output.transform = wanted.transform end
+	if wanted.position then output.area = Rect(wanted.position, output.size) end
 end
 
 wm.outputs:on("added", set_up_output)
@@ -77,7 +77,7 @@ end
 for key, step in pairs({ comma = -1, period = 1 }) do
 	bind(Modifiers(mod), key, function()
 		local target = output_after(current_output(), step)
-		local center = target.area:center()
+		local center = target.area.target:center()
 		local pointer = seat() and seat().pointer
 		if pointer then pointer:move(center) end
 		local window = wm.windows:under(center)
@@ -88,7 +88,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		if not window then return end
 		local source = output_of(window)
 		local target = output_after(source, step)
-		local from, to = source.area, target.area
+		local from, to = source.area.target, target.area.target
 		window.box.position = window.box.position.target - from.position + to.position
 		if wm.data.tiling then window.data.output_name = target.name end
 		wm:emit("arrange")
@@ -104,7 +104,7 @@ Windows on an unplugged monitor would stay where it was, out of reach. This move
 wm.outputs:on("removed", function(removed)
 	local fallback = wm.outputs:find(function(output) return output ~= removed and output.area ~= nil end)
 	if not fallback then return end
-	local from, to = removed.area, fallback.area
+	local from, to = removed.area.target, fallback.area.target
 	for _, window in ipairs(wm.windows:to_list()) do
 		if from:contains(window.box.position.target) then
 			window.box.position = window.box.position.target - from.position + to.position
@@ -128,8 +128,8 @@ local function set_up_output(output)
 	if not wanted then return end
 	if wanted.mode then output.mode = wanted.mode end
 	if wanted.scale then output.scale = wanted.scale end
-	if wanted.position then output.position = wanted.position end
 	if wanted.transform then output.transform = wanted.transform end
+	if wanted.position then output.area = Rect(wanted.position, output.size) end
 end
 
 wm.outputs:on("added", set_up_output)
@@ -150,7 +150,7 @@ end
 for key, step in pairs({ comma = -1, period = 1 }) do
 	bind(Modifiers(mod), key, function()
 		local target = output_after(current_output(), step)
-		local center = target.area:center()
+		local center = target.area.target:center()
 		local pointer = seat() and seat().pointer
 		if pointer then pointer:move(center) end
 		local window = wm.windows:under(center)
@@ -161,7 +161,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		if not window then return end
 		local source = output_of(window)
 		local target = output_after(source, step)
-		local from, to = source.area, target.area
+		local from, to = source.area.target, target.area.target
 		window.box.position = window.box.position.target - from.position + to.position
 		if wm.data.tiling then window.data.output_name = target.name end
 		wm:emit("arrange")
@@ -171,7 +171,7 @@ end
 wm.outputs:on("removed", function(removed)
 	local fallback = wm.outputs:find(function(output) return output ~= removed and output.area ~= nil end)
 	if not fallback then return end
-	local from, to = removed.area, fallback.area
+	local from, to = removed.area.target, fallback.area.target
 	for _, window in ipairs(wm.windows:to_list()) do
 		if from:contains(window.box.position.target) then
 			window.box.position = window.box.position.target - from.position + to.position

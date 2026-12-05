@@ -913,11 +913,10 @@ function MouseButtonSet:to_list() end
 
 ---@class Output
 ---@field data table kept through reloads; nil once the output is gone
----@field area Rect nil once the output is gone
----@field modes OutputMode[]
+---@field area AnimatedOr<Rect> nil once the output is gone or ignored
 ---@field size Size nil once the output is gone
+---@field modes OutputMode[]
 ---@field name string nil once the output is gone
----@field position AnimatedOr<Point> nil once the output is gone
 ---@field scale number nil once the output is gone
 ---@field mode OutputMode?
 ---@field transform OutputTransform nil once the output is gone

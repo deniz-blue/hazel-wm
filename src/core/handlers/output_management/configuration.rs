@@ -179,7 +179,7 @@ impl Hazel {
             if let Some(position) = changes.position
                 && output.current_location() != position
             {
-                self.set_output_position(output, position);
+                self.set_output_corner(output, position);
             }
         }
         for planned in plan.iter().filter(|planned| planned.enabled_with.is_none()) {

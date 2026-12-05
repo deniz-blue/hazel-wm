@@ -123,12 +123,11 @@ impl UserData for LayerList {
         methods.add_typed_method("under(point: Point): Layer?", |_, _, point: LuaPoint| {
             GlobalHazel::try_with(|hazel| {
                 for output in hazel.compositor.space.outputs() {
-                    let geo = hazel.compositor.space.output_geometry(output);
-                    let Some(geo) = geo else {
+                    let Some(view) = hazel.compositor.target_view_of(output) else {
                         continue;
                     };
-                    let local = point.0 - geo.loc.to_f64();
-                    if local.x < 0.0 || local.y < 0.0 || local.x > f64::from(geo.size.w) || local.y > f64::from(geo.size.h) {
+                    let local = view.screen_point_of(point.0);
+                    if local.x < 0.0 || local.y < 0.0 || local.x > f64::from(view.screen_size.w) || local.y > f64::from(view.screen_size.h) {
                         continue;
                     }
                     let map = layer_map_for_output(output);

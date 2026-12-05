@@ -19,6 +19,7 @@ use crate::core::{
     compositor::HazelCompositor,
     corner_cutout::CornerCutout,
     drawing::elements::physical_area,
+    output::view::OutputView,
     render::{HazelElement, HazelRenderer},
     window::{
         closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
@@ -33,13 +34,13 @@ struct Placement {
 }
 
 impl Placement {
-    fn new(drawn: Rectangle<f64, Logical>, geometry: Rectangle<i32, Logical>, output: Point<i32, Logical>, scale: Scale<f64>) -> Self {
+    fn new(drawn: Rectangle<f64, Logical>, geometry: Rectangle<i32, Logical>, view: &OutputView, scale: Scale<f64>) -> Self {
         let ratio = |drawn: f64, actual: i32| if actual > 0 { drawn / f64::from(actual) } else { 1.0 };
-        let output = output.to_f64();
+        let on_screen = view.screen_rect_of(drawn);
         Self {
-            render_location: (drawn.loc - geometry.loc.to_f64() - output).to_physical(scale).to_i32_round(),
-            origin: (drawn.loc - output).to_physical(scale).to_i32_round(),
-            stretch: Scale { x: ratio(drawn.size.w, geometry.size.w), y: ratio(drawn.size.h, geometry.size.h) },
+            render_location: (on_screen.loc - geometry.loc.to_f64()).to_physical(scale).to_i32_round(),
+            origin: on_screen.loc.to_physical(scale).to_i32_round(),
+            stretch: Scale { x: ratio(on_screen.size.w, geometry.size.w), y: ratio(on_screen.size.h, geometry.size.h) },
         }
     }
 
@@ -78,29 +79,22 @@ impl HazelCompositor {
         renderer: &mut R,
         window: &Window,
         drawn: Rectangle<f64, Logical>,
-        origin: Point<i32, Logical>,
+        view: &OutputView,
         scale: Scale<f64>,
     ) -> Option<CornerCutout> {
         let radius = self.drawn_corner_radius(window);
-        let area = physical_area(Rectangle::new(drawn.loc - origin.to_f64(), drawn.size), scale);
-        CornerCutout::new(renderer, radius, area, scale.x)
+        let area = physical_area(view.screen_rect_of(drawn), scale);
+        CornerCutout::new(renderer, radius, area, scale.x * view.zoom())
     }
 
-    fn live_window_elements<R>(
-        &self,
-        renderer: &mut R,
-        window: &Window,
-        output: &Output,
-        origin: Point<i32, Logical>,
-        scale: Scale<f64>,
-    ) -> Vec<HazelElement<R>>
+    fn live_window_elements<R>(&self, renderer: &mut R, window: &Window, output: &Output, view: &OutputView, scale: Scale<f64>) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let drawn = self.drawn_box(window);
         let alpha = self.drawn_opacity(window) as f32;
-        let placement = Placement::new(drawn, window.geometry(), origin, scale);
+        let placement = Placement::new(drawn, window.geometry(), view, scale);
         let Some(surface) = window.wl_surface() else {
             return vec![];
         };
@@ -111,7 +105,7 @@ impl HazelCompositor {
         } else {
             popups.into_iter().map(HazelElement::Space).collect()
         };
-        let cutout = self.window_corner_cutout(renderer, window, drawn, origin, scale);
+        let cutout = self.window_corner_cutout(renderer, window, drawn, view, scale);
         let request = BlurRequest {
             surface: &surface,
             placement: SurfaceTreePlacement {
@@ -137,7 +131,7 @@ impl HazelCompositor {
         renderer: &mut R,
         closing: &ClosingWindow,
         output: &Output,
-        origin: Point<i32, Logical>,
+        view: &OutputView,
         scale: Scale<f64>,
     ) -> Vec<HazelElement<R>>
     where
@@ -149,9 +143,9 @@ impl HazelCompositor {
         };
         let drawn = self.drawn_box(&closing.window);
         let alpha = self.drawn_opacity(&closing.window) as f32;
-        let placement = Placement::new(drawn, closing.geometry, origin, scale);
+        let placement = Placement::new(drawn, closing.geometry, view, scale);
         let content = rescaled(snapshot.elements(placement.render_location, scale, alpha), &placement);
-        let content: Vec<HazelElement<R>> = match self.window_corner_cutout(renderer, &closing.window, drawn, origin, scale) {
+        let content: Vec<HazelElement<R>> = match self.window_corner_cutout(renderer, &closing.window, drawn, view, scale) {
             Some(cutout) => cutout.cut(&closing.window, output, content).into_iter().map(HazelElement::CutoutSnapshot).collect(),
             None => content.into_iter().map(HazelElement::Snapshot).collect(),
         };
@@ -164,7 +158,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let Some(output_geometry) = self.drawn_output_area(output) else {
+        let Some(view) = self.drawn_view_of(output) else {
             return vec![];
         };
         self.closing_windows.learn_renderer(Renderer::context_id(renderer));
@@ -177,12 +171,11 @@ impl HazelCompositor {
                 (self.closing_windows.windows.iter().map(|closing| (&closing.window, closing.window_above.as_ref())).collect(), global.in_front, global.behind)
             }
         };
-        let origin = output_geometry.loc;
         for entry in interleave_closing_windows(&live, &closing) {
             match entry {
-                StackEntry::Live(index) => elements.extend(self.live_window_elements(renderer, live[index], output, origin, scale)),
+                StackEntry::Live(index) => elements.extend(self.live_window_elements(renderer, live[index], output, &view, scale)),
                 StackEntry::Closing(index) => {
-                    elements.extend(self.closing_window_elements(renderer, &self.closing_windows.windows[index], output, origin, scale));
+                    elements.extend(self.closing_window_elements(renderer, &self.closing_windows.windows[index], output, &view, scale));
                 }
             }
         }

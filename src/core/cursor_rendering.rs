@@ -82,7 +82,7 @@ impl HazelCompositor {
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let mut elements = vec![];
-        let Some(output_geometry) = self.drawn_output_area(output) else {
+        let Some(view) = self.drawn_view_of(output) else {
             return elements;
         };
         let output_scale = Scale::from(output.current_scale().fractional_scale());
@@ -96,10 +96,10 @@ impl HazelCompositor {
             };
             elements.extend(self.cursor_drawable_elements(renderer, &pointer, output));
             let cursor_global = pointer.current_location();
-            if !output_geometry.to_f64().contains(cursor_global) {
+            if !view.area.contains(cursor_global) {
                 continue;
             }
-            let cursor_physical = (cursor_global - output_geometry.loc.to_f64()).to_physical(output_scale).to_i32_round::<i32>().to_f64();
+            let cursor_physical = view.screen_point_of(cursor_global).to_physical(output_scale).to_i32_round::<i32>().to_f64();
             elements.extend(self.pointer_image_elements(renderer, state, cursor_physical, output_scale));
             elements.extend(self.drag_icon_elements(renderer, state, cursor_physical, output_scale));
         }

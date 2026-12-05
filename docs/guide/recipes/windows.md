@@ -90,7 +90,7 @@ local function fill(window, state, on)
 	window.states:set(state, on)
 	local area
 	if window.states:has("fullscreen") then
-		area = output.area
+		area = Rect(output.area.target.position, output.size)
 	elseif window.states:has("maximized") then
 		area = output:usable_area()
 	end
@@ -265,7 +265,7 @@ local function fill(window, state, on)
 	window.states:set(state, on)
 	local area
 	if window.states:has("fullscreen") then
-		area = output.area
+		area = Rect(output.area.target.position, output.size)
 	elseif window.states:has("maximized") then
 		area = output:usable_area()
 	end

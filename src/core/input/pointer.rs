@@ -1,14 +1,17 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use smithay::{
-    input::pointer::CursorImageStatus,
+    input::pointer::{CursorImageStatus, PointerHandle},
     output::Output,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, Rectangle},
 };
 
 use crate::core::{
+    Hazel,
+    compositor::HazelCompositor,
     input::{cursor::CursorSettings, gestures::ActiveGesture, pointer_surfaces::DragIcon},
+    output::view::OutputView,
     window::drag::WindowDrag,
 };
 
@@ -55,4 +58,18 @@ pub enum PointerAbsoluteMapping {
     FirstContainingOutput,
     Output(Output),
     Space(Rectangle<i32, Logical>),
+}
+
+impl HazelCompositor {
+    pub fn view_mapped_by_absolute_pointer(&self, pointer: &PointerHandle<Hazel>) -> Option<OutputView> {
+        let mapping = self.pointers.get(pointer).map_or(&PointerAbsoluteMapping::FirstContainingOutput, |state| &state.absolute_mapping);
+        match mapping {
+            PointerAbsoluteMapping::FirstContainingOutput => {
+                let containing = self.outputs_whose_area_contains(pointer.current_location()).first().copied();
+                self.drawn_view_of(containing.or_else(|| self.space.outputs().next())?)
+            }
+            PointerAbsoluteMapping::Output(output) => self.drawn_view_of(output),
+            PointerAbsoluteMapping::Space(rect) => Some(OutputView::new(rect.to_f64(), rect.size)),
+        }
+    }
 }

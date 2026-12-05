@@ -41,6 +41,7 @@ For a device with absolute positions, such as a tablet or the window Hazel runs 
 
 How far the pointer moved since the last event, after pointer acceleration.
 
+- On an output whose [`area`](./Output#area) is zoomed, [`position`](#position) moves by this divided by the zoom, so the pointer keeps its speed on the screen.
 - For `pointer:move`, the distance from the old position to the new one.
 - For an absolute device, the distance between its last two positions.
 - For a virtual pointer's absolute move, the distance from the old position to the new one.

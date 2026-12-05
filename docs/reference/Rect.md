@@ -46,7 +46,7 @@ Never negative. The bottom edge is `y + height`.
 The top-left corner, `x` and `y` as a [Point](./Point).
 
 - Setting it moves this rect. Every variable holding this rect sees the change.
-- Rects read from properties, such as `output.area`, are new on every read. Changing one changes nothing else.
+- Rects read from properties, such as `output.area.target`, are new on every read. Changing one changes nothing else.
 
 ### `rect.size: Size` {#size}
 
@@ -73,7 +73,7 @@ Whether the point is inside the rect.
 ```lua
 local function output_under(point)
 	for _, candidate in ipairs(wm.outputs:to_list()) do
-		if candidate.area:contains(point) then return candidate end
+		if candidate.area.target:contains(point) then return candidate end
 	end
 end
 ```
@@ -95,7 +95,7 @@ The smallest rect that contains both, with any gap between them.
 ```lua
 local bounds
 for _, each in ipairs(wm.outputs:to_list()) do
-	bounds = bounds and bounds:merge(each.area) or each.area
+	bounds = bounds and bounds:merge(each.area.target) or each.area.target
 end
 ```
 

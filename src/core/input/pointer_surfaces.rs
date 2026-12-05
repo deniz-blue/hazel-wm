@@ -60,7 +60,7 @@ impl HazelCompositor {
     }
 
     pub fn pointer_surfaces_on(&self, output: &Output) -> impl Iterator<Item = &WlSurface> {
-        let area = self.drawn_output_area(output).map(smithay::utils::Rectangle::to_f64);
+        let area = self.drawn_view_of(output).map(|view| view.area);
         let on_output = self.pointers.iter().filter(move |(pointer, _)| area.is_some_and(|area| area.contains(pointer.current_location())));
         on_output.flat_map(|(_, state)| state.app_cursor_surface().into_iter().chain(state.live_drag_icon().map(|icon| &icon.surface)))
     }

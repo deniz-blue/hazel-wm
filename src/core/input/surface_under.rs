@@ -10,9 +10,9 @@ use crate::core::{compositor::HazelCompositor, window::stacking::RelativeToTopLa
 impl HazelCompositor {
     fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {
         self.space.outputs().find_map(|output| {
-            let geo = self.drawn_output_area(output)?;
-            let local = pos - geo.loc.to_f64();
-            if local.x < 0.0 || local.y < 0.0 || local.x > f64::from(geo.size.w) || local.y > f64::from(geo.size.h) {
+            let view = self.drawn_view_of(output)?;
+            let local = view.screen_point_of(pos);
+            if local.x < 0.0 || local.y < 0.0 || local.x > f64::from(view.screen_size.w) || local.y > f64::from(view.screen_size.h) {
                 return None;
             }
             let map = layer_map_for_output(output);
@@ -20,14 +20,14 @@ impl HazelCompositor {
             front_first.find_map(|layer_surface| {
                 let layer_geo = map.layer_geometry(layer_surface).unwrap_or_default();
                 let (surface, location) = layer_surface.surface_under(local - layer_geo.loc.to_f64(), WindowSurfaceType::ALL)?;
-                Some((surface, (location + layer_geo.loc + geo.loc).to_f64()))
+                Some((surface, pos - local + (location + layer_geo.loc).to_f64()))
             })
         })
     }
 
     pub fn input_under(&self, pos: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
         if self.session_lock.is_active() {
-            return self.session_lock.surface_at(pos, |output| self.drawn_output_area(output));
+            return self.session_lock.surface_at(pos, |output| self.drawn_view_of(output));
         }
         let window_surface = |side| self.surface_under_windows(pos, side).map(|(_, surface, location)| (surface, location));
         self.layer_under(pos, &[Layer::Overlay])

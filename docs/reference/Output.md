@@ -6,9 +6,9 @@ Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 
 Once the output is gone:
 
-- every property reads nil, and `area()`, `usable_area()` and `size()` return nil
+- every property reads nil, and `usable_area()` returns nil
 - `modes()` returns an empty table
-- setting `mode`, `transform`, `position`, `scale`, `ignored` or `powered` does nothing
+- setting `mode`, `transform`, `area`, `scale`, `ignored` or `powered` does nothing
 - assigning or adding to `drawables` raises an error
 
 ## Properties
@@ -60,7 +60,7 @@ The mode in use. Assign one of [`output.modes`](#modes), or a table with `size` 
 local function use_highest_refresh(target)
 	local best
 	for _, mode in ipairs(target.modes) do
-		if mode.size.width == target.size.width and mode.size.height == target.size.height
+		if mode.size.width == target.mode.size.width and mode.size.height == target.mode.size.height
 			and (not best or mode.refresh > best.refresh) then
 			best = mode
 		end
@@ -74,32 +74,49 @@ wm.outputs:on("added", use_highest_refresh)
 
 How the picture is turned for a rotated or mirrored monitor. Assigning it fires `changed`.
 
-- `"90"`, `"270"`, `"flipped_90"` and `"flipped_270"` swap the width and height of [`area()`](#area).
+- `"90"`, `"270"`, `"flipped_90"` and `"flipped_270"` swap the width and height of [`size`](#size).
+- It puts [`area`](#area) back to the new `size`, at the same corner.
 
 **Errors** for any other name. The message lists the valid ones.
 
-### `output.position: Point | Animated` {#position}
+### `output.area: Rect | Animated` {#area}
 
-The output's top-left corner in global coordinates, the ones windows are placed in. Assigning it moves the output and fires `changed`. Reads back as an [Animated](./Animated): read `.target` for the point.
+The part of the global layout, the coordinates windows are placed in, that the output shows. Assigning it moves or zooms the output and fires `changed`. Reads back as an [Animated](./Animated): read `.target` for the rect, or `:now()` for the one on screen.
 
+- It starts as the output's top-left corner with its [`size`](#size). With another size, the screen shows that rect scaled to fill it. The zoom is `size.width / area.width`, so an area twice as wide as `size` shows everything at half size.
+- Zoomed with the area: windows, desktop and window drawables, and everything that finds the place in the layout behind a point on the screen, such as clicks, absolute pointers and [`wm.outputs:under`](./OutputList#under). Windows the area brings into view get frame callbacks.
+- Relative pointer motion is divided by the zoom, so the pointer crosses the screen at the same speed.
+- Not zoomed: panels and other layer surfaces, the lock screen, output drawables, cursor drawables and the cursor image. Apps keep the same size and [`scale`](#scale), and [`usable_area()`](#usable_area) is always at `size`.
+- With an Animated, the output slides or zooms: each frame it shows the animated rect. A plain Rect moves it at once.
+- `.target` and `changed` have the new rect as soon as it is assigned, not each frame.
+- The corner is rounded to whole units.
 - Outputs aren't moved apart for you. Two that overlap show the same part of the layout.
-- With an Animated, the output slides: each frame it shows the part of the layout at the animated position, so windows move across the screen. A plain Point moves it at once.
-- Apps, [`area`](#area) and `changed` get the target once, when it is assigned, not each frame. Panels and other layer surfaces stay where they are on the screen.
-- Pointers keep their position when an output moves. Move them with [`pointer:move`](./Pointer#move) if you want them to follow.
-- A reload keeps a running animation. Moving the output from outside, with `wlr-randr` for example, stops it.
+- Pointers keep their position in the layout when an area moves. Move them with [`pointer:move`](./Pointer#move) if you want them to follow.
+- A change of [`mode`](#mode), [`scale`](#scale) or [`transform`](#transform) puts it back to the new `size`, at the same corner.
+- A reload keeps a running animation. Moving the output from outside, with `wlr-randr` for example, stops it and keeps the area's size.
+
+**Errors** for a rect whose aspect ratio isn't that of `size`.
 
 ```lua
 local output = wm.outputs[1]
-local cell = output.position.target
-output.position = Animated.spring(cell + Point(output.area.width, 0))
+local cell = output.area.target
+output.area = Animated.spring(cell + Point(cell.width, 0))
+```
+
+Zoom out to half size around the middle:
+
+```lua
+local shown = output.area.target
+local wider = output.size * 2
+output.area = Animated.spring(Rect(shown:center() - Point(wider.width / 2, wider.height / 2), wider))
 ```
 
 ```lua
 local function place_side_by_side()
 	local x = 0
 	for _, placed in ipairs(wm.outputs:to_list()) do
-		placed.position = Point(x, 0)
-		x = x + placed.area.width
+		placed.area = Rect(Point(x, 0), placed.size)
+		x = x + placed.size.width
 	end
 end
 place_side_by_side()
@@ -109,7 +126,7 @@ place_side_by_side()
 
 How many physical pixels make one logical pixel. Fractions such as 1.25 or 1.5 work.
 
-- Assigning it changes the size of [`area()`](#area) and fires `changed`. Apps on the output are told the new scale.
+- Assigning it changes [`size`](#size), puts [`area`](#area) back to that size at the same corner, and fires `changed`. Apps on the output are told the new scale.
 
 **Errors** outside 0.25 to 8.
 
@@ -120,7 +137,7 @@ True takes the output out of the layout, as if it were unplugged, while it stays
 - Default: false.
 - Setting it to true fires [`removed`](./OutputList#removed) first, so the same handler that moves windows off an unplugged monitor moves them off this one. Then its layers are closed, its drawables dropped, apps lose its `wl_output`, and the monitor is switched off.
 - While ignored, [`area`](#area) and [`usable_area()`](#usable_area) are nil, [`wm.outputs:under`](./OutputList#under) skips it, and it comes last in `wm.outputs:to_list()`. Its name, modes and properties still read.
-- Setting `mode`, `scale`, `position` or `transform` while ignored keeps the value for when it comes back, without firing `changed`.
+- Setting `mode`, `scale`, `area` or `transform` while ignored keeps the value for when it comes back, without firing `changed`.
 - Setting it back to false puts the output where it was and fires [`added`](./OutputList#added).
 - A tool such as `wlr-randr --output DP-1 --off` sets it too.
 
@@ -144,7 +161,7 @@ for _, output in ipairs(wm.outputs:to_list()) do output.powered = false end
 
 ### `output.drawables: DrawableList` {#drawables}
 
-Drawables on this output, placed against [`area()`](#area), not the usable area. `left = 0, right = 0, top = 0, bottom = 0` covers the whole output.
+Drawables on this output, placed against the screen at [`size`](#size), not the usable area. `left = 0, right = 0, top = 0, bottom = 0` covers the whole output, however [`area`](#area) is zoomed.
 
 - A drawable's [`layer`](./Drawable#layer) puts it among the layer surfaces and windows.
 - The list is dropped when the output goes.
@@ -163,21 +180,17 @@ Every mode the output offers, in a new table each call.
 
 ### `output.size: Size?` <Badge type="info" text="read only" /> {#size}
 
-The size of the current mode, in physical pixels.
+The size of the screen in logical pixels: the mode's size turned by the transform and divided by the scale, rounded up. [`mode.size`](./OutputMode#size) has the physical pixels.
 
+- A 2560x1440 mode at scale 1.5 gives 1707x960.
+- Panels, fullscreen windows and anything else that fills the screen use this, whatever [`area`](#area) shows.
 - nil when there is no mode.
-
-### `output.area: Rect?` <Badge type="info" text="read only" /> {#area}
-
-Where the output is in global coordinates. Starts at `position`; the size is the mode's size divided by the scale and turned by the transform.
-
-- A 2560x1440 mode at scale 1.5 gives a 1707x960 area.
 
 ## Methods
 
 ### `output:usable_area() -> Rect?` {#usable_area}
 
-[`area()`](#area) without the strips that panels reserve along its edges. Place windows inside it so panels don't cover them.
+The corner of [`area`](#area)'s target with the output's [`size`](#size), without the strips that panels reserve along its edges. Place windows inside it so panels don't cover them. It is never zoomed.
 
 - A layer reserves its [`exclusive_zone`](./Layer#exclusive_zone) plus its margin on that edge.
 

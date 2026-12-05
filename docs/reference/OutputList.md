@@ -8,8 +8,8 @@ Implements: <ReferenceIcon page="ReadonlyList" /> [`ReadonlyList<Output>`](./Rea
 
 ```lua
 for name, output in pairs(wm.outputs) do
-	local area = output.area
-	print(name, area.width .. "x" .. area.height)
+	local size = output.size
+	print(name, size.width .. "x" .. size.height)
 end
 ```
 
@@ -29,7 +29,7 @@ assert(same_output == output)
 
 ### `wm.outputs:under(point: Point) -> Output[]` {#under}
 
-Every output whose area contains `point`, in global coordinates.
+Every output whose [`area`](./Output#area) target contains `point`, in global coordinates.
 
 - Empty when the point is outside every output.
 - More than one where outputs overlap.
@@ -74,23 +74,23 @@ An output is ready to use.
 
 ```lua
 wm.outputs:on("added", function(added)
-	local area = added.area
-	print(added.name .. " is " .. area.width .. "x" .. area.height .. " at " .. area.x .. ", " .. area.y)
+	local area, size = added.area.target, added.size
+	print(added.name .. " is " .. size.width .. "x" .. size.height .. " at " .. area.x .. ", " .. area.y)
 end)
 ```
 
 ### `"changed" (output: Output)` {#changed}
 
-The output's scale, position, transform, mode or [`powered`](./Output#powered) changed. Its `area()` and `usable_area()` may have too.
+The output's scale, area, transform, mode or [`powered`](./Output#powered) changed. Its `usable_area()` may have too.
 
-- Setting `scale`, `position` or `transform` fires it straight away.
+- Setting `scale`, `area` or `transform` fires it straight away.
 - Setting `mode` fires it once the new mode is in use: at once on a tty, and once the window has resized when nested.
 - Resizing nested Hazel's window fires it too.
 
 ```lua
 local last_area = {}
 wm.outputs:on("changed", function(changed)
-	local area = changed.area
+	local area = changed.area.target
 	local before = last_area[changed.name]
 	if before and (before.x ~= area.x or before.y ~= area.y) then
 		print(changed.name .. " moved by " .. (area.x - before.x) .. ", " .. (area.y - before.y))
@@ -101,7 +101,7 @@ end)
 
 ### `"removed" (output: Output)` {#removed}
 
-The output is about to go. Its name, `area()` and the windows on it can still be read, so move windows to another output here.
+The output is about to go. Its name, `area` and the windows on it can still be read, so move windows to another output here.
 
 - After the handler, its layers are closed and its drawables dropped.
 - Fires when a monitor is unplugged, when a virtual output is removed, and when an output becomes [ignored](./Output#ignored). An ignored output stays in the list with no area.
@@ -113,7 +113,7 @@ wm.outputs:on("removed", function(removed)
 		if candidate ~= removed and candidate.area then fallback = candidate break end
 	end
 	if not fallback then return end
-	local from, to = removed.area, fallback.area
+	local from, to = removed.area.target, fallback.area.target
 	for _, moved in ipairs(wm.windows:to_list()) do
 		if from:contains(moved.box.position.target) then
 			moved.box.position = moved.box.position.target - from.position + to.position

@@ -18,7 +18,7 @@ fn session_with_popout(name: &str, pointer_at: (i32, i32)) -> (Session, TestConn
 
 fn slide_output_to(session: &mut Session, client: &mut TestConnection, target: (i32, i32)) {
     session.server.execute(Hazel::prepare_frame);
-    session.run(&format!("output().position = Animated.tween(Point({}, {}), {SLIDE_MS})", target.0, target.1));
+    session.run(&format!("output().area = Animated.tween(Rect({}, {}, 1280, 720), {SLIDE_MS})", target.0, target.1));
     thread::sleep(Duration::from_millis(SLIDE_MS * 2));
     session.server.execute(Hazel::prepare_frame);
     client.roundtrip(&mut session.server).expect("slide");
@@ -46,9 +46,9 @@ fn a_panel_sliding_under_a_still_pointer_is_entered_where_the_pointer_is() {
 }
 
 #[test]
-fn a_plain_position_leaves_the_pointer_where_it_is() {
-    let (mut session, mut popout) = session_with_popout("plain-position", (500, 100));
-    session.run("output().position = Point(200, 50)");
+fn a_plain_area_leaves_the_pointer_where_it_is() {
+    let (mut session, mut popout) = session_with_popout("plain-area", (500, 100));
+    session.run("output().area = Rect(200, 50, 1280, 720)");
     session.server.execute(Hazel::prepare_frame);
     popout.roundtrip(&mut session.server).expect("move");
     assert_pointer_at(&mut session, (500, 100));

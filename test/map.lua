@@ -148,7 +148,7 @@ end
 
 local function local_point(point)
 	local output = wm.outputs:under(point)[1] or wm.outputs[1]
-	local area = output.area
+	local area = output.area.target
 	return point - Point(area.x, area.y)
 end
 
@@ -158,7 +158,7 @@ end
 
 local function output_rect(output)
 	if drag and drag.kind == "output" and drag.output == output then return drag.rect end
-	return output.area
+	return output.area.target
 end
 
 local function window_rect(window)
@@ -166,7 +166,7 @@ local function window_rect(window)
 	local rect = arrange.drawn_rect(window)
 	if not rect then return nil end
 	if drag and drag.kind == "output" and arrange.output_of(window) == drag.output then
-		local area = drag.output.area
+		local area = drag.output.area.target
 		rect = rect + Point(drag.rect.x - area.x, drag.rect.y - area.y)
 	end
 	return rect
@@ -325,7 +325,7 @@ end
 local function layout_bounds()
 	local bounds
 	for _, output in ipairs(wm.outputs:to_list()) do
-		local area = output.area
+		local area = output.area.target
 		bounds = bounds and bounds:merge(area) or area
 	end
 	return bounds
@@ -335,7 +335,7 @@ function map.fit()
 	local bounds = layout_bounds()
 	local view
 	for _, output in ipairs(wm.outputs:to_list()) do
-		local area = output.area
+		local area = output.area.target
 		if not view or area.width * area.height < view.width * view.height then view = area end
 	end
 	local scale = math.min((view.width - 2 * MARGIN) / bounds.width, (view.height - 3 * MARGIN) / bounds.height)
@@ -411,7 +411,7 @@ local function snapped_output_rect(output, rect)
 	local best_x, best_y
 	for _, other in ipairs(wm.outputs:to_list()) do
 		if other ~= output then
-			local area = other.area
+			local area = other.area.target
 			for _, x in ipairs({ area.x - rect.width, area.x + area.width, area.x, area.x + area.width - rect.width }) do
 				local distance = math.abs(x - rect.x)
 				if distance <= threshold and (not best_x or distance < math.abs(best_x - rect.x)) then best_x = x end
@@ -427,7 +427,7 @@ end
 
 local function output_at_map_point(point)
 	for _, output in ipairs(wm.outputs:to_list()) do
-		if output.area:contains(point) then return output end
+		if output.area.target:contains(point) then return output end
 	end
 end
 
@@ -435,9 +435,9 @@ local function finish_drag()
 	local finished = drag
 	drag = nil
 	if finished.kind == "output" then
-		local area = finished.output.area
+		local area = finished.output.area.target
 		if finished.rect.x ~= area.x or finished.rect.y ~= area.y then
-			finished.output.position = Point(finished.rect.x, finished.rect.y)
+			finished.output.area = Rect(finished.rect.x, finished.rect.y, area.width, area.height)
 		end
 	elseif finished.kind == "window" then
 		local target = output_at_map_point(finished.rect:center()) or output_at_map_point(finished.pointer_map)

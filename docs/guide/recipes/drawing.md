@@ -120,9 +120,9 @@ end
 wm.outputs:on("added", function(output)
 	output.data.workspace_dots = output.data.workspace_dots or new_dots()
 	local row_width = 9 * dot_size + 8 * dot_gap
-	local area = output.area
+	local screen = output.size
 	for number, dot in ipairs(output.data.workspace_dots) do
-		dot.left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap)
+		dot.left = (screen.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap)
 		output.drawables:remove(dot)
 		output.drawables:add(dot)
 	end
@@ -217,9 +217,9 @@ end
 wm.outputs:on("added", function(output)
 	output.data.workspace_dots = output.data.workspace_dots or new_dots()
 	local row_width = 9 * dot_size + 8 * dot_gap
-	local area = output.area
+	local screen = output.size
 	for number, dot in ipairs(output.data.workspace_dots) do
-		dot.left = (area.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap)
+		dot.left = (screen.width - row_width) / 2 + (number - 1) * (dot_size + dot_gap)
 		output.drawables:remove(dot)
 		output.drawables:add(dot)
 	end

@@ -107,11 +107,11 @@ local function build_field(output, left, top)
 end
 
 local function build_panel(output)
-	local area = output.area
+	local screen = output.size
 	local inner_width = panel_width - 2 * padding
 	local panel_height = padding + 56 + #rows * (row_height + row_gap) - row_gap + 4 + padding
-	local panel_left = math.floor((area.width - panel_width) / 2)
-	local panel_top = math.floor((area.height - panel_height) / 2)
+	local panel_left = math.floor((screen.width - panel_width) / 2)
+	local panel_top = math.floor((screen.height - panel_height) / 2)
 
 	output.drawables:add(DrawableRect({ left = 0, right = 0, top = 0, bottom = 0, layer = "background", color = colors.background }))
 	output.drawables:add(DrawableRect({

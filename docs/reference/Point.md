@@ -51,7 +51,7 @@ A new point, adding `x` to `x` and `y` to `y`.
 A new point, subtracting each coordinate.
 
 ```lua
-local offset = output.area:center() - window.box.position:now()
+local offset = output.area.target:center() - window.box.position:now()
 ```
 
 ### `point * other -> Point` {#multiply-point}

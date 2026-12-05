@@ -30,7 +30,7 @@ impl HazelCompositor {
     fn output_showing_most_of(&self, window: &Window) -> Option<Output> {
         let drawn = self.drawn_box(window);
         let covered = self.space.outputs().filter(|output| is_output_drawn(output)).filter_map(|output| {
-            let overlap = self.drawn_output_area(output)?.to_f64().intersection(drawn)?;
+            let overlap = self.drawn_view_of(output)?.area.intersection(drawn)?;
             Some((overlap.size.w * overlap.size.h, output))
         });
         covered.filter(|(area, _)| *area > 0.0).max_by(|(a, _), (b, _)| a.total_cmp(b)).map(|(_, output)| output.clone())

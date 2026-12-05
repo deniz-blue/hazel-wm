@@ -94,7 +94,7 @@ Moves the pointer to `point` as if the device had.
 - Calling it from a `pointer_move` handler fires `pointer_move` again. Guard against a loop.
 
 ```lua
-pointer:move(output.area:center())
+pointer:move(output.area.target:center())
 ```
 
 ### `pointer:press(button: MouseButton | integer) -> nil` {#press}

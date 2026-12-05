@@ -14,14 +14,14 @@ pub struct PositionInExtent {
 }
 
 impl PositionInExtent {
-    pub fn within(self, area: Rectangle<i32, Logical>) -> Option<Point<f64, Logical>> {
+    pub fn within(self, area: Rectangle<f64, Logical>) -> Option<Point<f64, Logical>> {
         let (width, height) = self.extent;
         if width == 0 || height == 0 {
             return None;
         }
-        let x = f64::from(self.position.0) / f64::from(width) * f64::from(area.size.w);
-        let y = f64::from(self.position.1) / f64::from(height) * f64::from(area.size.h);
-        Some(area.loc.to_f64() + Point::from((x, y)))
+        let x = f64::from(self.position.0) / f64::from(width) * area.size.w;
+        let y = f64::from(self.position.1) / f64::from(height) * area.size.h;
+        Some(area.loc + Point::from((x, y)))
     }
 }
 
@@ -46,13 +46,13 @@ impl Hazel {
     pub fn on_virtual_absolute_motion(&mut self, id: u64, motion: PositionInExtent) {
         let Some((device, pointer)) = self.virtual_pointer_handle(id) else { return };
         let Some(virtual_pointer) = self.compositor.virtual_devices.pointer(id) else { return };
-        let named = virtual_pointer.named_output.is_some();
-        let area = match &virtual_pointer.named_output {
-            Some(output) => output.upgrade().and_then(|output| self.compositor.drawn_output_area(&output)),
+        let named = virtual_pointer.named_output.as_ref().map(|output| output.upgrade().and_then(|output| self.compositor.drawn_view_of(&output)));
+        let area = match named {
+            Some(view) => view.map(|view| view.area),
             None => self.compositor.area_around_all_outputs(),
         };
-        let Some((area, position)) = area.and_then(|area| Some((area, motion.within(area)?))) else { return };
-        let output_position = named.then(|| position - area.loc.to_f64());
+        let Some(position) = area.and_then(|area| motion.within(area)) else { return };
+        let output_position = named.flatten().map(|view| view.screen_point_of(position));
         let utime = self.compositor.presentation_clock.now().as_micros();
         if let Err(e) = self.move_pointer_to(&pointer, Some(device), position, output_position, utime) {
             error!("Motion of virtual pointer {id} failed: {e}");
@@ -101,7 +101,7 @@ mod tests {
 
     #[test]
     fn a_position_in_an_extent_lands_at_the_same_share_of_the_area() {
-        let area = Rectangle::new((100, 50).into(), (800, 600).into());
+        let area = Rectangle::new((100.0, 50.0).into(), (800.0, 600.0).into());
         let motion = PositionInExtent { position: (1, 3), extent: (4, 4) };
         assert_eq!(motion.within(area), Some((300.0, 500.0).into()));
         assert_eq!(PositionInExtent { position: (1, 1), extent: (0, 4) }.within(area), None);

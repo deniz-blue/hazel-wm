@@ -3,11 +3,11 @@ use std::time::{Duration, Instant};
 use smithay::{
     output::Output,
     reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
-    utils::{Logical, Point, Rectangle, Size},
+    utils::{Logical, Point, Size},
     wayland::session_lock::{LockSurface, SessionLocker},
 };
 
-use crate::core::backdrop::Backdrop;
+use crate::core::{backdrop::Backdrop, output::view::OutputView};
 
 // ext-session-lock-v1 requires a time limit on waiting for lock surfaces before `locked` is sent.
 pub const LOCK_SURFACE_WAIT: Duration = Duration::from_secs(1);
@@ -123,14 +123,10 @@ impl SessionLock {
         self.surfaces.iter().find(|(surface, _)| surface.alive()).map(|(surface, _)| surface.wl_surface().clone())
     }
 
-    pub fn surface_at(
-        &self,
-        point: Point<f64, Logical>,
-        geometry_of: impl Fn(&Output) -> Option<Rectangle<i32, Logical>>,
-    ) -> Option<(WlSurface, Point<f64, Logical>)> {
+    pub fn surface_at(&self, point: Point<f64, Logical>, view_of: impl Fn(&Output) -> Option<OutputView>) -> Option<(WlSurface, Point<f64, Logical>)> {
         self.surfaces.iter().find_map(|(surface, output)| {
-            let geometry = geometry_of(output)?;
-            (surface.alive() && geometry.to_f64().contains(point)).then(|| (surface.wl_surface().clone(), geometry.loc.to_f64()))
+            let view = view_of(output)?;
+            (surface.alive() && view.area.contains(point)).then(|| (surface.wl_surface().clone(), point - view.screen_point_of(point)))
         })
     }
 }
