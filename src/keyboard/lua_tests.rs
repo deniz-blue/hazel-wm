@@ -27,7 +27,7 @@ fn lock_keys_stay_on_through_a_layout_change() {
     client.roundtrip(&mut session.server).unwrap();
     client.client.received.clear();
 
-    session.run(r#"device().keyboard_layout = "tr""#);
+    session.run(r#"device().keyboard_layout = device().keyboard_layout == "tr" and "us" or "tr""#);
     session.run(BOTH_LOCKED);
     client.roundtrip(&mut session.server).unwrap();
     let told = client.client.received.iter().rfind(|event| event.starts_with("wl_keyboard.Modifiers")).expect("modifiers");
