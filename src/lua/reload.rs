@@ -39,6 +39,7 @@ impl Hazel {
             self.compositor.drawing.images.drop_idle_render_buffers();
             self.replace_lua(dir);
             self.compositor.drawing.images.drop_images_held_only_by_the_cache();
+            return_freed_heap_to_the_kernel();
         });
     }
 
@@ -170,3 +171,12 @@ impl Hazel {
         }
     }
 }
+
+#[cfg(target_env = "gnu")]
+fn return_freed_heap_to_the_kernel() {
+    // glibc keeps freed pages inside its heap mapped until malloc_trim, which is safe to call from any thread.
+    unsafe { libc::malloc_trim(0) };
+}
+
+#[cfg(not(target_env = "gnu"))]
+fn return_freed_heap_to_the_kernel() {}
