@@ -19,6 +19,7 @@ use crate::{
         errors::SharedLuaErrors,
         instruction_budget::{InstructionBudget, run_lua_entry},
         object_data::ObjectTables,
+        read_only_debug,
         reload_snapshot::ReloadSnapshot,
         timers,
         typedefs::typed_registration::{set_constructor, set_typed_global},
@@ -87,6 +88,7 @@ impl HazelLua {
         LayerListeners::register(&self.lua);
         InputDeviceListeners::register(&self.lua);
         ObjectTables::register(&self.lua);
+        read_only_debug::register(&self.lua)?;
 
         let tostring: mlua::Function = globals.get("tostring")?;
         globals.set(

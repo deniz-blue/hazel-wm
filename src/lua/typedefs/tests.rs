@@ -109,7 +109,7 @@ fn every_global_set_up_for_lua_is_described() {
     let mut described_names: BTreeSet<String> = described.globals.iter().map(|global| global.name.to_owned()).collect();
     described_names.extend(described.class_functions.keys().map(|class| (*class).to_owned()));
     described_names.extend(described.constructors.keys().map(|class| (*class).to_owned()));
-    let expected: BTreeSet<String> = added.into_iter().filter(|name| name != "print").collect();
+    let expected: BTreeSet<String> = added.into_iter().filter(|name| !["print", "debug"].contains(&name.as_str())).collect();
     assert_eq!(expected, described_names);
 
     for (class, functions) in &described.class_functions {
