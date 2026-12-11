@@ -25,6 +25,7 @@ use crate::{
     },
     window::{
         closing::{ClosingWindow, StackEntry, WindowSnapshot, interleave_closing_windows},
+        properties::window_properties,
         stacking::RelativeToTopLayer,
     },
 };
@@ -108,6 +109,10 @@ impl HazelCompositor {
             popups.into_iter().map(HazelElement::Space).collect()
         };
         let cutout = self.window_corner_cutout(renderer, window, drawn, view, scale);
+        let (radius, behind) = {
+            let properties = window_properties(window).borrow();
+            (properties.blur_radius, properties.blur_behind.then(|| window.geometry()))
+        };
         let request = BlurRequest {
             surface: &surface,
             placement: SurfaceTreePlacement {
@@ -117,6 +122,8 @@ impl HazelCompositor {
             },
             clip: cutout.as_ref().map(CornerCutout::shape),
             alpha,
+            radius,
+            behind,
         };
         let blur = self.blur.element_behind(renderer, output, &request).map(HazelElement::Blur);
         let content: Vec<HazelElement<R>> = match cutout {

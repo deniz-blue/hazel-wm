@@ -3,7 +3,7 @@ export const ungroupedPages = ['globals', 'instruction-budget', 'socket']
 export const referenceGroups: [string, string[]][] = [
 	['Compositor', ['Wm', 'DataOwner', 'Timer', 'Process']],
 	['Values', ['ReadonlyList', 'List', 'Set', 'Point', 'Size', 'Rect', 'Insets', 'Color', 'Animated']],
-	['Windows', ['WindowList', 'Window', 'WindowBox', 'WindowStates', 'WindowDragRequest']],
+	['Windows', ['WindowList', 'Window', 'WindowBox', 'WindowStates', 'WindowDragRequest', 'WindowBlurRequest']],
 	['Layers and locking', ['LayerList', 'Layer', 'SessionLock', 'LockSurface']],
 	['Outputs', ['OutputList', 'Output', 'OutputMode']],
 	['Drawing', ['Drawable', 'DrawableRect', 'DrawableText', 'DrawableImage', 'DrawableWindow', 'DrawableList', 'TextMetrics', 'Font']],

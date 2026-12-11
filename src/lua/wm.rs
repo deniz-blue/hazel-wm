@@ -24,7 +24,7 @@ use crate::{
     },
     output::lua::OutputList,
     processes::lua::observers::ProcessObservers,
-    render::{blur::LARGEST_BLUR_RADIUS, lua::add_backdrop_color_field},
+    render::lua::{add_backdrop_color_field, blur_radius_in_range},
     session::{
         environment::{import_environment, is_valid_name},
         lua::SessionLock,
@@ -111,13 +111,11 @@ impl UserData for Wm {
             |compositor| &mut compositor.backdrop,
         );
         fields.add_typed_field(
-            "blur_radius: number # how far the blur behind surfaces that ask for one reaches, in logical pixels; 0 turns blur off, the default is 24",
+            "blur_radius: number # how far the blur behind surfaces that ask for one reaches, in logical pixels; 0 turns blur off, the default is 24; a window's box.blur_radius overrides it",
             |_, _| GlobalHazel::try_with(|hazel| Ok(lua_number(hazel.compositor.blur.radius))),
         );
         add_field_setter(fields, "blur_radius", |_, _, radius: f64| {
-            if !(0.0..=LARGEST_BLUR_RADIUS).contains(&radius) {
-                return Err(mlua::Error::external(format!("wm.blur_radius must be between 0 and {LARGEST_BLUR_RADIUS}, got {radius}")));
-            }
+            let radius = blur_radius_in_range(radius, "wm.blur_radius")?;
             GlobalHazel::try_with(|hazel| {
                 hazel.compositor.blur.radius = radius;
                 Ok(())

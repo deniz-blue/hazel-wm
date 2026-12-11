@@ -26,4 +26,4 @@ In Hyprland and niri you set options and the compositor does the rest. In Hazel 
 
 Nothing happens by default. A config with no `new_window` handler leaves every window at the top-left corner, unfocused. That's why [your first config](./first-config) is the base every recipe builds on.
 
-Not there yet: blur, pointer acceleration, and turning monitors off when idle.
+Not there yet: pointer acceleration, and turning monitors off when idle.

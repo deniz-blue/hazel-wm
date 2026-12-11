@@ -17,7 +17,7 @@ use smithay::{
     backend::renderer::{damage::OutputDamageTracker, element::Id, utils::CommitCounter},
     output::Output,
     reexports::wayland_server::{Resource, backend::ObjectId, protocol::wl_surface::WlSurface},
-    utils::{Physical, Point, Rectangle, Size},
+    utils::{Logical, Physical, Point, Rectangle, Size},
 };
 use textures::BlurTextures;
 use tracing::warn;
@@ -81,21 +81,24 @@ pub struct BlurRequest<'a> {
     pub placement: SurfaceTreePlacement,
     pub clip: Option<(Rectangle<i32, Physical>, [f32; 4])>,
     pub alpha: f32,
+    pub radius: Option<f64>,
+    pub behind: Option<Rectangle<i32, Logical>>,
 }
 
 impl Blur {
     pub fn element_behind<R: GlesBackedRenderer>(&self, renderer: &mut R, output: &Output, request: &BlurRequest<'_>) -> Option<BlurElement> {
-        if self.radius <= 0.0 || request.alpha <= 0.0 {
+        let radius = request.radius.unwrap_or(self.radius);
+        if radius <= 0.0 || request.alpha <= 0.0 {
             return None;
         }
-        let regions = request.placement.blur_regions(request.surface);
+        let regions = request.regions();
         if regions.is_empty() {
             return None;
         }
         let programs = programs::compiled_programs(renderer.gles_renderer())?;
         let mode = output.current_mode()?;
         let output_area = Rectangle::from_size(output.current_transform().transform_size(mode.size));
-        let radius = self.radius * request.placement.scale.x;
+        let radius = radius * request.placement.scale.x;
         let padding = (2.0 * radius).ceil() as i32;
         let regions: Vec<_> = regions.into_iter().filter_map(|region| region.intersection(output_area)).collect();
         let bounds = regions.iter().copied().reduce(Rectangle::merge)?;

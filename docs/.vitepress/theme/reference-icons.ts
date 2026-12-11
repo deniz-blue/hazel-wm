@@ -1,6 +1,6 @@
 import {
 	ALargeSmall, AppWindow, Armchair, ArrowBigUpDash, Baseline, Brackets, Cable, CaseSensitive, ChevronsUpDown, Clipboard,
-	ClipboardPaste, Command, Crosshair, Database, Frame, Gauge, Globe, Hand, Image, Joystick, Keyboard, KeyboardOff, KeySquare, Layers,
+	ClipboardPaste, Command, Crosshair, Database, Droplet, Frame, Gauge, Globe, Hand, Image, Joystick, Keyboard, KeyboardOff, KeySquare, Layers,
 	LayoutDashboard, LayoutGrid, List, ListChecks, ListTree, Lock, LockKeyhole, Monitor, MonitorCog, MonitorSmartphone, Mouse,
 	MouseLeft, MousePointer2, MousePointerClick, Move, Palette, PanelTop, PenTool, PictureInPicture2, Pin, Plug, Pointer,
 	RectangleHorizontal, Route, Ruler, Shapes, ShieldQuestionMark, Sofa, Spline, Square, SquareDashed, Tags, Terminal, Timer, ToggleLeft, Type, Usb,
@@ -29,6 +29,7 @@ export const referenceIcons: Record<string, Component> = {
 	WindowBox: Frame,
 	WindowStates: ToggleLeft,
 	WindowDragRequest: Move,
+	WindowBlurRequest: Droplet,
 	LayerList: Layers,
 	Layer: PanelTop,
 	SessionLock: Lock,

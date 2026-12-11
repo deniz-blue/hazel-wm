@@ -77,6 +77,8 @@ impl HazelCompositor {
                 placement: SurfaceTreePlacement { location: pos, stretch: None, scale: output_scale },
                 clip: None,
                 alpha: 1.0,
+                radius: None,
+                behind: None,
             };
             elements.extend(self.blur.element_behind(renderer, output, &request).map(HazelElement::Blur));
         }
