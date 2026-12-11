@@ -66,6 +66,8 @@ pub struct WindowProperties {
     pub click_through: bool,
     pub z: i32,
     pub corner_radius: [AnimatedProperty; 4],
+    pub blur_radius: Option<f64>,
+    pub blur_behind: bool,
 }
 
 impl WindowProperties {

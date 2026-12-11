@@ -160,7 +160,7 @@ function Color:hsv() end
 ---@field outputs OutputList
 ---@field drawables DrawableList
 ---@field backdrop_color AnimatedOr<Color|string> what shows where nothing is drawn, on every output; the default is #1a1a1a
----@field blur_radius number how far the blur behind surfaces that ask for one reaches, in logical pixels; 0 turns blur off, the default is 24
+---@field blur_radius number how far the blur behind surfaces that ask for one reaches, in logical pixels; 0 turns blur off, the default is 24; a window's box.blur_radius overrides it
 ---@field is_reload boolean
 ---@field compositor_dir string
 ---@field config_dir string
@@ -1086,12 +1086,19 @@ function Window:on(event, callback) end
 ---@return fun() unlisten
 function Window:on(event, callback) end
 
+---@param event "blur_request"
+---@param callback fun(request: WindowBlurRequest, window: Window)
+---@return fun() unlisten
+function Window:on(event, callback) end
+
 ---@class WindowBox
 ---@field position AnimatedOr<Point>
 ---@field size AnimatedOr<Size>?
 ---@field area AnimatedOr<Rect>
 ---@field opacity AnimatedOr<number>
 ---@field corner_radius CornerRadius?
+---@field blur_radius number? this window's blur reach in logical pixels; nil follows wm.blur_radius, 0 turns its blur off
+---@field blur_behind boolean blur behind the whole window, whether or not the app asks for blur
 ---@field visible boolean
 ---@field z integer
 ---@field input boolean
@@ -1135,6 +1142,14 @@ local WindowDragRequest = {}
 
 --- Hazel does not move or resize the window itself
 function WindowDragRequest:prevent_default() end
+
+---@class WindowBlurRequest
+---@field window Window
+---@operator concat(any): string
+local WindowBlurRequest = {}
+
+--- Hazel does not blur behind the region this request asks for
+function WindowBlurRequest:prevent_default() end
 
 ---@class LayerList : ReadonlyList<Layer>
 ---@field [integer] Layer?

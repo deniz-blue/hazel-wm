@@ -8,7 +8,7 @@ use crate::{
         typedefs::{signature::signature_name, typed_registration::TypedFields},
         userdata::field_setter::add_field_setter,
     },
-    render::backdrop::Backdrop,
+    render::{backdrop::Backdrop, blur::LARGEST_BLUR_RADIUS},
 };
 
 pub fn add_backdrop_color_field<T: mlua::UserData + 'static, F: mlua::UserDataFields<T>>(
@@ -27,4 +27,12 @@ pub fn add_backdrop_color_field<T: mlua::UserData + 'static, F: mlua::UserDataFi
             Ok(())
         })
     });
+}
+
+pub fn blur_radius_in_range(radius: f64, name: &str) -> mlua::Result<f64> {
+    if (0.0..=LARGEST_BLUR_RADIUS).contains(&radius) {
+        Ok(radius)
+    } else {
+        Err(mlua::Error::external(format!("{name} must be between 0 and {LARGEST_BLUR_RADIUS}, got {radius}")))
+    }
 }

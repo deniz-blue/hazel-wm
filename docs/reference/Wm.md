@@ -53,6 +53,7 @@ wm.backdrop_color = Animated.tween("#2e3440", 300)
 How far the blur reaches behind windows and panels that ask for one, such as a translucent terminal. Default 24, from 0 (off) to 192.
 
 - Popups and the lock screen aren't blurred.
+- A window's [`box.blur_radius`](./WindowBox#blur_radius) overrides it for that window. [`box.blur_behind`](./WindowBox#blur_behind) blurs a window that never asks, and a [`blur_request`](./Window#blur_request) handler can refuse one that does.
 
 ### `wm.is_reload: boolean` <Badge type="info" text="read only" /> {#is_reload}
 

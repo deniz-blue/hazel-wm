@@ -8,6 +8,8 @@ use smithay::{
     },
 };
 
+use super::BlurRequest;
+
 fn blur_region_rects(region: &RegionAttributes, surface: Rectangle<i32, Logical>) -> Vec<Rectangle<i32, Logical>> {
     region.rects.iter().fold(vec![], |mut rects, (kind, rect)| match kind {
         RectangleKind::Add => {
@@ -30,6 +32,24 @@ fn rounded(area: Rectangle<f64, Physical>) -> Rectangle<i32, Physical> {
     Rectangle::new(start, (end.x - start.x, end.y - start.y).into())
 }
 
+fn with_whole(asked: Vec<Rectangle<i32, Physical>>, whole: Rectangle<i32, Physical>) -> Vec<Rectangle<i32, Physical>> {
+    let mut regions = Rectangle::subtract_rects_many(asked, [whole]);
+    regions.push(whole);
+    regions
+}
+
+impl BlurRequest<'_> {
+    pub(super) fn regions(&self) -> Vec<Rectangle<i32, Physical>> {
+        let asked = self.placement.blur_regions(self.surface);
+        let mut regions = match self.behind {
+            Some(behind) => with_whole(asked, self.placement.area(behind)),
+            None => asked,
+        };
+        regions.retain(|region| !region.is_empty());
+        regions
+    }
+}
+
 pub struct SurfaceTreePlacement {
     pub location: Point<i32, Physical>,
     pub stretch: Option<(Point<i32, Physical>, Scale<f64>)>,
@@ -46,7 +66,11 @@ impl SurfaceTreePlacement {
         rounded(Rectangle::new(loc, (area.size.w * stretch.x, area.size.h * stretch.y).into()))
     }
 
-    pub(super) fn blur_regions(&self, surface: &WlSurface) -> Vec<Rectangle<i32, Physical>> {
+    fn area(&self, rect: Rectangle<i32, Logical>) -> Rectangle<i32, Physical> {
+        self.place(Rectangle::new(self.location.to_f64() + rect.loc.to_f64().to_physical(self.scale), rect.size.to_f64().to_physical(self.scale)))
+    }
+
+    fn blur_regions(&self, surface: &WlSurface) -> Vec<Rectangle<i32, Physical>> {
         let mut regions = vec![];
         let scale = self.scale;
         with_surface_tree_downward(
@@ -67,7 +91,6 @@ impl SurfaceTreePlacement {
             },
             |_, _, _| true,
         );
-        regions.retain(|region| !region.is_empty());
         regions
     }
 }
@@ -94,5 +117,23 @@ mod tests {
         for (index, a) in rects.iter().enumerate() {
             assert!(rects[index + 1..].iter().all(|b| !a.overlaps(*b)), "{rects:?} overlap");
         }
+    }
+
+    #[test]
+    fn a_blur_behind_the_whole_window_covers_it_once_and_keeps_what_the_app_asked_for_outside_it() {
+        let rect = |x, y, w, h| Rectangle::<i32, Physical>::new((x, y).into(), (w, h).into());
+        let regions = with_whole(vec![rect(0, 0, 50, 50), rect(180, 0, 40, 20)], rect(10, 10, 200, 100));
+        let area: i32 = regions.iter().map(|rect| rect.size.w * rect.size.h).sum();
+        assert_eq!(area, 200 * 100 + (50 * 50 - 40 * 40) + (40 * 20 - 30 * 10));
+        for (index, a) in regions.iter().enumerate() {
+            assert!(regions[index + 1..].iter().all(|b| !a.overlaps(*b)), "{regions:?} overlap");
+        }
+    }
+
+    #[test]
+    fn the_whole_window_lands_where_its_surface_is_drawn_and_stretched() {
+        let placement = SurfaceTreePlacement { location: (100, 50).into(), stretch: Some(((100, 50).into(), Scale::from(0.5))), scale: Scale::from(2.0) };
+        let whole = placement.area(Rectangle::new((10, 10).into(), (200, 100).into()));
+        assert_eq!(whole, Rectangle::new((110, 60).into(), (200, 100).into()));
     }
 }

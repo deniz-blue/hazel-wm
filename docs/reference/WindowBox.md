@@ -113,6 +113,29 @@ Whether the window takes pointer input. False makes it click-through: clicks rea
 window.box.input = false
 ```
 
+### `box.blur_radius: number?` {#blur_radius}
+
+How far the blur behind this window reaches, in logical pixels, from 0 to 192.
+
+- nil (the default): [`wm.blur_radius`](./Wm#blur_radius).
+- 0 turns blur off for this window alone.
+
+```lua
+if window.app_id == "kitty" then window.box.blur_radius = 48 end
+```
+
+### `box.blur_behind: boolean` {#blur_behind}
+
+Whether the whole window is blurred behind, even when the app never asks for blur.
+
+- Default: false: only what the app asks for is blurred, and a [`blur_request`](./Window#blur_request) handler can refuse that.
+- The blur follows the window's [`corner_radius`](#corner_radius) and its [`blur_radius`](#blur_radius).
+- It only shows through where the app draws see-through.
+
+```lua
+window.box.blur_behind = true
+```
+
 ## Methods
 
 ### `box:raise() -> nil` {#raise}

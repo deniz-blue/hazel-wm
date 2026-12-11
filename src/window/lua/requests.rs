@@ -42,3 +42,30 @@ impl UserData for WindowDragRequest {
         });
     }
 }
+
+#[derive(Clone)]
+pub struct WindowBlurRequest {
+    window: LuaWindow,
+    pub default_action: PreventableDefault,
+}
+
+impl WindowBlurRequest {
+    pub fn new(window: LuaWindow) -> Self {
+        Self { window, default_action: PreventableDefault::default() }
+    }
+}
+
+impl UserData for WindowBlurRequest {
+    fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
+        fields.add_typed_field("window: Window", |_, this| Ok(this.window.clone()));
+    }
+
+    fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
+        add_unknown_field_errors(methods, "WindowBlurRequest");
+        add_text_metamethods(methods, |_, this| Ok(this.window.text_with_kind("WindowBlurRequest")));
+        methods.add_typed_method("prevent_default() # Hazel does not blur behind the region this request asks for", |_, this, ()| {
+            this.default_action.prevent();
+            Ok(())
+        });
+    }
+}
