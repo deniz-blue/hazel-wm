@@ -11,8 +11,9 @@ use tracing::{error, info, warn};
 
 use super::{
     HazelTtyBackend,
-    gamma::CrtcGamma,
-    output_device::{FIRST_RENDER_GENERATION, OutputDevice, Surface},
+    frame_schedule::FrameSchedule,
+    gamma::{CrtcGamma, CrtcGammaTable},
+    output_device::{OutputDevice, Surface},
     start_rendering,
 };
 use crate::{backend::Backend, compositor::Hazel, output::edid::MonitorEdid};
@@ -76,15 +77,32 @@ impl Hazel {
         let Ok(node) = DrmNode::from_dev_id(device_id) else {
             return;
         };
-        for change in tty.scan_device_connectors(node) {
+        if !tty.output_devices.get(&node).is_some_and(|device| device.drm.is_active()) {
+            info!("Not rescanning connectors while the session is away, resume rescans them");
+            return;
+        }
+        let changes = tty.scan_device_connectors(node);
+        self.apply_connector_changes(node, changes);
+    }
+
+    pub(super) fn apply_connector_changes(&mut self, node: DrmNode, changes: Vec<ConnectorChange>) {
+        for crtc in self.register_connector_changes(changes) {
+            start_rendering(&self.compositor.loop_handle, node, crtc, FrameSchedule::FIRST_GENERATION);
+        }
+    }
+
+    fn register_connector_changes(&mut self, changes: Vec<ConnectorChange>) -> Vec<crtc::Handle> {
+        let mut connected = vec![];
+        for change in changes {
             match change {
                 ConnectorChange::Connected { output, crtc } => {
-                    start_rendering(&self.compositor.loop_handle, node, crtc, FIRST_RENDER_GENERATION);
                     self.add_output(&output);
+                    connected.push(crtc);
                 }
                 ConnectorChange::Disconnected(output) => self.unregister_output(&output),
             }
         }
+        connected
     }
 }
 
@@ -147,10 +165,9 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
         compositor,
         connector: connector.handle(),
         output: output.clone(),
-        gamma: CrtcGamma::new(device.drm.device_fd().clone(), crtc),
+        gamma: CrtcGamma::new(CrtcGammaTable::new(device.drm.device_fd().clone(), crtc)),
         drm_modes: connector.modes().to_vec(),
-        render_generation: FIRST_RENDER_GENERATION,
-        queued_frame: None,
+        frames: FrameSchedule::new(),
     };
 
     device.surfaces.insert(crtc, surface);
@@ -176,4 +193,62 @@ fn pick_mode(connector: &connector::Info) -> Option<DrmMode> {
 
 fn format_connector_name(connector: &connector::Info) -> String {
     format!("{}-{}", connector.interface().as_str(), connector.interface_id())
+}
+
+#[cfg(test)]
+mod tests {
+    use smithay::{
+        output::{Mode, Output, PhysicalProperties, Subpixel},
+        reexports::drm::control::{crtc, from_u32},
+    };
+
+    use super::ConnectorChange;
+    use crate::compositor::headless_session::HeadlessHazel;
+
+    fn monitor(name: &str) -> Output {
+        let output = Output::new(
+            name.to_owned(),
+            PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: String::new(), model: String::new(), serial_number: String::new() },
+        );
+        output.change_current_state(Some(Mode { size: (1920, 1080).into(), refresh: 60_000 }), None, None, None);
+        output
+    }
+
+    fn crtc(id: u32) -> crtc::Handle {
+        from_u32(id).expect("crtc handle")
+    }
+
+    fn output_names(server: &HeadlessHazel) -> Vec<String> {
+        server.hazel.compositor.all_outputs.iter().map(Output::name).collect()
+    }
+
+    #[test]
+    fn a_monitor_plugged_in_while_away_becomes_an_output_and_asks_for_a_first_frame() {
+        let mut server = HeadlessHazel::start();
+        let plugged_in = monitor("DP-2");
+        let connected = server.execute(|hazel| hazel.register_connector_changes(vec![ConnectorChange::Connected { output: plugged_in, crtc: crtc(41) }]));
+        assert_eq!(output_names(&server), ["DP-2"]);
+        assert_eq!(connected, [crtc(41)]);
+    }
+
+    #[test]
+    fn a_monitor_unplugged_while_away_stops_being_an_output() {
+        let mut server = HeadlessHazel::start();
+        let kept = server.add_output("DP-1", 640, 480);
+        let unplugged = server.add_output("DP-2", 640, 480);
+        let connected = server.execute(|hazel| hazel.register_connector_changes(vec![ConnectorChange::Disconnected(unplugged)]));
+        assert_eq!(output_names(&server), [kept.name()]);
+        assert_eq!(connected, []);
+    }
+
+    #[test]
+    fn one_monitor_swapped_for_another_while_away_is_one_removal_and_one_addition() {
+        let mut server = HeadlessHazel::start();
+        let old = server.add_output("HDMI-A-1", 640, 480);
+        let new = monitor("DP-3");
+        server.execute(|hazel| {
+            hazel.register_connector_changes(vec![ConnectorChange::Disconnected(old), ConnectorChange::Connected { output: new, crtc: crtc(42) }])
+        });
+        assert_eq!(output_names(&server), ["DP-3"]);
+    }
 }

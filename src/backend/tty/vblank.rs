@@ -35,12 +35,12 @@ impl HazelTtyBackend {
     fn finish_flip(&mut self, node: DrmNode, crtc: crtc::Handle, meta: DrmEventMetadata) -> Option<FinishedFlip> {
         let surface = self.output_devices.get_mut(&node)?.surfaces.get_mut(&crtc)?;
         let feedback = surface.compositor.frame_submitted().ok().flatten();
-        let frame = surface.queued_frame.take();
-        if let Some(frame) = frame {
-            let due = frame.queued_at + refresh_interval(&surface.output);
+        let flipped = surface.frames.frame_flipped();
+        if let Some(flipped) = &flipped {
+            let due = flipped.queued_at + refresh_interval(&surface.output);
             stall_log::warn_if_vblank_late(&surface.output, due.elapsed(), time_since(meta.time));
         }
-        let next_generation = frame.map(|frame| frame.generation).filter(|generation| *generation == surface.render_generation);
+        let next_generation = flipped.map(|flipped| flipped.next_generation);
         Some(FinishedFlip { output: surface.output.clone(), feedback, next_generation })
     }
 }

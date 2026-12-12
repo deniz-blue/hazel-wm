@@ -17,10 +17,7 @@ use smithay::{
 use tracing::{error, info};
 
 use crate::{
-    backend::{
-        Backend,
-        tty::{HazelTtyBackend, output_device::QueuedFrame},
-    },
+    backend::{Backend, tty::HazelTtyBackend},
     compositor::{Hazel, state::HazelCompositor},
     output::{is_output_drawn, refresh_interval},
     stall_log::{self, Wakeup, Work},
@@ -61,7 +58,7 @@ impl Hazel {
             return;
         };
 
-        if surface.render_generation != generation || !is_output_drawn(output) {
+        if !surface.frames.is_current(generation) || !is_output_drawn(output) || !device.drm.is_active() {
             return;
         }
 
@@ -78,7 +75,7 @@ impl Hazel {
             _ => false,
         };
         if queued {
-            surface.queued_frame = Some(QueuedFrame { generation, queued_at: Instant::now() });
+            surface.frames.frame_queued(Instant::now());
             info!("Flip on {} ({} elements)", output.name(), elements.len());
         }
 

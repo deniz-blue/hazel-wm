@@ -1,10 +1,12 @@
 mod client_buffers;
 mod connectors;
 mod devices;
+mod frame_schedule;
 mod gamma;
 pub mod modes;
 pub mod output_device;
 mod rendering;
+mod session;
 mod vblank;
 
 use std::{collections::HashMap, path::PathBuf};
@@ -19,10 +21,7 @@ use smithay::{
             gles::GlesRenderer,
             multigpu::{GpuManager, gbm::GbmGlesBackend},
         },
-        session::{
-            self, Session,
-            libseat::{LibSeatSession, LibSeatSessionNotifier},
-        },
+        session::{Session, libseat::LibSeatSession},
         udev::{UdevBackend, UdevEvent, all_gpus, primary_gpu},
     },
     output::Output,
@@ -62,7 +61,7 @@ impl HazelTtyBackend {
         let mut libinput = Libinput::new_with_udev::<LibinputSessionInterface<LibSeatSession>>(session.clone().into());
         libinput.udev_assign_seat(seat).map_err(|()| "Failed to assign seat to libinput")?;
         let input_backend = LibinputInputBackend::new(libinput.clone());
-        suspend_input_with_session(event_loop, session_notifier, libinput)?;
+        session::follow_session(event_loop, session_notifier, libinput)?;
         forward_input(event_loop, input_backend)?;
 
         let primary_gpu = choose_primary_gpu(seat)?;
@@ -98,42 +97,17 @@ impl HazelTtyBackend {
 
     pub fn show_output(&mut self, output: &Output, drawn: bool, loop_handle: &LoopHandle<'static, Hazel>) {
         let found = self.output_devices.iter_mut().find_map(|(node, device)| {
-            device.surfaces.iter_mut().find(|(_, surface)| surface.output == *output).map(|(crtc, surface)| (*node, *crtc, surface))
+            let device_active = device.drm.is_active();
+            device.surfaces.iter_mut().find(|(_, surface)| surface.output == *output).map(|(crtc, surface)| (*node, *crtc, surface, device_active))
         });
-        let Some((node, crtc, surface)) = found else { return };
-        surface.render_generation += 1;
-        surface.queued_frame = None;
+        let Some((node, crtc, surface, device_active)) = found else { return };
+        let generation = surface.frames.restart();
         if drawn {
-            start_rendering(loop_handle, node, crtc, surface.render_generation);
-        } else if let Err(e) = surface.compositor.clear() {
+            start_rendering(loop_handle, node, crtc, generation);
+        } else if device_active && let Err(e) = surface.compositor.clear() {
             error!("Could not switch off {}: {e}", output.name());
         }
     }
-}
-
-fn suspend_input_with_session(
-    event_loop: &HazelEventLoop,
-    session_notifier: LibSeatSessionNotifier,
-    mut libinput: Libinput,
-) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop.handle().insert_source(session_notifier, move |event, (), state| match event {
-        session::Event::ActivateSession => {
-            if libinput.resume().is_err() {
-                error!("Failed to resume libinput!");
-            }
-            state.set_gamma_again();
-
-            info!("Session activated");
-        }
-        session::Event::PauseSession => {
-            libinput.suspend();
-            if let Some(tty) = state.backend.as_tty() {
-                tty.write_original_gammas();
-            }
-            info!("Session paused");
-        }
-    })?;
-    Ok(())
 }
 
 fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBackend) -> Result<(), Box<dyn std::error::Error>> {

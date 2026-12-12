@@ -1,4 +1,4 @@
-use std::{collections::HashMap, time::Instant};
+use std::collections::HashMap;
 
 use smithay::{
     backend::{
@@ -14,7 +14,7 @@ use smithay::{
 };
 use smithay_drm_extras::drm_scanner::DrmScanner;
 
-use super::gamma::CrtcGamma;
+use super::{frame_schedule::FrameSchedule, gamma::CrtcGamma};
 
 type HazelDrmCompositor = DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, OutputPresentationFeedback, DrmDeviceFd>;
 
@@ -25,17 +25,8 @@ pub struct Surface {
     pub output: Output,
     pub gamma: CrtcGamma,
     pub drm_modes: Vec<DrmMode>,
-    pub render_generation: u64,
-    pub queued_frame: Option<QueuedFrame>,
+    pub frames: FrameSchedule,
 }
-
-#[derive(Debug, Clone, Copy)]
-pub struct QueuedFrame {
-    pub generation: u64,
-    pub queued_at: Instant,
-}
-
-pub const FIRST_RENDER_GENERATION: u64 = 0;
 
 #[derive(Debug)]
 pub struct OutputDevice {
