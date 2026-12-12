@@ -30,7 +30,7 @@ impl CrtcGamma {
         match ramp {
             Some(ramp) => {
                 if self.original.is_none() {
-                    self.original = Some(self.read_current()?);
+                    self.original = Some(self.read_current());
                 }
                 self.write(ramp)
             }
@@ -46,11 +46,14 @@ impl CrtcGamma {
         }
     }
 
-    fn read_current(&self) -> io::Result<GammaRamp> {
+    fn read_current(&self) -> GammaRamp {
         let entries = self.size() as usize;
         let mut ramp = GammaRamp::linear(entries);
-        self.device.get_gamma(self.crtc, &mut ramp.red, &mut ramp.green, &mut ramp.blue)?;
-        Ok(ramp)
+        if let Err(e) = self.device.get_gamma(self.crtc, &mut ramp.red, &mut ramp.green, &mut ramp.blue) {
+            debug!("Could not read the gamma of {:?}, taking a linear ramp as the original: {e}", self.crtc);
+            ramp = GammaRamp::linear(entries);
+        }
+        ramp
     }
 
     fn write(&self, ramp: &GammaRamp) -> io::Result<()> {
