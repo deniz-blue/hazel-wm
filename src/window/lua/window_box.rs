@@ -111,9 +111,10 @@ impl UserData for WindowBox {
             with_hazel!(hazel => hazel.compositor.set_window_corner_radius(&this.0, radius))
         });
 
-        fields.add_typed_field("blur_radius: AnimatedOr<number>? # this window's blur reach in logical pixels; nil follows wm.blur_radius, 0 turns its blur off", |_, this| {
-            Ok(window_properties(&this.0).borrow().blur_radius.animation().map(LuaAnimated))
-        });
+        fields.add_typed_field(
+            "blur_radius: AnimatedOr<number>? # this window's blur reach in logical pixels; nil follows wm.blur_radius, 0 turns its blur off",
+            |_, this| Ok(window_properties(&this.0).borrow().blur_radius.animation().map(LuaAnimated)),
+        );
         add_field_setter(fields, "blur_radius", |_, this, value: LuaValue| {
             let radius = blur_radius(&value)?;
             with_hazel!(hazel => hazel.compositor.set_window_blur_radius(&this.0, radius))

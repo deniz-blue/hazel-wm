@@ -1,6 +1,7 @@
 mod client_buffers;
 mod connectors;
 mod devices;
+mod gamma;
 pub mod modes;
 pub mod output_device;
 mod rendering;
@@ -115,16 +116,20 @@ fn suspend_input_with_session(
     session_notifier: LibSeatSessionNotifier,
     mut libinput: Libinput,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop.handle().insert_source(session_notifier, move |event, (), _| match event {
+    event_loop.handle().insert_source(session_notifier, move |event, (), state| match event {
         session::Event::ActivateSession => {
             if libinput.resume().is_err() {
                 error!("Failed to resume libinput!");
             }
+            state.set_gamma_again();
 
             info!("Session activated");
         }
         session::Event::PauseSession => {
             libinput.suspend();
+            if let Some(tty) = state.backend.as_tty() {
+                tty.write_original_gammas();
+            }
             info!("Session paused");
         }
     })?;

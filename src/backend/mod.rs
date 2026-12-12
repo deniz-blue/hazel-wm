@@ -9,7 +9,7 @@ use crate::{
     backend::{tty::HazelTtyBackend, winit::HazelWinitBackend},
     capture::target::DmabufCaptureSupport,
     compositor::{Hazel, HazelEventLoop, state::HazelCompositor},
-    output::{check_virtual_output_mode, is_output_powered, is_virtual_output},
+    output::{check_virtual_output_mode, gamma::ramp::GammaRamp, is_output_powered, is_virtual_output},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -31,7 +31,15 @@ pub enum Backend {
     #[cfg(test)]
     Headless {
         requested_vt_switches: Vec<u32>,
+        gamma: HeadlessGamma,
     },
+}
+
+#[cfg(test)]
+#[derive(Debug, Default)]
+pub struct HeadlessGamma {
+    pub size: u32,
+    pub applied: std::collections::HashMap<String, GammaRamp>,
 }
 
 mod outputs;
@@ -66,7 +74,7 @@ impl Backend {
             Self::Udev(backend) => backend.session.change_vt(vt as i32)?,
             Self::Winit(_) => {}
             #[cfg(test)]
-            Self::Headless { requested_vt_switches } => requested_vt_switches.push(vt),
+            Self::Headless { requested_vt_switches, .. } => requested_vt_switches.push(vt),
         }
 
         Ok(())
@@ -104,6 +112,38 @@ impl Backend {
             Self::Udev(backend) => backend.drm_mode_for(output, mode).map(|_| ()),
             #[cfg(test)]
             Self::Headless { .. } => Ok(()),
+        }
+    }
+
+    pub fn gamma_size(&mut self, output: &Output) -> u32 {
+        match self {
+            Self::Winit(_) => 0,
+            Self::Udev(backend) => backend.gamma_size(output),
+            #[cfg(test)]
+            Self::Headless { gamma, .. } => gamma.size,
+        }
+    }
+
+    pub fn set_gamma(&mut self, output: &Output, ramp: &GammaRamp) -> Result<(), String> {
+        match self {
+            Self::Winit(_) => Err(format!("{} has no gamma to set", output.name())),
+            Self::Udev(backend) => backend.set_gamma(output, ramp),
+            #[cfg(test)]
+            Self::Headless { gamma, .. } => {
+                gamma.applied.insert(output.name(), ramp.clone());
+                Ok(())
+            }
+        }
+    }
+
+    pub fn restore_gamma(&mut self, output: &Output) {
+        match self {
+            Self::Winit(_) => {}
+            Self::Udev(backend) => backend.restore_gamma(output),
+            #[cfg(test)]
+            Self::Headless { gamma, .. } => {
+                gamma.applied.remove(&output.name());
+            }
         }
     }
 

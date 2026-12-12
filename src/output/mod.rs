@@ -1,6 +1,7 @@
 pub mod area;
 mod area_lookups;
 pub mod edid;
+pub mod gamma;
 pub mod lua;
 #[cfg(test)]
 mod lua_tests;
@@ -150,6 +151,7 @@ impl Hazel {
             self.close_layer_in_lua(&layer);
         }
         self.compositor.drawing.forget_output(output);
+        self.end_gamma_controls_on(output);
         self.compositor.space.unmap_output(output);
         if let Some(global) = output_global(output).0.borrow_mut().take() {
             self.display_handle.remove_global::<Self>(global);

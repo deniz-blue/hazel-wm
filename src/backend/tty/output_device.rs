@@ -14,6 +14,8 @@ use smithay::{
 };
 use smithay_drm_extras::drm_scanner::DrmScanner;
 
+use super::gamma::CrtcGamma;
+
 type HazelDrmCompositor = DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, OutputPresentationFeedback, DrmDeviceFd>;
 
 #[derive(Debug)]
@@ -21,6 +23,7 @@ pub struct Surface {
     pub compositor: HazelDrmCompositor,
     pub connector: connector::Handle,
     pub output: Output,
+    pub gamma: CrtcGamma,
     pub drm_modes: Vec<DrmMode>,
     pub render_generation: u64,
     pub queued_frame: Option<QueuedFrame>,

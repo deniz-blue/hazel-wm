@@ -48,7 +48,7 @@ use crate::{
     capture::{image_copy_capture::ImageCaptureState, screencopy::ScreencopyState},
     compositor::{Hazel, HazelEventLoop},
     input::virtual_devices::{keyboard_protocol::create_virtual_keyboard_global, pointer_protocol::create_virtual_pointer_global},
-    output::{management::OutputManagementState, power::OutputPowerState},
+    output::{gamma::OutputGammaState, management::OutputManagementState, power::OutputPowerState},
     window::foreign_toplevel::ForeignToplevelState,
 };
 
@@ -83,6 +83,7 @@ pub struct ProtocolStates {
     pub foreign_toplevels: ForeignToplevelState,
     pub output_management: OutputManagementState,
     pub output_power: OutputPowerState,
+    pub output_gamma: OutputGammaState,
     pub foreign_toplevel_list_state: ForeignToplevelListState,
     pub screencopy: ScreencopyState,
     pub image_capture: ImageCaptureState,
@@ -157,6 +158,7 @@ impl ProtocolStates {
             foreign_toplevels,
             output_management: OutputManagementState::new(dh),
             output_power: OutputPowerState::new(dh),
+            output_gamma: OutputGammaState::new(dh),
             foreign_toplevel_list_state: ForeignToplevelListState::new::<Hazel>(dh),
             screencopy,
             image_capture: ImageCaptureState::new(dh),

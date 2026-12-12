@@ -11,6 +11,7 @@ use tracing::{error, info, warn};
 
 use super::{
     HazelTtyBackend,
+    gamma::CrtcGamma,
     output_device::{FIRST_RENDER_GENERATION, OutputDevice, Surface},
     start_rendering,
 };
@@ -146,6 +147,7 @@ fn create_connector_output(device: &mut OutputDevice, connector: &connector::Inf
         compositor,
         connector: connector.handle(),
         output: output.clone(),
+        gamma: CrtcGamma::new(device.drm.device_fd().clone(), crtc),
         drm_modes: connector.modes().to_vec(),
         render_generation: FIRST_RENDER_GENERATION,
         queued_frame: None,
