@@ -54,6 +54,18 @@ wlr-randr --output HDMI-A-1 --off
 - `--off` sets [`ignored`](/reference/Output#ignored) and `--on` clears it.
 - `wlopm --off '*'` switches monitors off with [`powered`](/reference/Output#powered).
 
+## Night light
+
+wlsunset and gammastep tint the screen through the wlr gamma control protocol, and both work on a tty.
+
+```lua
+spawn("wlsunset", { "-l", "52.5", "-L", "13.4" })
+```
+
+- One program can tint an output at a time. A second one on the same output is told it failed, so run only one of them.
+- The tint goes when the program exits, when the output is removed or [ignored](/reference/Output#ignored), and while you are on another VT. It comes back when you return.
+- Nested Hazel and virtual outputs have no gamma. The program gets the same failure.
+
 ## Moving between outputs
 
 `mod` + comma and period focus the window under the centre of the previous or next output. Add Shift to send the focused window there.

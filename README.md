@@ -26,7 +26,7 @@ Under `src/`:
 - `keyboard/`: keys, focus, layouts and repeat, lock keys, shortcut inhibiting, input methods
 - `layers/`: layer shell surfaces
 - `lua/`: the runtime, `wm`, reload, errors, events, timers, the instruction budget, `types.lua`
-- `output/`: outputs, areas and views, EDID, virtual outputs, output management and power
+- `output/`: outputs, areas and views, EDID, virtual outputs, output management, power and gamma
 - `pointer/`: motion, buttons, scroll, gestures, grabs, constraints, absolute mapping, drag and drop, the cursor
 - `processes/`: spawning and watching processes
 - `render/`: what an output draws each frame, blur, corner cutouts, the backdrop
