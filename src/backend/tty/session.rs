@@ -7,7 +7,7 @@ use tracing::{debug, error, info};
 use super::{HazelTtyBackend, connectors::ConnectorChange, output_device::Surface, start_rendering};
 use crate::{
     backend::Backend,
-    compositor::{Hazel, HazelEventLoop},
+    compositor::{GlobalHazel, Hazel, HazelEventLoop},
     output::is_output_drawn,
 };
 
@@ -25,6 +25,7 @@ pub(super) fn follow_session(
             info!("Session activated");
         }
         session::Event::PauseSession => {
+            GlobalHazel::execute(state, Hazel::release_held_inputs);
             libinput.suspend();
             if let Some(tty) = state.backend.as_tty() {
                 tty.pause_devices();

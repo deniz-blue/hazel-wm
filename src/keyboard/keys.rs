@@ -54,7 +54,9 @@ impl Hazel {
                 shortcuts_inhibited: hazel.compositor.shortcuts_inhibited(&event_keyboard),
             };
 
-            hazel.switch_vt_for_keysym(event.keysym);
+            if state == KeyState::Pressed {
+                hazel.switch_vt_for_keysym(event.keysym);
+            }
             if hazel.offer_key_to_lua(&event) { FilterResult::Forward } else { FilterResult::Intercept(()) }
         });
 

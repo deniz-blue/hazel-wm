@@ -9,6 +9,7 @@ pub mod devices;
 pub mod lua;
 #[cfg(test)]
 mod lua_tests;
+mod release_held;
 mod seat_protocol;
 pub mod seats;
 pub mod virtual_devices;

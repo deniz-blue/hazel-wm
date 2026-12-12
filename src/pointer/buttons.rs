@@ -34,8 +34,10 @@ impl Hazel {
 
         if state == ButtonState::Pressed {
             pressed.push(button);
-        } else {
+        } else if pressed.contains(&button) {
             pressed.retain(|&b| b != button);
+        } else {
+            return Ok(());
         }
 
         let event =
