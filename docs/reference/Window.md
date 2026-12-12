@@ -354,19 +354,6 @@ window:on("activation_request", function(token_age_ms, window)
 end)
 ```
 
-### `"blur_request" (request: WindowBlurRequest, window: Window)` {#blur_request}
-
-The app asks for blur behind part of itself. Hazel blurs there after the handlers run, unless one calls [`request:prevent_default()`](./WindowBlurRequest#prevent_default).
-
-- Comes again each time the app changes the region it wants.
-- [`box.blur_behind`](./WindowBox#blur_behind) blurs a window that never asks.
-
-```lua
-window:on("blur_request", function(request, window)
-	if window.app_id == "firefox" then request:prevent_default() end
-end)
-```
-
 ### `"decoration_request" (window: Window)` {#decoration_request}
 
 The app asked about decorations. The mode it wants isn't passed on.

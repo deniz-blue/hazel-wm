@@ -1,67 +1,83 @@
-use smithay::wayland::{background_effect::BackgroundEffectSurfaceCachedState, compositor::with_states, seat::WaylandFocus};
-use wayland_client::protocol::{wl_compositor::WlCompositor, wl_surface::WlSurface};
-use wayland_protocols::ext::background_effect::v1::client::ext_background_effect_manager_v1::ExtBackgroundEffectManagerV1;
-
-use crate::compositor::headless_session::{Recorded, TestConnection};
 use crate::lua::tests::session::{HANDLES, Session};
 
-const COUNT_REQUESTS: &str = r#"wm.data.asked = 0 window():on("blur_request", function(request) wm.data.asked = wm.data.asked + 1 end)"#;
-
-fn ask_for_blur(session: &mut Session, client: &mut TestConnection, surface: &WlSurface) {
-    let compositor: WlCompositor = client.bind();
-    let manager: ExtBackgroundEffectManagerV1 = client.bind();
-    let region = compositor.create_region(&client.handle(), Recorded);
-    region.add(0, 0, 200, 150);
-    manager.get_background_effect(surface, &client.handle(), Recorded).set_blur_region(Some(&region));
-    surface.commit();
-    client.roundtrip(&mut session.server).unwrap();
+fn advance_frame_clock(session: &mut Session, ms: f64) {
+    session.server.execute(|hazel| hazel.compositor.frame_clock.advance_to(hazel.compositor.frame_clock.now_ms() + ms));
 }
 
-fn blur_region_kept(session: &mut Session) -> bool {
+fn drawn_blur_radius(session: &mut Session) -> f64 {
+    session.server.execute(|hazel| hazel.compositor.drawn_blur_radius(&hazel.compositor.all_windows()[0]))
+}
+
+fn window_still_animating(session: &mut Session) -> bool {
     session.server.execute(|hazel| {
-        let surface = hazel.compositor.all_windows()[0].wl_surface().expect("a mapped window").into_owned();
-        with_states(&surface, |states| states.cached_state.get::<BackgroundEffectSurfaceCachedState>().current().blur_region.is_some())
+        let window = hazel.compositor.all_windows()[0].clone();
+        !crate::window::properties::window_properties(&window).borrow().settled(hazel.compositor.frame_clock.now_ms())
     })
 }
 
 #[test]
-fn an_app_asking_for_blur_is_told_to_the_config_and_gets_it() {
-    let mut session = Session::start("blur-asked");
-    let mut client = session.server.connect();
-    let surface = client.map_window(&mut session.server, (200, 150));
-    session.run(HANDLES);
-    session.run(COUNT_REQUESTS);
-    ask_for_blur(&mut session, &mut client, &surface);
-    session.run("assert(wm.data.asked == 1, wm.data.asked)");
-    assert!(blur_region_kept(&mut session));
-}
-
-#[test]
-fn a_blur_request_whose_default_is_prevented_leaves_no_blur_region() {
-    let mut session = Session::start("blur-refused");
-    let mut client = session.server.connect();
-    let surface = client.map_window(&mut session.server, (200, 150));
-    session.run(HANDLES);
-    session.run(r#"window():on("blur_request", function(request, window) assert(request.window == window) request:prevent_default() end)"#);
-    ask_for_blur(&mut session, &mut client, &surface);
-    assert!(!blur_region_kept(&mut session));
-}
-
-#[test]
-fn a_window_blur_radius_overrides_the_global_one_within_its_range() {
-    let mut session = Session::start("blur-radius");
+fn a_window_blur_radius_is_nil_and_follows_the_wm_until_the_config_sets_it() {
+    let mut session = Session::start("blur-radius-follows");
     let _client = session.client_with_window();
     session.run(HANDLES);
-    session.run("assert(window().box.blur_radius == nil) window().box.blur_radius = 48 assert(window().box.blur_radius == 48)");
-    session.run("window().box.blur_radius = nil assert(window().box.blur_radius == nil)");
+    session.run("assert(window().box.blur_radius == nil) wm.blur_radius = 10");
+    assert_eq!(drawn_blur_radius(&mut session), 10.0);
+    session.run("window().box.blur_radius = 48 assert(window().box.blur_radius.target == 48)");
+    assert_eq!(drawn_blur_radius(&mut session), 48.0);
+    session.run("wm.blur_radius = 30");
+    assert_eq!(drawn_blur_radius(&mut session), 48.0);
+}
+
+#[test]
+fn a_blur_radius_set_from_nil_animates_from_what_the_window_was_drawing() {
+    let mut session = Session::start("blur-radius-from-nil");
+    let _client = session.client_with_window();
+    session.run(HANDLES);
+    session.run(r#"window().box.blur_radius = Animated.tween(48, 100, "linear")"#);
+    assert_eq!(drawn_blur_radius(&mut session), 24.0);
+    advance_frame_clock(&mut session, 50.0);
+    assert_eq!(drawn_blur_radius(&mut session), 36.0);
+    session.run("assert(window().box.blur_radius:now() == 36) assert(not window().box.blur_radius:settled())");
+    assert!(window_still_animating(&mut session));
+    advance_frame_clock(&mut session, 50.0);
+    assert_eq!(drawn_blur_radius(&mut session), 48.0);
+    assert!(!window_still_animating(&mut session));
+}
+
+#[test]
+fn a_blur_radius_set_back_to_nil_animates_to_the_wm_radius_and_then_follows_it() {
+    let mut session = Session::start("blur-radius-to-nil");
+    let _client = session.client_with_window();
+    session.run(HANDLES);
+    session.run("window().box.blur_radius = 96 window().box.blur_radius = nil assert(window().box.blur_radius == nil)");
+    assert_eq!(drawn_blur_radius(&mut session), 96.0);
+    advance_frame_clock(&mut session, 50.0);
+    let partway = drawn_blur_radius(&mut session);
+    assert!(partway < 96.0 && partway > 24.0, "{partway}");
+    assert!(window_still_animating(&mut session));
+    advance_frame_clock(&mut session, 5000.0);
+    assert!(!window_still_animating(&mut session));
+    assert_eq!(drawn_blur_radius(&mut session), 24.0);
+    session.run("wm.blur_radius = 60");
+    assert_eq!(drawn_blur_radius(&mut session), 60.0);
+}
+
+#[test]
+fn a_window_blur_radius_outside_zero_to_the_largest_is_refused() {
+    let mut session = Session::start("blur-radius-range");
+    let _client = session.client_with_window();
+    session.run(HANDLES);
     let error = session.evaluate("window().box.blur_radius = 500").unwrap_err().to_string();
     assert!(error.contains("box.blur_radius must be between 0 and 192, got 500"), "{error}");
+    let error = session.evaluate("window().box.blur_radius = Animated.tween(-1, 100)").unwrap_err().to_string();
+    assert!(error.contains("box.blur_radius must be between 0 and 192, got -1"), "{error}");
+    session.run("assert(window().box.blur_radius == nil)");
 }
 
 #[test]
 fn blur_behind_the_whole_window_is_off_until_the_config_turns_it_on() {
-    let mut session = Session::start("blur-behind");
+    let mut session = Session::start("blur-whole-window");
     let _client = session.client_with_window();
     session.run(HANDLES);
-    session.run("assert(window().box.blur_behind == false) window().box.blur_behind = true assert(window().box.blur_behind == true)");
+    session.run("assert(window().box.blur == false) window().box.blur = true assert(window().box.blur == true)");
 }

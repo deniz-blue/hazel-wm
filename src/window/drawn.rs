@@ -56,6 +56,10 @@ impl HazelCompositor {
         window_properties(window).borrow().corner_radius_at(self.frame_clock.now_ms())
     }
 
+    pub fn drawn_blur_radius(&self, window: &Window) -> f64 {
+        window_properties(window).borrow().blur_radius.at(self.frame_clock.now_ms(), self.blur.radius)
+    }
+
     pub fn drawn_box(&self, window: &Window) -> Rectangle<f64, Logical> {
         Rectangle::new(self.drawn_position(window), self.drawn_size(window))
     }

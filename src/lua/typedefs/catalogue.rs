@@ -55,7 +55,7 @@ use crate::{
     session::lua::{LockSurface, SessionLock},
     window::lua::{
         Window, WindowList,
-        requests::{WindowBlurRequest, WindowDragRequest},
+        requests::WindowDragRequest,
         states::{WINDOW_STATES, WindowStates},
         window_box::WindowBox,
     },
@@ -170,7 +170,6 @@ pub fn catalogue() -> Vec<Typedef> {
         userdata::<WindowBox>("WindowBox"),
         userdata::<WindowStates>("WindowStates"),
         userdata::<WindowDragRequest>("WindowDragRequest"),
-        userdata::<WindowBlurRequest>("WindowBlurRequest"),
         userdata::<LayerList>("LayerList"),
         userdata::<Layer>("Layer"),
         shape(&LAYER_ANCHOR),

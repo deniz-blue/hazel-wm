@@ -12,6 +12,7 @@ use crate::{
         value::{Value, ValueKind},
     },
     render::corner_cutout::CornerRadius,
+    window::blur_radius::WindowBlurRadius,
 };
 
 #[derive(Debug, Default)]
@@ -66,8 +67,8 @@ pub struct WindowProperties {
     pub click_through: bool,
     pub z: i32,
     pub corner_radius: [AnimatedProperty; 4],
-    pub blur_radius: Option<f64>,
-    pub blur_behind: bool,
+    pub blur_radius: WindowBlurRadius,
+    pub blur: bool,
 }
 
 impl WindowProperties {
@@ -77,6 +78,7 @@ impl WindowProperties {
             + self.draw_size.assignments()
             + self.opacity.assignments()
             + self.corner_radius.iter().map(AnimatedProperty::assignments).sum::<u64>()
+            + self.blur_radius.assignments()
     }
 
     pub fn settled(&self, now_ms: f64) -> bool {
@@ -85,6 +87,7 @@ impl WindowProperties {
             && self.draw_size.settled(now_ms)
             && self.opacity.settled(now_ms)
             && self.corner_radius.iter().all(|corner| corner.settled(now_ms))
+            && self.blur_radius.settled(now_ms)
     }
 
     pub fn corner_radius_at(&self, now_ms: f64) -> CornerRadius {

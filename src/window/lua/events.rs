@@ -26,7 +26,6 @@ pub const WINDOW_EVENTS: EventList = EventList::only(&[
     "unminimize_request(window: Window)",
     "activation_request(token_age_ms: integer?, window: Window)",
     "decoration_request(window: Window)",
-    "blur_request(request: WindowBlurRequest, window: Window)",
 ]);
 
 pub struct WindowListeners(pub ListenersById);
