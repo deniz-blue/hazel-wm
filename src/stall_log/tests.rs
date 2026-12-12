@@ -106,13 +106,14 @@ fn work_explained_by_slow_work_inside_it_is_not_warned_about_again() {
 #[test]
 fn a_turn_slow_only_as_a_whole_lists_its_slowest_work() {
     let lines = stall_lines_of(|| {
-        run_turn_of(|| {
-            warn_if_slow(Work::ClientRequests, || sleep(SLOW_ONLY_TOGETHER));
-            warn_if_slow(Work::EndOfTurn, || sleep(SLOW_ONLY_TOGETHER + SHORTEST_LISTED_WORK * 5));
-        });
+        let mut record = StallRecord::default();
+        for (work, took) in [(Work::ClientRequests, SLOW_ONLY_TOGETHER), (Work::EndOfTurn, SLOW_ONLY_TOGETHER + SHORTEST_LISTED_WORK * 5)] {
+            let start = record.begin_work(work);
+            record.finish_work(&start, work, took);
+        }
+        record.finish_work(&WorkStart::default(), Work::EventLoopTurn, SLOW_ONLY_TOGETHER * 2 + SHORTEST_LISTED_WORK * 5);
     });
-    assert_one_line(&lines, "stall: event loop turn took 1");
-    assert!(lines[0].contains(", slowest inside: end of turn work 6") && lines[0].contains(", client requests 6"), "{lines:?}");
+    assert_eq!(lines, ["stall: event loop turn took 125 ms, slowest inside: end of turn work 65 ms, client requests 60 ms"]);
 }
 
 #[test]
