@@ -1,3 +1,4 @@
+pub mod blur_radius;
 pub mod closing;
 pub mod drag;
 pub mod drawn;

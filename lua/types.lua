@@ -1086,19 +1086,14 @@ function Window:on(event, callback) end
 ---@return fun() unlisten
 function Window:on(event, callback) end
 
----@param event "blur_request"
----@param callback fun(request: WindowBlurRequest, window: Window)
----@return fun() unlisten
-function Window:on(event, callback) end
-
 ---@class WindowBox
 ---@field position AnimatedOr<Point>
 ---@field size AnimatedOr<Size>?
 ---@field area AnimatedOr<Rect>
 ---@field opacity AnimatedOr<number>
 ---@field corner_radius CornerRadius?
----@field blur_radius number? this window's blur reach in logical pixels; nil follows wm.blur_radius, 0 turns its blur off
----@field blur_behind boolean blur behind the whole window, whether or not the app asks for blur
+---@field blur_radius AnimatedOr<number>? this window's blur reach in logical pixels; nil follows wm.blur_radius, 0 turns its blur off
+---@field blur boolean blur behind the whole window, whether or not the app asks for blur
 ---@field visible boolean
 ---@field z integer
 ---@field input boolean
@@ -1142,14 +1137,6 @@ local WindowDragRequest = {}
 
 --- Hazel does not move or resize the window itself
 function WindowDragRequest:prevent_default() end
-
----@class WindowBlurRequest
----@field window Window
----@operator concat(any): string
-local WindowBlurRequest = {}
-
---- Hazel does not blur behind the region this request asks for
-function WindowBlurRequest:prevent_default() end
 
 ---@class LayerList : ReadonlyList<Layer>
 ---@field [integer] Layer?

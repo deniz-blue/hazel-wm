@@ -83,6 +83,15 @@ impl HazelCompositor {
         }
     }
 
+    pub fn set_window_blur_radius(&self, window: &Window, radius: Option<Animated>) {
+        let now_ms = self.frame_clock.now_ms();
+        let mut properties = window_properties(window).borrow_mut();
+        match radius {
+            Some(radius) => properties.blur_radius.override_with(radius, self.blur.radius, now_ms),
+            None => properties.blur_radius.follow_wm(self.blur.radius, now_ms),
+        }
+    }
+
     pub fn set_window_click_through(&self, window: &Window, click_through: bool) {
         window_properties(window).borrow_mut().click_through = click_through;
     }

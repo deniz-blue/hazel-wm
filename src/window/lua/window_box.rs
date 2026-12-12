@@ -7,7 +7,6 @@ use crate::{
         lua::{LuaAnimated, values::animated_from_lua},
         value::{Value, ValueKind},
     },
-    geometry::lua_number,
     lua::{
         typedefs::typed_registration::{TypedFields, TypedMethods},
         userdata::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
@@ -63,6 +62,15 @@ fn corner_radius_into_lua(lua: &Lua, corners: [Option<Animated>; 4]) -> mlua::Re
     [top_left, top_right, bottom_right, bottom_left].map(LuaAnimated).into_lua(lua)
 }
 
+fn blur_radius(value: &LuaValue) -> mlua::Result<Option<Animated>> {
+    if value.is_nil() {
+        return Ok(None);
+    }
+    let radius = animated_from_lua(value, Some(ValueKind::Number))?;
+    blur_radius_in_range(radius.target().as_number(), "box.blur_radius")?;
+    Ok(Some(radius))
+}
+
 impl UserData for WindowBox {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("position: AnimatedOr<Point>", |_, this| with_hazel!(hazel => LuaAnimated(hazel.compositor.window_position_animation(&this.0))));
@@ -103,20 +111,19 @@ impl UserData for WindowBox {
             with_hazel!(hazel => hazel.compositor.set_window_corner_radius(&this.0, radius))
         });
 
-        fields.add_typed_field(
-            "blur_radius: number? # this window's blur reach in logical pixels; nil follows wm.blur_radius, 0 turns its blur off",
-            |_, this| Ok(window_properties(&this.0).borrow().blur_radius.map(lua_number)),
-        );
-        add_field_setter(fields, "blur_radius", |_, this, radius: Option<f64>| {
-            window_properties(&this.0).borrow_mut().blur_radius = radius.map(|radius| blur_radius_in_range(radius, "box.blur_radius")).transpose()?;
-            Ok(())
+        fields.add_typed_field("blur_radius: AnimatedOr<number>? # this window's blur reach in logical pixels; nil follows wm.blur_radius, 0 turns its blur off", |_, this| {
+            Ok(window_properties(&this.0).borrow().blur_radius.animation().map(LuaAnimated))
+        });
+        add_field_setter(fields, "blur_radius", |_, this, value: LuaValue| {
+            let radius = blur_radius(&value)?;
+            with_hazel!(hazel => hazel.compositor.set_window_blur_radius(&this.0, radius))
         });
 
-        fields.add_typed_field("blur_behind: boolean # blur behind the whole window, whether or not the app asks for blur", |_, this| {
-            Ok(window_properties(&this.0).borrow().blur_behind)
+        fields.add_typed_field("blur: boolean # blur behind the whole window, whether or not the app asks for blur", |_, this| {
+            Ok(window_properties(&this.0).borrow().blur)
         });
-        add_field_setter(fields, "blur_behind", |_, this, behind: bool| {
-            window_properties(&this.0).borrow_mut().blur_behind = behind;
+        add_field_setter(fields, "blur", |_, this, blur: bool| {
+            window_properties(&this.0).borrow_mut().blur = blur;
             Ok(())
         });
 
@@ -166,6 +173,17 @@ mod tests {
         let four = parsed(&lua, "{ 0, 0, 8, 8 }").unwrap().unwrap().map(Some);
         assert!(matches!(corner_radius_into_lua(&lua, four).unwrap(), LuaValue::Table(_)));
         assert!(corner_radius_into_lua(&lua, [None, None, None, None]).unwrap().is_nil());
+    }
+
+    #[test]
+    fn a_blur_radius_is_a_number_an_animated_number_or_nil_within_range() {
+        let lua = Lua::new();
+        let parse = |source: &str| blur_radius(&lua.load(source).eval().unwrap());
+        assert_eq!(parse("48").unwrap().map(|radius| radius.target().as_number()), Some(48.0));
+        assert!(parse("nil").unwrap().is_none());
+        assert!(parse("-1").unwrap_err().to_string().contains("box.blur_radius must be between 0 and 192, got -1"));
+        assert!(parse("193").is_err());
+        assert!(parse("'wide'").is_err());
     }
 
     #[test]
