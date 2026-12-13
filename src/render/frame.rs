@@ -11,6 +11,7 @@ impl Hazel {
     pub fn prepare_frame(&mut self) {
         let now_ms = self.start_time.elapsed().as_secs_f64() * 1000.0;
         self.compositor.frame_clock.advance_to(now_ms);
+        self.step_pointer_animations();
         self.refocus_pointers_on_outputs_that_slid();
     }
 }

@@ -71,7 +71,7 @@ fn a_screen_point_lands_on_the_canvas_through_a_zoomed_area() {
 fn relative_motion_keeps_its_speed_on_the_screen() {
     let mut session = session("zoomed-relative");
     session.run(ZOOMED_OUT);
-    session.run("seat().pointer:move(Point(500, 400))");
+    session.run("seat().pointer.position = Point(500, 400)");
     session.run(r#"wm.input:on("pointer_move", function(event) delta = event.delta end)"#);
     let mut client = session.server.connect();
     let pointer = virtual_pointer(&mut client, None);
@@ -87,7 +87,7 @@ fn a_panel_stays_on_the_screen_while_the_canvas_zooms_under_it() {
     let mut session = session("zoomed-panel");
     let mut popout = top_layer(&mut session, POPOUT_BODY, &[(0, 0, 400, 720)]);
     session.run(ZOOMED_OUT);
-    session.run("seat().pointer:move(Point(1100, 250))");
+    session.run("seat().pointer.position = Point(1100, 250)");
     popout.roundtrip(&mut session.server).expect("pointer");
     assert!(popout.has_received("surface_x: 60.0, surface_y: 100.0"), "{:#?}", popout.client.received);
 }
@@ -114,7 +114,7 @@ fn a_button_pressed_on_a_zoomed_output_reaches_the_window_drawn_there() {
 fn a_zoom_that_slides_a_panel_off_a_still_pointer_leaves_it() {
     let mut session = session("zoom-carry");
     let mut popout = top_layer(&mut session, POPOUT_BODY, &[(0, 0, 400, 720)]);
-    session.run("seat().pointer:move(Point(500, 200))");
+    session.run("seat().pointer.position = Point(500, 200)");
     popout.roundtrip(&mut session.server).expect("pointer");
     popout.client.received.clear();
     session.server.execute(Hazel::prepare_frame);

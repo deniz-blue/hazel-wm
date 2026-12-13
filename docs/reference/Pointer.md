@@ -50,12 +50,19 @@ The seat this pointer belongs to.
 
 - nil once the seat no longer has it.
 
-### `pointer.position: Point` <Badge type="info" text="read only" /> {#position}
+### `pointer.position: Point` {#position}
 
-Where the pointer is, in global coordinates. Fractions are kept.
+Where the pointer is, in global coordinates. Fractions are kept. Assign a `Point` to move it, or an [`Animated`](./Animated) to move it a little every frame until the animation settles.
+
+- Moving counts as a device move. [`pointer_move`](./Input#pointer_move) fires first and can prevent it, `delta` is the distance from the old position, an active [pointer lock](./PointerConstraint) keeps the pointer in place and a confinement clamps it. Assigning from a `pointer_move` handler fires `pointer_move` again, so guard against a loop.
+- An animation starts from where the pointer is, and takes over the speed of the last one. It is stepped in the same per-frame update that draws [output areas](./Output#area), so a pointer and an area given the same spring at the same time stay in step on screen.
+- A device move or another assignment replaces a running animation. A reload keeps it.
+- Reading gives where the pointer is now, not where an animation is heading.
 
 ```lua
 local target = wm.input:target_under(pointer.position)
+pointer.position = output.area.target:center()
+pointer.position = Animated.spring(window.box.position.target + Point(40, 40))
 ```
 
 ### `pointer.buttons: MouseButtonSet` <Badge type="info" text="read only" /> {#buttons}
@@ -85,18 +92,6 @@ The frontmost window drawn under the pointer.
 - Ignores layers. [`wm.input:target_under`](./Input#target_under) finds both.
 - nil while the [session is locked](./SessionLock).
 
-### `pointer:move(point: Point) -> nil` {#move}
-
-Moves the pointer to `point` as if the device had.
-
-- Fires [`pointer_move`](./Input#pointer_move) first, which can prevent it. `delta` is the distance from the old position.
-- An active [pointer lock](./PointerConstraint) under the pointer keeps it in place. A confinement clamps it.
-- Calling it from a `pointer_move` handler fires `pointer_move` again. Guard against a loop.
-
-```lua
-pointer:move(output.area.target:center())
-```
-
 ### `pointer:press(button: MouseButton | integer) -> nil` {#press}
 
 Presses a button as if the device had. `button` is a `Button.*` value or a Linux input code.
@@ -113,7 +108,7 @@ Releases a button, as [`pointer:press`](#press) presses one.
 [`pointer:press`](#press) and then [`pointer:release`](#release).
 
 ```lua
-pointer:move(window.box.position.target + Point(40, 40))
+pointer.position = window.box.position.target + Point(40, 40)
 pointer:click(Button.Left)
 ```
 

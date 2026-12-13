@@ -1,6 +1,6 @@
 # Class `PointerMoveEvent`
 
-A pointer movement, from a device or from [`pointer:move`](./Pointer#move), passed to [`pointer_move`](./Input#pointer_move) handlers before the app under the pointer sees it.
+A pointer movement, from a device or from assigning [`pointer.position`](./Pointer#position), passed to [`pointer_move`](./Input#pointer_move) handlers before the app under the pointer sees it.
 
 A glow in the top-left corner while the pointer is near it, the start of a hot corner:
 
@@ -35,14 +35,14 @@ Where the pointer is moving to, in global coordinates. `pointer.position` still 
 For a device with absolute positions, such as a tablet or the window Hazel runs in when nested: the position within the output it is mapped to.
 
 - A [virtual pointer](./InputDevice#virtual-devices) that gives absolute positions and named an output has it too.
-- nil for a mouse, a touchpad, a virtual pointer that named no output, and [`pointer:move`](./Pointer#move).
+- nil for a mouse, a touchpad, a virtual pointer that named no output, and a [`pointer.position`](./Pointer#position) assignment.
 
 ### `event.delta: Point` <Badge type="info" text="read only" /> {#delta}
 
 How far the pointer moved since the last event, after pointer acceleration.
 
 - On an output whose [`area`](./Output#area) is zoomed, [`position`](#position) moves by this divided by the zoom, so the pointer keeps its speed on the screen.
-- For `pointer:move`, the distance from the old position to the new one.
+- For a `pointer.position` assignment or animation, the distance from the old position to the new one.
 - For an absolute device, the distance between its last two positions.
 - For a virtual pointer's absolute move, the distance from the old position to the new one.
 
@@ -50,13 +50,13 @@ How far the pointer moved since the last event, after pointer acceleration.
 
 The same movement before acceleration, as games want it.
 
-- Same as [`delta`](#delta) for `pointer:move` and absolute devices.
+- Same as [`delta`](#delta) for `pointer.position` and absolute devices.
 
 ### `event.device: InputDevice?` <Badge type="info" text="read only" /> {#device}
 
 The [device](./InputDevice) that moved the pointer.
 
-- nil for events made from Lua with [`pointer:move`](./Pointer#move), and once the device is unplugged.
+- nil for events made from Lua by assigning [`pointer.position`](./Pointer#position), and once the device is unplugged.
 
 ### `event.modifiers: Modifiers` <Badge type="info" text="read only" /> {#modifiers}
 

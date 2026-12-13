@@ -76,7 +76,7 @@ end)
 
 ### `"pointer_move" (event: PointerMoveEvent)` {#pointer_move}
 
-The pointer moved, from a device or from [`pointer:move`](./Pointer#move), before any app sees it. `event:prevent_default()` keeps the pointer where it was.
+The pointer moved, from a device or from assigning [`pointer.position`](./Pointer#position), before any app sees it. `event:prevent_default()` keeps the pointer where it was.
 
 ### `"pointer_button" (event: PointerButtonEvent)` {#pointer_button}
 

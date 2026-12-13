@@ -8,7 +8,7 @@ use smithay::{
 };
 
 use crate::{
-    compositor::Hazel,
+    compositor::{Hazel, state::HazelCompositor},
     lua::conversions::LuaErrorExt,
     pointer::{
         constraints::{ConstraintEffect, clamp_to},
@@ -60,20 +60,16 @@ impl Hazel {
         output_position: Option<Point<f64, Logical>>,
         utime: u64,
     ) -> std::result::Result<(), Box<dyn StdError>> {
-        let delta = position - pointer.current_location();
-        self.send_pointer_motion(PointerMoveEvent {
-            common: self.compositor.pointer_event_common(pointer, device),
-            pointer: pointer.clone(),
-            serial: SERIAL_COUNTER.next_serial(),
-            utime,
-            delta,
-            delta_unaccel: delta,
-            output_position,
-            position,
-        })
+        let event = self.compositor.pointer_move_event(pointer, device, position, output_position, utime);
+        self.send_pointer_motion(event)
     }
 
-    pub fn send_pointer_motion(&mut self, mut event: PointerMoveEvent) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn send_pointer_motion(&mut self, event: PointerMoveEvent) -> std::result::Result<(), Box<dyn StdError>> {
+        self.compositor.pointers.entry(event.pointer.clone()).or_default().position.clear();
+        self.deliver_pointer_motion(event)
+    }
+
+    pub(super) fn deliver_pointer_motion(&mut self, mut event: PointerMoveEvent) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
         let pointer = event.pointer.clone();
         let held = self.compositor.input_under(pointer.current_location());
@@ -104,5 +100,28 @@ impl Hazel {
         pointer.motion(self, under.clone(), &event.motion());
         pointer.relative_motion(self, under, &event.relative_motion());
         pointer.frame(self);
+    }
+}
+
+impl HazelCompositor {
+    pub(super) fn pointer_move_event(
+        &self,
+        pointer: &PointerHandle<Hazel>,
+        device: Option<String>,
+        position: Point<f64, Logical>,
+        output_position: Option<Point<f64, Logical>>,
+        utime: u64,
+    ) -> PointerMoveEvent {
+        let delta = position - pointer.current_location();
+        PointerMoveEvent {
+            common: self.pointer_event_common(pointer, device),
+            pointer: pointer.clone(),
+            serial: SERIAL_COUNTER.next_serial(),
+            utime,
+            delta,
+            delta_unaccel: delta,
+            output_position,
+            position,
+        }
     }
 }

@@ -10,6 +10,7 @@ use smithay::{
 };
 
 use crate::{
+    animation::{lua::values::animated_from_lua, value::ValueKind},
     compositor::{GlobalHazel, Hazel},
     geometry::LuaPoint,
     input::lua::{
@@ -20,7 +21,7 @@ use crate::{
     lua::{
         collections::name_set::{add_set_fields, add_set_methods},
         typedefs::typed_registration::{TypedFields, TypedMethods},
-        userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
+        userdata::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     pointer::{
         cursor::lua::Cursor,
@@ -73,7 +74,11 @@ impl UserData for MouseButtonSet {
 
 impl UserData for Pointer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("position: Point", |_, this| Ok(LuaPoint(this.0.current_location())));
+        fields.add_typed_field("position: Point # where the pointer is now; assign a Point or an Animated", |_, this| Ok(LuaPoint(this.0.current_location())));
+        add_field_setter(fields, "position", |_, this, value: mlua::Value| {
+            let position = animated_from_lua(&value, Some(ValueKind::Point))?;
+            GlobalHazel::try_with(|hazel| hazel.assign_pointer_position(&this.0, position).map_err(|e| mlua::Error::external(e.to_string())))
+        });
         fields.add_typed_field("buttons: MouseButtonSet # the buttons held now", |_, this| this.buttons());
         fields.add_typed_field("grabbed: boolean", |_, this| Ok(holds_exclusive_grab(&this.0)));
         fields.add_typed_field("seat: Seat?", |_, this| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seat_of_pointer(&this.0).map(LuaSeat))));
@@ -86,13 +91,6 @@ impl UserData for Pointer {
         methods.add_typed_method("window_under(): Window?", |_, this, (): ()| {
             GlobalHazel::with(|hazel| hazel.compositor.window_under(this.0.current_location()).map(LuaWindow))
         });
-        methods.add_typed_method("move(point: Point)", |_, this, position: LuaPoint| {
-            GlobalHazel::try_with(|hazel| {
-                let utime = hazel.compositor.presentation_clock.now().as_micros();
-                hazel.move_pointer(&this.0, position.0, utime).map_err(|e| mlua::Error::external(e.to_string()))
-            })
-        });
-
         methods.add_typed_method("press(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, &[ButtonState::Pressed]));
         methods.add_typed_method("release(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, &[ButtonState::Released]));
         methods.add_typed_method("click(button: MouseButton|integer) # a press and then a release", |_, this, button: LuaMouseButton| {

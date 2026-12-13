@@ -1,4 +1,5 @@
 pub mod absolute;
+mod animated_position;
 mod buttons;
 pub mod constraints;
 pub mod cursor;
@@ -9,6 +10,8 @@ pub mod lua;
 #[cfg(test)]
 mod lua_tests;
 mod motion;
+#[cfg(test)]
+mod position_lua_tests;
 pub mod scroll;
 mod scroll_delivery;
 pub mod state;

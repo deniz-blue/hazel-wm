@@ -8,7 +8,7 @@ use crate::lua::tests::session::Session;
 
 const EVERY_SENDER: &str = r#"
 local seat = wm.input.seats:default()
-seat.pointer:move(Point(50, 50))
+seat.pointer.position = Point(50, 50)
 seat.pointer:press(Button.Left)
 seat.pointer:release(Button.Left)
 seat.keyboard:press(Key.a)
@@ -19,7 +19,7 @@ seat.pointer:gesture("swipe", "update", { delta = Point(5, 0) })
 seat.pointer:gesture("swipe", "end")
 seat.pointer:grab()
 seat.pointer:ungrab()
-seat.pointer:move(Point(60, 60))
+seat.pointer.position = Point(60, 60)
 "#;
 
 fn client_listening_to_input(session: &mut Session) -> TestConnection {
@@ -61,7 +61,7 @@ fn input_sent_from_lua_is_stamped_with_the_monotonic_clock() {
 fn clicks_and_keys_sent_apart_are_stamped_apart() {
     let mut session = Session::start("input-time-apart");
     let mut client = client_listening_to_input(&mut session);
-    session.run("local seat = wm.input.seats:default() seat.pointer:move(Point(50, 50)) seat.pointer:press(Button.Left) seat.keyboard:press(Key.a)");
+    session.run("local seat = wm.input.seats:default() seat.pointer.position = Point(50, 50) seat.pointer:press(Button.Left) seat.keyboard:press(Key.a)");
     sleep(Duration::from_millis(20));
     session.run("local seat = wm.input.seats:default() seat.pointer:release(Button.Left) seat.keyboard:release(Key.a)");
     client.roundtrip(&mut session.server).unwrap();
@@ -83,7 +83,7 @@ fn a_click_and_a_tap_are_a_press_and_then_a_release() {
     session.run(
         r"
         local seat = wm.input.seats:default()
-        seat.pointer:move(Point(50, 50))
+        seat.pointer.position = Point(50, 50)
         seat.pointer:click(Button.Left)
         seat.keyboard:tap(Key.a)
         assert(#seat.pointer.buttons:to_list() == 0 and #seat.keyboard.pressed:to_list() == 0)

@@ -14,9 +14,9 @@ function tap(...)
     for index = #names, 1, -1 do seat.keyboard:release(Key[names[index]]) end
 end
 function drag(from, to)
-    seat.pointer:move(from)
+    seat.pointer.position = from
     seat.pointer:press(Button.Left)
-    seat.pointer:move(to)
+    seat.pointer.position = to
     seat.pointer:release(Button.Left)
 end
 function click(point) drag(point, point) end

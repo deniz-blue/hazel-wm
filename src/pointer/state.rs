@@ -7,6 +7,7 @@ use smithay::{
 };
 
 use crate::{
+    animation::property::AnimatedProperty,
     pointer::{
         absolute::PointerAbsoluteMapping,
         cursor::{images::CursorSettings, surfaces::DragIcon},
@@ -24,6 +25,7 @@ pub struct PointerState {
     pub cursor: CursorSettings,
     pub gesture: Option<ActiveGesture>,
     pub window_drag: Option<WindowDrag>,
+    pub position: AnimatedProperty,
     pub surfaces_with_constraints_left_to_config: Vec<WlSurface>,
     pub id: u64,
 }
@@ -45,6 +47,7 @@ impl PointerState {
             cursor: CursorSettings::default(),
             gesture: None,
             window_drag: None,
+            position: AnimatedProperty::default(),
             surfaces_with_constraints_left_to_config: vec![],
             id: {
                 static NEXT: AtomicU64 = AtomicU64::new(1);

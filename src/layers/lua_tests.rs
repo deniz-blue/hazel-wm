@@ -53,7 +53,7 @@ fn window_at(session: &mut Session, position: (i32, i32)) -> TestConnection {
 
 fn click_at(session: &mut Session, point: (i32, i32), clients: &mut [&mut TestConnection]) {
     session.run(HANDLES);
-    session.run(&format!("seat().pointer:move(Point({}, {})) seat().pointer:click(Button.Left)", point.0, point.1));
+    session.run(&format!("seat().pointer.position = Point({}, {}) seat().pointer:click(Button.Left)", point.0, point.1));
     for client in clients {
         client.roundtrip(&mut session.server).expect("click");
     }

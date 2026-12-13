@@ -30,7 +30,7 @@ impl Game {
         let pointer = seat.get_pointer(&client.handle(), Recorded);
         let (surface, _, _) = client.map_toplevel(&mut session.server, (200, 150));
         session.run(HANDLES);
-        session.run("window().box.position = Point(100, 100) seat().pointer:move(Point(150, 150))");
+        session.run("window().box.position = Point(100, 100) seat().pointer.position = Point(150, 150)");
         client.roundtrip(&mut session.server).expect("enter");
         Self { session, client, surface, pointer }
     }
@@ -65,7 +65,7 @@ impl Game {
     }
 
     fn assert_pointer_after_moving_to(&mut self, target: (i32, i32), expected: (f64, f64)) {
-        self.run(&format!("seat().pointer:move(Point({}, {}))", target.0, target.1));
+        self.run(&format!("seat().pointer.position = Point({}, {})", target.0, target.1));
         let (x, y) = expected;
         self.run(&format!("local at = seat().pointer.position assert(math.abs(at.x - {x}) < 0.01 and math.abs(at.y - {y}) < 0.01, tostring(at))"));
     }
@@ -140,7 +140,7 @@ fn a_lock_the_config_deactivates_stays_off() {
     game.client.client.received.clear();
     game.run("kept:deactivate()");
     assert!(game.was_told("zwp_locked_pointer_v1.Unlocked"));
-    game.run("seat().pointer:move(Point(160, 150))");
+    game.run("seat().pointer.position = Point(160, 150)");
     assert!(!game.was_told("zwp_locked_pointer_v1.Locked"));
     game.run("kept:activate()");
     assert!(game.was_told("zwp_locked_pointer_v1.Locked"));

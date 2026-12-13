@@ -91,7 +91,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		local target = output_after(current_output(), step)
 		local center = target.area.target:center()
 		local pointer = seat() and seat().pointer
-		if pointer then pointer:move(center) end
+		if pointer then pointer.position = center end
 		local window = wm.windows:under(center)
 		if window then focus(window) end
 	end)
@@ -164,7 +164,7 @@ for key, step in pairs({ comma = -1, period = 1 }) do
 		local target = output_after(current_output(), step)
 		local center = target.area.target:center()
 		local pointer = seat() and seat().pointer
-		if pointer then pointer:move(center) end
+		if pointer then pointer.position = center end
 		local window = wm.windows:under(center)
 		if window then focus(window) end
 	end)

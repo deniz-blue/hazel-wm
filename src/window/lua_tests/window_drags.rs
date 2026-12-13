@@ -16,14 +16,14 @@ fn a_resize_the_app_asks_for_changes_a_box_whose_size_the_config_had_set() {
         r"
         window().box.position = Point(100, 100)
         window().box.size = Size(200, 150)
-        seat().pointer:move(Point(290, 240))
+        seat().pointer.position = Point(290, 240)
         seat().pointer:press(Button.Left)
         ",
     );
     client.roundtrip(&mut session.server).unwrap();
     toplevel.resize(&seat, client.latest_serial("wl_pointer.Button"), ResizeEdge::BottomRight);
     client.roundtrip(&mut session.server).unwrap();
-    session.run("seat().pointer:move(Point(330, 270))");
+    session.run("seat().pointer.position = Point(330, 270)");
     client.roundtrip(&mut session.server).unwrap();
     assert!(client.has_received("xdg_toplevel.Configure { width: 240, height: 180"));
     client.attach_and_commit(&mut session.server, &surface, (240, 180));
@@ -38,13 +38,13 @@ fn the_app_is_told_it_is_resizing_until_the_release_which_sends_the_last_size_at
     seat.get_pointer(&client.handle(), Recorded);
     let (_, _, toplevel) = client.map_toplevel(&mut session.server, (200, 150));
     session.run(HANDLES);
-    session.run("window().box.position = Point(100, 100) seat().pointer:move(Point(290, 240)) seat().pointer:press(Button.Left)");
+    session.run("window().box.position = Point(100, 100) seat().pointer.position = Point(290, 240) seat().pointer:press(Button.Left)");
     client.roundtrip(&mut session.server).unwrap();
     toplevel.resize(&seat, client.latest_serial("wl_pointer.Button"), ResizeEdge::BottomRight);
     client.roundtrip(&mut session.server).unwrap();
     assert!(client.has_received("xdg_toplevel.Configure { width: 0, height: 0, states: [3, 0, 0, 0]"));
     for point in ["Point(300, 250)", "Point(310, 260)"] {
-        session.run(&format!("seat().pointer:move({point})"));
+        session.run(&format!("seat().pointer.position = {point}"));
         client.roundtrip(&mut session.server).unwrap();
     }
     assert!(client.has_received("xdg_toplevel.Configure { width: 210, height: 160, states: [3, 0, 0, 0]"));
@@ -66,7 +66,7 @@ fn a_resize_starts_from_the_size_the_app_drew_when_an_older_request_differs() {
         r"
         window().box.position = Point(100, 100)
         window():request_size(Size(80, 60))
-        seat().pointer:move(Point(290, 240))
+        seat().pointer.position = Point(290, 240)
         seat().pointer:press(Button.Left)
         ",
     );

@@ -674,7 +674,7 @@ function Seat:focused(kind) end
 function Seat:focus(target) end
 
 ---@class Pointer
----@field position Point
+---@field position Point where the pointer is now; assign a Point or an Animated
 ---@field buttons MouseButtonSet the buttons held now
 ---@field grabbed boolean
 ---@field seat Seat?
@@ -684,9 +684,6 @@ local Pointer = {}
 
 ---@return Window?
 function Pointer:window_under() end
-
----@param point Point
-function Pointer:move(point) end
 
 ---@param button MouseButton|integer
 function Pointer:press(button) end

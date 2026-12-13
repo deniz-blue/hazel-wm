@@ -10,7 +10,7 @@ fn session_with_popout(name: &str, pointer_at: (i32, i32)) -> (Session, TestConn
     let mut session = Session::start(name);
     let mut popout = top_layer(&mut session, POPOUT_BODY, &[(0, 0, 400, 720)]);
     session.run(HANDLES);
-    session.run(&format!("seat().pointer:move(Point({}, {}))", pointer_at.0, pointer_at.1));
+    session.run(&format!("seat().pointer.position = Point({}, {})", pointer_at.0, pointer_at.1));
     popout.roundtrip(&mut session.server).expect("pointer");
     popout.client.received.clear();
     (session, popout)

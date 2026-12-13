@@ -23,7 +23,7 @@ fn lock_keys_stay_on_through_a_layout_change() {
     let seat: WlSeat = client.bind();
     seat.get_keyboard(&client.handle(), Recorded);
     client.map_window(&mut session.server, (200, 150));
-    session.run("seat().pointer:move(Point(50, 50)) seat().pointer:click(Button.Left)");
+    session.run("seat().pointer.position = Point(50, 50) seat().pointer:click(Button.Left)");
     client.roundtrip(&mut session.server).unwrap();
     client.client.received.clear();
 

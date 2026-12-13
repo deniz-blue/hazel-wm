@@ -28,6 +28,10 @@ impl AnimatedProperty {
 
     pub fn assign(&mut self, animation: Animated, resting: Value, now_ms: f64) {
         let from = self.drawn(now_ms, resting);
+        self.assign_from(animation, from, now_ms);
+    }
+
+    pub fn assign_from(&mut self, animation: Animated, from: Value, now_ms: f64) {
         let velocity = self.velocity_at(now_ms, from.kind);
         animation.start_once(from, velocity, now_ms);
         self.animation = Some(animation);

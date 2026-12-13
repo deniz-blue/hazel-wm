@@ -91,7 +91,7 @@ The part of the global layout, the coordinates windows are placed in, that the o
 - `.target` and `changed` have the new rect as soon as it is assigned, not each frame.
 - The corner is rounded to whole units.
 - Outputs aren't moved apart for you. Two that overlap show the same part of the layout.
-- Pointers keep their position in the layout when an area moves. Move them with [`pointer:move`](./Pointer#move) if you want them to follow.
+- Pointers keep their position in the layout when an area moves. Assign [`pointer.position`](./Pointer#position) if you want them to follow.
 - A change of [`mode`](#mode), [`scale`](#scale) or [`transform`](#transform) puts it back to the new `size`, at the same corner.
 - A reload keeps a running animation. Moving the output from outside, with `wlr-randr` for example, stops it and keeps the area's size.
 
