@@ -38,6 +38,8 @@ impl Hazel {
     ) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
         let event = PointerScrollEvent { common: self.compositor.pointer_event_common(pointer, device), scroll, pointer: pointer.clone() };
+        let over = self.compositor.drawables_under(pointer.current_location());
+        Self::deliver_to_drawables(PointerScrollEvent::EVENT_NAME, &over, &event, &event.common.default_action)?;
         self.wm().input.events.emit(PointerScrollEvent::EVENT_NAME, event.clone()).into_box()?;
         if !event.common.default_action.is_prevented() {
             pointer.axis(self, scroll.axis_frame(time));

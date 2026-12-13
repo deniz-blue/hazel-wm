@@ -1,4 +1,5 @@
 use mlua::Value;
+use smithay::utils::{Logical, Point};
 
 use crate::{
     animation::{
@@ -10,6 +11,7 @@ use crate::{
         pixels::Color,
         plain_or_animated::{Animatable, PlainOrAnimated},
     },
+    geometry::{LuaPoint, insets::LuaInsets},
     lua::named_values::{quoted_name_list, value_named},
 };
 
@@ -67,6 +69,47 @@ pub(crate) fn colour_or_animated(previous: Option<&PlainOrAnimated<Color>>, valu
         return Ok(PlainOrAnimated::animated_from(previous, animation, resting, now_ms));
     }
     Ok(PlainOrAnimated::Plain(plain_colour(value, name)?))
+}
+
+fn value_or_animated<T: Animatable>(
+    previous: Option<&PlainOrAnimated<T>>,
+    value: &Value,
+    kind: ValueKind,
+    plain: impl FnOnce(&Value) -> mlua::Result<T>,
+    now_ms: f64,
+) -> mlua::Result<PlainOrAnimated<T>> {
+    if is_animated(value) {
+        let animation = animated_from_lua(value, Some(kind))?;
+        let resting = previous.map_or_else(|| T::from_value(animation.target()), |previous| previous.value_at(now_ms));
+        return Ok(PlainOrAnimated::animated_from(previous, animation, resting, now_ms));
+    }
+    Ok(PlainOrAnimated::Plain(plain(value)?))
+}
+
+pub(super) fn point_or_animated(
+    previous: Option<&PlainOrAnimated<Point<f64, Logical>>>,
+    value: &Value,
+    name: &str,
+    now_ms: f64,
+) -> mlua::Result<PlainOrAnimated<Point<f64, Logical>>> {
+    let plain = |value: &Value| match value {
+        Value::UserData(_) | Value::Table(_) => LuaPoint::from_value(value.clone()).map(|point| point.0),
+        other => Err(mlua::Error::external(format!("{name} takes a Point or an Animated Point, got a {}", other.type_name()))),
+    };
+    value_or_animated(previous, value, ValueKind::Point, plain, now_ms)
+}
+
+pub(super) fn insets_or_animated(
+    previous: Option<&PlainOrAnimated<LuaInsets>>,
+    value: &Value,
+    name: &str,
+    now_ms: f64,
+) -> mlua::Result<PlainOrAnimated<LuaInsets>> {
+    let plain = |value: &Value| match value {
+        Value::Integer(_) | Value::Number(_) | Value::UserData(_) | Value::Table(_) => LuaInsets::from_args(std::slice::from_ref(value), name),
+        other => Err(mlua::Error::external(format!("{name} takes Insets or an Animated Insets, got a {}", other.type_name()))),
+    };
+    value_or_animated(previous, value, ValueKind::Insets, plain, now_ms)
 }
 
 pub(super) const fn absent(value: &Value) -> bool {

@@ -101,7 +101,7 @@ impl Hazel {
 
     fn has_drawable_parent(&self, parent: &DrawableParent) -> bool {
         match parent {
-            DrawableParent::Desktop => true,
+            DrawableParent::Desktop | DrawableParent::Container(_) => true,
             DrawableParent::Output(output) => self.has_object(&DataOwner::Output(output.clone())),
             DrawableParent::Window(window) => {
                 self.has_object(&DataOwner::Window(window.clone())) || self.compositor.closing_windows.windows.iter().any(|closing| closing.window == *window)

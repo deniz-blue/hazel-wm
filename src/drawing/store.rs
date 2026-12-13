@@ -1,43 +1,36 @@
-use std::{
-    cell::{Cell, RefCell},
-    rc::Rc,
-};
+use std::{cell::RefCell, rc::Rc};
 
 use smithay::{
     desktop::Window,
     input::pointer::PointerHandle,
     output::Output,
-    utils::{Logical, Point, Rectangle},
+    utils::{Logical, Point, Size},
     wayland::shell::wlr_layer::Layer,
 };
 
 use super::{
     drawable::{Drawable, DrawableParent},
+    generation::note_change,
     image_cache::ImageCache,
-    prepared::PreparedByScale,
+    layout::{LayoutCache, refresh},
+    listing::{ListedDrawable, Listing, visit_tree},
     text::TextEngine,
-    window_picture::{ClosedWindowFrame, PictureElementIds},
+    window_picture::ClosedWindowFrame,
 };
 use crate::compositor::Hazel;
 
 pub type SharedDrawable = Rc<RefCell<Drawable>>;
 
-pub struct ListedDrawable {
-    pub drawable: SharedDrawable,
-    pub prepared: RefCell<PreparedByScale>,
-    pub picture_ids: PictureElementIds,
-    pub drawn_area: Cell<Option<Rectangle<f64, Logical>>>,
-}
-
-impl ListedDrawable {
-    fn new(drawable: SharedDrawable) -> Self {
-        Self { drawable, prepared: RefCell::default(), picture_ids: PictureElementIds::default(), drawn_area: Cell::new(None) }
-    }
-}
-
 pub struct ParentDrawables {
     parent: DrawableParent,
-    listed: Vec<ListedDrawable>,
+    listing: Listing,
+    layout: RefCell<LayoutCache>,
+}
+
+impl ParentDrawables {
+    fn new(parent: DrawableParent, listing: Listing) -> Self {
+        Self { parent, listing, layout: RefCell::default() }
+    }
 }
 
 #[derive(Default)]
@@ -47,52 +40,104 @@ pub struct Drawing {
     pub images: ImageCache,
 }
 
+fn with_container_listing<T>(container: &SharedDrawable, change: impl FnOnce(&mut Listing, bool) -> T) -> T {
+    let mut drawable = container.borrow_mut();
+    let Drawable::Container(inner) = &mut *drawable else {
+        unreachable!("a container parent always holds a container");
+    };
+    let animate = inner.animates_children().is_some();
+    change(&mut inner.children, animate)
+}
+
+fn would_loop(container: &SharedDrawable, added: &[SharedDrawable]) -> bool {
+    added
+        .iter()
+        .any(|drawable| Rc::ptr_eq(drawable, container) || matches!(&*drawable.borrow(), Drawable::Container(inner) if inner.contains_drawable(container)))
+}
+
 impl Drawing {
-    fn listed(&self, parent: &DrawableParent) -> &[ListedDrawable] {
-        self.parents.iter().find(|entry| entry.parent == *parent).map_or(&[], |entry| &entry.listed)
+    fn entry(&self, parent: &DrawableParent) -> Option<&ParentDrawables> {
+        self.parents.iter().find(|entry| entry.parent == *parent)
     }
 
-    fn listed_mut(&mut self, parent: &DrawableParent) -> &mut Vec<ListedDrawable> {
+    fn root_listing_mut(&mut self, parent: &DrawableParent) -> &mut Listing {
         let index = if let Some(index) = self.parents.iter().position(|entry| entry.parent == *parent) {
             index
         } else {
-            self.parents.push(ParentDrawables { parent: parent.clone(), listed: vec![] });
+            self.parents.push(ParentDrawables::new(parent.clone(), Listing::default()));
             self.parents.len() - 1
         };
-        &mut self.parents[index].listed
+        &mut self.parents[index].listing
+    }
+
+    fn change_listing<T>(&mut self, parent: &DrawableParent, change: impl FnOnce(&mut Listing, bool) -> T) -> T {
+        note_change();
+        match parent {
+            DrawableParent::Container(container) => with_container_listing(&container.0, change),
+            root => change(self.root_listing_mut(root), false),
+        }
     }
 
     pub fn drawables_of(&self, parent: &DrawableParent) -> Vec<SharedDrawable> {
-        self.listed(parent).iter().map(|listed| listed.drawable.clone()).collect()
+        match parent {
+            DrawableParent::Container(container) => match &*container.0.borrow() {
+                Drawable::Container(inner) => inner.children.drawables(),
+                _ => vec![],
+            },
+            root => self.entry(root).map_or_else(Vec::new, |entry| entry.listing.drawables()),
+        }
     }
 
     pub fn add(&mut self, parent: &DrawableParent, drawable: SharedDrawable) -> Result<(), String> {
-        let listed = self.listed_mut(parent);
-        if listed.iter().any(|listed| Rc::ptr_eq(&listed.drawable, &drawable)) {
-            return Err("the drawable is already in this list".to_owned());
+        if matches!(parent, DrawableParent::Container(container) if would_loop(&container.0, std::slice::from_ref(&drawable))) {
+            return Err("a container cannot hold itself, directly or through the containers inside it".to_owned());
         }
-        listed.push(ListedDrawable::new(drawable));
-        Ok(())
+        self.change_listing(parent, |listing, animate| listing.add(drawable, animate))
     }
 
     pub fn remove(&mut self, parent: &DrawableParent, drawable: &SharedDrawable) -> bool {
-        let listed = self.listed_mut(parent);
-        let before = listed.len();
-        listed.retain(|listed| !Rc::ptr_eq(&listed.drawable, drawable));
-        let removed = listed.len() != before;
-        if removed {
-            self.drop_closed_frames_of_unlisted([drawable.clone()]);
-        }
-        removed
+        let removed = self.change_listing(parent, |listing, animate| {
+            let had = listing.contains(drawable);
+            let gone = listing.remove(drawable, animate);
+            (had, gone)
+        });
+        self.drop_closed_frames_of_unlisted(removed.1);
+        removed.0
     }
 
     pub fn clear(&mut self, parent: &DrawableParent) {
-        let cleared: Vec<ParentDrawables> = self.parents.extract_if(.., |entry| entry.parent == *parent).collect();
-        self.drop_closed_frames_of_unlisted(cleared.into_iter().flat_map(|entry| entry.listed).map(|listed| listed.drawable));
+        match parent {
+            DrawableParent::Container(_) => {
+                let gone = self.change_listing(parent, |listing, animate| listing.replace(vec![], animate));
+                self.drop_closed_frames_of_unlisted(gone.unwrap_or_default());
+            }
+            root => {
+                note_change();
+                let cleared: Vec<ParentDrawables> = self.parents.extract_if(.., |entry| entry.parent == *root).collect();
+                self.drop_closed_frames_of_unlisted(cleared.into_iter().flat_map(|entry| entry.listing.into_items()).map(|item| item.drawable.clone()));
+            }
+        }
     }
 
-    fn is_listed(&self, drawable: &SharedDrawable) -> bool {
-        self.parents.iter().flat_map(|entry| &entry.listed).any(|listed| Rc::ptr_eq(&listed.drawable, drawable))
+    pub fn replace(&mut self, parent: &DrawableParent, drawables: Vec<SharedDrawable>) -> Result<(), String> {
+        if matches!(parent, DrawableParent::Container(container) if would_loop(&container.0, &drawables)) {
+            return Err("a container cannot hold itself, directly or through the containers inside it".to_owned());
+        }
+        let gone = self.change_listing(parent, |listing, animate| listing.replace(drawables, animate))?;
+        self.drop_closed_frames_of_unlisted(gone);
+        Ok(())
+    }
+
+    pub fn items_of(&self, parent: &DrawableParent) -> Vec<Rc<ListedDrawable>> {
+        self.entry(parent).map_or_else(Vec::new, |entry| entry.listing.items().to_vec())
+    }
+
+    pub fn is_listed(&self, drawable: &SharedDrawable) -> bool {
+        let mut found = false;
+        for entry in &self.parents {
+            visit_tree(entry.listing.items(), &mut |item| found |= Rc::ptr_eq(&item.drawable, drawable));
+        }
+        found
     }
 
     fn drop_closed_frames_of_unlisted(&self, drawables: impl IntoIterator<Item = SharedDrawable>) {
@@ -107,54 +152,42 @@ impl Drawing {
     }
 
     pub fn window_closed(&self, window: &Window, frame: Option<&ClosedWindowFrame>) {
-        for listed in self.parents.iter().flat_map(|entry| &entry.listed) {
-            if let Drawable::Window(picture) = &mut *listed.drawable.borrow_mut() {
-                picture.window_closed(window, frame.cloned());
-            }
+        for entry in &self.parents {
+            visit_tree(entry.listing.items(), &mut |item| {
+                if let Drawable::Window(picture) = &mut *item.drawable.borrow_mut() {
+                    picture.window_closed(window, frame.cloned());
+                }
+            });
         }
     }
 
     pub fn windows_in_pictures(&self, list_is_drawn: impl Fn(&DrawableParent) -> bool) -> Vec<Window> {
         let mut windows: Vec<Window> = vec![];
         for entry in self.parents.iter().filter(|entry| list_is_drawn(&entry.parent)) {
-            for listed in &entry.listed {
-                let drawable = listed.drawable.borrow();
-                let Drawable::Window(picture) = &*drawable else { continue };
-                if let Some(window) = picture.live_window().filter(|window| picture.placement.visible && !windows.contains(window)) {
-                    windows.push(window.clone());
-                }
-            }
+            collect_shown_windows(entry.listing.items(), &mut windows);
         }
         windows
     }
 
-    pub fn replace(&mut self, parent: &DrawableParent, drawables: Vec<SharedDrawable>) -> Result<(), String> {
-        for (index, drawable) in drawables.iter().enumerate() {
-            if drawables[..index].iter().any(|earlier| Rc::ptr_eq(earlier, drawable)) {
-                return Err(format!("drawable {} is already in the list at an earlier place", index + 1));
-            }
+    pub fn contains(&self, drawable: &SharedDrawable, point: Point<f64, Logical>) -> bool {
+        let mut inside = false;
+        let visible = drawable.borrow().placement().visible;
+        for entry in &self.parents {
+            visit_tree(entry.listing.items(), &mut |item| inside |= visible && Rc::ptr_eq(&item.drawable, drawable) && item.hit_by(point));
         }
-        let mut kept = std::mem::take(self.listed_mut(parent));
-        let replaced = drawables
-            .into_iter()
-            .map(|drawable| match kept.iter().position(|listed| Rc::ptr_eq(&listed.drawable, &drawable)) {
-                Some(index) => kept.swap_remove(index),
-                None => ListedDrawable::new(drawable),
-            })
-            .collect();
-        *self.listed_mut(parent) = replaced;
-        self.drop_closed_frames_of_unlisted(kept.into_iter().map(|listed| listed.drawable));
-        Ok(())
+        inside
     }
 
-    pub fn contains(&self, drawable: &SharedDrawable, point: Point<f64, Logical>) -> bool {
-        drawable.borrow().placement().visible
-            && self
-                .parents
-                .iter()
-                .flat_map(|entry| &entry.listed)
-                .filter(|listed| Rc::ptr_eq(&listed.drawable, drawable))
-                .any(|listed| listed.drawn_area.get().is_some_and(|area| area.contains(point)))
+    pub fn drawn_rect(&self, drawable: &SharedDrawable) -> Option<smithay::utils::Rectangle<f64, Logical>> {
+        let mut found = None;
+        for entry in &self.parents {
+            visit_tree(entry.listing.items(), &mut |item| {
+                if found.is_none() && Rc::ptr_eq(&item.drawable, drawable) {
+                    found = item.drawn_area.get();
+                }
+            });
+        }
+        found
     }
 
     pub fn forget_window(&mut self, window: &Window) {
@@ -170,63 +203,86 @@ impl Drawing {
     }
 
     pub fn keep_only(&mut self, keeps: impl Fn(&DrawableParent, &SharedDrawable) -> bool) -> Vec<ParentDrawables> {
+        note_change();
         let mut as_they_were = vec![];
-        for ParentDrawables { parent, listed } in std::mem::take(&mut self.parents) {
-            let (mut kept, mut before) = (vec![], vec![]);
-            for listed in listed {
-                if keeps(&parent, &listed.drawable) {
-                    before.push(ListedDrawable::new(listed.drawable.clone()));
-                    kept.push(listed);
-                } else {
-                    before.push(listed);
-                }
-            }
+        for ParentDrawables { parent, listing, .. } in std::mem::take(&mut self.parents) {
+            let items = listing.into_items();
+            let kept: Vec<Rc<ListedDrawable>> = items.iter().filter(|item| keeps(&parent, &item.drawable)).cloned().collect();
             if !kept.is_empty() {
-                self.parents.push(ParentDrawables { parent: parent.clone(), listed: kept });
+                self.parents.push(ParentDrawables::new(parent.clone(), Listing::from_items(kept)));
             }
-            as_they_were.push(ParentDrawables { parent, listed: before });
+            as_they_were.push(ParentDrawables::new(parent, Listing::from_items(items)));
         }
         as_they_were
     }
 
     pub fn restore_all(&mut self, saved: Vec<ParentDrawables>) {
+        note_change();
         self.parents = saved;
     }
 
-    fn visible_front_first(&self, parent: &DrawableParent, keep: impl Fn(&Drawable) -> bool) -> Vec<&ListedDrawable> {
-        let mut found: Vec<(usize, &ListedDrawable)> = self
-            .listed(parent)
-            .iter()
-            .enumerate()
-            .filter(|(_, listed)| {
-                let drawable = listed.drawable.borrow();
-                drawable.placement().visible && keep(&drawable)
-            })
-            .collect();
-        found.sort_by_key(|(index, listed)| std::cmp::Reverse((listed.drawable.borrow().placement().z, *index)));
-        found.into_iter().map(|(_, listed)| listed).collect()
+    pub fn lay_out(&self, parent: &DrawableParent, size: Size<f64, Logical>, now_ms: f64) {
+        let Some(entry) = self.entry(parent) else { return };
+        let gone = prune_departed(entry.listing.items(), now_ms);
+        if !gone.is_empty() {
+            note_change();
+            self.drop_closed_frames_of_unlisted(gone);
+        }
+        refresh(&entry.listing, &entry.layout, size, now_ms, &self.text);
     }
 
-    pub fn on_output(&self, output: &Output, layer: Layer) -> Vec<&ListedDrawable> {
-        self.visible_front_first(&DrawableParent::Output(output.downgrade()), |drawable| drawable.placement().layer_or_default() == layer)
+    fn front_first(&self, parent: &DrawableParent, keep: impl Fn(&Drawable) -> bool) -> Vec<Rc<ListedDrawable>> {
+        self.entry(parent).map_or_else(Vec::new, |entry| entry.listing.front_first(keep))
     }
 
-    pub fn on_desktop(&self) -> Vec<&ListedDrawable> {
-        self.visible_front_first(&DrawableParent::Desktop, |_| true)
+    pub fn on_output(&self, output: &Output, layer: Layer) -> Vec<Rc<ListedDrawable>> {
+        self.front_first(&DrawableParent::Output(output.downgrade()), |drawable| drawable.placement().layer_or_default() == layer)
     }
 
-    pub fn on_cursor(&self, pointer: &PointerHandle<Hazel>) -> Vec<&ListedDrawable> {
-        self.visible_front_first(&DrawableParent::Cursor(pointer.clone()), |_| true)
+    pub fn on_desktop(&self) -> Vec<Rc<ListedDrawable>> {
+        self.front_first(&DrawableParent::Desktop, |_| true)
     }
 
-    pub fn on_window(&self, window: &Window) -> Vec<&ListedDrawable> {
-        self.visible_front_first(&DrawableParent::Window(window.clone()), |_| true)
+    pub fn on_cursor(&self, pointer: &PointerHandle<Hazel>) -> Vec<Rc<ListedDrawable>> {
+        self.front_first(&DrawableParent::Cursor(pointer.clone()), |_| true)
     }
+
+    pub fn on_window(&self, window: &Window) -> Vec<Rc<ListedDrawable>> {
+        self.front_first(&DrawableParent::Window(window.clone()), |_| true)
+    }
+}
+
+fn collect_shown_windows(items: &[Rc<ListedDrawable>], windows: &mut Vec<Window>) {
+    for item in items.iter().filter(|item| !item.is_leaving()) {
+        match &*item.drawable.borrow() {
+            Drawable::Window(picture) => {
+                if let Some(window) = picture.live_window().filter(|window| picture.placement.visible && !windows.contains(window)) {
+                    windows.push(window.clone());
+                }
+            }
+            Drawable::Container(container) if container.placement.visible => collect_shown_windows(container.children.items(), windows),
+            _ => {}
+        }
+    }
+}
+
+fn prune_departed(items: &[Rc<ListedDrawable>], now_ms: f64) -> Vec<SharedDrawable> {
+    let mut gone = vec![];
+    for item in items {
+        if let Drawable::Container(container) = &mut *item.drawable.borrow_mut() {
+            gone.extend(container.children.prune_departed(now_ms));
+            gone.extend(prune_departed(container.children.items(), now_ms));
+        }
+    }
+    gone
 }
 
 #[cfg(test)]
 mod tests {
-    use smithay::output::{PhysicalProperties, Subpixel};
+    use smithay::{
+        output::{PhysicalProperties, Subpixel},
+        utils::Rectangle,
+    };
 
     use super::*;
     use crate::drawing::{drawable::DrawableRect, plain_or_animated::PlainOrAnimated, window_picture::DrawableWindow};
@@ -251,8 +307,13 @@ mod tests {
         drawable
     }
 
-    fn same(found: &[&ListedDrawable], expected: &[&SharedDrawable]) -> bool {
+    fn same(found: &[Rc<ListedDrawable>], expected: &[&SharedDrawable]) -> bool {
         found.len() == expected.len() && found.iter().zip(expected).all(|(listed, drawable)| Rc::ptr_eq(&listed.drawable, drawable))
+    }
+
+    fn on_output(drawing: &Drawing, output: &Output, layer: Layer) -> Vec<Rc<ListedDrawable>> {
+        drawing.lay_out(&DrawableParent::Output(output.downgrade()), Size::from((100.0, 100.0)), 0.0);
+        drawing.on_output(output, layer)
     }
 
     #[test]
@@ -261,7 +322,7 @@ mod tests {
         let low = add_on(&mut drawing, &output, 0, Layer::Top);
         let high = add_on(&mut drawing, &output, 5, Layer::Top);
         let later = add_on(&mut drawing, &output, 0, Layer::Top);
-        assert!(same(&drawing.on_output(&output, Layer::Top), &[&high, &later, &low]));
+        assert!(same(&on_output(&drawing, &output, Layer::Top), &[&high, &later, &low]));
     }
 
     #[test]
@@ -269,8 +330,8 @@ mod tests {
         let (mut drawing, output) = (Drawing::default(), output("a"));
         add_on(&mut drawing, &output, 0, Layer::Bottom);
         drawing.add(&DrawableParent::Output(output.downgrade()), rectangle(0, None)).unwrap();
-        assert_eq!(drawing.on_output(&output, Layer::Top).len(), 1);
-        assert_eq!(drawing.on_output(&output, Layer::Bottom).len(), 1);
+        assert_eq!(on_output(&drawing, &output, Layer::Top).len(), 1);
+        assert_eq!(on_output(&drawing, &output, Layer::Bottom).len(), 1);
     }
 
     #[test]
@@ -278,10 +339,10 @@ mod tests {
         let (mut drawing, first, second) = (Drawing::default(), output("a"), output("b"));
         let shared = add_on(&mut drawing, &first, 0, Layer::Top);
         drawing.add(&DrawableParent::Output(second.downgrade()), shared.clone()).unwrap();
-        let (on_first, on_second) = (drawing.on_output(&first, Layer::Top), drawing.on_output(&second, Layer::Top));
+        let (on_first, on_second) = (on_output(&drawing, &first, Layer::Top), on_output(&drawing, &second, Layer::Top));
         assert!(same(&on_first, &[&shared]) && same(&on_second, &[&shared]));
-        let first_cache = drawing.on_output(&first, Layer::Top)[0].prepared.as_ptr();
-        assert_ne!(first_cache, drawing.on_output(&second, Layer::Top)[0].prepared.as_ptr());
+        let first_cache = on_output(&drawing, &first, Layer::Top)[0].prepared.as_ptr();
+        assert_ne!(first_cache, on_output(&drawing, &second, Layer::Top)[0].prepared.as_ptr());
     }
 
     #[test]
@@ -297,9 +358,9 @@ mod tests {
         let parent = DrawableParent::Output(output.downgrade());
         let (a, b) = (rectangle(0, None), rectangle(0, None));
         drawing.replace(&parent, vec![a.clone(), b.clone()]).unwrap();
-        assert!(same(&drawing.on_output(&output, Layer::Top), &[&b, &a]));
+        assert!(same(&on_output(&drawing, &output, Layer::Top), &[&b, &a]));
         drawing.replace(&parent, vec![b.clone(), a.clone()]).unwrap();
-        assert!(same(&drawing.on_output(&output, Layer::Top), &[&a, &b]));
+        assert!(same(&on_output(&drawing, &output, Layer::Top), &[&a, &b]));
         assert!(drawing.replace(&parent, vec![a.clone(), a.clone()]).is_err());
         assert_eq!(drawing.drawables_of(&parent).len(), 2);
     }
@@ -310,8 +371,8 @@ mod tests {
         add_on(&mut drawing, &first, 0, Layer::Top);
         add_on(&mut drawing, &second, 0, Layer::Top);
         drawing.forget_output(&first);
-        assert!(drawing.on_output(&first, Layer::Top).is_empty());
-        assert_eq!(drawing.on_output(&second, Layer::Top).len(), 1);
+        assert!(on_output(&drawing, &first, Layer::Top).is_empty());
+        assert_eq!(on_output(&drawing, &second, Layer::Top).len(), 1);
     }
 
     #[test]
@@ -329,9 +390,9 @@ mod tests {
         let dropped = add_on(&mut drawing, &output, 0, Layer::Top);
         let above = add_on(&mut drawing, &output, 0, Layer::Top);
         let saved = drawing.keep_only(|_, drawable| !Rc::ptr_eq(drawable, &dropped));
-        assert!(same(&drawing.on_output(&output, Layer::Top), &[&above, &below]));
+        assert!(same(&on_output(&drawing, &output, Layer::Top), &[&above, &below]));
         drawing.restore_all(saved);
-        assert!(same(&drawing.on_output(&output, Layer::Top), &[&above, &dropped, &below]));
+        assert!(same(&on_output(&drawing, &output, Layer::Top), &[&above, &dropped, &below]));
     }
 
     fn closed_window_picture() -> SharedDrawable {
@@ -370,7 +431,7 @@ mod tests {
         let inside_second = Point::from((105.0, 5.0));
         assert!(!drawing.contains(&drawable, inside_first), "nothing is drawn before the first frame");
         let draw = |parent: &DrawableParent, x: f64| {
-            let listed = drawing.listed(parent).iter().find(|listed| Rc::ptr_eq(&listed.drawable, &drawable)).unwrap();
+            let listed = drawing.entry(parent).unwrap().listing.items().iter().find(|listed| Rc::ptr_eq(&listed.drawable, &drawable)).unwrap();
             listed.drawn_area.set(Some(Rectangle::new((x, 0.0).into(), (10.0, 10.0).into())));
         };
         draw(&first, 0.0);
@@ -389,7 +450,7 @@ mod tests {
         let (mut drawing, output) = (Drawing::default(), output("a"));
         let drawable = add_on(&mut drawing, &output, 0, Layer::Top);
         drawable.borrow_mut().placement_mut().visible = false;
-        assert!(drawing.on_output(&output, Layer::Top).is_empty());
+        assert!(on_output(&drawing, &output, Layer::Top).is_empty());
         let parent = DrawableParent::Output(output.downgrade());
         assert!(drawing.remove(&parent, &drawable));
         assert!(!drawing.remove(&parent, &drawable));

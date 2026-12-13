@@ -5,9 +5,12 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use smithay::utils::Size;
+
 use crate::drawing::{
-    drawable::Drawable,
+    drawable::{Drawable, DrawableParent},
     image::{DecodedImage, write_test_png},
+    listing::ListedDrawable,
 };
 use crate::lua::tests::session::Session;
 
@@ -20,15 +23,22 @@ fn session_showing_an_image(name: &str) -> (Session, PathBuf) {
     (session, file)
 }
 
+fn first_on_desktop(session: &Session) -> Rc<ListedDrawable> {
+    let drawing = &session.server.hazel.compositor.drawing;
+    drawing.lay_out(&DrawableParent::Desktop, Size::default(), 0.0);
+    drawing.on_desktop().remove(0)
+}
+
 fn shown_image(session: &Session) -> Rc<DecodedImage> {
-    let drawable = session.server.hazel.compositor.drawing.on_desktop()[0].drawable.borrow();
+    let first = first_on_desktop(session);
+    let drawable = first.drawable.borrow();
     let Drawable::Image(image) = &*drawable else { panic!("the first drawable is not an image") };
     image.image.clone()
 }
 
 fn draw_once(session: &Session) {
     let image = shown_image(session);
-    session.server.hazel.compositor.drawing.on_desktop()[0].prepared.borrow_mut().image(&image);
+    first_on_desktop(session).prepared.borrow_mut().image(&image);
 }
 
 #[test]

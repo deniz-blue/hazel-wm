@@ -8,7 +8,7 @@ use smithay::{
 use crate::{compositor::state::HazelCompositor, window::stacking::RelativeToTopLayer};
 
 impl HazelCompositor {
-    fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {
+    pub(super) fn layer_under(&self, pos: Point<f64, Logical>, layers: &[Layer]) -> Option<(WlSurface, Point<f64, Logical>)> {
         self.space.outputs().find_map(|output| {
             let view = self.drawn_view_of(output)?;
             let local = view.screen_point_of(pos);

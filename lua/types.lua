@@ -1228,12 +1228,11 @@ function Layer:on(event, callback) end
 ---@field right boolean
 
 ---@alias DrawableLayer "background"|"bottom"|"top"|"overlay"
----@alias TextAlignX "left"|"center"|"right"
----@alias TextAlignY "top"|"center"|"bottom"
+---@alias DrawableFlow "row"|"column"
 ---@alias ImageFit "stretch"|"contain"|"cover"
 
 ---@class Drawable
----@field kind "rect"|"text"|"image"|"window"
+---@field kind "rect"|"text"|"image"|"window"|"container"
 ---@field left AnimatedOr<number>?
 ---@field top AnimatedOr<number>?
 ---@field right AnimatedOr<number>?
@@ -1243,6 +1242,7 @@ function Layer:on(event, callback) end
 ---@field z integer
 ---@field visible boolean
 ---@field layer DrawableLayer?
+---@field drawn_rect Rect? read-only; where the drawable was last drawn, in global coordinates, nil before its first draw
 local Drawable = {}
 
 --- whether the point, in global coordinates, is inside any copy of the drawable as last drawn
@@ -1260,14 +1260,38 @@ function Drawable:contains(point) end
 ---@overload fun(spec: DrawableRectSpec?): DrawableRect
 DrawableRect = {}
 
+---@param event "pointer_enter"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
+---@param event "pointer_leave"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
+---@param event "pointer_move"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
+---@param event "pointer_button"
+---@param callback fun(event: PointerButtonEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
+---@param event "pointer_scroll"
+---@param callback fun(event: PointerScrollEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
 ---@class DrawableText : Drawable
 ---@field kind "text"
 ---@field text string
 ---@field font Font
 ---@field color AnimatedOr<Color|string>
 ---@field wrap boolean
----@field align_x TextAlignX
----@field align_y TextAlignY
+---@field align AnimatedOr<Point>
 ---@operator concat(any): string
 ---@overload fun(spec: DrawableTextSpec?): DrawableText
 DrawableText = {}
@@ -1280,22 +1304,136 @@ DrawableText = {}
 ---@return TextMetrics
 function DrawableText.measure(text, font, width, options) end
 
+---@param event "pointer_enter"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
+---@param event "pointer_leave"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
+---@param event "pointer_move"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
+---@param event "pointer_button"
+---@param callback fun(event: PointerButtonEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
+---@param event "pointer_scroll"
+---@param callback fun(event: PointerScrollEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
 ---@class DrawableImage : Drawable
 ---@field kind "image"
 ---@field path string
 ---@field fit ImageFit
+---@field align AnimatedOr<Point>
 ---@operator concat(any): string
 ---@overload fun(spec: DrawableImageSpec): DrawableImage
 DrawableImage = {}
+
+---@param event "pointer_enter"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
+
+---@param event "pointer_leave"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
+
+---@param event "pointer_move"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
+
+---@param event "pointer_button"
+---@param callback fun(event: PointerButtonEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
+
+---@param event "pointer_scroll"
+---@param callback fun(event: PointerScrollEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
 
 ---@class DrawableWindow : Drawable
 ---@field kind "window"
 ---@field window Window?
 ---@field popups boolean
 ---@field fit ImageFit
+---@field align AnimatedOr<Point>
 ---@operator concat(any): string
 ---@overload fun(spec: DrawableWindowSpec): DrawableWindow
 DrawableWindow = {}
+
+---@param event "pointer_enter"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
+---@param event "pointer_leave"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
+---@param event "pointer_move"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
+---@param event "pointer_button"
+---@param callback fun(event: PointerButtonEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
+---@param event "pointer_scroll"
+---@param callback fun(event: PointerScrollEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
+---@class DrawableContainer : Drawable
+---@field kind "container"
+---@field drawables DrawableList
+---@field flow DrawableFlow?
+---@field gap AnimatedOr<number>
+---@field padding AnimatedOr<Insets>
+---@field clip boolean
+---@field child_spring SpringOptions?
+---@operator concat(any): string
+---@overload fun(spec: DrawableContainerSpec?): DrawableContainer
+DrawableContainer = {}
+
+---@param event "pointer_enter"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
+
+---@param event "pointer_leave"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
+
+---@param event "pointer_move"
+---@param callback fun(event: PointerMoveEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
+
+---@param event "pointer_button"
+---@param callback fun(event: PointerButtonEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
+
+---@param event "pointer_scroll"
+---@param callback fun(event: PointerScrollEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
 
 ---@class DrawableRectSpec
 ---@field left AnimatedOr<number>?
@@ -1334,8 +1472,7 @@ DrawableWindow = {}
 ---@field font Font?
 ---@field color AnimatedOr<Color|string>?
 ---@field wrap boolean?
----@field align_x TextAlignX?
----@field align_y TextAlignY?
+---@field align AnimatedOr<Point>?
 
 ---@class DrawableImageSpec
 ---@field left AnimatedOr<number>?
@@ -1353,6 +1490,7 @@ DrawableWindow = {}
 ---@field inset Insets?
 ---@field path string
 ---@field fit ImageFit?
+---@field align AnimatedOr<Point>?
 
 ---@class DrawableWindowSpec
 ---@field left AnimatedOr<number>?
@@ -1371,6 +1509,28 @@ DrawableWindow = {}
 ---@field window Window
 ---@field popups boolean?
 ---@field fit ImageFit?
+---@field align AnimatedOr<Point>?
+
+---@class DrawableContainerSpec
+---@field left AnimatedOr<number>?
+---@field top AnimatedOr<number>?
+---@field right AnimatedOr<number>?
+---@field bottom AnimatedOr<number>?
+---@field width AnimatedOr<number>?
+---@field height AnimatedOr<number>?
+---@field z integer?
+---@field visible boolean?
+---@field layer DrawableLayer?
+---@field size Size?
+---@field position Point?
+---@field rect Rect?
+---@field inset Insets?
+---@field drawables DrawableList?
+---@field flow DrawableFlow?
+---@field gap AnimatedOr<number>?
+---@field padding AnimatedOr<Insets>?
+---@field clip boolean?
+---@field child_spring SpringOptions?
 
 ---@class DrawableList : ReadonlyList<Drawable>
 ---@field [integer] Drawable?

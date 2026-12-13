@@ -6,21 +6,22 @@ mod tests;
 mod text;
 
 pub(crate) use field_values::colour_or_animated;
-use field_values::{absent, boolean, is_animated, named_field_value, number_or_animated};
+use field_values::{absent, boolean, insets_or_animated, is_animated, named_field_value, number_or_animated, point_or_animated};
 use mlua::{IntoLua, Lua, Table, Value};
 pub use pictures::{IMAGE_FITS, image_path, load_image, pictured_window};
 pub use placement::DRAWABLE_LAYERS;
 use placement::{anchor, anchor_slot, anchor_value, set_placement_field};
 use text::font_into_lua;
-pub use text::{FONT, TEXT_ALIGNS_X, TEXT_ALIGNS_Y, font_spec};
+pub use text::{FONT, font_spec};
 
 use crate::{
-    animation::lua::LuaAnimated,
+    animation::lua::{LuaAnimated, spring_from_options},
     drawing::{
+        container::Flow,
         drawable::{Drawable, MAXIMUM_BORDER_WIDTH},
         image_cache::ImageCache,
         placement::MAXIMUM_SIZE,
-        plain_or_animated::PlainOrAnimated,
+        plain_or_animated::{Animatable, PlainOrAnimated},
     },
     geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
     lua::named_values::name_of,
@@ -59,16 +60,20 @@ pub const RECT_FIELDS: [DrawableField; 4] = [
     field("border_width", "AnimatedOr<number>"),
     field("border_color", "AnimatedOr<Color|string>"),
 ];
-pub const TEXT_FIELDS: [DrawableField; 6] = [
-    field("text", "string"),
-    field("font", "Font"),
-    field("color", "AnimatedOr<Color|string>"),
-    field("wrap", "boolean"),
-    field("align_x", "TextAlignX"),
-    field("align_y", "TextAlignY"),
+pub const TEXT_FIELDS: [DrawableField; 5] =
+    [field("text", "string"), field("font", "Font"), field("color", "AnimatedOr<Color|string>"), field("wrap", "boolean"), field("align", "AnimatedOr<Point>")];
+pub const IMAGE_FIELDS: [DrawableField; 3] = [field("path", "string"), field("fit", "ImageFit"), field("align", "AnimatedOr<Point>")];
+pub const WINDOW_FIELDS: [DrawableField; 4] =
+    [field("window", "Window?"), field("popups", "boolean"), field("fit", "ImageFit"), field("align", "AnimatedOr<Point>")];
+pub const CONTAINER_FIELDS: [DrawableField; 6] = [
+    field("drawables", "DrawableList"),
+    field("flow", "DrawableFlow?"),
+    field("gap", "AnimatedOr<number>"),
+    field("padding", "AnimatedOr<Insets>"),
+    field("clip", "boolean"),
+    field("child_spring", "SpringOptions?"),
 ];
-pub const IMAGE_FIELDS: [DrawableField; 2] = [field("path", "string"), field("fit", "ImageFit")];
-pub const WINDOW_FIELDS: [DrawableField; 3] = [field("window", "Window?"), field("popups", "boolean"), field("fit", "ImageFit")];
+pub const FLOWS: [(&str, Flow); 2] = [("row", Flow::Row), ("column", Flow::Column)];
 
 const fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
     match drawable {
@@ -76,6 +81,7 @@ const fn own_fields(drawable: &Drawable) -> &'static [DrawableField] {
         Drawable::Text(_) => &TEXT_FIELDS,
         Drawable::Image(_) => &IMAGE_FIELDS,
         Drawable::Window(_) => &WINDOW_FIELDS,
+        Drawable::Container(_) => &CONTAINER_FIELDS,
     }
 }
 
@@ -112,8 +118,23 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
         ("font", Drawable::Text(text)) => text.font = font_spec(value.clone())?,
         ("color", Drawable::Text(text)) => text.color = colour_or_animated(Some(&text.color), value, name, now_ms)?,
         ("wrap", Drawable::Text(text)) => text.wrap = boolean(value, name)?,
-        ("align_x", Drawable::Text(text)) => text.align_x = named_field_value(&TEXT_ALIGNS_X, "align_x", value)?,
-        ("align_y", Drawable::Text(text)) => text.align_y = named_field_value(&TEXT_ALIGNS_Y, "align_y", value)?,
+        ("align", Drawable::Text(text)) => text.align = point_or_animated(Some(&text.align), value, name, now_ms)?,
+        ("align", Drawable::Image(image)) => image.align = point_or_animated(Some(&image.align), value, name, now_ms)?,
+        ("align", Drawable::Window(picture)) => picture.align = point_or_animated(Some(&picture.align), value, name, now_ms)?,
+        ("drawables", Drawable::Container(_)) => {}
+        ("flow", Drawable::Container(container)) => {
+            container.flow = if matches!(value, Value::Nil) { None } else { Some(named_field_value(&FLOWS, "flow", value)?) };
+        }
+        ("gap", Drawable::Container(container)) => container.gap = number_or_animated(Some(&container.gap), value, name, 0, MAXIMUM_SIZE, now_ms)?,
+        ("padding", Drawable::Container(container)) => container.padding = insets_or_animated(Some(&container.padding), value, name, now_ms)?,
+        ("clip", Drawable::Container(container)) => container.clip = boolean(value, name)?,
+        ("child_spring", Drawable::Container(container)) => {
+            container.child_spring = match value {
+                Value::Nil => None,
+                Value::Table(options) => Some(spring_from_options(Some(options.clone()))?),
+                other => return Err(mlua::Error::external(format!("child_spring takes spring options or nil, got a {}", other.type_name()))),
+            };
+        }
         ("path", Drawable::Image(image)) => {
             let path = image_path(value)?;
             image.image = load_image(&path, images)?;
@@ -129,7 +150,9 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
 }
 
 pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Value> {
-    let animated = |property: &PlainOrAnimated<_>| LuaAnimated(property.animation()).into_lua(lua);
+    fn animated<T: Animatable>(lua: &Lua, property: &PlainOrAnimated<T>) -> mlua::Result<Value> {
+        LuaAnimated(property.animation()).into_lua(lua)
+    }
     let placement = drawable.placement();
     if let Some(anchor) = anchor_value(placement, name) {
         return anchor.as_ref().map_or(Ok(Value::Nil), |anchor| LuaAnimated(anchor.animation()).into_lua(lua));
@@ -140,15 +163,29 @@ pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Val
         ("visible", _) => placement.visible.into_lua(lua),
         ("layer", _) => placement.layer.and_then(|layer| name_of(&DRAWABLE_LAYERS, layer)).into_lua(lua),
         ("color", Drawable::Rect(rect)) => rect.color.as_ref().map_or(Ok(Value::Nil), |color| LuaAnimated(color.animation()).into_lua(lua)),
-        ("radius", Drawable::Rect(rect)) => animated(&rect.radius),
-        ("border_width", Drawable::Rect(rect)) => animated(&rect.border_width),
+        ("radius", Drawable::Rect(rect)) => animated(lua, &rect.radius),
+        ("border_width", Drawable::Rect(rect)) => animated(lua, &rect.border_width),
         ("border_color", Drawable::Rect(rect)) => LuaAnimated(rect.border_color.animation()).into_lua(lua),
         ("text", Drawable::Text(text)) => text.text.as_str().into_lua(lua),
         ("font", Drawable::Text(text)) => font_into_lua(lua, &text.font),
         ("color", Drawable::Text(text)) => LuaAnimated(text.color.animation()).into_lua(lua),
         ("wrap", Drawable::Text(text)) => text.wrap.into_lua(lua),
-        ("align_x", Drawable::Text(text)) => name_of(&TEXT_ALIGNS_X, text.align_x).into_lua(lua),
-        ("align_y", Drawable::Text(text)) => name_of(&TEXT_ALIGNS_Y, text.align_y).into_lua(lua),
+        ("align", Drawable::Text(text)) => animated(lua, &text.align),
+        ("align", Drawable::Image(image)) => animated(lua, &image.align),
+        ("align", Drawable::Window(picture)) => animated(lua, &picture.align),
+        ("flow", Drawable::Container(container)) => container.flow.and_then(|flow| name_of(&FLOWS, flow)).into_lua(lua),
+        ("gap", Drawable::Container(container)) => animated(lua, &container.gap),
+        ("padding", Drawable::Container(container)) => animated(lua, &container.padding),
+        ("clip", Drawable::Container(container)) => container.clip.into_lua(lua),
+        ("child_spring", Drawable::Container(container)) => match container.child_spring {
+            None => Ok(Value::Nil),
+            Some(spring) => {
+                let options = lua.create_table()?;
+                options.set("stiffness", spring.stiffness)?;
+                options.set("damping_ratio", spring.damping_ratio)?;
+                Ok(Value::Table(options))
+            }
+        },
         ("path", Drawable::Image(image)) => image.path.as_str().into_lua(lua),
         ("fit", Drawable::Image(image)) => name_of(&IMAGE_FITS, image.fit).into_lua(lua),
         ("window", Drawable::Window(picture)) => picture.live_window().cloned().map(LuaWindow).into_lua(lua),
@@ -194,7 +231,9 @@ pub fn drawable_from_table(mut drawable: Drawable, table: &Table, now_ms: f64, i
         };
         let name = name.to_str()?.to_owned();
         if name == "kind" {
-            return Err(mlua::Error::external("kind comes from DrawableRect, DrawableText, DrawableImage or DrawableWindow, not from the table"));
+            return Err(mlua::Error::external(
+                "kind comes from DrawableRect, DrawableText, DrawableImage, DrawableWindow or DrawableContainer, not from the table",
+            ));
         }
         if SHORTHAND_FIELDS.iter().any(|(shorthand, _)| shorthand.name == name) {
             continue;

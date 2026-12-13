@@ -80,6 +80,12 @@ impl Hazel {
             ConstraintEffect::ConfinedTo(bounds) => event.position = clamp_to(*bounds, event.position),
             ConstraintEffect::Free => {}
         }
+        self.update_drawable_hover(&pointer, event.position, &event)?;
+        let over = self.compositor.drawables_under(event.position);
+        let captured = self.compositor.pointers.entry(pointer.clone()).or_default().pressed_on.clone();
+        let targets: Vec<_> =
+            captured.iter().chain(over.iter().filter(|drawable| !captured.iter().any(|held| std::rc::Rc::ptr_eq(held, drawable)))).cloned().collect();
+        Self::deliver_to_drawables(PointerMoveEvent::EVENT_NAME, &targets, &event, &event.common.default_action)?;
         self.wm().input.events.emit(PointerMoveEvent::EVENT_NAME, event.clone()).into_box()?;
 
         if !event.common.default_action.is_prevented() {

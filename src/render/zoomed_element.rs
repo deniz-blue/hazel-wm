@@ -1,7 +1,7 @@
 use smithay::{
     backend::renderer::{
         Renderer,
-        element::{Element, Id, Kind, RenderElement, UnderlyingStorage},
+        element::{Element, Id, Kind, RenderElement, UnderlyingStorage, utils::CropRenderElement},
         utils::{CommitCounter, DamageSet, OpaqueRegions},
     },
     utils::{Buffer, Physical, Point, Rectangle, Scale, Transform, user_data::UserDataMap},
@@ -21,6 +21,14 @@ fn zoomed_by_edges(rect: Rectangle<i32, Physical>, zoom: f64) -> Rectangle<i32, 
 }
 
 impl<R: HazelRenderer> HazelElement<R> {
+    pub fn cropped_to(self, scale: Scale<f64>, crop: Rectangle<i32, Physical>) -> Option<Self> {
+        match self {
+            Self::Memory(element) => CropRenderElement::from_element(element, scale, crop).map(Self::CroppedMemory),
+            Self::Solid(element) => CropRenderElement::from_element(element, scale, crop).map(Self::CroppedSolid),
+            other => Some(other),
+        }
+    }
+
     pub fn zoomed_from_screen_corner(self, zoom: f64) -> Self {
         if (zoom - 1.0).abs() < f64::EPSILON {
             return self;
@@ -28,6 +36,8 @@ impl<R: HazelRenderer> HazelElement<R> {
         match self {
             Self::Memory(element) => Self::ZoomedMemory(ZoomedElement { element, zoom }),
             Self::Solid(element) => Self::ZoomedSolid(ZoomedElement { element, zoom }),
+            Self::CroppedMemory(element) => Self::ZoomedCroppedMemory(ZoomedElement { element, zoom }),
+            Self::CroppedSolid(element) => Self::ZoomedCroppedSolid(ZoomedElement { element, zoom }),
             Self::PictureSurface(element) => Self::ZoomedPictureSurface(ZoomedElement { element, zoom }),
             Self::PicturePopup(element) => Self::ZoomedPicturePopup(ZoomedElement { element, zoom }),
             Self::PictureSnapshot(element) => Self::ZoomedPictureSnapshot(ZoomedElement { element, zoom }),

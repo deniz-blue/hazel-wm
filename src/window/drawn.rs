@@ -74,16 +74,18 @@ impl HazelCompositor {
 
     pub fn surface_under_windows(&self, pos: Point<f64, Logical>, side: RelativeToTopLayer) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
         let mut front_first = self.space.elements().rev().filter(|window| self.relative_to_top_layer(window) == side);
-        front_first.find_map(|window| {
-            let input_box = self.input_box(window)?;
-            let in_window = point_in_window(input_box, window.geometry(), pos)?;
-            let corner_radius = self.drawn_corner_radius(window);
-            let reachable = if corner_radius.cuts_away(input_box, pos) { WindowSurfaceType::POPUP } else { WindowSurfaceType::ALL };
-            let (surface, surface_location) = window.surface_under(in_window, reachable)?;
-            // smithay gives the client `pos - origin` as the surface-local point.
-            let origin = pos - (in_window - surface_location.to_f64());
-            Some((window.clone(), surface, origin))
-        })
+        front_first.find_map(|window| self.surface_under_window(window, pos).map(|(surface, origin)| (window.clone(), surface, origin)))
+    }
+
+    pub fn surface_under_window(&self, window: &Window, pos: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {
+        let input_box = self.input_box(window)?;
+        let in_window = point_in_window(input_box, window.geometry(), pos)?;
+        let corner_radius = self.drawn_corner_radius(window);
+        let reachable = if corner_radius.cuts_away(input_box, pos) { WindowSurfaceType::POPUP } else { WindowSurfaceType::ALL };
+        let (surface, surface_location) = window.surface_under(in_window, reachable)?;
+        // smithay gives the client `pos - origin` as the surface-local point.
+        let origin = pos - (in_window - surface_location.to_f64());
+        Some((surface, origin))
     }
 
     pub fn window_under(&self, pos: Point<f64, Logical>) -> Option<Window> {

@@ -5,19 +5,22 @@ use mlua::{AnyUserData, FromLua, IntoLua, Lua, Table, UserData, UserDataMethods,
 use crate::{
     compositor::GlobalHazel,
     drawing::{
-        drawable::{Drawable, DrawableImage, DrawableParent, DrawableRect},
+        container::DrawableContainer,
+        drawable::{ContainerParent, Drawable, DrawableImage, DrawableParent, DrawableRect},
         drawable_text::DrawableText,
+        events::DRAWABLE_EVENTS,
+        generation::note_change,
         lua::{
             drawable_fields::{
-                DrawableField, IMAGE_FIELDS, PLACEMENT_FIELDS, RECT_FIELDS, SHORTHAND_FIELDS, TEXT_FIELDS, WINDOW_FIELDS, drawable_from_table, get_field,
-                image_path, load_image, pictured_window, set_field,
+                CONTAINER_FIELDS, DrawableField, IMAGE_FIELDS, PLACEMENT_FIELDS, RECT_FIELDS, SHORTHAND_FIELDS, TEXT_FIELDS, WINDOW_FIELDS,
+                drawable_from_table, get_field, image_path, load_image, pictured_window, set_field,
             },
             text::{MEASURE_SIGNATURE, measure},
         },
         store::SharedDrawable,
         window_picture::DrawableWindow,
     },
-    geometry::LuaPoint,
+    geometry::{LuaPoint, LuaRect},
     lua::{
         collections::readonly_list::add_readonly_list_methods,
         typedefs::{
@@ -39,9 +42,15 @@ struct DrawableKind {
 fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlua::Result<()> {
     if name == "kind" {
         return Err(mlua::Error::external(format!(
-            "{}.kind is read-only; make a new one with DrawableRect, DrawableText, DrawableImage or DrawableWindow",
+            "{}.kind is read-only; make a new one with DrawableRect, DrawableText, DrawableImage, DrawableWindow or DrawableContainer",
             shared.borrow().type_name()
         )));
+    }
+    if name == "drawn_rect" {
+        return Err(mlua::Error::external("drawn_rect is read-only; it is where the drawable was last drawn"));
+    }
+    if name == "drawables" && matches!(&*shared.borrow(), Drawable::Container(_)) {
+        return replace_drawables(&DrawableParent::Container(ContainerParent(shared.clone())), value.clone());
     }
     GlobalHazel::try_with(|hazel| {
         let mut next = shared.borrow().clone();
@@ -49,6 +58,7 @@ fn set_drawable_field(shared: &SharedDrawable, name: &str, value: &Value) -> mlu
         set_field(&mut next, name, value, compositor.frame_clock.now_ms(), &mut compositor.drawing.images)?;
         next.check().map_err(mlua::Error::external)?;
         *shared.borrow_mut() = next;
+        note_change();
         Ok(())
     })
 }
@@ -71,7 +81,18 @@ fn add_drawable_methods<T: DrawableHandle, M: UserDataMethods<T>>(methods: &mut 
         })
     });
     methods.add_method("contains", |_, this, point: LuaPoint| GlobalHazel::with(|hazel| hazel.compositor.drawing.contains(this.shared(), point.0)));
-    methods.add_meta_method(mlua::MetaMethod::Index, |lua, this, name: String| get_field(lua, &this.shared().borrow(), &name));
+    methods.add_events(DRAWABLE_EVENTS, |lua, this, event_name, handler| {
+        DRAWABLE_EVENTS.check("a Drawable", &event_name)?;
+        let events = this.shared().borrow().placement().events.0.clone();
+        events.add_function(lua, event_name, handler)
+    });
+    methods.add_meta_method(mlua::MetaMethod::Index, |lua, this, name: String| match name.as_str() {
+        "drawn_rect" => GlobalHazel::with(|hazel| hazel.compositor.drawing.drawn_rect(this.shared()).map(LuaRect))?.into_lua(lua),
+        "drawables" if matches!(&*this.shared().borrow(), Drawable::Container(_)) => {
+            DrawableList(DrawableParent::Container(ContainerParent(this.shared().clone()))).into_lua(lua)
+        }
+        _ => get_field(lua, &this.shared().borrow(), &name),
+    });
     methods.add_meta_method(mlua::MetaMethod::NewIndex, |_, this, (name, value): (String, Value)| set_drawable_field(this.shared(), &name, &value));
     add_text_metamethods(methods, |_, this| Ok(this.shared().borrow().type_name().to_owned()));
 }
@@ -104,9 +125,11 @@ drawable_handles!(
     LuaDrawableText => DrawableKind { class: "DrawableText", kind: "text", own_fields: &TEXT_FIELDS, required_in_spec: None },
     LuaDrawableImage => DrawableKind { class: "DrawableImage", kind: "image", own_fields: &IMAGE_FIELDS, required_in_spec: Some("path") },
     LuaDrawableWindow => DrawableKind { class: "DrawableWindow", kind: "window", own_fields: &WINDOW_FIELDS, required_in_spec: Some("window") },
+    LuaDrawableContainer => DrawableKind { class: "DrawableContainer", kind: "container", own_fields: &CONTAINER_FIELDS, required_in_spec: None },
 );
 
-const DRAWABLE_KINDS: [DrawableKind; 4] = [LuaDrawableRect::KIND, LuaDrawableText::KIND, LuaDrawableImage::KIND, LuaDrawableWindow::KIND];
+const DRAWABLE_KINDS: [DrawableKind; 5] =
+    [LuaDrawableRect::KIND, LuaDrawableText::KIND, LuaDrawableImage::KIND, LuaDrawableWindow::KIND, LuaDrawableContainer::KIND];
 
 #[derive(Clone)]
 pub struct AnyDrawable(pub SharedDrawable);
@@ -120,6 +143,8 @@ impl AnyDrawable {
         } else if let Ok(handle) = data.borrow::<LuaDrawableImage>() {
             handle.0.clone()
         } else if let Ok(handle) = data.borrow::<LuaDrawableWindow>() {
+            handle.0.clone()
+        } else if let Ok(handle) = data.borrow::<LuaDrawableContainer>() {
             handle.0.clone()
         } else {
             return None;
@@ -145,6 +170,7 @@ impl IntoLua for AnyDrawable {
             Drawable::Text(_) => |shared, lua| LuaDrawableText(shared).into_lua(lua),
             Drawable::Image(_) => |shared, lua| LuaDrawableImage(shared).into_lua(lua),
             Drawable::Window(_) => |shared, lua| LuaDrawableWindow(shared).into_lua(lua),
+            Drawable::Container(_) => |shared, lua| LuaDrawableContainer(shared).into_lua(lua),
         };
         wrap(self.0, lua)
     }
@@ -163,6 +189,14 @@ fn drawable_with_spec(empty: Drawable, spec: Option<Table>) -> mlua::Result<Shar
         None => empty,
     };
     Ok(shared_drawable(drawable))
+}
+
+fn new_container(spec: Option<Table>) -> mlua::Result<LuaDrawableContainer> {
+    let shared = drawable_with_spec(Drawable::Container(DrawableContainer::default()), spec.clone())?;
+    if let Some(drawables) = spec.map(|spec| spec.get::<Value>("drawables")).transpose()?.filter(|drawables| !matches!(drawables, Value::Nil)) {
+        replace_drawables(&DrawableParent::Container(ContainerParent(shared.clone())), drawables)?;
+    }
+    Ok(LuaDrawableContainer(shared))
 }
 
 fn new_window_picture(spec: Option<Table>) -> mlua::Result<LuaDrawableWindow> {
@@ -207,13 +241,15 @@ pub fn register(lua: &Lua) -> mlua::Result<()> {
         |class| class.add_function(MEASURE_SIGNATURE, measure),
     )?;
     install_drawable_class(lua, "DrawableImage", &["(spec: DrawableImageSpec): DrawableImage"], new_image, |_| Ok(()))?;
-    install_drawable_class(lua, "DrawableWindow", &["(spec: DrawableWindowSpec): DrawableWindow"], new_window_picture, |_| Ok(()))
+    install_drawable_class(lua, "DrawableWindow", &["(spec: DrawableWindowSpec): DrawableWindow"], new_window_picture, |_| Ok(()))?;
+    install_drawable_class(lua, "DrawableContainer", &["(spec: DrawableContainerSpec?): DrawableContainer"], new_container, |_| Ok(()))
 }
 
 pub fn drawable_base_class() -> ClassTypedef {
     let kinds: Vec<_> = DRAWABLE_KINDS.iter().map(|kind| format!("{:?}", kind.kind)).collect();
     let mut fields = vec![format!("kind: {}", kinds.join("|"))];
     fields.extend(PLACEMENT_FIELDS.iter().map(|field| format!("{}: {}", field.name, field.lua_type)));
+    fields.push("drawn_rect: Rect? # read-only; where the drawable was last drawn, in global coordinates, nil before its first draw".to_owned());
     let contains = "contains(point: Point): boolean # whether the point, in global coordinates, is inside any copy of the drawable as last drawn".to_owned();
     ClassTypedef { name: "Drawable".to_owned(), fields, methods: vec![vec![contains]], ..Default::default() }
 }

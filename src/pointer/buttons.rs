@@ -43,6 +43,7 @@ impl Hazel {
         let event =
             PointerButtonEvent { common: self.compositor.pointer_event_common(pointer, device), button, state, serial, utime, pointer: pointer.clone() };
 
+        self.deliver_button_to_drawables(pointer, &event)?;
         self.wm().input.events.emit(PointerButtonEvent::EVENT_NAME, event.clone()).into_box()?;
 
         if !event.common.default_action.is_prevented() {
@@ -56,6 +57,20 @@ impl Hazel {
             self.end_window_drag_on_release(pointer);
         }
 
+        Ok(())
+    }
+
+    fn deliver_button_to_drawables(&mut self, pointer: &PointerHandle<Self>, event: &PointerButtonEvent) -> std::result::Result<(), Box<dyn StdError>> {
+        let held = self.compositor.pointers.entry(pointer.clone()).or_default().pressed_on.clone();
+        let targets = if event.state == ButtonState::Released && !held.is_empty() { held } else { self.compositor.drawables_under(pointer.current_location()) };
+        let received = Self::deliver_to_drawables(PointerButtonEvent::EVENT_NAME, &targets, event, &event.common.default_action)?;
+        let state = self.compositor.pointers.entry(pointer.clone()).or_default();
+        if state.pressed_buttons.is_empty() {
+            state.pressed_on.clear();
+        } else if event.state == ButtonState::Pressed {
+            let newly: Vec<_> = received.into_iter().filter(|drawable| !state.pressed_on.iter().any(|held| std::rc::Rc::ptr_eq(held, drawable))).collect();
+            state.pressed_on.extend(newly);
+        }
         Ok(())
     }
 

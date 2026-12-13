@@ -4,6 +4,10 @@ mod buttons;
 pub mod constraints;
 pub mod cursor;
 mod drag_and_drop;
+mod drawable_events;
+#[cfg(test)]
+mod drawable_events_lua_tests;
+mod drawable_hits;
 pub mod gestures;
 pub mod grab;
 pub mod lua;

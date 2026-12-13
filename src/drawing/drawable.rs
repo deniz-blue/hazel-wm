@@ -3,16 +3,36 @@ use std::rc::Rc;
 use smithay::{desktop::Window, input::pointer::PointerHandle, output::WeakOutput};
 
 use super::{
+    align::{Align, CENTRE},
+    container::DrawableContainer,
     drawable_text::DrawableText,
     image::{DecodedImage, ImageFit},
     pixels::Color,
     placement::{DrawablePlacement, MAXIMUM_SIZE},
     plain_or_animated::PlainOrAnimated,
+    store::SharedDrawable,
     window_picture::DrawableWindow,
 };
 use crate::compositor::Hazel;
 
 pub const MAXIMUM_BORDER_WIDTH: i32 = 4096;
+
+#[derive(Clone)]
+pub struct ContainerParent(pub SharedDrawable);
+
+impl PartialEq for ContainerParent {
+    fn eq(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl Eq for ContainerParent {}
+
+impl std::fmt::Debug for ContainerParent {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "ContainerParent({:p})", Rc::as_ptr(&self.0))
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DrawableParent {
@@ -20,6 +40,7 @@ pub enum DrawableParent {
     Window(Window),
     Desktop,
     Cursor(PointerHandle<Hazel>),
+    Container(ContainerParent),
 }
 
 fn rounded_within(value: f64, minimum: i32, maximum: i32) -> i32 {
@@ -79,11 +100,12 @@ pub struct DrawableImage {
     pub path: String,
     pub image: Rc<DecodedImage>,
     pub fit: ImageFit,
+    pub align: Align,
 }
 
 impl DrawableImage {
     pub fn new(path: String, image: Rc<DecodedImage>) -> Self {
-        Self { placement: DrawablePlacement::default(), path, image, fit: ImageFit::Stretch }
+        Self { placement: DrawablePlacement::default(), path, image, fit: ImageFit::Stretch, align: PlainOrAnimated::Plain(CENTRE) }
     }
 }
 
@@ -93,6 +115,7 @@ pub enum Drawable {
     Text(DrawableText),
     Image(DrawableImage),
     Window(DrawableWindow),
+    Container(DrawableContainer),
 }
 
 impl Drawable {
@@ -102,6 +125,7 @@ impl Drawable {
             Self::Text(text) => &text.placement,
             Self::Image(image) => &image.placement,
             Self::Window(window) => &window.placement,
+            Self::Container(container) => &container.placement,
         }
     }
 
@@ -111,6 +135,7 @@ impl Drawable {
             Self::Text(text) => &mut text.placement,
             Self::Image(image) => &mut image.placement,
             Self::Window(window) => &mut window.placement,
+            Self::Container(container) => &mut container.placement,
         }
     }
 
@@ -120,6 +145,7 @@ impl Drawable {
             Self::Text(_) => "text",
             Self::Image(_) => "image",
             Self::Window(_) => "window",
+            Self::Container(_) => "container",
         }
     }
 
@@ -129,6 +155,7 @@ impl Drawable {
             Self::Text(_) => "DrawableText",
             Self::Image(_) => "DrawableImage",
             Self::Window(_) => "DrawableWindow",
+            Self::Container(_) => "DrawableContainer",
         }
     }
 
@@ -139,8 +166,10 @@ impl Drawable {
     pub fn settled(&self, now_ms: f64) -> bool {
         let content = match self {
             Self::Rect(rect) => rect.settled(now_ms),
-            Self::Text(text) => text.color.settled(now_ms),
-            Self::Image(_) | Self::Window(_) => true,
+            Self::Text(text) => text.color.settled(now_ms) && text.align.settled(now_ms),
+            Self::Image(image) => image.align.settled(now_ms),
+            Self::Window(picture) => picture.align.settled(now_ms),
+            Self::Container(container) => container.settled(now_ms),
         };
         content && self.placement().settled(now_ms)
     }

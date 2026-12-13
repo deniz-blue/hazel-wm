@@ -15,10 +15,10 @@ fn rectangle(lua: &Lua, source: &str) -> mlua::Result<Drawable> {
 fn a_named_field_lists_its_names_when_given_another() {
     let lua = Lua::new();
     let text = |text: &str| Value::String(lua.create_string(text).unwrap());
-    let error = named_field_value(&TEXT_ALIGNS_X, "align_x", &text("middle")).unwrap_err().to_string();
-    assert_eq!(error, "align_x must be \"left\", \"center\" or \"right\", got \"middle\"");
-    let error = named_field_value(&TEXT_ALIGNS_X, "align_x", &Value::Integer(3)).unwrap_err().to_string();
-    assert_eq!(error, "align_x takes \"left\", \"center\" or \"right\", got a integer");
+    let error = named_field_value(&FLOWS, "flow", &text("diagonal")).unwrap_err().to_string();
+    assert_eq!(error, "flow must be \"row\" or \"column\", got \"diagonal\"");
+    let error = named_field_value(&FLOWS, "flow", &Value::Integer(3)).unwrap_err().to_string();
+    assert_eq!(error, "flow takes \"row\" or \"column\", got a integer");
     let error = layer_from_value(&text("under")).unwrap_err().to_string();
     assert_eq!(error, "layer must be \"background\", \"bottom\", \"top\" or \"overlay\", got \"under\"");
     let error = layer_from_value(&Value::Integer(3)).unwrap_err().to_string();

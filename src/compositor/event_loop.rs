@@ -23,6 +23,13 @@ impl Hazel {
             hazel.run_scheduled_work();
         });
 
+        self.compositor.place_drawables();
+        GlobalHazel::execute(self, |hazel| {
+            if let Err(error) = hazel.update_hover_of_every_pointer() {
+                tracing::warn!("pointer_enter and pointer_leave: {error}");
+            }
+        });
+
         self.compositor.restack();
         self.switch_pointer_constraints_with_keyboard_focus();
         self.sync_foreign_toplevels();

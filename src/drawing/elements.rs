@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::{cell::Cell, rc::Rc};
 
 use smithay::{
     backend::renderer::RendererSuper,
@@ -9,7 +9,12 @@ use smithay::{
     wayland::shell::wlr_layer::Layer,
 };
 
-use super::{drawable::Drawable, image::fit_image, store::ListedDrawable};
+use super::{
+    align::offset_in_leftover,
+    drawable::{Drawable, DrawableParent},
+    image::fit_image,
+    listing::ListedDrawable,
+};
 use crate::{
     compositor::{Hazel, state::HazelCompositor},
     output::view::OutputView,
@@ -20,6 +25,8 @@ pub struct DrawableElements<R: HazelRenderer> {
     pub in_front: Vec<HazelElement<R>>,
     pub behind: Vec<HazelElement<R>>,
 }
+
+pub type PlacedArea = (Rectangle<f64, Logical>, Option<Rectangle<f64, Logical>>);
 
 pub struct DrawableParentArea {
     pub area: Rectangle<f64, Logical>,
@@ -54,76 +61,135 @@ impl DrawableParentArea {
         physical_area(area, self.scale)
     }
 
+    pub fn record_clip(&self, drawn_clip: &Cell<Option<Rectangle<f64, Logical>>>, clip: Option<Rectangle<f64, Logical>>) {
+        drawn_clip.set(clip.map(|clip| Rectangle::new(self.canvas_origin + clip.loc.upscale(self.canvas_per_unit), clip.size.upscale(self.canvas_per_unit))));
+    }
+
+    pub fn place(&self, listed: &ListedDrawable, clip: Option<Rectangle<f64, Logical>>) -> Option<PlacedArea> {
+        let laid_out = listed.laid_out.get();
+        if !laid_out.shown {
+            return None;
+        }
+        let area = offset_by(laid_out.area, self.area.loc);
+        let clip = laid_out.slot.map_or(clip, |slot| Some(narrowed(clip, offset_by(slot, self.area.loc))));
+        self.record_drawn_area(&listed.drawn_area, area);
+        self.record_clip(&listed.drawn_clip, clip);
+        if let Drawable::Container(container) = &*listed.drawable.borrow() {
+            container.has_been_drawn.set(true);
+        }
+        Some((area, clip))
+    }
+
+    pub fn place_all(&self, items: &[Rc<ListedDrawable>], clip: Option<Rectangle<f64, Logical>>) {
+        for item in items {
+            let Some((area, clip)) = self.place(item, clip) else { continue };
+            if let Drawable::Container(container) = &*item.drawable.borrow() {
+                self.place_all(container.children.items(), if container.clip { Some(narrowed(clip, area)) } else { clip });
+            }
+        }
+    }
+
     pub fn record_drawn_area(&self, drawn_area: &Cell<Option<Rectangle<f64, Logical>>>, area: Rectangle<f64, Logical>) {
         let on_canvas = Rectangle::new(self.canvas_origin + area.loc.upscale(self.canvas_per_unit), area.size.upscale(self.canvas_per_unit));
         drawn_area.set(Some(on_canvas));
     }
 }
 
+fn offset_by(area: Rectangle<f64, Logical>, origin: Point<f64, Logical>) -> Rectangle<f64, Logical> {
+    Rectangle::new(area.loc + origin, area.size)
+}
+
+fn narrowed(clip: Option<Rectangle<f64, Logical>>, to: Rectangle<f64, Logical>) -> Rectangle<f64, Logical> {
+    clip.map_or(to, |clip| clip.intersection(to).unwrap_or_default())
+}
+
+fn cropped<R: HazelRenderer>(elements: Vec<HazelElement<R>>, scale: Scale<f64>, crop: Option<Rectangle<i32, Physical>>) -> Vec<HazelElement<R>> {
+    match crop {
+        None => elements,
+        Some(crop) => elements.into_iter().filter_map(|element| element.cropped_to(scale, crop)).collect(),
+    }
+}
+
 impl HazelCompositor {
-    fn drawable_elements<R>(&self, renderer: &mut R, listed: &ListedDrawable, parent: &DrawableParentArea) -> Vec<HazelElement<R>>
+    fn drawable_elements<R>(
+        &self,
+        renderer: &mut R,
+        listed: &ListedDrawable,
+        parent: &DrawableParentArea,
+        clip: Option<Rectangle<f64, Logical>>,
+    ) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
         let now_ms = self.frame_clock.now_ms();
+        let laid_out = listed.laid_out.get();
+        let Some((area, clip)) = parent.place(listed, clip) else {
+            return vec![];
+        };
+        let physical_clip = clip.map(|clip| parent.physical(clip));
         let drawable = listed.drawable.borrow();
         let mut prepared = listed.prepared.borrow_mut();
         match &*drawable {
             Drawable::Rect(rect) => {
-                let area = rect.placement.area_at(now_ms, parent.area, Size::default());
-                parent.record_drawn_area(&listed.drawn_area, area);
                 let area = parent.physical(area);
                 if !area.overlaps(parent.output_area) {
                     return vec![];
                 }
-                prepared.rectangle(parent.scale.x, &rect.style_at(now_ms)).elements(renderer, area, parent.alpha)
+                let elements = prepared.rectangle(parent.scale.x, &rect.style_at(now_ms)).elements(renderer, area, parent.alpha);
+                cropped(elements, parent.scale, physical_clip)
             }
             Drawable::Text(text) => {
-                let style = text.style_at(now_ms, parent.area.size.w);
+                let style = text.style_at(now_ms, laid_out.text_width);
                 let mut engine = self.drawing.text.borrow_mut();
                 let prepared = prepared.text(parent.scale.x, &style, &mut engine);
                 let Some(text_size) = prepared.bitmap().map(|bitmap| bitmap.logical_size().to_f64()) else {
                     return vec![];
                 };
-                parent.record_drawn_area(&listed.drawn_area, text.placement.area_at(now_ms, parent.area, text_size));
-                let location = text.placement.text_location_at(now_ms, parent.area, text_size, (style.align_x, style.align_y));
-                let area = parent.physical(Rectangle::new(location, text_size));
-                if !area.overlaps(parent.output_area) {
+                let leftover = Size::from((area.size.w - text_size.w, area.size.h - text_size.h));
+                let location = area.loc + offset_in_leftover(text.align_at(now_ms), leftover);
+                let placed = parent.physical(Rectangle::new(location, text_size));
+                if !placed.overlaps(parent.output_area) {
                     return vec![];
                 }
-                prepared.element(renderer, area.loc, parent.alpha).into_iter().collect()
+                let elements: Vec<HazelElement<R>> = prepared.element(renderer, placed.loc, parent.alpha).into_iter().collect();
+                cropped(elements, parent.scale, physical_clip)
             }
             Drawable::Image(image) => {
-                let area = image.placement.area_at(now_ms, parent.area, image.image.size());
-                parent.record_drawn_area(&listed.drawn_area, area);
-                let fitted = fit_image(image.fit, image.image.size(), area);
+                let fitted = fit_image(image.fit, image.image.size(), area, image.align.value_at(now_ms));
                 let destination = parent.physical(fitted.destination);
                 if destination.is_empty() || !destination.overlaps(parent.output_area) {
                     return vec![];
                 }
                 let size = Size::from((fitted.destination.size.w.round() as i32, fitted.destination.size.h.round() as i32));
-                prepared.image(&image.image).element(renderer, destination.loc, fitted.source, size, parent.alpha).into_iter().collect()
+                let elements: Vec<HazelElement<R>> =
+                    prepared.image(&image.image).element(renderer, destination.loc, fitted.source, size, parent.alpha).into_iter().collect();
+                cropped(elements, parent.scale, physical_clip)
             }
-            Drawable::Window(picture) => self.window_picture_elements(renderer, picture, listed, parent),
+            Drawable::Window(picture) => self.window_picture_elements(renderer, picture, listed, area, physical_clip, parent),
+            Drawable::Container(container) => {
+                let child_clip = if container.clip { Some(narrowed(clip, area)) } else { clip };
+                let children = container.children.front_first(|_| true);
+                children.iter().flat_map(|child| self.drawable_elements(renderer, child, parent, child_clip)).collect()
+            }
         }
     }
 
-    fn elements_of_drawables<R>(&self, renderer: &mut R, drawables: &[&ListedDrawable], parent: &DrawableParentArea) -> Vec<HazelElement<R>>
+    fn elements_of_drawables<R>(&self, renderer: &mut R, drawables: &[Rc<ListedDrawable>], parent: &DrawableParentArea) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let elements = drawables.iter().flat_map(|drawable| self.drawable_elements(renderer, drawable, parent));
+        let elements = drawables.iter().flat_map(|drawable| self.drawable_elements(renderer, drawable, parent, None));
         elements.map(|element| element.zoomed_from_screen_corner(parent.zoom)).collect()
     }
 
-    fn elements_in_front_and_behind<R>(&self, renderer: &mut R, drawables: Vec<&ListedDrawable>, parent: &DrawableParentArea) -> DrawableElements<R>
+    fn elements_in_front_and_behind<R>(&self, renderer: &mut R, drawables: Vec<Rc<ListedDrawable>>, parent: &DrawableParentArea) -> DrawableElements<R>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let (in_front, behind): (Vec<&ListedDrawable>, Vec<&ListedDrawable>) =
+        let (in_front, behind): (Vec<Rc<ListedDrawable>>, Vec<Rc<ListedDrawable>>) =
             drawables.into_iter().partition(|listed| listed.drawable.borrow().placement().z >= 0);
         DrawableElements { in_front: self.elements_of_drawables(renderer, &in_front, parent), behind: self.elements_of_drawables(renderer, &behind, parent) }
     }
@@ -137,6 +203,7 @@ impl HazelCompositor {
             return vec![];
         };
         let parent = DrawableParentArea::on_screen(output, view, Rectangle::from_size(view.screen_size.to_f64()));
+        self.drawing.lay_out(&DrawableParent::Output(output.downgrade()), parent.area.size, self.frame_clock.now_ms());
         let drawables = self.drawing.on_output(output, layer);
         self.elements_of_drawables(renderer, &drawables, &parent)
     }
@@ -151,6 +218,7 @@ impl HazelCompositor {
         };
         let canvas_origin = Rectangle::new(Point::from((-view.area.loc.x, -view.area.loc.y)), Size::default());
         let parent = DrawableParentArea::on_canvas(output, view, canvas_origin, 1.0);
+        self.drawing.lay_out(&DrawableParent::Desktop, parent.area.size, self.frame_clock.now_ms());
         self.elements_in_front_and_behind(renderer, self.drawing.on_desktop(), &parent)
     }
 
@@ -164,6 +232,7 @@ impl HazelCompositor {
         };
         let at_pointer = Rectangle::new(view.screen_point_of(pointer.current_location()), Size::default());
         let parent = DrawableParentArea::on_screen(output, view, at_pointer);
+        self.drawing.lay_out(&DrawableParent::Cursor(pointer.clone()), parent.area.size, self.frame_clock.now_ms());
         self.elements_of_drawables(renderer, &self.drawing.on_cursor(pointer), &parent)
     }
 
@@ -183,6 +252,44 @@ impl HazelCompositor {
             return DrawableElements { in_front: vec![], behind: vec![] };
         };
         let parent = DrawableParentArea::on_canvas(output, view, Rectangle::new(drawn.loc - view.area.loc, drawn.size), alpha);
+        self.drawing.lay_out(&DrawableParent::Window(window.clone()), parent.area.size, self.frame_clock.now_ms());
         self.elements_in_front_and_behind(renderer, self.drawing.on_window(window), &parent)
+    }
+}
+
+impl HazelCompositor {
+    pub fn place_drawables(&self) {
+        let now_ms = self.frame_clock.now_ms();
+        let Some(view_for_all) = self.space.outputs().find_map(|output| Some((output, self.drawn_view_of(output)?))) else {
+            return;
+        };
+        for parent in self.drawing.parents().cloned().collect::<Vec<_>>() {
+            let (output, view) = view_for_all;
+            let placed = match &parent {
+                DrawableParent::Output(output) => {
+                    let Some(output) = output.upgrade() else { continue };
+                    let Some(view) = self.drawn_view_of(&output) else { continue };
+                    DrawableParentArea::on_screen(&output, view, Rectangle::from_size(view.screen_size.to_f64()))
+                }
+                DrawableParent::Desktop => {
+                    let origin = Rectangle::new(Point::from((-view.area.loc.x, -view.area.loc.y)), Size::default());
+                    DrawableParentArea::on_canvas(output, view, origin, 1.0)
+                }
+                DrawableParent::Window(window) => {
+                    let drawn = self.drawn_box(window);
+                    DrawableParentArea::on_canvas(output, view, Rectangle::new(drawn.loc - view.area.loc, drawn.size), 1.0)
+                }
+                DrawableParent::Cursor(pointer) => {
+                    let location = pointer.current_location();
+                    let Some(showing) = self.drawn_view_showing(location) else { continue };
+                    let Some(showing_output) = self.space.outputs().find(|output| self.drawn_view_of(output) == Some(showing)) else { continue };
+                    let at_pointer = Rectangle::new(showing.screen_point_of(location), Size::default());
+                    DrawableParentArea::on_screen(showing_output, showing, at_pointer)
+                }
+                DrawableParent::Container(_) => continue,
+            };
+            self.drawing.lay_out(&parent, placed.area.size, now_ms);
+            placed.place_all(&self.drawing.items_of(&parent), None);
+        }
     }
 }

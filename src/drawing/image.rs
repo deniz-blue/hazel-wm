@@ -8,7 +8,7 @@ use smithay::{
     utils::{Logical, Point, Rectangle, Size},
 };
 
-use super::pixels::MAXIMUM_PIXELS;
+use super::{align::offset_in_leftover, pixels::MAXIMUM_PIXELS};
 
 pub struct DecodedImage {
     pub width: u32,
@@ -75,7 +75,7 @@ pub struct FittedImage {
     pub destination: Rectangle<f64, Logical>,
 }
 
-pub fn fit_image(fit: ImageFit, image: Size<f64, Logical>, area: Rectangle<f64, Logical>) -> FittedImage {
+pub fn fit_image(fit: ImageFit, image: Size<f64, Logical>, area: Rectangle<f64, Logical>, align: Point<f64, Logical>) -> FittedImage {
     let whole = Rectangle::from_size(image);
     if image.w <= 0.0 || image.h <= 0.0 || area.size.w <= 0.0 || area.size.h <= 0.0 {
         return FittedImage { source: whole, destination: Rectangle::new(area.loc, Size::default()) };
@@ -86,7 +86,7 @@ pub fn fit_image(fit: ImageFit, image: Size<f64, Logical>, area: Rectangle<f64, 
         ImageFit::Contain => {
             let scale = across.min(down);
             let size = Size::from((image.w * scale, image.h * scale));
-            let loc = area.loc + Point::from(((area.size.w - size.w) / 2.0, (area.size.h - size.h) / 2.0));
+            let loc = area.loc + offset_in_leftover(align, Size::from((area.size.w - size.w, area.size.h - size.h)));
             FittedImage { source: whole, destination: Rectangle::new(loc, size) }
         }
         ImageFit::Cover => {
@@ -117,6 +117,7 @@ pub fn write_test_png(path: &Path, width: u32, height: u32, color_type: png::Col
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::drawing::align::CENTRE;
 
     fn area(x: f64, y: f64, w: f64, h: f64) -> Rectangle<f64, Logical> {
         Rectangle::new(Point::from((x, y)), Size::from((w, h)))
@@ -124,26 +125,33 @@ mod tests {
 
     #[test]
     fn stretch_fills_the_area_with_the_whole_image() {
-        let fitted = fit_image(ImageFit::Stretch, Size::from((200.0, 100.0)), area(10.0, 20.0, 50.0, 50.0));
+        let fitted = fit_image(ImageFit::Stretch, Size::from((200.0, 100.0)), area(10.0, 20.0, 50.0, 50.0), CENTRE);
         assert_eq!(fitted, FittedImage { source: area(0.0, 0.0, 200.0, 100.0), destination: area(10.0, 20.0, 50.0, 50.0) });
     }
 
     #[test]
     fn contain_shows_the_whole_image_centred_inside_the_area() {
-        let fitted = fit_image(ImageFit::Contain, Size::from((200.0, 100.0)), area(10.0, 20.0, 100.0, 100.0));
+        let fitted = fit_image(ImageFit::Contain, Size::from((200.0, 100.0)), area(10.0, 20.0, 100.0, 100.0), CENTRE);
         assert_eq!(fitted, FittedImage { source: area(0.0, 0.0, 200.0, 100.0), destination: area(10.0, 45.0, 100.0, 50.0) });
     }
 
     #[test]
+    fn contain_sits_where_the_align_says_in_the_leftover_space() {
+        let sit = |x, y| fit_image(ImageFit::Contain, Size::from((200.0, 100.0)), area(10.0, 20.0, 100.0, 100.0), Point::from((x, y))).destination;
+        assert_eq!(sit(0.0, 0.0), area(10.0, 20.0, 100.0, 50.0));
+        assert_eq!(sit(1.0, 1.0), area(10.0, 70.0, 100.0, 50.0));
+    }
+
+    #[test]
     fn cover_fills_the_area_with_the_centre_of_the_image() {
-        let fitted = fit_image(ImageFit::Cover, Size::from((200.0, 100.0)), area(10.0, 20.0, 100.0, 100.0));
+        let fitted = fit_image(ImageFit::Cover, Size::from((200.0, 100.0)), area(10.0, 20.0, 100.0, 100.0), CENTRE);
         assert_eq!(fitted, FittedImage { source: area(50.0, 0.0, 100.0, 100.0), destination: area(10.0, 20.0, 100.0, 100.0) });
     }
 
     #[test]
     fn an_empty_area_draws_nothing() {
         for fit in [ImageFit::Stretch, ImageFit::Contain, ImageFit::Cover] {
-            assert!(fit_image(fit, Size::from((20.0, 10.0)), area(0.0, 0.0, 0.0, 30.0)).destination.is_empty());
+            assert!(fit_image(fit, Size::from((20.0, 10.0)), area(0.0, 0.0, 0.0, 30.0), CENTRE).destination.is_empty());
         }
     }
 

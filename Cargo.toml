@@ -24,6 +24,7 @@ xcursor = "0.3"
 rustix = { version = "1.1.4", features = ["process", "fs", "stdio"] }
 libc = "0.2.186"
 clap = { version = "4.6.9", features = ["derive", "env"] }
+taffy = { version = "0.16", default-features = false, features = ["std", "taffy_tree", "flexbox", "block_layout", "content_size"] }
 
 [dependencies.smithay]
 git = "https://github.com/Smithay/smithay"

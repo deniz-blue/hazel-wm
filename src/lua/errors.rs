@@ -14,8 +14,9 @@ use smithay::{
 use crate::{
     compositor::state::HazelCompositor,
     drawing::{
+        align::LineAlign,
         drawable::RectangleStyle,
-        drawable_text::{TextAlignX, TextAlignY, TextStyle},
+        drawable_text::TextStyle,
         elements::physical_area,
         fonts::{FontSource, FontSpec},
         pixels::Color,
@@ -162,8 +163,7 @@ fn box_text_style(line: String, width: i32) -> TextStyle {
         color: TEXT_COLOR,
         box_width: Some(width),
         wrap: true,
-        align_x: TextAlignX::Left,
-        align_y: TextAlignY::Top,
+        line_align: LineAlign::Left,
     }
 }
 

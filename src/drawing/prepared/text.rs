@@ -52,7 +52,7 @@ fn rasterized_text(style: &TextStyle, scale: f64, engine: &mut TextEngine) -> Op
         warn!("not drawing text at scale {scale}: too many pixels");
         return None;
     }
-    match engine.rasterize(&shown, &style.font, style.color, scale as f32, (width, height), style.align_x) {
+    match engine.rasterize(&shown, &style.font, style.color, scale as f32, (width, height), style.line_align) {
         Ok(text) => Some(Bitmap::new(&text.pixels, (text.width, text.height), scale)),
         Err(error) => {
             warn!("not drawing text: {error}");

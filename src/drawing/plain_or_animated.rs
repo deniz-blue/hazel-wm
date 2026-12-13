@@ -1,6 +1,9 @@
+use smithay::utils::{Logical, Point};
+
 use crate::{
     animation::{animated::Animated, value::Value},
     drawing::pixels::Color,
+    geometry::insets::LuaInsets,
 };
 
 pub trait Animatable: Copy {
@@ -25,6 +28,26 @@ impl Animatable for Color {
 
     fn from_value(value: Value) -> Self {
         value.as_srgba()
+    }
+}
+
+impl Animatable for Point<f64, Logical> {
+    fn into_value(self) -> Value {
+        Value::point(self)
+    }
+
+    fn from_value(value: Value) -> Self {
+        value.as_point()
+    }
+}
+
+impl Animatable for LuaInsets {
+    fn into_value(self) -> Value {
+        Value::insets(self.sides())
+    }
+
+    fn from_value(value: Value) -> Self {
+        Self::from_sides(value.components)
     }
 }
 

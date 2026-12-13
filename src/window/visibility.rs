@@ -31,7 +31,7 @@ impl HazelCompositor {
         let mut windows = self.drawing.windows_in_pictures(|parent| match parent {
             DrawableParent::Output(output) => output.upgrade().is_some(),
             DrawableParent::Window(window) => self.is_window_visible(window),
-            DrawableParent::Desktop | DrawableParent::Cursor(_) => true,
+            DrawableParent::Desktop | DrawableParent::Cursor(_) | DrawableParent::Container(_) => true,
         });
         windows.retain(|window| !self.is_window_visible(window));
         windows

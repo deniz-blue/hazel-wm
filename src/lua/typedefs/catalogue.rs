@@ -5,8 +5,11 @@ use crate::{
     clipboard::lua::{ClipboardOffer, SeatClipboard},
     drawing::lua::{
         color::LuaColor,
-        drawable_fields::{DRAWABLE_LAYERS, FONT, IMAGE_FITS, TEXT_ALIGNS_X, TEXT_ALIGNS_Y},
-        drawables::{DrawableList, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class, drawable_spec_classes},
+        drawable_fields::{DRAWABLE_LAYERS, FLOWS, FONT, IMAGE_FITS},
+        drawables::{
+            DrawableList, LuaDrawableContainer, LuaDrawableImage, LuaDrawableRect, LuaDrawableText, LuaDrawableWindow, drawable_base_class,
+            drawable_spec_classes,
+        },
         text::TEXT_METRICS,
     },
     geometry::{LuaPoint, LuaRect, LuaSize, insets::LuaInsets},
@@ -174,14 +177,14 @@ pub fn catalogue() -> Vec<Typedef> {
         userdata::<Layer>("Layer"),
         shape(&LAYER_ANCHOR),
         alias("DrawableLayer", quoted_union(names(&DRAWABLE_LAYERS))),
-        alias("TextAlignX", quoted_union(names(&TEXT_ALIGNS_X))),
-        alias("TextAlignY", quoted_union(names(&TEXT_ALIGNS_Y))),
+        alias("DrawableFlow", quoted_union(names(&FLOWS))),
         alias("ImageFit", quoted_union(names(&IMAGE_FITS))),
         Typedef::Class(drawable_base_class()),
         userdata::<LuaDrawableRect>("DrawableRect"),
         userdata::<LuaDrawableText>("DrawableText"),
         userdata::<LuaDrawableImage>("DrawableImage"),
         userdata::<LuaDrawableWindow>("DrawableWindow"),
+        userdata::<LuaDrawableContainer>("DrawableContainer"),
     ];
     typedefs.extend(drawable_spec_classes().into_iter().map(Typedef::Class));
     typedefs.extend([userdata::<DrawableList>("DrawableList"), userdata::<LuaProcess>("Process"), shape(&EXIT_REPORT), shape(&PROCESS_OPTIONS)]);

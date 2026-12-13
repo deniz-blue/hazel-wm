@@ -11,15 +11,17 @@ use smithay::{
         utils::{CommitCounter, DamageSet, OpaqueRegions},
     },
     desktop::Window,
-    utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Transform, user_data::UserDataMap},
+    utils::{Buffer, Logical, Physical, Point, Rectangle, Scale, Size, Transform, user_data::UserDataMap},
     wayland::seat::WaylandFocus,
 };
 
 use super::{
+    align::{Align, CENTRE},
     elements::DrawableParentArea,
     image::{ImageFit, fit_image},
+    listing::ListedDrawable,
     placement::DrawablePlacement,
-    store::ListedDrawable,
+    plain_or_animated::PlainOrAnimated,
 };
 use crate::{
     compositor::state::HazelCompositor,
@@ -45,16 +47,33 @@ pub struct DrawableWindow {
     window: Option<Window>,
     pub popups: bool,
     pub fit: ImageFit,
+    pub align: Align,
     pub closed_frame: Option<ClosedWindowFrame>,
 }
 
 impl DrawableWindow {
     pub fn new(window: Option<Window>) -> Self {
-        Self { placement: DrawablePlacement::default(), window, popups: false, fit: ImageFit::Stretch, closed_frame: None }
+        Self {
+            placement: DrawablePlacement::default(),
+            window,
+            popups: false,
+            fit: ImageFit::Stretch,
+            align: PlainOrAnimated::Plain(CENTRE),
+            closed_frame: None,
+        }
     }
 
     pub fn live_window(&self) -> Option<&Window> {
         self.window.as_ref().filter(smithay::utils::IsAlive::alive)
+    }
+
+    pub fn natural_size(&self) -> Size<f64, Logical> {
+        let geometry = match (self.live_window(), &self.closed_frame) {
+            (Some(window), _) => window.geometry(),
+            (None, Some(frame)) => frame.geometry,
+            (None, None) => return Size::default(),
+        };
+        geometry.size.to_f64()
     }
 
     pub fn show_window(&mut self, window: Option<Window>) {
@@ -178,9 +197,19 @@ struct PicturePlacement {
 }
 
 impl PicturePlacement {
-    fn new(area: Rectangle<f64, Logical>, fit: ImageFit, geometry: Rectangle<i32, Logical>, parent: &DrawableParentArea) -> Option<Self> {
-        let fitted = fit_image(fit, geometry.size.to_f64(), area);
+    fn new(
+        area: Rectangle<f64, Logical>,
+        (fit, align): (ImageFit, Point<f64, Logical>),
+        geometry: Rectangle<i32, Logical>,
+        clip: Option<Rectangle<i32, Physical>>,
+        parent: &DrawableParentArea,
+    ) -> Option<Self> {
+        let fitted = fit_image(fit, geometry.size.to_f64(), area, align);
         let crop = parent.physical(fitted.destination);
+        let crop = match clip {
+            Some(clip) => crop.intersection(clip)?,
+            None => crop,
+        };
         if crop.is_empty() || !crop.overlaps(parent.output_area) || fitted.source.size.w <= 0.0 || fitted.source.size.h <= 0.0 {
             return None;
         }
@@ -206,6 +235,8 @@ impl HazelCompositor {
         renderer: &mut R,
         picture: &DrawableWindow,
         listed: &ListedDrawable,
+        area: Rectangle<f64, Logical>,
+        clip: Option<Rectangle<i32, Physical>>,
         parent: &DrawableParentArea,
     ) -> Vec<HazelElement<R>>
     where
@@ -214,15 +245,11 @@ impl HazelCompositor {
     {
         let now_ms = self.frame_clock.now_ms();
         let mut rename = listed.picture_ids.renamer();
-        let area_for = |geometry: Rectangle<i32, Logical>| {
-            let area = picture.placement.area_at(now_ms, parent.area, geometry.size.to_f64());
-            parent.record_drawn_area(&listed.drawn_area, area);
-            area
-        };
+        let fit = (picture.fit, picture.align.value_at(now_ms));
         if let Some(window) = picture.live_window() {
             let Some(surface) = window.wl_surface() else { return vec![] };
             let geometry = window.geometry();
-            let Some(placement) = PicturePlacement::new(area_for(geometry), picture.fit, geometry, parent) else {
+            let Some(placement) = PicturePlacement::new(area, fit, geometry, clip, parent) else {
                 return vec![];
             };
             let popups: Vec<HazelElement<R>> = if picture.popups {
@@ -243,7 +270,7 @@ impl HazelCompositor {
         let Some(snapshot) = frame.snapshot.downcast_ref::<WindowSnapshot<R::TextureId>>() else {
             return vec![];
         };
-        let Some(placement) = PicturePlacement::new(area_for(frame.geometry), picture.fit, frame.geometry, parent) else {
+        let Some(placement) = PicturePlacement::new(area, fit, frame.geometry, clip, parent) else {
             return vec![];
         };
         snapshot

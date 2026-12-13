@@ -37,6 +37,10 @@ impl InputEventCommon {
     pub fn new(device: Option<u64>, modifiers: ModifiersState) -> Self {
         Self { device, modifiers, default_action: PreventableDefault::default() }
     }
+
+    pub fn with_new_default_action(&self) -> Self {
+        Self::new(self.device, self.modifiers)
+    }
 }
 
 pub trait InputEvent: UserData + 'static {

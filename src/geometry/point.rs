@@ -76,8 +76,8 @@ impl Display for LuaPoint {
     }
 }
 
-impl FromLua for LuaPoint {
-    fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
+impl LuaPoint {
+    pub fn from_value(value: mlua::Value) -> mlua::Result<Self> {
         if let mlua::Value::UserData(ud) = &value
             && let Ok(point) = ud.borrow::<Self>()
         {
@@ -92,6 +92,12 @@ impl FromLua for LuaPoint {
         };
 
         Ok(Self(Point::new(table.get("x").or_else(|_| table.get(1))?, table.get("y").or_else(|_| table.get(2))?)))
+    }
+}
+
+impl FromLua for LuaPoint {
+    fn from_lua(value: mlua::Value, _: &mlua::Lua) -> mlua::Result<Self> {
+        Self::from_value(value)
     }
 }
 

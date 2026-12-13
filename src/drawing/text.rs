@@ -1,7 +1,7 @@
 use cosmic_text::{Align, Attrs, Buffer, Color as TextColor, Metrics, Shaping, SwashCache, Weight, Wrap};
 
 use super::{
-    drawable_text::TextAlignX,
+    align::LineAlign,
     fonts::{FontLibrary, FontSpec, NotAFontFile},
     pixels::{BYTES_PER_PIXEL, Color, blend_over, premultiplied_argb},
 };
@@ -50,7 +50,7 @@ impl TextEngine {
         self.fonts.count()
     }
 
-    fn shape(&mut self, text: &str, font: &FontSpec, scale: f32, wrap_width: Option<f32>, align: TextAlignX) -> Result<(Buffer, TextMetrics), NotAFontFile> {
+    fn shape(&mut self, text: &str, font: &FontSpec, scale: f32, wrap_width: Option<f32>, align: LineAlign) -> Result<(Buffer, TextMetrics), NotAFontFile> {
         let family = self.fonts.family(&font.source)?;
         let size = (font.size * scale).max(1.0);
         let line_height = (size * LINE_HEIGHT_RATIO).round();
@@ -64,9 +64,9 @@ impl TextEngine {
         let widest = buffer.layout_runs().map(|run| run.line_w).fold(0.0, f32::max);
         let line_count = buffer.layout_runs().count();
         let cosmic_align = match align {
-            TextAlignX::Left => None,
-            TextAlignX::Center => Some(Align::Center),
-            TextAlignX::Right => Some(Align::Right),
+            LineAlign::Left => None,
+            LineAlign::Center => Some(Align::Center),
+            LineAlign::Right => Some(Align::Right),
         };
         if line_count > 1 && cosmic_align.is_some() && wrap_width.is_none() {
             buffer.set_size(fonts, Some(widest), None);
@@ -81,7 +81,7 @@ impl TextEngine {
     }
 
     fn wrapped(&mut self, text: &str, font: &FontSpec, max_width: f32) -> Result<String, NotAFontFile> {
-        let (buffer, _) = self.shape(text, font, 1.0, Some(max_width), TextAlignX::Left)?;
+        let (buffer, _) = self.shape(text, font, 1.0, Some(max_width), LineAlign::Left)?;
         let lines: Vec<&str> = buffer
             .layout_runs()
             .filter_map(|run| {
@@ -95,7 +95,7 @@ impl TextEngine {
     }
 
     fn width(&mut self, text: &str, font: &FontSpec, scale: f32) -> Result<f32, NotAFontFile> {
-        Ok(self.shape(text, font, scale, None, TextAlignX::Left)?.1.width)
+        Ok(self.shape(text, font, scale, None, LineAlign::Left)?.1.width)
     }
 
     fn ellipsized(&mut self, text: &str, font: &FontSpec, scale: f32, max_width: f32) -> Result<String, NotAFontFile> {
@@ -126,13 +126,13 @@ impl TextEngine {
             TextWidthLimit::CutWithEllipsis(max_width) => self.ellipsized(&text, font, 1.0, max_width)?,
             TextWidthLimit::WrapLines(max_width) => self.wrapped(&text, font, max_width)?,
         };
-        let mut metrics = self.shape(&shown, font, 1.0, None, TextAlignX::Left)?.1;
+        let mut metrics = self.shape(&shown, font, 1.0, None, LineAlign::Left)?.1;
         metrics.shown = shown;
         Ok(metrics)
     }
 
     pub fn extent(&mut self, shown: &str, font: &FontSpec, scale: f32) -> Result<(f32, f32), NotAFontFile> {
-        let metrics = self.shape(shown, font, scale, None, TextAlignX::Left)?.1;
+        let metrics = self.shape(shown, font, scale, None, LineAlign::Left)?.1;
         Ok((metrics.width, metrics.height))
     }
 
@@ -143,7 +143,7 @@ impl TextEngine {
         color: Color,
         scale: f32,
         canvas: (u32, u32),
-        align: TextAlignX,
+        align: LineAlign,
     ) -> Result<TextBitmap, NotAFontFile> {
         let (buffer, _) = self.shape(shown, font, scale, None, align)?;
         let mut pixels = vec![0; canvas.0 as usize * canvas.1 as usize * BYTES_PER_PIXEL];
@@ -273,9 +273,9 @@ mod tests {
                 .collect();
             (columns.iter().copied().min().unwrap(), columns.iter().copied().max().unwrap())
         };
-        let (left, _) = ink_columns(TextAlignX::Left);
-        let (centre_left, centre_right) = ink_columns(TextAlignX::Center);
-        let (right_left, _) = ink_columns(TextAlignX::Right);
+        let (left, _) = ink_columns(LineAlign::Left);
+        let (centre_left, centre_right) = ink_columns(LineAlign::Center);
+        let (right_left, _) = ink_columns(LineAlign::Right);
         assert!(left < 5, "{left}");
         assert!(centre_left > canvas.0 as usize / 3 && centre_right < canvas.0 as usize * 2 / 3, "{centre_left}..{centre_right} of {}", canvas.0);
         assert!(right_left > canvas.0 as usize * 3 / 4, "{right_left}");
@@ -294,7 +294,7 @@ mod tests {
         let font = FontSpec::default();
         let metrics = engine.measure("Hi", &font, TextWidthLimit::None).unwrap();
         let canvas = (metrics.width.ceil() as u32 + 8, metrics.height.ceil() as u32);
-        let bitmap = engine.rasterize("Hi", &font, WHITE, 1.0, canvas, TextAlignX::Left).unwrap();
+        let bitmap = engine.rasterize("Hi", &font, WHITE, 1.0, canvas, LineAlign::Left).unwrap();
         let inked: Vec<usize> = (0..bitmap.pixels.len() / 4).filter(|i| bitmap.pixels[i * 4 + 3] > 0).collect();
         assert!(inked.len() > 10);
         let rightmost = inked.iter().map(|i| i % canvas.0 as usize).max().unwrap();
@@ -305,7 +305,7 @@ mod tests {
     fn colour_and_translucency_reach_the_pixels() {
         let mut engine = engine();
         let font = FontSpec { size: 30.0, ..FontSpec::default() };
-        let bitmap = engine.rasterize("I", &font, [1.0, 0.0, 0.0, 0.5], 1.0, (40, 40), TextAlignX::Left).unwrap();
+        let bitmap = engine.rasterize("I", &font, [1.0, 0.0, 0.0, 0.5], 1.0, (40, 40), LineAlign::Left).unwrap();
         let strongest = bitmap.pixels.chunks(4).max_by_key(|p| p[3]).unwrap();
         assert!(strongest[3] > 100 && strongest[3] <= 128, "alpha {}", strongest[3]);
         assert_eq!(strongest[0], 0);

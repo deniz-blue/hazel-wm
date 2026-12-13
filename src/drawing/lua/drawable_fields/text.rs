@@ -4,14 +4,12 @@ use mlua::{Lua, Table, Value};
 
 use crate::{
     drawing::{
-        drawable_text::{MAXIMUM_FONT_SIZE, TextAlignX, TextAlignY},
+        drawable_text::MAXIMUM_FONT_SIZE,
         fonts::{FontSource, FontSpec},
     },
     lua::typedefs::{TableShape, signature::signature_name},
 };
 
-pub const TEXT_ALIGNS_X: [(&str, TextAlignX); 3] = [("left", TextAlignX::Left), ("center", TextAlignX::Center), ("right", TextAlignX::Right)];
-pub const TEXT_ALIGNS_Y: [(&str, TextAlignY); 3] = [("top", TextAlignY::Top), ("center", TextAlignY::Center), ("bottom", TextAlignY::Bottom)];
 pub const FONT: TableShape = TableShape {
     name: "Font",
     description: None,

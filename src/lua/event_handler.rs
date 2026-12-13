@@ -56,6 +56,10 @@ impl LuaEventHandler {
         })
     }
 
+    pub fn has_listeners(&self, event_name: &str) -> bool {
+        self.listeners.borrow().by_event.get(event_name).is_some_and(|handlers| !handlers.is_empty())
+    }
+
     pub fn emit_with<A: IntoLuaMulti>(&self, lua: &Lua, event_name: &str, args: A) -> mlua::Result<()> {
         let mut args = args.into_lua_multi(lua)?;
         if let Some(key) = &self.listeners.borrow().source {
