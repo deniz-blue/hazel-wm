@@ -125,3 +125,30 @@ fn reading_the_position_gives_an_animated_heading_where_the_animation_ends() {
     frame_after(&mut session, Duration::from_millis(20));
     session.run("local at = seat().pointer.position assert(at().x == 200 and at().y == 100 and at:now().x < 200 and not at:settled())");
 }
+
+#[test]
+fn a_handler_can_assign_the_position_it_was_fired_for() {
+    let mut session = session("position-reentrant");
+    session.run(
+        r#"wm.input:on("pointer_move", function(event)
+            if event.position.x > 100 then
+                event:prevent_default()
+                event.pointer.position = Point(100, event.position.y)
+            end
+        end)"#,
+    );
+    session.run("seat().pointer.position = Point(500, 60)");
+    assert_pointer_at(&mut session, 100.0, 60.0);
+}
+
+#[test]
+fn a_handler_can_assign_the_position_during_an_animation_step() {
+    let mut session = session("position-reentrant-step");
+    session.run(
+        r#"wm.input:on("pointer_move", function(event) if event.position.x ~= 7 then event:prevent_default() event.pointer.position = Point(7, 8) end end)"#,
+    );
+    session.server.execute(Hazel::prepare_frame);
+    session.run("seat().pointer.position = Animated.tween(Point(200, 100), 10000)");
+    frame_after(&mut session, Duration::from_millis(20));
+    assert_pointer_at(&mut session, 7.0, 8.0);
+}

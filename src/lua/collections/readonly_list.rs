@@ -43,7 +43,7 @@ where
 {
     describe_parent(|| format!("ReadonlyList<{item_type}>"));
     let list_name = format!("{item_type}List");
-    add_field_write_errors(methods, list_name.clone());
+    add_field_write_errors(methods, list_name.clone(), &[]);
     methods.add_meta_method(MetaMethod::Index, move |lua, this, key: Value| match integer_key(lua, &key)? {
         Some(index) => item_at(items(this)?, index).into_lua(lua),
         None => Err(unknown_field_error(&list_name, &key)),

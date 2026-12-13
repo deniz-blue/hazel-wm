@@ -24,7 +24,10 @@ use crate::{
     lua::{
         collections::name_set::{add_set_fields, add_set_methods},
         typedefs::typed_registration::{TypedFields, TypedMethods},
-        userdata::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
+        userdata::{
+            metamethods::add_text_metamethods,
+            unknown_fields::{add_unknown_field_errors, add_unknown_field_errors_except_setters},
+        },
     },
     pointer::{
         cursor::lua::Cursor,
@@ -63,6 +66,12 @@ impl Pointer {
     }
 }
 
+fn set_position(_: &mlua::Lua, pointer: &mlua::AnyUserData, value: &mlua::Value) -> mlua::Result<()> {
+    let position = animated_from_lua(value, Some(ValueKind::Point))?;
+    let pointer = pointer.borrow::<Pointer>()?;
+    GlobalHazel::try_with(|hazel| hazel.assign_pointer_position(&pointer.0, position).map_err(|e| mlua::Error::external(e.to_string())))
+}
+
 pub struct MouseButtonSet(Vec<u32>);
 
 impl MouseButtonSet {
@@ -85,10 +94,6 @@ impl UserData for MouseButtonSet {
 impl UserData for Pointer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("position: AnimatedOr<Point>", |_, this| this.position());
-        add_field_setter(fields, "position", |_, this, value: mlua::Value| {
-            let position = animated_from_lua(&value, Some(ValueKind::Point))?;
-            GlobalHazel::try_with(|hazel| hazel.assign_pointer_position(&this.0, position).map_err(|e| mlua::Error::external(e.to_string())))
-        });
         fields.add_typed_field("buttons: MouseButtonSet # the buttons held now", |_, this| this.buttons());
         fields.add_typed_field("grabbed: boolean", |_, this| Ok(holds_exclusive_grab(&this.0)));
         fields.add_typed_field("seat: Seat?", |_, this| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.seat_of_pointer(&this.0).map(LuaSeat))));
@@ -96,7 +101,7 @@ impl UserData for Pointer {
     }
 
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        add_unknown_field_errors(methods, "Pointer");
+        add_unknown_field_errors_except_setters(methods, "Pointer", &[("position", set_position)]);
         add_text_metamethods(methods, |_, this| Ok(format!("Pointer({})", seat_name_or_none(|compositor| compositor.seat_of_pointer(&this.0)))));
         methods.add_typed_method("window_under(): Window?", |_, this, (): ()| {
             GlobalHazel::with(|hazel| hazel.compositor.window_under(this.0.current_location()).map(LuaWindow))

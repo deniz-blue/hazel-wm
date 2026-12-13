@@ -1,4 +1,4 @@
-use mlua::{AnyUserData, MetaMethod, ObjectLike, UserData, UserDataMethods, Value};
+use mlua::{AnyUserData, Lua, MetaMethod, ObjectLike, UserData, UserDataMethods, Value};
 
 fn key_text(key: &Value) -> String {
     match key {
@@ -19,21 +19,38 @@ fn written_field(type_name: &str, key: &Value) -> String {
     }
 }
 
+pub type FieldSetter = fn(&Lua, &AnyUserData, &Value) -> mlua::Result<()>;
+
 pub fn add_unknown_field_errors<T, M>(methods: &mut M, type_name: &'static str)
 where
     T: UserData,
     M: UserDataMethods<T>,
 {
-    methods.add_meta_function(MetaMethod::Index, move |_, (_, key): (AnyUserData, Value)| -> mlua::Result<()> { Err(unknown_field_error(type_name, &key)) });
-    add_field_write_errors(methods, type_name.to_owned());
+    add_unknown_field_errors_except_setters(methods, type_name, &[]);
 }
 
-pub fn add_field_write_errors<T, M>(methods: &mut M, type_name: String)
+/// A setter that mlua registers as a field is called through a mutable callback, so assigning the same field from a handler it fires is an error.
+/// A setter given here is an ordinary function and can be called again from inside itself.
+pub fn add_unknown_field_errors_except_setters<T, M>(methods: &mut M, type_name: &'static str, setters: &'static [(&'static str, FieldSetter)])
 where
     T: UserData,
     M: UserDataMethods<T>,
 {
-    methods.add_meta_function(MetaMethod::NewIndex, move |_, (data, key, _): (AnyUserData, Value, Value)| -> mlua::Result<()> {
+    methods.add_meta_function(MetaMethod::Index, move |_, (_, key): (AnyUserData, Value)| -> mlua::Result<()> { Err(unknown_field_error(type_name, &key)) });
+    add_field_write_errors(methods, type_name.to_owned(), setters);
+}
+
+pub fn add_field_write_errors<T, M>(methods: &mut M, type_name: String, setters: &'static [(&'static str, FieldSetter)])
+where
+    T: UserData,
+    M: UserDataMethods<T>,
+{
+    methods.add_meta_function(MetaMethod::NewIndex, move |lua, (data, key, value): (AnyUserData, Value, Value)| -> mlua::Result<()> {
+        if let Value::String(name) = &key
+            && let Some((_, setter)) = setters.iter().find(|(setter_name, _)| *name == **setter_name)
+        {
+            return setter(lua, &data, &value);
+        }
         if data.get::<Value>(key.clone()).is_ok() {
             return Err(mlua::Error::external(format!("{} is read-only", written_field(&type_name, &key))));
         }
