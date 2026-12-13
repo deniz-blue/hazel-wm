@@ -13,7 +13,7 @@ local seat = wm.input.seats:default()
 seat.keyboard:press(Key.Control_L)
 seat.keyboard:press(Key.Alt_L)
 seat.keyboard:press(Key.F2)
-seat.pointer:move(Point(50, 50))
+seat.pointer.position = Point(50, 50)
 seat.pointer:press(Button.Left)
 ";
 
@@ -24,7 +24,7 @@ fn session_with_a_client_holding_inputs(name: &str) -> (Session, TestConnection)
     seat.get_pointer(&client.handle(), Recorded);
     seat.get_keyboard(&client.handle(), Recorded);
     client.map_window(&mut session.server, (200, 150));
-    session.run("local seat = wm.input.seats:default() seat.pointer:move(Point(50, 50)) seat.pointer:click(Button.Left)");
+    session.run("local seat = wm.input.seats:default() seat.pointer.position = Point(50, 50) seat.pointer:click(Button.Left)");
     session.run(HOLD_CTRL_ALT_F2_AND_LEFT_BUTTON);
     client.roundtrip(&mut session.server).unwrap();
     client.client.received.clear();
