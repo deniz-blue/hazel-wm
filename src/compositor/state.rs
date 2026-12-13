@@ -71,7 +71,7 @@ impl HazelCompositor {
     pub fn new(event_loop: &HazelEventLoop, dh: &DisplayHandle) -> Self {
         let space = Space::default();
 
-        Self {
+        let mut compositor = Self {
             loop_handle: event_loop.handle(),
             space,
             socket_name: OsString::new(),
@@ -104,7 +104,9 @@ impl HazelCompositor {
             lua_errors: SharedLuaErrors::default(),
             all_outputs: vec![],
             lua_error_boxes: LuaErrorBoxes::default(),
-        }
+        };
+        compositor.create_default_seat(dh);
+        compositor
     }
 
     pub fn listen_for_clients(&mut self, event_loop: &HazelEventLoop) -> Result<(), Box<dyn std::error::Error>> {

@@ -99,12 +99,6 @@ impl HeadlessHazel {
         gamma.applied.get(output).cloned()
     }
 
-    pub fn add_pointer_seat(&mut self, name: &str) {
-        let mut seat = self.hazel.compositor.protocols.seat_state.new_wl_seat(&self.hazel.display_handle, name.to_owned());
-        seat.add_pointer();
-        self.hazel.compositor.seats.insert(name.to_owned(), seat);
-    }
-
     pub fn plug_in_keyboard_and_pointer(&mut self) {
         self.execute(|hazel| hazel.on_device_added(&KeyboardAndPointer)).expect("input device");
     }

@@ -400,7 +400,6 @@ mod protocol_tests {
     fn asking_a_cursor_session_for_its_capture_session_gets_a_stopped_one() {
         let mut server = HeadlessHazel::start();
         server.add_output("test", 640, 480);
-        server.add_pointer_seat("seat0");
         let mut client = server.connect();
         let source = output_source(&mut client);
         let seat: WlSeat = client.bind();

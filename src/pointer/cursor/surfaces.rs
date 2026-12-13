@@ -118,7 +118,6 @@ mod tests {
         fn start() -> Self {
             let mut server = HeadlessHazel::start();
             let output = server.add_output("A", 800, 600);
-            server.add_pointer_seat("seat0");
             let pointer = server.hazel.compositor.seats["seat0"].get_pointer().unwrap();
             let mut client = server.connect();
             let seat: WlSeat = client.bind();

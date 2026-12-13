@@ -16,6 +16,7 @@ use smithay::{
     backend::{
         drm::{DrmDeviceFd, DrmNode, NodeType},
         egl::context::ContextPriority,
+        input::InputEvent,
         libinput::{LibinputInputBackend, LibinputSessionInterface},
         renderer::{
             gles::GlesRenderer,
@@ -31,7 +32,10 @@ use smithay::{
             timer::{TimeoutAction, Timer},
         },
         drm::control::crtc,
-        input::Libinput,
+        input::{
+            Event, Libinput,
+            event::{DeviceEvent, EventTrait},
+        },
         wayland_server::DisplayHandle,
     },
     wayland::dmabuf::DmabufState,
@@ -61,8 +65,8 @@ impl HazelTtyBackend {
         let mut libinput = Libinput::new_with_udev::<LibinputSessionInterface<LibSeatSession>>(session.clone().into());
         libinput.udev_assign_seat(seat).map_err(|()| "Failed to assign seat to libinput")?;
         let input_backend = LibinputInputBackend::new(libinput.clone());
+        forward_input(event_loop, input_backend, libinput.clone())?;
         session::follow_session(event_loop, session_notifier, libinput)?;
-        forward_input(event_loop, input_backend)?;
 
         let primary_gpu = choose_primary_gpu(seat)?;
         info!("Using GPU: {primary_gpu}");
@@ -110,13 +114,25 @@ impl HazelTtyBackend {
     }
 }
 
-fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBackend) -> Result<(), Box<dyn std::error::Error>> {
-    event_loop.handle().insert_source(input_backend, move |event, (), state| {
-        if let Err(e) = stall_log::warn_if_slow(Work::InputEvent, || GlobalHazel::execute(state, |hazel| hazel.process_input(event))) {
-            error!("Error processing input event: {e}");
+// libinput queues a DeviceAdded for every device while the seat is assigned, but the backend only reads its queue once the libinput fd becomes readable.
+fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBackend, mut libinput: Libinput) -> Result<(), Box<dyn std::error::Error>> {
+    let handle = event_loop.handle();
+    handle.insert_source(input_backend, move |event, (), state| process_libinput_event(state, event))?;
+    handle.insert_idle(move |state| {
+        for event in &mut libinput {
+            if let Event::Device(DeviceEvent::Added(added)) = event {
+                let device = added.device();
+                process_libinput_event(state, InputEvent::DeviceAdded { device });
+            }
         }
-    })?;
+    });
     Ok(())
+}
+
+fn process_libinput_event(state: &mut Hazel, event: InputEvent<LibinputInputBackend>) {
+    if let Err(e) = stall_log::warn_if_slow(Work::InputEvent, || GlobalHazel::execute(state, |hazel| hazel.process_input(event))) {
+        error!("Error processing input event: {e}");
+    }
 }
 
 fn choose_primary_gpu(seat: &str) -> Result<DrmNode, Box<dyn std::error::Error>> {

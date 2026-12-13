@@ -6,12 +6,12 @@ use tracing::{error, info, warn};
 use crate::{
     compositor::Hazel,
     input::{
-        devices::{DeviceSettings, InputCapabilities, InputDevice, LibinputHandle, SettingsChanges},
+        devices::{DEFAULT_SEAT_NAME, DeviceSettings, InputCapabilities, InputDevice, LibinputHandle, SettingsChanges},
         lua::devices::LuaInputDevice,
     },
     keyboard::{lock_keys::LockKeyState, settings::KeyboardSettings},
     lua::object_data::DataOwner,
-    pointer::{lua::Pointer as LuaPointer, state::PointerState},
+    pointer::lua::Pointer as LuaPointer,
 };
 
 impl Hazel {
@@ -136,9 +136,7 @@ impl Hazel {
             seat.clone()
         } else {
             info!("Creating new seat: {}", wanted.seat);
-            let seat = self.compositor.protocols.seat_state.new_wl_seat(&self.display_handle, wanted.seat.clone());
-            self.compositor.seats.insert(wanted.seat.clone(), seat.clone());
-            seat
+            self.compositor.create_seat(&self.display_handle, &wanted.seat)
         };
 
         if let Some(keyboard) = wanted.keyboard.as_ref().filter(|_| capabilities.has("keyboard")) {
@@ -147,10 +145,8 @@ impl Hazel {
                     self.configure_seat_keyboard(&wanted.seat, keyboard);
                 }
             } else {
-                let config = XkbConfig { layout: &keyboard.layout, ..XkbConfig::default() };
-                match seat.add_keyboard(config, keyboard.repeat.delay, keyboard.repeat.rate) {
+                match self.compositor.add_seat_keyboard(&mut seat, keyboard) {
                     Ok(seat_keyboard) => {
-                        self.compositor.seat_keyboard_settings.insert(wanted.seat.clone(), keyboard.clone());
                         if let Some(lock_keys) = self.compositor.lock_keys_of_removed_seat_keyboards.remove(&wanted.seat) {
                             self.restore_lock_keys(&wanted.seat, &seat_keyboard, lock_keys);
                         }
@@ -164,8 +160,7 @@ impl Hazel {
         }
 
         if capabilities.has("pointer") && seat.get_pointer().is_none() {
-            let pointer = seat.add_pointer();
-            self.compositor.pointers.insert(pointer.clone(), PointerState::new());
+            let pointer = self.compositor.add_seat_pointer(&mut seat);
             if let Err(e) = self.wm().input.events.emit("new_pointer", LuaPointer(pointer)) {
                 error!("new_pointer handlers failed: {e}");
             }
@@ -173,6 +168,9 @@ impl Hazel {
     }
 
     fn leave_seat(&mut self, capabilities: &InputCapabilities, seat_name: &str) {
+        if seat_name == DEFAULT_SEAT_NAME {
+            return;
+        }
         let on_seat = |capability: &str| {
             self.compositor.input_devices.iter().any(|device| device.applied_seat() == Some(seat_name) && device.capabilities.has(capability))
         };

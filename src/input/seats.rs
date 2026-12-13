@@ -1,15 +1,50 @@
-use smithay::input::{
-    Seat,
-    keyboard::{KeyboardHandle, ModifiersState},
-    pointer::PointerHandle,
+use smithay::{
+    input::{
+        Seat,
+        keyboard::{KeyboardHandle, ModifiersState, XkbConfig},
+        pointer::PointerHandle,
+    },
+    reexports::wayland_server::DisplayHandle,
 };
 
 use crate::{
     compositor::{Hazel, state::HazelCompositor},
-    input::{devices::InputDevice, lua::events::InputEventCommon},
+    input::{
+        devices::{DEFAULT_SEAT_NAME, InputDevice},
+        lua::events::InputEventCommon,
+    },
+    keyboard::settings::KeyboardSettings,
+    pointer::state::PointerState,
 };
 
 impl HazelCompositor {
+    pub fn create_seat(&mut self, display_handle: &DisplayHandle, name: &str) -> Seat<Hazel> {
+        let seat = self.protocols.seat_state.new_wl_seat(display_handle, name.to_owned());
+        self.seats.insert(name.to_owned(), seat.clone());
+        seat
+    }
+
+    pub fn create_default_seat(&mut self, display_handle: &DisplayHandle) {
+        let mut seat = self.create_seat(display_handle, DEFAULT_SEAT_NAME);
+        if let Err(e) = self.add_seat_keyboard(&mut seat, &KeyboardSettings::default()) {
+            tracing::error!("Could not add a keyboard to seat {DEFAULT_SEAT_NAME}: {e}");
+        }
+        self.add_seat_pointer(&mut seat);
+    }
+
+    pub fn add_seat_keyboard(&mut self, seat: &mut Seat<Hazel>, settings: &KeyboardSettings) -> Result<KeyboardHandle<Hazel>, smithay::input::keyboard::Error> {
+        let config = XkbConfig { layout: &settings.layout, ..XkbConfig::default() };
+        let keyboard = seat.add_keyboard(config, settings.repeat.delay, settings.repeat.rate)?;
+        self.seat_keyboard_settings.insert(seat.name().to_owned(), settings.clone());
+        Ok(keyboard)
+    }
+
+    pub fn add_seat_pointer(&mut self, seat: &mut Seat<Hazel>) -> PointerHandle<Hazel> {
+        let pointer = seat.add_pointer();
+        self.pointers.insert(pointer.clone(), PointerState::new());
+        pointer
+    }
+
     pub fn input_device(&self, id: u64) -> Option<&InputDevice> {
         self.input_devices.iter().find(|device| device.id == id)
     }
@@ -67,5 +102,34 @@ impl HazelCompositor {
 
     pub fn get_keyboard_handle(&self, backend_id: &str) -> Option<(Seat<Hazel>, KeyboardHandle<Hazel>)> {
         self.get_seat_of(backend_id).and_then(|seat| seat.get_keyboard().map(|keyboard| (seat, keyboard)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use wayland_client::protocol::wl_seat::WlSeat;
+
+    use crate::compositor::headless_session::HeadlessHazel;
+
+    #[test]
+    fn a_fresh_compositor_advertises_a_seat_with_keyboard_and_pointer_before_any_device() {
+        let mut server = HeadlessHazel::start();
+        let mut client = server.connect();
+        let seat: WlSeat = client.bind();
+        client.roundtrip(&mut server).unwrap();
+        assert!(server.hazel.compositor.input_devices.is_empty());
+        assert!(client.has_received("wl_seat.Name"), "{:?}", client.client.received);
+        assert!(client.has_received("Pointer") && client.has_received("Keyboard"), "{:?}", client.client.received);
+        drop(seat);
+    }
+
+    #[test]
+    fn unplugging_every_device_leaves_the_default_seat_and_its_keyboard_and_pointer() {
+        let mut server = HeadlessHazel::start();
+        server.plug_in_keyboard_and_pointer();
+        server.unplug_keyboard_and_pointer();
+        server.turn();
+        let seat = &server.hazel.compositor.seats["seat0"];
+        assert!(seat.get_keyboard().is_some() && seat.get_pointer().is_some());
     }
 }

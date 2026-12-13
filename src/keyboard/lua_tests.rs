@@ -38,11 +38,11 @@ fn lock_keys_stay_on_through_a_layout_change() {
 }
 
 #[test]
-fn lock_keys_stay_on_when_the_last_keyboard_is_plugged_back_in() {
+fn lock_keys_stay_on_when_the_keyboard_is_unplugged_and_plugged_back_in() {
     let mut session = session_with_both_locks_on("locks-replug");
     session.server.unplug_keyboard_and_pointer();
     session.server.turn();
-    session.run("assert(wm.input.seats:default() == nil)");
+    session.run("assert(wm.input.seats:default() ~= nil)");
 
     session.server.plug_in_keyboard_and_pointer();
     session.server.turn();
