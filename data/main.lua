@@ -290,7 +290,7 @@ end)
 wm.input:on("pointer_button", function(event)
 	event:prevent_default()
 	if event.button ~= Button.Left or not event.pressed then return end
-	local point = event.pointer.position
+	local point = event.pointer.position:now()
 	for _, panel in pairs(panels) do
 		for index, row in ipairs(rows) do
 			local control = panel[row.name]

@@ -306,7 +306,7 @@ function arrange.focused_output()
 	local output = window and arrange.output_of(window)
 	if output then return output end
 	local pointer = seat().pointer
-	local under = pointer and wm.outputs:under(pointer.position)[1]
+	local under = pointer and wm.outputs:under(pointer.position:now())[1]
 	return under or wm.outputs[1]
 end
 

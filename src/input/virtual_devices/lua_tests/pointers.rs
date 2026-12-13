@@ -26,7 +26,7 @@ fn absolute_motion_lands_on_the_named_output() {
     session.run(&format!(
         r#"
         local left = wm.outputs:name("virt-2").area()
-        local position = wm.input.seats:default().pointer.position
+        local position = wm.input.seats:default().pointer.position:now()
         assert(position.x == left.position.x + 320 and position.y == left.position.y + 120, tostring(position))
         assert(on_output.x == 320 and on_output.y == 120 and by == {program:?})
         assert(wm.input.devices[2].name == {program:?} .. " virtual pointer")
@@ -47,7 +47,7 @@ fn absolute_motion_without_a_named_output_spans_all_outputs() {
         r#"
         local first, second = wm.outputs:name("virt-1"), wm.outputs:name("virt-2")
         assert(second.area().position.x == 1280 and first.area().position.x == 0)
-        local position = wm.input.seats:default().pointer.position
+        local position = wm.input.seats:default().pointer.position:now()
         assert(position.x == 1440 and position.y == 360, tostring(position))
         "#,
     );

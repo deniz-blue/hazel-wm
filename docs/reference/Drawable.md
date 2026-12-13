@@ -212,7 +212,7 @@ window.drawables:add(close_button)
 
 wm.input:on("pointer_button", function(event)
 	if event.button ~= Button.Left or not event.pressed then return end
-	if close_button:contains(event.pointer.position) then
+	if close_button:contains(event.pointer.position:now()) then
 		event:prevent_default()
 		window:close()
 	end

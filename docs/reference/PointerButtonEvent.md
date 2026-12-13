@@ -16,7 +16,7 @@ end)
 
 ### `event.pointer: Pointer` <Badge type="info" text="read only" /> {#pointer}
 
-The pointer whose button it is. [`event.pointer.position`](./Pointer#position) is where the click happened.
+The pointer whose button it is. [`event.pointer.position:now()`](./Pointer#position) is where the click happened.
 
 ### `event.button: MouseButton` <Badge type="info" text="read only" /> {#button}
 

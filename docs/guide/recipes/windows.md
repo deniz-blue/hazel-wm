@@ -155,7 +155,7 @@ local drag
 local function start_drag(window, pointer, edges)
 	drag = {
 		window = window, pointer = pointer, edges = edges,
-		start = pointer.position, position = window.box.position(),
+		start = pointer.position:now(), position = window.box.position(),
 		size = window.size or { width = 0, height = 0 },
 	}
 	pointer:grab()
@@ -312,7 +312,7 @@ local drag
 local function start_drag(window, pointer, edges)
 	drag = {
 		window = window, pointer = pointer, edges = edges,
-		start = pointer.position, position = window.box.position(),
+		start = pointer.position:now(), position = window.box.position(),
 		size = window.size or { width = 0, height = 0 },
 	}
 	pointer:grab()

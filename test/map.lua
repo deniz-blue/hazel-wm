@@ -345,7 +345,7 @@ function map.fit()
 end
 
 function map.zoom(factor, around)
-	around = around or local_point(seat().pointer.position)
+	around = around or local_point(seat().pointer.position:now())
 	local anchor = { x = (around.x - goal.x) / goal.scale, y = (around.y - goal.y) / goal.scale }
 	goal.scale = math.max(MINIMUM_SCALE, math.min(MAXIMUM_SCALE, goal.scale * factor))
 	goal.x = around.x - anchor.x * goal.scale
@@ -451,7 +451,7 @@ wm.input:on("pointer_button", function(event)
 	if not opened then return end
 	event:prevent_default()
 	if event.button ~= Button.Left then return end
-	local screen = local_point(event.pointer.position)
+	local screen = local_point(event.pointer.position:now())
 	if not event.pressed then
 		if drag then finish_drag() end
 		return

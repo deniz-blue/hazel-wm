@@ -60,7 +60,7 @@ fn a_screen_point_lands_on_the_canvas_through_a_zoomed_area() {
     client.roundtrip(&mut session.server).unwrap();
     session.run(
         r"
-        same(seat().pointer.position, Point(740, 770))
+        same(seat().pointer.position:now(), Point(740, 770))
         same(on_output, Point(320, 360))
         assert(wm.outputs:under(Point(2600, 1400))[1] == output() and #wm.outputs:under(Point(50, 40)) == 0)
         ",
@@ -79,7 +79,7 @@ fn relative_motion_keeps_its_speed_on_the_screen() {
     pointer.frame();
     client.roundtrip(&mut session.server).unwrap();
     session.run("same(delta, Point(10, 20))");
-    session.run("same(seat().pointer.position, Point(520, 440))");
+    session.run("same(seat().pointer.position:now(), Point(520, 440))");
 }
 
 #[test]

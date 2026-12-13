@@ -395,7 +395,7 @@ end
 wm.input:on("pointer_button", function(event)
 	if arrange.overlay_open then return end
 	local pointer = event.pointer
-	local point = pointer.position
+	local point = pointer.position:now()
 	if not event.pressed then
 		if drag then
 			event:prevent_default()
@@ -472,11 +472,11 @@ wm.windows:on("new_window", function(window)
 	window:on("unminimize_request", function() arrange.set_minimized(window, false) end)
 	window:on("move_request", function(request)
 		if drag or not arrange.is_floating(window) then return end
-		start_move(window, request.pointer, request.pointer.position)
+		start_move(window, request.pointer, request.pointer.position:now())
 	end)
 	window:on("resize_request", function(request)
 		if drag or not arrange.is_floating(window) or not request.edges or request.edges == "none" then return end
-		start_resize(window, request.pointer, request.pointer.position, request.edges)
+		start_resize(window, request.pointer, request.pointer.position:now(), request.edges)
 	end)
 end)
 

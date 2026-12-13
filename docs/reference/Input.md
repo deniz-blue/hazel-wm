@@ -45,7 +45,7 @@ What would get pointer input at `point`, in global coordinates. Check `kind` to 
 - nil while the session is locked.
 
 ```lua
-local under_pointer = wm.input:target_under(pointer.position)
+local under_pointer = wm.input:target_under(pointer.position:now())
 if under_pointer and under_pointer.kind == "window" then
 	under_pointer.box:raise()
 end

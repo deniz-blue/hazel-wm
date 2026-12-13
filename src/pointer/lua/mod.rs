@@ -10,7 +10,10 @@ use smithay::{
 };
 
 use crate::{
-    animation::{lua::values::animated_from_lua, value::ValueKind},
+    animation::{
+        lua::{LuaAnimated, values::animated_from_lua},
+        value::{Value, ValueKind},
+    },
     compositor::{GlobalHazel, Hazel},
     geometry::LuaPoint,
     input::lua::{
@@ -38,6 +41,13 @@ use crate::{
 pub struct Pointer(pub PointerHandle<Hazel>);
 
 impl Pointer {
+    fn position(&self) -> mlua::Result<LuaAnimated> {
+        GlobalHazel::with(|hazel| {
+            let running = hazel.compositor.pointers.get(&self.0).and_then(|state| state.position.animation());
+            LuaAnimated::settled_or(running, Value::point(self.0.current_location()))
+        })
+    }
+
     fn buttons(&self) -> Result<MouseButtonSet, mlua::Error> {
         GlobalHazel::try_with(|hazel| Ok(MouseButtonSet(hazel.compositor.pointers.get(&self.0).map(|s| s.pressed_buttons.clone()).unwrap_or_default())))
     }
@@ -74,7 +84,7 @@ impl UserData for MouseButtonSet {
 
 impl UserData for Pointer {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("position: Point # where the pointer is now; assign a Point or an Animated", |_, this| Ok(LuaPoint(this.0.current_location())));
+        fields.add_typed_field("position: AnimatedOr<Point>", |_, this| this.position());
         add_field_setter(fields, "position", |_, this, value: mlua::Value| {
             let position = animated_from_lua(&value, Some(ValueKind::Point))?;
             GlobalHazel::try_with(|hazel| hazel.assign_pointer_position(&this.0, position).map_err(|e| mlua::Error::external(e.to_string())))

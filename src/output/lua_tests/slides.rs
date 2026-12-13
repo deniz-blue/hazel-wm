@@ -25,7 +25,7 @@ fn slide_output_to(session: &mut Session, client: &mut TestConnection, target: (
 }
 
 fn assert_pointer_at(session: &mut Session, point: (i32, i32)) {
-    session.run(&format!("local at = seat().pointer.position assert(at.x == {} and at.y == {}, tostring(at))", point.0, point.1));
+    session.run(&format!("local at = seat().pointer.position:now() assert(at.x == {} and at.y == {}, tostring(at))", point.0, point.1));
 }
 
 #[test]

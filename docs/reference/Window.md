@@ -113,7 +113,7 @@ end)
 Always `"window"`. Layers read `"layer"`, which tells the two apart in what `wm.input:target_under` and `seat:focused()` return.
 
 ```lua
-local target = wm.input:target_under(pointer.position)
+local target = wm.input:target_under(pointer.position:now())
 if target and target.kind == "window" then target.box:raise() end
 ```
 

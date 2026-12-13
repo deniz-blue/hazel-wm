@@ -40,7 +40,7 @@ end)
 
 local function output_under_pointer()
 	local pointer = seat() and seat().pointer
-	return pointer and wm.outputs:under(pointer.position)[1] or wm.outputs[1]
+	return pointer and wm.outputs:under(pointer.position:now())[1] or wm.outputs[1]
 end
 
 local function output_of(window)
@@ -339,7 +339,7 @@ local drag
 local function start_drag(window, pointer, edges)
 	drag = {
 		window = window, pointer = pointer, edges = edges,
-		start = pointer.position, position = window.box.position(),
+		start = pointer.position:now(), position = window.box.position(),
 		size = window.size or { width = 0, height = 0 },
 	}
 	pointer:grab()

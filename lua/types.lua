@@ -674,7 +674,7 @@ function Seat:focused(kind) end
 function Seat:focus(target) end
 
 ---@class Pointer
----@field position Point where the pointer is now; assign a Point or an Animated
+---@field position AnimatedOr<Point>
 ---@field buttons MouseButtonSet the buttons held now
 ---@field grabbed boolean
 ---@field seat Seat?

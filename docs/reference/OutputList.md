@@ -35,7 +35,7 @@ Every output whose [`area`](./Output#area) target contains `point`, in global co
 - More than one where outputs overlap.
 
 ```lua
-local output_under_pointer = wm.outputs:under(pointer.position)[1] or wm.outputs[1]
+local output_under_pointer = wm.outputs:under(pointer.position:now())[1] or wm.outputs[1]
 ```
 
 ### `wm.outputs:add_virtual(name: string, size: Size) -> Output` {#add_virtual}

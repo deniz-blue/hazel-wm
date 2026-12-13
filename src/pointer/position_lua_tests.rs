@@ -20,7 +20,7 @@ fn frame_after(session: &mut Session, wait: Duration) {
 }
 
 fn assert_pointer_at(session: &mut Session, x: f64, y: f64) {
-    session.run(&format!("local at = seat().pointer.position assert(at.x == {x} and at.y == {y}, tostring(at))"));
+    session.run(&format!("local at = seat().pointer.position:now() assert(at.x == {x} and at.y == {y}, tostring(at))"));
 }
 
 #[test]
@@ -47,7 +47,7 @@ fn an_animation_moves_the_pointer_each_frame_until_it_settles() {
     session.run(&format!("seat().pointer.position = Animated.tween(Point(200, 100), {GLIDE_MS}, 'linear')"));
     assert_pointer_at(&mut session, 0.0, 0.0);
     frame_after(&mut session, Duration::from_millis(GLIDE_MS / 4));
-    session.run("local at = seat().pointer.position assert(at.x > 0 and at.x < 200 and at.y == at.x / 2, tostring(at))");
+    session.run("local at = seat().pointer.position:now() assert(at.x > 0 and at.x < 200 and at.y == at.x / 2, tostring(at))");
     frame_after(&mut session, Duration::from_millis(GLIDE_MS * 2));
     assert_pointer_at(&mut session, 200.0, 100.0);
     session.run("assert(#moves >= 2)");
@@ -108,9 +108,20 @@ fn a_pointer_and_an_area_given_the_same_animation_stay_in_step() {
         frame_after(&mut session, Duration::from_millis(15));
         session.run(
             r"
-            local area, at = output().area:now(), seat().pointer.position
+            local area, at = output().area:now(), seat().pointer.position:now()
             assert(math.abs((at.x - area.x) - 300) < 1e-6 and math.abs((at.y - area.y) - 200) < 1e-6, tostring(at) .. tostring(area))
             ",
         );
     }
+}
+
+#[test]
+fn reading_the_position_gives_an_animated_heading_where_the_animation_ends() {
+    let mut session = session("position-read");
+    session.run("seat().pointer.position = Point(40, 30)");
+    session.run("local at = seat().pointer.position assert(at().x == 40 and at().y == 30 and at:now().x == 40 and at:settled())");
+    session.server.execute(Hazel::prepare_frame);
+    session.run("seat().pointer.position = Animated.tween(Point(200, 100), 10000)");
+    frame_after(&mut session, Duration::from_millis(20));
+    session.run("local at = seat().pointer.position assert(at().x == 200 and at().y == 100 and at:now().x < 200 and not at:settled())");
 }

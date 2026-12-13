@@ -67,7 +67,7 @@ impl Game {
     fn assert_pointer_after_moving_to(&mut self, target: (i32, i32), expected: (f64, f64)) {
         self.run(&format!("seat().pointer.position = Point({}, {})", target.0, target.1));
         let (x, y) = expected;
-        self.run(&format!("local at = seat().pointer.position assert(math.abs(at.x - {x}) < 0.01 and math.abs(at.y - {y}) < 0.01, tostring(at))"));
+        self.run(&format!("local at = seat().pointer.position:now() assert(math.abs(at.x - {x}) < 0.01 and math.abs(at.y - {y}) < 0.01, tostring(at))"));
     }
 }
 

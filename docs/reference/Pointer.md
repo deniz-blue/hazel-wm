@@ -21,7 +21,7 @@ wm.input:on("pointer_button", function(event)
 		local target = event.pointer:window_under()
 		if not (event.modifiers.super and target) then return end
 		event:prevent_default()
-		drag = { window = target, pointer = event.pointer, start = event.pointer.position, from = target.box.position() }
+		drag = { window = target, pointer = event.pointer, start = event.pointer.position:now(), from = target.box.position() }
 		event.pointer:grab()
 		event.pointer.cursor.shape = "move"
 	elseif drag then
@@ -50,17 +50,16 @@ The seat this pointer belongs to.
 
 - nil once the seat no longer has it.
 
-### `pointer.position: Point` {#position}
+### `pointer.position: Point | Animated` {#position}
 
-Where the pointer is, in global coordinates. Fractions are kept. Assign a `Point` to move it, or an [`Animated`](./Animated) to move it a little every frame until the animation settles.
+Where the pointer is, in global coordinates. Fractions are kept. Reads back as an [Animated](./Animated), even when given a plain value: call it for where the pointer is heading, `:now()` for where it is this frame.
 
-- Moving counts as a device move. [`pointer_move`](./Input#pointer_move) fires first and can prevent it, `delta` is the distance from the old position, an active [pointer lock](./PointerConstraint) keeps the pointer in place and a confinement clamps it. Assigning from a `pointer_move` handler fires `pointer_move` again, so guard against a loop.
-- An animation starts from where the pointer is, and takes over the speed of the last one. It is stepped in the same per-frame update that draws [output areas](./Output#area), so a pointer and an area given the same spring at the same time stay in step on screen.
+- A Point moves the pointer as a device would. [`pointer_move`](./Input#pointer_move) fires first and can prevent it, `delta` is the distance from the old position, an active [pointer lock](./PointerConstraint) keeps the pointer in place and a confinement clamps it. Assigning from a `pointer_move` handler fires `pointer_move` again, so guard against a loop.
+- An Animated starts from where the pointer is and takes over the speed of the last one. Each frame it moves the pointer the same way, in the same update that draws [output areas](./Output#area), so a pointer and an area given the same spring at the same time stay in step on screen.
 - A device move or another assignment replaces a running animation. A reload keeps it.
-- Reading gives where the pointer is now, not where an animation is heading.
 
 ```lua
-local target = wm.input:target_under(pointer.position)
+local target = wm.input:target_under(pointer.position:now())
 pointer.position = output.area():center()
 pointer.position = Animated.spring(window.box.position() + Point(40, 40))
 ```

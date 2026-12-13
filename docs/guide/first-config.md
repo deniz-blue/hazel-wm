@@ -86,7 +86,7 @@ end)
 
 local function output_under_pointer()
 	local pointer = seat() and seat().pointer
-	return pointer and wm.outputs:under(pointer.position)[1] or wm.outputs[1]
+	return pointer and wm.outputs:under(pointer.position:now())[1] or wm.outputs[1]
 end
 
 local function output_of(window)
