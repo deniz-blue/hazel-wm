@@ -1,6 +1,6 @@
 pub mod values;
 
-use mlua::{Lua, Table, UserData, Value as LuaValue};
+use mlua::{Lua, MetaMethod, Table, UserData, Value as LuaValue};
 
 use crate::{
     animation::{
@@ -14,7 +14,7 @@ use crate::{
     lua::{
         typedefs::{
             TableShape,
-            typed_registration::{GlobalClass, TypedFields, TypedMethods},
+            typed_registration::{GlobalClass, TypedMethods},
         },
         userdata::{metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
@@ -40,12 +40,9 @@ fn frame_time_ms() -> mlua::Result<f64> {
 }
 
 impl UserData for LuaAnimated {
-    fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("target: AnimatableValue", |lua, this| value_into_lua(lua, this.0.target()));
-    }
-
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "Animated");
+        methods.add_typed_operator(MetaMethod::Call, "call(): AnimatableValue", |lua, (this, ()): (mlua::AnyUserData, ())| value_into_lua(lua, this.borrow::<Self>()?.0.target()));
         methods.add_typed_method("now(): AnimatableValue", |lua, this, (): ()| value_into_lua(lua, this.0.value_at(frame_time_ms()?)));
         methods.add_typed_method("settled(): boolean", |_, this, (): ()| Ok(this.0.settled(frame_time_ms()?)));
         add_text_metamethods(methods, |_, this| Ok(format!("Animated {}", this.0.kind().name())));

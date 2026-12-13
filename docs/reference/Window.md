@@ -49,7 +49,7 @@ The size the app last drew at, without the shadows it draws around itself.
 
 ```lua
 local drawn_size = window.size
-local frame = drawn_size and Rect(window.box.position.target, drawn_size)
+local frame = drawn_size and Rect(window.box.position(), drawn_size)
 ```
 
 ### `window.min_size: Size` <Badge type="info" text="read only" /> {#min_size}
@@ -180,7 +180,7 @@ end)
 Tells the app what size to draw at. [`window.size`](#size) reads what it drew, which may differ: a terminal keeps to whole cells.
 
 - nil lets the app pick its own size.
-- With no argument at all, it asks for the size [`box.size`](./WindowBox#size) is heading to, its `.target`. When `box.size` is nil, that is the size the app drew already, so nothing changes. An explicit `nil`, such as a variable that is nil, still lets the app pick.
+- With no argument at all, it asks for the size [`box.size`](./WindowBox#size) is heading to. When `box.size` is nil, that is the size the app drew already, so nothing changes. An explicit `nil`, such as a variable that is nil, still lets the app pick.
 - A new request replaces a running animated one.
 - A new size waits until the app has drawn the one sent before, or for 200 ms, and only the newest one is sent. Wrap an animated size in `Animated.throttle` to send fewer still.
 

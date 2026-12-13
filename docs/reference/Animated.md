@@ -73,13 +73,16 @@ local progress = Animated.spring(1)
 window.box.position = Animated.mix(Point(0, 0), Point(400, 0), progress)
 ```
 
-## Properties
-
-### `animated.target: value` <Badge type="info" text="read only" /> {#target}
-
-Where it ends. Use it to lay out against where a window is going.
-
 ## Methods
+
+### `animated() -> value` {#call}
+
+Where it ends, as the type it animates: `output.area()` is a Rect, `drawable.left()` a number. Use it to lay out against where a window is going.
+
+```lua
+local going_to = window.box.position()
+local room = math.max(drawable.left(), 3)
+```
 
 ### `animated:now() -> value` {#now}
 

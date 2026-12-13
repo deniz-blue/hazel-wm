@@ -76,7 +76,7 @@ fn every_registered_field_is_described_and_every_described_field_is_registered()
 
 #[test]
 fn every_arithmetic_metamethod_is_described_as_an_operator() {
-    let arithmetic = ["__add", "__sub", "__mul", "__div", "__unm", "__mod", "__pow", "__idiv", "__concat"];
+    let arithmetic = ["__add", "__sub", "__mul", "__div", "__unm", "__mod", "__pow", "__idiv", "__concat", "__call"];
     for class in userdata_classes() {
         let (registered, _) = (class.members)();
         let typedef = userdata_class_typedef(&class, vec![]);

@@ -22,17 +22,17 @@ fn targets_come_back_as_the_type_they_went_in_as() {
     let result: Vec<String> = lua_with_anim()
         .load(
             r##"
-            local point = Animated.spring(Point(1, 2)).target
-            local size = Animated.tween({ width = 3, height = 4 }, 100).target
-            local rect = Animated.spring({ x = 1, y = 2, width = 3, height = 4 }).target
+            local point = Animated.spring(Point(1, 2))()
+            local size = Animated.tween({ width = 3, height = 4 }, 100)()
+            local rect = Animated.spring({ x = 1, y = 2, width = 3, height = 4 })()
             return {
                 tostring(point.x) .. "," .. tostring(point.y),
                 tostring(size.width) .. "x" .. tostring(size.height),
                 tostring(rect.width),
-                tostring(Animated.tween("#ff0000", 100).target),
-                tostring(Animated.spring({ top = 1 }).target.left),
-                tostring(Animated.delay(5, 10).target),
-                tostring(Animated.mix(0, 10, Animated.tween(0.5, 100)).target),
+                tostring(Animated.tween("#ff0000", 100)()),
+                tostring(Animated.spring({ top = 1 })().left),
+                tostring(Animated.delay(5, 10)()),
+                tostring(Animated.mix(0, 10, Animated.tween(0.5, 100))()),
             }
         "##,
         )
@@ -92,4 +92,10 @@ fn a_value_read_before_any_window_has_it_gives_its_target() {
         assert_eq!(animated[1].value_at(time_ms).as_number(), 10.0);
         assert_eq!(animated[2].value_at(time_ms).as_number(), 7.0);
     }
+}
+
+#[test]
+fn calling_an_animated_gives_where_it_is_heading_and_there_is_no_target_field() {
+    let result: (f64, bool) = lua_with_anim().load("local spring = Animated.spring(4) return math.max(spring(), 3), pcall(function() return spring.target end)").eval().unwrap();
+    assert_eq!(result, (4.0, false));
 }

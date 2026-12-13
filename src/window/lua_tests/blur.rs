@@ -22,7 +22,7 @@ fn a_window_blur_radius_is_nil_and_follows_the_wm_until_the_config_sets_it() {
     session.run(HANDLES);
     session.run("assert(window().box.blur_radius == nil) wm.blur_radius = 10");
     assert_eq!(drawn_blur_radius(&mut session), 10.0);
-    session.run("window().box.blur_radius = 48 assert(window().box.blur_radius.target == 48)");
+    session.run("window().box.blur_radius = 48 assert(window().box.blur_radius() == 48)");
     assert_eq!(drawn_blur_radius(&mut session), 48.0);
     session.run("wm.blur_radius = 30");
     assert_eq!(drawn_blur_radius(&mut session), 48.0);

@@ -74,7 +74,7 @@ An output is ready to use.
 
 ```lua
 wm.outputs:on("added", function(added)
-	local area, size = added.area.target, added.size
+	local area, size = added.area(), added.size
 	print(added.name .. " is " .. size.width .. "x" .. size.height .. " at " .. area.x .. ", " .. area.y)
 end)
 ```
@@ -90,7 +90,7 @@ The output's scale, area, transform, mode or [`powered`](./Output#powered) chang
 ```lua
 local last_area = {}
 wm.outputs:on("changed", function(changed)
-	local area = changed.area.target
+	local area = changed.area()
 	local before = last_area[changed.name]
 	if before and (before.x ~= area.x or before.y ~= area.y) then
 		print(changed.name .. " moved by " .. (area.x - before.x) .. ", " .. (area.y - before.y))
@@ -113,10 +113,10 @@ wm.outputs:on("removed", function(removed)
 		if candidate ~= removed and candidate.area then fallback = candidate break end
 	end
 	if not fallback then return end
-	local from, to = removed.area.target, fallback.area.target
+	local from, to = removed.area(), fallback.area()
 	for _, moved in ipairs(wm.windows:to_list()) do
-		if from:contains(moved.box.position.target) then
-			moved.box.position = moved.box.position.target - from.position + to.position
+		if from:contains(moved.box.position()) then
+			moved.box.position = moved.box.position() - from.position + to.position
 		end
 	end
 end)

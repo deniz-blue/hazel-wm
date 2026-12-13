@@ -21,7 +21,7 @@ wm.input:on("pointer_button", function(event)
 		local target = event.pointer:window_under()
 		if not (event.modifiers.super and target) then return end
 		event:prevent_default()
-		drag = { window = target, pointer = event.pointer, start = event.pointer.position, from = target.box.position.target }
+		drag = { window = target, pointer = event.pointer, start = event.pointer.position, from = target.box.position() }
 		event.pointer:grab()
 		event.pointer.cursor.shape = "move"
 	elseif drag then
@@ -61,8 +61,8 @@ Where the pointer is, in global coordinates. Fractions are kept. Assign a `Point
 
 ```lua
 local target = wm.input:target_under(pointer.position)
-pointer.position = output.area.target:center()
-pointer.position = Animated.spring(window.box.position.target + Point(40, 40))
+pointer.position = output.area():center()
+pointer.position = Animated.spring(window.box.position() + Point(40, 40))
 ```
 
 ### `pointer.buttons: MouseButtonSet` <Badge type="info" text="read only" /> {#buttons}
@@ -108,7 +108,7 @@ Releases a button, as [`pointer:press`](#press) presses one.
 [`pointer:press`](#press) and then [`pointer:release`](#release).
 
 ```lua
-pointer.position = window.box.position.target + Point(40, 40)
+pointer.position = window.box.position() + Point(40, 40)
 pointer:click(Button.Left)
 ```
 

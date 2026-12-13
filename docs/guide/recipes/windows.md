@@ -84,13 +84,13 @@ end)
 local function fill(window, state, on)
 	if window.states:has(state) == on then return end
 	if on and not (window.states:has("fullscreen") or window.states:has("maximized")) then
-		window.data.frame_before_filling = { position = window.box.position.target, size = window.size }
+		window.data.frame_before_filling = { position = window.box.position(), size = window.size }
 	end
 	local output = output_of(window)
 	window.states:set(state, on)
 	local area
 	if window.states:has("fullscreen") then
-		area = Rect(output.area.target.position, output.size)
+		area = Rect(output.area().position, output.size)
 	elseif window.states:has("maximized") then
 		area = output:usable_area()
 	end
@@ -155,7 +155,7 @@ local drag
 local function start_drag(window, pointer, edges)
 	drag = {
 		window = window, pointer = pointer, edges = edges,
-		start = pointer.position, position = window.box.position.target,
+		start = pointer.position, position = window.box.position(),
 		size = window.size or { width = 0, height = 0 },
 	}
 	pointer:grab()
@@ -259,13 +259,13 @@ end)
 local function fill(window, state, on)
 	if window.states:has(state) == on then return end
 	if on and not (window.states:has("fullscreen") or window.states:has("maximized")) then
-		window.data.frame_before_filling = { position = window.box.position.target, size = window.size }
+		window.data.frame_before_filling = { position = window.box.position(), size = window.size }
 	end
 	local output = output_of(window)
 	window.states:set(state, on)
 	local area
 	if window.states:has("fullscreen") then
-		area = Rect(output.area.target.position, output.size)
+		area = Rect(output.area().position, output.size)
 	elseif window.states:has("maximized") then
 		area = output:usable_area()
 	end
@@ -312,7 +312,7 @@ local drag
 local function start_drag(window, pointer, edges)
 	drag = {
 		window = window, pointer = pointer, edges = edges,
-		start = pointer.position, position = window.box.position.target,
+		start = pointer.position, position = window.box.position(),
 		size = window.size or { width = 0, height = 0 },
 	}
 	pointer:grab()

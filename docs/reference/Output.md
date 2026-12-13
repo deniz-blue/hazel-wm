@@ -81,14 +81,14 @@ How the picture is turned for a rotated or mirrored monitor. Assigning it fires 
 
 ### `output.area: Rect | Animated` {#area}
 
-The part of the global layout, the coordinates windows are placed in, that the output shows. Assigning it moves or zooms the output and fires `changed`. Reads back as an [Animated](./Animated): read `.target` for the rect, or `:now()` for the one on screen.
+The part of the global layout, the coordinates windows are placed in, that the output shows. Assigning it moves or zooms the output and fires `changed`. Reads back as an [Animated](./Animated): call it for the rect, or `:now()` for the one on screen.
 
 - It starts as the output's top-left corner with its [`size`](#size). With another size, the screen shows that rect scaled to fill it. The zoom is `size.width / area.width`, so an area twice as wide as `size` shows everything at half size.
 - Zoomed with the area: windows, desktop and window drawables, and everything that finds the place in the layout behind a point on the screen, such as clicks, absolute pointers and [`wm.outputs:under`](./OutputList#under). Windows the area brings into view get frame callbacks.
 - Relative pointer motion is divided by the zoom, so the pointer crosses the screen at the same speed.
 - Not zoomed: panels and other layer surfaces, the lock screen, output drawables, cursor drawables and the cursor image. Apps keep the same size and [`scale`](#scale), and [`usable_area()`](#usable_area) is always at `size`.
 - With an Animated, the output slides or zooms: each frame it shows the animated rect. A plain Rect moves it at once.
-- `.target` and `changed` have the new rect as soon as it is assigned, not each frame.
+- Calling it and `changed` have the new rect as soon as it is assigned, not each frame.
 - The corner is rounded to whole units.
 - Outputs aren't moved apart for you. Two that overlap show the same part of the layout.
 - Pointers keep their position in the layout when an area moves. Assign [`pointer.position`](./Pointer#position) if you want them to follow.
@@ -99,14 +99,14 @@ The part of the global layout, the coordinates windows are placed in, that the o
 
 ```lua
 local output = wm.outputs[1]
-local cell = output.area.target
+local cell = output.area()
 output.area = Animated.spring(cell + Point(cell.width, 0))
 ```
 
 Zoom out to half size around the middle:
 
 ```lua
-local shown = output.area.target
+local shown = output.area()
 local wider = output.size * 2
 output.area = Animated.spring(Rect(shown:center() - Point(wider.width / 2, wider.height / 2), wider))
 ```

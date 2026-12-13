@@ -25,7 +25,7 @@ fn size_is_the_mode_turned_and_scaled() {
     session.run("same(output().size, Size(854, 480))");
     session.run(r#"output().transform = "90""#);
     session.run("same(output().size, Size(480, 854)) same(output().mode.size, Size(1280, 720))");
-    session.run("same(output().area.target, Rect(0, 0, 480, 854))");
+    session.run("same(output().area(), Rect(0, 0, 480, 854))");
 }
 
 #[test]
@@ -35,16 +35,16 @@ fn an_area_of_another_aspect_is_refused() {
     assert!(error.contains("keeps the aspect ratio of its size, 1280x720"), "{error}");
     let error = session.evaluate("output().area = Animated.tween(Rect(0, 0, 100, 100), 10)").unwrap_err().to_string();
     assert!(error.contains("keeps the aspect ratio"), "{error}");
-    session.run("same(output().area.target, Rect(0, 0, 1280, 720))");
+    session.run("same(output().area(), Rect(0, 0, 1280, 720))");
 }
 
 #[test]
 fn a_change_of_scale_resets_the_size_of_the_area_and_keeps_its_corner() {
     let mut session = session("area-reset");
     session.run(ZOOMED_OUT);
-    session.run("output().scale = 1 same(output().area.target, Rect(100, 50, 2560, 1440))");
+    session.run("output().scale = 1 same(output().area(), Rect(100, 50, 2560, 1440))");
     session.run("output().scale = 2");
-    session.run("same(output().area.target, Rect(100, 50, 640, 360))");
+    session.run("same(output().area(), Rect(100, 50, 640, 360))");
     session.run("same(output():usable_area(), Rect(100, 50, 640, 360))");
 }
 

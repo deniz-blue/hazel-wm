@@ -330,7 +330,7 @@ function Set:to_list() end
 ---@field weight integer? 1 to 1000; the default is 400
 
 ---@class Animated
----@field target AnimatableValue
+---@operator call: AnimatableValue
 ---@operator concat(any): string
 Animated = {}
 

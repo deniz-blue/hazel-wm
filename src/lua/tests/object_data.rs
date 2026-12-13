@@ -252,7 +252,7 @@ fn a_config_that_fails_to_load_leaves_carried_drawables_as_they_were() {
     fs::write(session.dir.join("main.lua"), broken).expect("main.lua");
     session.reload();
     session.server.hazel.compositor.lua_errors.borrow().report(Instant::now()).unwrap_err();
-    assert!(session.evaluate("return #wm.drawables:to_list() == 2 and wm.drawables[1] == wm.data.panel and wm.data.panel.width.target == 20").unwrap());
+    assert!(session.evaluate("return #wm.drawables:to_list() == 2 and wm.drawables[1] == wm.data.panel and wm.data.panel.width() == 20").unwrap());
 }
 
 #[test]

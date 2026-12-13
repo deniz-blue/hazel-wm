@@ -91,7 +91,7 @@ end
 
 local function output_of(window)
 	local size = window.size or { width = 0, height = 0 }
-	local center = window.box.position.target + Point(size.width / 2, size.height / 2)
+	local center = window.box.position() + Point(size.width / 2, size.height / 2)
 	return wm.outputs:under(center)[1] or wm.outputs[1]
 end
 
