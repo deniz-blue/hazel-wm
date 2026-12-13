@@ -18,7 +18,7 @@ use smithay::{
 use super::{
     align::{Align, CENTRE},
     elements::DrawableParentArea,
-    image::{ImageFit, fit_image},
+    image_fit::{ImageFit, fit_image},
     listing::ListedDrawable,
     placement::DrawablePlacement,
     plain_or_animated::PlainOrAnimated,

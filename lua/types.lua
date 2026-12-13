@@ -1334,6 +1334,7 @@ function DrawableText:on(event, callback) end
 ---@field path string
 ---@field fit ImageFit
 ---@field align AnimatedOr<Point>
+---@field current_color AnimatedOr<Color|string>
 ---@operator concat(any): string
 ---@overload fun(spec: DrawableImageSpec): DrawableImage
 DrawableImage = {}
@@ -1491,6 +1492,7 @@ function DrawableContainer:on(event, callback) end
 ---@field path string
 ---@field fit ImageFit?
 ---@field align AnimatedOr<Point>?
+---@field current_color AnimatedOr<Color|string>?
 
 ---@class DrawableWindowSpec
 ---@field left AnimatedOr<number>?

@@ -1,21 +1,43 @@
-use std::{cell::RefCell, fmt, fs::File, io::BufReader, path::Path};
+use std::{cell::RefCell, fmt};
 
 #[cfg(test)]
 use std::path::PathBuf;
 
 use smithay::{
-    backend::renderer::element::memory::MemoryRenderBuffer,
-    utils::{Logical, Point, Rectangle, Size},
+    backend::{allocator::Fourcc, renderer::element::memory::MemoryRenderBuffer},
+    utils::{Logical, Physical, Rectangle, Size, Transform},
 };
 
-use super::{align::offset_in_leftover, pixels::MAXIMUM_PIXELS};
+use super::{
+    pixels::{Color, MAXIMUM_PIXELS},
+    vector_image::{OPAQUE_BLACK, Rgba8, VectorImage},
+};
 
 pub struct DecodedImage {
     pub width: u32,
     pub height: u32,
-    pub premultiplied_bgra: Vec<u8>,
-    pub idle_render_buffers: RefCell<Vec<MemoryRenderBuffer>>,
+    pub content: ImageContent,
+    pub idle_render_buffers: RefCell<Vec<IdleRenderBuffer>>,
 }
+
+pub enum ImageContent {
+    Bitmap(Vec<u8>),
+    Vector(VectorImage),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ImageRendering {
+    pub width: u32,
+    pub height: u32,
+    pub current_color: Rgba8,
+}
+
+pub struct IdleRenderBuffer {
+    rendering: ImageRendering,
+    buffer: MemoryRenderBuffer,
+}
+
+const KEPT_IDLE_RENDER_BUFFERS: usize = 8;
 
 impl fmt::Debug for DecodedImage {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -24,78 +46,70 @@ impl fmt::Debug for DecodedImage {
 }
 
 impl DecodedImage {
+    pub fn bitmap(width: u32, height: u32, premultiplied_bgra: Vec<u8>) -> Self {
+        Self { width, height, content: ImageContent::Bitmap(premultiplied_bgra), idle_render_buffers: RefCell::default() }
+    }
+
+    pub fn vector(vector: VectorImage) -> Self {
+        Self { width: vector.width, height: vector.height, content: ImageContent::Vector(vector), idle_render_buffers: RefCell::default() }
+    }
+
     pub fn size(&self) -> Size<f64, Logical> {
         Size::from((f64::from(self.width), f64::from(self.height)))
     }
-}
 
-fn premultiplied(channel: u8, alpha: u8) -> u8 {
-    ((u32::from(channel) * u32::from(alpha) + 127) / 255) as u8
-}
-
-fn premultiplied_bgra_of(color_type: png::ColorType, pixels: &[u8]) -> Result<Vec<u8>, String> {
-    let bgra = |[r, g, b, a]: [u8; 4]| [premultiplied(b, a), premultiplied(g, a), premultiplied(r, a), a];
-    let converted: Vec<[u8; 4]> = match color_type {
-        png::ColorType::Rgba => pixels.as_chunks::<4>().0.iter().copied().map(bgra).collect(),
-        png::ColorType::Rgb => pixels.as_chunks::<3>().0.iter().map(|&[r, g, b]| bgra([r, g, b, 255])).collect(),
-        png::ColorType::GrayscaleAlpha => pixels.as_chunks::<2>().0.iter().map(|&[g, a]| bgra([g, g, g, a])).collect(),
-        png::ColorType::Grayscale => pixels.iter().map(|&g| bgra([g, g, g, 255])).collect(),
-        png::ColorType::Indexed => return Err("the PNG decoder left the palette unexpanded".to_owned()),
-    };
-    Ok(converted.into_flattened())
-}
-
-pub fn decode_png(path: &Path) -> Result<DecodedImage, String> {
-    let file = File::open(path).map_err(|error| format!("cannot open the image {}: {error}", path.display()))?;
-    let mut decoder = png::Decoder::new(BufReader::new(file));
-    decoder.set_transformations(png::Transformations::normalize_to_color8());
-    let unreadable = |error: png::DecodingError| format!("{} is not a readable PNG: {error}", path.display());
-    let mut reader = decoder.read_info().map_err(unreadable)?;
-    let (width, height) = (reader.info().width, reader.info().height);
-    if u64::from(width) * u64::from(height) > MAXIMUM_PIXELS {
-        return Err(format!("the image {} is {width}x{height}, more pixels than hazel draws", path.display()));
-    }
-    let mut buffer = vec![0; reader.output_buffer_size()];
-    let frame = reader.next_frame(&mut buffer).map_err(unreadable)?;
-    let premultiplied_bgra = premultiplied_bgra_of(frame.color_type, &buffer[..frame.buffer_size()]).map_err(|error| format!("{}: {error}", path.display()))?;
-    Ok(DecodedImage { width, height, premultiplied_bgra, idle_render_buffers: RefCell::default() })
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ImageFit {
-    #[default]
-    Stretch,
-    Contain,
-    Cover,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct FittedImage {
-    pub source: Rectangle<f64, Logical>,
-    pub destination: Rectangle<f64, Logical>,
-}
-
-pub fn fit_image(fit: ImageFit, image: Size<f64, Logical>, area: Rectangle<f64, Logical>, align: Point<f64, Logical>) -> FittedImage {
-    let whole = Rectangle::from_size(image);
-    if image.w <= 0.0 || image.h <= 0.0 || area.size.w <= 0.0 || area.size.h <= 0.0 {
-        return FittedImage { source: whole, destination: Rectangle::new(area.loc, Size::default()) };
-    }
-    let (across, down) = (area.size.w / image.w, area.size.h / image.h);
-    match fit {
-        ImageFit::Stretch => FittedImage { source: whole, destination: area },
-        ImageFit::Contain => {
-            let scale = across.min(down);
-            let size = Size::from((image.w * scale, image.h * scale));
-            let loc = area.loc + offset_in_leftover(align, Size::from((area.size.w - size.w, area.size.h - size.h)));
-            FittedImage { source: whole, destination: Rectangle::new(loc, size) }
-        }
-        ImageFit::Cover => {
-            let scale = across.max(down);
-            let shown = Size::from((area.size.w / scale, area.size.h / scale));
-            let loc = Point::from(((image.w - shown.w) / 2.0, (image.h - shown.h) / 2.0));
-            FittedImage { source: Rectangle::new(loc, shown), destination: area }
+    pub fn rendering_for_drawing(&self, wanted: ImageRendering) -> ImageRendering {
+        match self.content {
+            ImageContent::Bitmap(_) => ImageRendering { width: self.width, height: self.height, current_color: OPAQUE_BLACK },
+            ImageContent::Vector(_) => within_maximum_pixels(wanted),
         }
     }
+
+    pub fn take_render_buffer(&self, rendering: ImageRendering) -> MemoryRenderBuffer {
+        let mut idle = self.idle_render_buffers.borrow_mut();
+        if let Some(position) = idle.iter().rposition(|idle| idle.rendering == rendering) {
+            return idle.remove(position).buffer;
+        }
+        let size = (rendering.width as i32, rendering.height as i32);
+        let new_buffer = |pixels: &[u8]| MemoryRenderBuffer::from_slice(pixels, Fourcc::Argb8888, size, 1, Transform::Normal, None);
+        match &self.content {
+            ImageContent::Bitmap(pixels) => new_buffer(pixels),
+            ImageContent::Vector(vector) => new_buffer(&vector.premultiplied_bgra(rendering.width, rendering.height, rendering.current_color)),
+        }
+    }
+
+    pub fn return_render_buffer(&self, rendering: ImageRendering, buffer: MemoryRenderBuffer) {
+        let mut idle = self.idle_render_buffers.borrow_mut();
+        if idle.len() >= KEPT_IDLE_RENDER_BUFFERS {
+            idle.remove(0);
+        }
+        idle.push(IdleRenderBuffer { rendering, buffer });
+    }
+}
+
+fn within_maximum_pixels(wanted: ImageRendering) -> ImageRendering {
+    let (width, height) = (wanted.width.max(1), wanted.height.max(1));
+    let pixels = u64::from(width) * u64::from(height);
+    if pixels <= MAXIMUM_PIXELS {
+        return ImageRendering { width, height, ..wanted };
+    }
+    let shrink = (MAXIMUM_PIXELS as f64 / pixels as f64).sqrt();
+    let scaled_down = |length: u32| ((f64::from(length) * shrink).floor() as u32).max(1);
+    ImageRendering { width: scaled_down(width), height: scaled_down(height), ..wanted }
+}
+
+pub fn rendering_to_draw(image: Size<f64, Logical>, source: Rectangle<f64, Logical>, destination: Size<i32, Physical>, current_color: Color) -> ImageRendering {
+    let across = f64::from(destination.w) / source.size.w;
+    let down = f64::from(destination.h) / source.size.h;
+    let length = |natural: f64, per_natural: f64| (natural * per_natural).round().clamp(1.0, f64::from(u32::MAX)) as u32;
+    let byte = |channel: f32| (channel.clamp(0.0, 1.0) * 255.0).round() as u8;
+    ImageRendering { width: length(image.w, across), height: length(image.h, down), current_color: current_color.map(byte) }
+}
+
+#[cfg(test)]
+pub fn bitmap_pixels(image: &DecodedImage) -> &[u8] {
+    let ImageContent::Bitmap(pixels) = &image.content else { panic!("not a bitmap image") };
+    pixels
 }
 
 #[cfg(test)]
@@ -107,73 +121,46 @@ pub fn empty_test_dir(name: &str) -> PathBuf {
 }
 
 #[cfg(test)]
-pub fn write_test_png(path: &Path, width: u32, height: u32, color_type: png::ColorType, pixels: &[u8]) {
-    let mut encoder = png::Encoder::new(std::io::BufWriter::new(File::create(path).unwrap()), width, height);
-    encoder.set_color(color_type);
-    encoder.set_depth(png::BitDepth::Eight);
-    encoder.write_header().unwrap().write_image_data(pixels).unwrap();
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
-    use crate::drawing::align::CENTRE;
 
-    fn area(x: f64, y: f64, w: f64, h: f64) -> Rectangle<f64, Logical> {
-        Rectangle::new(Point::from((x, y)), Size::from((w, h)))
+    fn rect(x: f64, y: f64, w: f64, h: f64) -> Rectangle<f64, Logical> {
+        Rectangle::new((x, y).into(), (w, h).into())
     }
 
     #[test]
-    fn stretch_fills_the_area_with_the_whole_image() {
-        let fitted = fit_image(ImageFit::Stretch, Size::from((200.0, 100.0)), area(10.0, 20.0, 50.0, 50.0), CENTRE);
-        assert_eq!(fitted, FittedImage { source: area(0.0, 0.0, 200.0, 100.0), destination: area(10.0, 20.0, 50.0, 50.0) });
+    fn the_rendering_is_the_drawn_size_in_physical_pixels() {
+        let whole = rect(0.0, 0.0, 24.0, 24.0);
+        let rendering = rendering_to_draw(Size::from((24.0, 24.0)), whole, Size::from((64, 48)), [1.0, 0.0, 0.5, 1.0]);
+        assert_eq!(rendering, ImageRendering { width: 64, height: 48, current_color: [255, 0, 128, 255] });
     }
 
     #[test]
-    fn contain_shows_the_whole_image_centred_inside_the_area() {
-        let fitted = fit_image(ImageFit::Contain, Size::from((200.0, 100.0)), area(10.0, 20.0, 100.0, 100.0), CENTRE);
-        assert_eq!(fitted, FittedImage { source: area(0.0, 0.0, 200.0, 100.0), destination: area(10.0, 45.0, 100.0, 50.0) });
+    fn a_cropped_source_is_rendered_whole_at_the_scale_it_is_shown() {
+        let half = rect(0.0, 0.0, 12.0, 24.0);
+        let rendering = rendering_to_draw(Size::from((24.0, 24.0)), half, Size::from((48, 48)), [0.0; 4]);
+        assert_eq!((rendering.width, rendering.height), (96, 48));
     }
 
     #[test]
-    fn contain_sits_where_the_align_says_in_the_leftover_space() {
-        let sit = |x, y| fit_image(ImageFit::Contain, Size::from((200.0, 100.0)), area(10.0, 20.0, 100.0, 100.0), Point::from((x, y))).destination;
-        assert_eq!(sit(0.0, 0.0), area(10.0, 20.0, 100.0, 50.0));
-        assert_eq!(sit(1.0, 1.0), area(10.0, 70.0, 100.0, 50.0));
+    fn a_vector_is_never_rendered_over_the_pixel_limit_or_below_one_pixel() {
+        let vector = DecodedImage::vector(VectorImage::read(&svg_in_test_dir("limit")).unwrap());
+        let huge = vector.rendering_for_drawing(ImageRendering { width: 100_000, height: 50_000, current_color: OPAQUE_BLACK });
+        assert!(u64::from(huge.width) * u64::from(huge.height) <= MAXIMUM_PIXELS);
+        assert_eq!(huge.width, huge.height * 2);
+        assert_eq!(vector.rendering_for_drawing(ImageRendering { width: 0, height: 0, current_color: OPAQUE_BLACK }).width, 1);
     }
 
     #[test]
-    fn cover_fills_the_area_with_the_centre_of_the_image() {
-        let fitted = fit_image(ImageFit::Cover, Size::from((200.0, 100.0)), area(10.0, 20.0, 100.0, 100.0), CENTRE);
-        assert_eq!(fitted, FittedImage { source: area(50.0, 0.0, 100.0, 100.0), destination: area(10.0, 20.0, 100.0, 100.0) });
+    fn a_bitmap_is_always_drawn_at_its_own_size() {
+        let bitmap = DecodedImage::bitmap(3, 2, vec![0; 24]);
+        let rendering = bitmap.rendering_for_drawing(ImageRendering { width: 90, height: 90, current_color: [9; 4] });
+        assert_eq!(rendering, ImageRendering { width: 3, height: 2, current_color: OPAQUE_BLACK });
     }
 
-    #[test]
-    fn an_empty_area_draws_nothing() {
-        for fit in [ImageFit::Stretch, ImageFit::Contain, ImageFit::Cover] {
-            assert!(fit_image(fit, Size::from((20.0, 10.0)), area(0.0, 0.0, 0.0, 30.0), CENTRE).destination.is_empty());
-        }
-    }
-
-    #[test]
-    fn pixels_come_out_premultiplied_in_bgra_order() {
-        let path = empty_test_dir("bgra").join("two.png");
-        write_test_png(&path, 2, 1, png::ColorType::Rgba, &[255, 0, 0, 255, 0, 255, 0, 128]);
-        let image = decode_png(&path).unwrap();
-        assert_eq!((image.width, image.height), (2, 1));
-        assert_eq!(image.premultiplied_bgra, [0, 0, 255, 255, 0, 128, 0, 128]);
-        write_test_png(&path, 1, 1, png::ColorType::Grayscale, &[40]);
-        assert_eq!(decode_png(&path).unwrap().premultiplied_bgra, [40, 40, 40, 255]);
-    }
-
-    #[test]
-    fn missing_and_broken_files_name_the_path() {
-        let dir = empty_test_dir("missing");
-        let missing = dir.join("missing.png");
-        assert!(decode_png(&missing).unwrap_err().contains(&*missing.to_string_lossy()));
-        let broken = dir.join("broken.png");
-        std::fs::write(&broken, b"not a png").unwrap();
-        let error = decode_png(&broken).unwrap_err();
-        assert!(error.contains(&*broken.to_string_lossy()) && error.contains("not a readable PNG"), "{error}");
+    fn svg_in_test_dir(name: &str) -> PathBuf {
+        let path = empty_test_dir(name).join("shape.svg");
+        std::fs::write(&path, r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>"#).unwrap();
+        path
     }
 }

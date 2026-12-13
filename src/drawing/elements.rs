@@ -12,7 +12,8 @@ use smithay::{
 use super::{
     align::offset_in_leftover,
     drawable::{Drawable, DrawableParent},
-    image::fit_image,
+    image::rendering_to_draw,
+    image_fit::fit_image,
     listing::ListedDrawable,
 };
 use crate::{
@@ -162,8 +163,9 @@ impl HazelCompositor {
                     return vec![];
                 }
                 let size = Size::from((fitted.destination.size.w.round() as i32, fitted.destination.size.h.round() as i32));
+                let wanted = rendering_to_draw(image.image.size(), fitted.source, destination.size, image.current_color.value_at(now_ms));
                 let elements: Vec<HazelElement<R>> =
-                    prepared.image(&image.image).element(renderer, destination.loc, fitted.source, size, parent.alpha).into_iter().collect();
+                    prepared.image(&image.image, wanted).element(renderer, destination.loc, fitted.source, size, parent.alpha).into_iter().collect();
                 cropped(elements, parent.scale, physical_clip)
             }
             Drawable::Window(picture) => self.window_picture_elements(renderer, picture, listed, area, physical_clip, parent),

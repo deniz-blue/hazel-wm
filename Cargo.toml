@@ -19,6 +19,7 @@ tracing = "0.1.44"
 smithay-drm-extras = { version = "0.1.0", default-features = false }
 piaf = "=0.8.0"
 png = "0.17"
+resvg = { version = "0.49", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }
 cosmic-text = "0.17"
 xcursor = "0.3"
 rustix = { version = "1.1.4", features = ["process", "fs", "stdio"] }

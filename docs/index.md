@@ -19,7 +19,7 @@ features:
   - title: Animated properties
     details: Window positions, sizes, opacity and drawables take springs and tweens that carry on smoothly when interrupted.
   - title: Drawing
-    details: Rectangles, text, PNG images and live pictures of windows, on an output, on a window or across the desktop.
+    details: Rectangles, text, PNG and SVG images and live pictures of windows, on an output, on a window or across the desktop.
   - title: A socket into Lua
     details: hazel eval and hazel repl run Lua inside the running compositor.
 ---

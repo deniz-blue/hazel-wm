@@ -3,10 +3,7 @@ use std::{path::PathBuf, rc::Rc};
 use mlua::Value;
 
 use crate::{
-    drawing::{
-        image::{DecodedImage, ImageFit},
-        image_cache::ImageCache,
-    },
+    drawing::{image::DecodedImage, image_cache::ImageCache, image_fit::ImageFit},
     lua::compositor_dir::compositor_dir,
     window::lua::Window as LuaWindow,
 };
@@ -16,7 +13,7 @@ pub const IMAGE_FITS: [(&str, ImageFit); 3] = [("stretch", ImageFit::Stretch), (
 pub fn image_path(value: &Value) -> mlua::Result<String> {
     match value {
         Value::String(path) => Ok(path.to_str()?.to_owned()),
-        Value::Nil => Err(mlua::Error::external("an image drawable needs a path to a PNG file")),
+        Value::Nil => Err(mlua::Error::external("an image drawable needs a path to a PNG or SVG file")),
         other => Err(mlua::Error::external(format!("path takes a string, got a {}", other.type_name()))),
     }
 }

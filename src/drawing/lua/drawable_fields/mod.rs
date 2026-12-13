@@ -62,7 +62,8 @@ pub const RECT_FIELDS: [DrawableField; 4] = [
 ];
 pub const TEXT_FIELDS: [DrawableField; 5] =
     [field("text", "string"), field("font", "Font"), field("color", "AnimatedOr<Color|string>"), field("wrap", "boolean"), field("align", "AnimatedOr<Point>")];
-pub const IMAGE_FIELDS: [DrawableField; 3] = [field("path", "string"), field("fit", "ImageFit"), field("align", "AnimatedOr<Point>")];
+pub const IMAGE_FIELDS: [DrawableField; 4] =
+    [field("path", "string"), field("fit", "ImageFit"), field("align", "AnimatedOr<Point>"), field("current_color", "AnimatedOr<Color|string>")];
 pub const WINDOW_FIELDS: [DrawableField; 4] =
     [field("window", "Window?"), field("popups", "boolean"), field("fit", "ImageFit"), field("align", "AnimatedOr<Point>")];
 pub const CONTAINER_FIELDS: [DrawableField; 6] = [
@@ -120,6 +121,7 @@ pub fn set_field(drawable: &mut Drawable, name: &str, value: &Value, now_ms: f64
         ("wrap", Drawable::Text(text)) => text.wrap = boolean(value, name)?,
         ("align", Drawable::Text(text)) => text.align = point_or_animated(Some(&text.align), value, name, now_ms)?,
         ("align", Drawable::Image(image)) => image.align = point_or_animated(Some(&image.align), value, name, now_ms)?,
+        ("current_color", Drawable::Image(image)) => image.current_color = colour_or_animated(Some(&image.current_color), value, name, now_ms)?,
         ("align", Drawable::Window(picture)) => picture.align = point_or_animated(Some(&picture.align), value, name, now_ms)?,
         ("drawables", Drawable::Container(_)) => {}
         ("flow", Drawable::Container(container)) => {
@@ -172,6 +174,7 @@ pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Val
         ("wrap", Drawable::Text(text)) => text.wrap.into_lua(lua),
         ("align", Drawable::Text(text)) => animated(lua, &text.align),
         ("align", Drawable::Image(image)) => animated(lua, &image.align),
+        ("current_color", Drawable::Image(image)) => LuaAnimated(image.current_color.animation()).into_lua(lua),
         ("align", Drawable::Window(picture)) => animated(lua, &picture.align),
         ("flow", Drawable::Container(container)) => container.flow.and_then(|flow| name_of(&FLOWS, flow)).into_lua(lua),
         ("gap", Drawable::Container(container)) => animated(lua, &container.gap),

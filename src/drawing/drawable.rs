@@ -6,7 +6,8 @@ use super::{
     align::{Align, CENTRE},
     container::DrawableContainer,
     drawable_text::DrawableText,
-    image::{DecodedImage, ImageFit},
+    image::DecodedImage,
+    image_fit::ImageFit,
     pixels::Color,
     placement::{DrawablePlacement, MAXIMUM_SIZE},
     plain_or_animated::PlainOrAnimated,
@@ -101,11 +102,19 @@ pub struct DrawableImage {
     pub image: Rc<DecodedImage>,
     pub fit: ImageFit,
     pub align: Align,
+    pub current_color: PlainOrAnimated<Color>,
 }
 
 impl DrawableImage {
     pub fn new(path: String, image: Rc<DecodedImage>) -> Self {
-        Self { placement: DrawablePlacement::default(), path, image, fit: ImageFit::Stretch, align: PlainOrAnimated::Plain(CENTRE) }
+        Self {
+            placement: DrawablePlacement::default(),
+            path,
+            image,
+            fit: ImageFit::Stretch,
+            align: PlainOrAnimated::Plain(CENTRE),
+            current_color: PlainOrAnimated::Plain([0.0, 0.0, 0.0, 1.0]),
+        }
     }
 }
 
@@ -167,7 +176,7 @@ impl Drawable {
         let content = match self {
             Self::Rect(rect) => rect.settled(now_ms),
             Self::Text(text) => text.color.settled(now_ms) && text.align.settled(now_ms),
-            Self::Image(image) => image.align.settled(now_ms),
+            Self::Image(image) => image.align.settled(now_ms) && image.current_color.settled(now_ms),
             Self::Window(picture) => picture.align.settled(now_ms),
             Self::Container(container) => container.settled(now_ms),
         };

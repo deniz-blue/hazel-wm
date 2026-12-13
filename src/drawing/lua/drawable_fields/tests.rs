@@ -104,7 +104,7 @@ fn nil_or_false_clears_an_anchor_and_the_color() {
 
 #[test]
 fn an_image_loads_its_path_and_reads_back_its_fit() {
-    use crate::drawing::image::{empty_test_dir, write_test_png};
+    use crate::drawing::{image::empty_test_dir, png_image::write_test_png};
     let lua = Lua::new();
     let path = empty_test_dir("fields").join("dot.png");
     write_test_png(&path, 2, 3, png::ColorType::Rgb, &[0; 18]);
@@ -120,6 +120,31 @@ fn an_image_loads_its_path_and_reads_back_its_fit() {
 }
 
 #[test]
+fn an_svg_image_takes_a_current_color_and_defaults_to_opaque_black() {
+    use crate::drawing::{image::empty_test_dir, png_image::write_test_png};
+    let lua = Lua::new();
+    let dir = empty_test_dir("fields-svg");
+    let svg = dir.join("shape.svg");
+    std::fs::write(&svg, r#"<svg xmlns="http://www.w3.org/2000/svg" width="6" height="4"><rect width="6" height="4" fill="currentColor"/></svg>"#).unwrap();
+    let mut images = ImageCache::default();
+    let image = load_image(&svg.to_string_lossy(), &mut images).unwrap();
+    let mut drawable = Drawable::Image(DrawableImage::new(svg.to_string_lossy().into_owned(), image));
+    let Drawable::Image(shown) = &drawable else { unreachable!() };
+    assert_eq!((shown.image.width, shown.image.height, shown.current_color.value_at(0.0)), (6, 4, [0.0, 0.0, 0.0, 1.0]));
+    let color = Value::String(lua.create_string("#ff8000").unwrap());
+    set_field(&mut drawable, "current_color", &color, 0.0, &mut images).unwrap();
+    let Drawable::Image(shown) = &drawable else { unreachable!() };
+    assert_eq!(shown.current_color.value_at(0.0), [1.0, 128.0 / 255.0, 0.0, 1.0]);
+    assert!(get_field(&lua, &drawable, "current_color").is_ok());
+    let png = dir.join("dot.png");
+    write_test_png(&png, 1, 1, png::ColorType::Rgb, &[0; 3]);
+    let path = Value::String(lua.create_string(png.to_string_lossy().as_ref()).unwrap());
+    set_field(&mut drawable, "path", &path, 0.0, &mut images).unwrap();
+    let Drawable::Image(shown) = &drawable else { unreachable!() };
+    assert_eq!(shown.current_color.value_at(0.0), [1.0, 128.0 / 255.0, 0.0, 1.0]);
+}
+
+#[test]
 fn an_image_refuses_a_missing_file_naming_it_and_an_unknown_fit() {
     let lua = Lua::new();
     let mut images = ImageCache::default();
@@ -127,7 +152,7 @@ fn an_image_refuses_a_missing_file_naming_it_and_an_unknown_fit() {
     assert!(error.contains("/nonexistent/hazel/picture.png"), "{error}");
     assert!(image_path(&Value::Nil).unwrap_err().to_string().contains("needs a path"));
     let path = crate::drawing::image::empty_test_dir("fit").join("dot.png");
-    crate::drawing::image::write_test_png(&path, 1, 1, png::ColorType::Rgb, &[0; 3]);
+    crate::drawing::png_image::write_test_png(&path, 1, 1, png::ColorType::Rgb, &[0; 3]);
     let image = load_image(&path.to_string_lossy(), &mut images).unwrap();
     let mut drawable = Drawable::Image(DrawableImage::new(path.to_string_lossy().into_owned(), image));
     let fit = Value::String(lua.create_string("fill").unwrap());

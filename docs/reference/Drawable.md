@@ -1,6 +1,6 @@
 # Class `Drawable` <Badge type="tip" text="storable in data" />
 
-Something Hazel draws for the config: a rectangle, text, a PNG image, a live picture of a window, or a container of other drawables.
+Something Hazel draws for the config: a rectangle, text, a PNG or SVG image, a live picture of a window, or a container of other drawables.
 
 Subclasses: [`DrawableRect`](./DrawableRect), [`DrawableText`](./DrawableText), [`DrawableImage`](./DrawableImage), [`DrawableWindow`](./DrawableWindow), [`DrawableContainer`](./DrawableContainer)
 
@@ -62,9 +62,9 @@ Text on one line, or several with `wrap`. See [`DrawableText`](./DrawableText).
 
 ### `DrawableImage(spec: table) -> DrawableImage` {#image}
 
-A PNG file. See [`DrawableImage`](./DrawableImage).
+A PNG or SVG file. See [`DrawableImage`](./DrawableImage).
 
-**Errors** without `spec.path`, and when the file is missing or isn't a readable PNG.
+**Errors** without `spec.path`, and when the file is missing or isn't a readable PNG or SVG.
 
 ### `DrawableWindow(spec: table) -> DrawableWindow` {#window}
 
@@ -101,7 +101,7 @@ A drawable is placed inside its parent's box like CSS absolute positioning. Each
 - `left` and `right`: stretched between the two edges.
 - `left` and `width`, or `right` and `width`: that wide, pinned to that side.
 - `width` alone: at the left edge.
-- `left` or `right` alone, or neither: the drawable's own width. That is 0 for a rect, the PNG's width for an image, the window's width for a window picture and the text's width for text.
+- `left` or `right` alone, or neither: the drawable's own width. That is 0 for a rect, the image's width for an image, the window's width for a window picture and the text's width for text.
 
 `top`, `bottom` and `height` work the same way down. Every kind has all six.
 

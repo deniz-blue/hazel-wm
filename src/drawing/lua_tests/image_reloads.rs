@@ -9,8 +9,10 @@ use smithay::utils::Size;
 
 use crate::drawing::{
     drawable::{Drawable, DrawableParent},
-    image::{DecodedImage, write_test_png},
+    image::{DecodedImage, ImageRendering},
     listing::ListedDrawable,
+    png_image::write_test_png,
+    vector_image::OPAQUE_BLACK,
 };
 use crate::lua::tests::session::Session;
 
@@ -38,7 +40,8 @@ fn shown_image(session: &Session) -> Rc<DecodedImage> {
 
 fn draw_once(session: &Session) {
     let image = shown_image(session);
-    first_on_desktop(session).prepared.borrow_mut().image(&image);
+    let natural = ImageRendering { width: image.width, height: image.height, current_color: OPAQUE_BLACK };
+    first_on_desktop(session).prepared.borrow_mut().image(&image, natural);
 }
 
 #[test]

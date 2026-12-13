@@ -6,7 +6,7 @@ use std::{
     time::SystemTime,
 };
 
-use super::image::{DecodedImage, decode_png};
+use super::{image::DecodedImage, png_image::decode_png, vector_image::VectorImage};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct FileVersion {
@@ -20,6 +20,13 @@ impl FileVersion {
         let metadata = fs::metadata(path).map_err(unreadable)?;
         Ok(Self { modified: metadata.modified().map_err(unreadable)?, length: metadata.len() })
     }
+}
+
+fn decode_image(path: &Path) -> Result<DecodedImage, String> {
+    if path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("svg")) {
+        return VectorImage::read(path).map(DecodedImage::vector);
+    }
+    decode_png(path)
 }
 
 struct CachedImage {
@@ -38,7 +45,7 @@ impl ImageCache {
         if let Some(cached) = self.cached.get(path).filter(|cached| cached.file_version == file_version) {
             return Ok(cached.image.clone());
         }
-        let image = Rc::new(decode_png(path)?);
+        let image = Rc::new(decode_image(path)?);
         self.cached.insert(path.to_owned(), CachedImage { file_version, image: image.clone() });
         Ok(image)
     }
@@ -59,7 +66,7 @@ mod tests {
     use std::{fs::File, time::Duration};
 
     use super::*;
-    use crate::drawing::image::{empty_test_dir, write_test_png};
+    use crate::drawing::{image::empty_test_dir, png_image::write_test_png};
 
     fn set_modified(path: &Path, seconds: u64) {
         File::options().write(true).open(path).unwrap().set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds)).unwrap();
@@ -114,5 +121,29 @@ mod tests {
         cache.drop_images_held_only_by_the_cache();
         assert!(unheld.upgrade().is_none());
         assert!(Rc::ptr_eq(&held, &cache.load(&held_path).unwrap()));
+    }
+
+    fn svg_modified_at(path: &Path, width: u32, seconds: u64) {
+        fs::write(path, format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="1"/>"#)).unwrap();
+        set_modified(path, seconds);
+    }
+
+    #[test]
+    fn an_svg_is_parsed_once_per_file_version_and_keeps_its_own_size() {
+        let path = empty_test_dir("cache-svg").join("shape.svg");
+        svg_modified_at(&path, 7, 1000);
+        let mut cache = ImageCache::default();
+        let first = cache.load(&path).unwrap();
+        assert_eq!((first.width, first.height), (7, 1));
+        assert!(Rc::ptr_eq(&first, &cache.load(&path).unwrap()));
+        svg_modified_at(&path, 9, 2000);
+        assert_eq!(cache.load(&path).unwrap().width, 9);
+    }
+
+    #[test]
+    fn an_svg_is_told_by_its_extension_and_a_png_named_svg_is_an_svg_error() {
+        let path = empty_test_dir("cache-svg-extension").join("dot.SVG");
+        png_modified_at(&path, 1, 1000);
+        assert!(ImageCache::default().load(&path).unwrap_err().contains("not a readable SVG"));
     }
 }
