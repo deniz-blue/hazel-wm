@@ -1,6 +1,6 @@
 # Class `DrawableList`
 
-The drawables drawn against one window, output, cursor or the desktop. A list holds any kind of [Drawable](./Drawable).
+The drawables drawn against one window, output, cursor, the desktop or [container](./DrawableContainer). A list holds any kind of [Drawable](./Drawable).
 
 Implements: <ReferenceIcon page="ReadonlyList" /> [`ReadonlyList<Drawable>`](./ReadonlyList)
 
@@ -11,8 +11,11 @@ What each list's drawables are placed against:
 - `wm.drawables`: a box of size 0 at 0,0 in global coordinates, the ones windows have. Drawn on every output they overlap.
 - [`cursor.drawables`](./Cursor#drawables): a box of size 0 at the pointer's hotspot. Drawn on every output they reach, in front of everything including the cursor image.
 
+- [`container.drawables`](./DrawableContainer#drawables): the container's box, with its [`flow`](./DrawableContainer#flow) laying out the children that set no anchor.
+
 In the two boxes of size 0, `right` and `bottom` measure from the point, so `right = 0, width = 40` ends at the point.
 
+- A container is in one list at a time. Its children are in its own list, and can be in others too.
 - Removing from a list while looping over it with `ipairs` skips items. Loop over [`drawables:to_list()`](./ReadonlyList#to_list) for that.
 - A window's list goes when the window does, after its close animation. An output's list goes with the output.
 - A reload empties every list for the new config to fill, except for [drawables kept in data](./Drawable#reloading), which stay where they were. If the new config fails to load, the old lists come back.

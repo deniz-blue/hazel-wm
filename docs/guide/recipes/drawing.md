@@ -1,6 +1,6 @@
 # Drawing
 
-Hazel draws rectangles, text and PNG images for the config. They are called [drawables](/reference/Drawable), and each one is placed against a window, an output, the cursor or the desktop, much like CSS absolute positioning: `left`, `right`, `top`, `bottom`, `width` and `height`, with negative values reaching outside.
+Hazel draws rectangles, text, PNG images and window pictures for the config. They are called [drawables](/reference/Drawable), and each one is placed against a window, an output, the cursor or the desktop, much like CSS absolute positioning: `left`, `right`, `top`, `bottom`, `width` and `height`, with negative values reaching outside.
 
 All of these build on [your first config](../first-config).
 
@@ -69,7 +69,7 @@ The time in the top-right corner of every output. The timer checks it every seco
 ```lua
 local function new_clock()
 	return DrawableText({
-		right = 16, width = 200, top = 10, align_x = "right",
+		right = 16, width = 200, top = 10, align = Point(1, 0),
 		text = os.date("%H:%M"), font = { family = "monospace", size = 15 }, color = "#eceff4",
 	})
 end
@@ -134,6 +134,40 @@ wm:on("workspace_changed", light_dots)
 
 The dots are kept in `output.data` like the clock. They are centred when the output is added, so after changing an output's scale or mode, the next reload centres them again.
 
+## A clickable menu
+
+A column of rows at the top left of every output. Each row lights up under the pointer, and a click on it logs its name. The background and the rows are children of one container, so the rows stack by themselves and the background follows their size.
+
+```lua
+local function new_menu(names)
+	local background = DrawableRect({ inset = Insets(0), z = -1, radius = 8, color = "#2e3440" })
+	local menu = DrawableContainer({
+		left = 16, top = 16, width = 160,
+		flow = "column", gap = 2, padding = Insets(6),
+		drawables = { background },
+	})
+	for _, name in ipairs(names) do
+		local row = DrawableText({ text = name, height = 24, color = "#eceff4", font = { size = 14 } })
+		row:on("pointer_enter", function() row.color = Animated.tween("#88c0d0", 100) end)
+		row:on("pointer_leave", function() row.color = Animated.tween("#eceff4", 100) end)
+		row:on("pointer_button", function(event)
+			if event.pressed and event.button == Button.Left then
+				event:prevent_default()
+				print("picked " .. name)
+			end
+		end)
+		menu.drawables:add(row)
+	end
+	return menu
+end
+
+wm.outputs:on("added", function(output)
+	output.drawables:add(new_menu({ "terminal", "browser", "files" }))
+end)
+```
+
+`prevent_default` keeps the click from the window under the menu. Setting `child_spring = {}` on the container makes rows added or removed later grow in and shrink out. See [DrawableContainer](/reference/DrawableContainer).
+
 ## All of them
 
 ```lua
@@ -178,7 +212,7 @@ end)
 
 local function new_clock()
 	return DrawableText({
-		right = 16, width = 200, top = 10, align_x = "right",
+		right = 16, width = 200, top = 10, align = Point(1, 0),
 		text = os.date("%H:%M"), font = { family = "monospace", size = 15 }, color = "#eceff4",
 	})
 end

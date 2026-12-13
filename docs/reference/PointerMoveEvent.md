@@ -1,6 +1,6 @@
 # Class `PointerMoveEvent`
 
-A pointer movement, from a device or from assigning [`pointer.position`](./Pointer#position), passed to [`pointer_move`](./Input#pointer_move) handlers before the app under the pointer sees it.
+A pointer movement, from a device or from assigning [`pointer.position`](./Pointer#position), passed to [`pointer_move`](./Input#pointer_move) handlers before the app under the pointer sees it. [Drawables](./Drawable#on) get it too, as `pointer_enter`, `pointer_leave` and `pointer_move`.
 
 A glow in the top-left corner while the pointer is near it, the start of a hot corner:
 

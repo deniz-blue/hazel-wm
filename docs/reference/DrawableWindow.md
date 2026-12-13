@@ -40,5 +40,12 @@ How the picture fills its box.
 
 - Default: `"stretch"`.
 - `"stretch"`: the whole window, squeezed to the box.
-- `"contain"`: the whole window as large as fits, centred.
-- `"cover"`: fills the box, cropping the window's centre to it.
+- `"contain"`: the whole window as large as fits, placed by [`align`](#align).
+- `"cover"`: fills the box, cropping the window to it. [`align`](#align) picks which part stays.
+
+### `drawable.align: Point | Animated` {#align}
+
+Where the picture sits in its box when `fit` leaves room, or which part stays when it crops: `Point(0, 0)` is the top left, `Point(1, 1)` the bottom right.
+
+- Default: `Point(0.5, 0.5)`, the middle.
+- Reads back as an [Animated](./Animated) of a [Point](./Point).

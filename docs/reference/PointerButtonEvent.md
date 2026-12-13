@@ -1,6 +1,6 @@
 # Class `PointerButtonEvent`
 
-A button press or release, from a device or from [`pointer:press`](./Pointer#press). [`pointer_button`](./Input#pointer_button) handlers get it before the app under the pointer and can stop it.
+A button press or release, from a device or from [`pointer:press`](./Pointer#press). [`pointer_button`](./Input#pointer_button) handlers get it before the app under the pointer and can stop it. [Drawables](./Drawable#on) get it first, as `pointer_button`.
 
 A right click on a window with Super held, kept from the app:
 

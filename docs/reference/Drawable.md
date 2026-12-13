@@ -1,8 +1,8 @@
 # Class `Drawable` <Badge type="tip" text="storable in data" />
 
-Something Hazel draws for the config: a rectangle, text, a PNG image or a live picture of a window.
+Something Hazel draws for the config: a rectangle, text, a PNG image, a live picture of a window, or a container of other drawables.
 
-Subclasses: [`DrawableRect`](./DrawableRect), [`DrawableText`](./DrawableText), [`DrawableImage`](./DrawableImage), [`DrawableWindow`](./DrawableWindow)
+Subclasses: [`DrawableRect`](./DrawableRect), [`DrawableText`](./DrawableText), [`DrawableImage`](./DrawableImage), [`DrawableWindow`](./DrawableWindow), [`DrawableContainer`](./DrawableContainer)
 
 Making a drawable draws nothing. It is drawn in every [DrawableList](./DrawableList) it is in, placed against that list's window, output, cursor or the desktop. One drawable can be in several lists. A change to it shows in all of them.
 
@@ -72,6 +72,10 @@ A live picture of a window. See [`DrawableWindow`](./DrawableWindow).
 
 **Errors** without `spec.window`.
 
+### `DrawableContainer(spec: table?) -> DrawableContainer` {#container}
+
+A box that holds other drawables and can lay them out in a row or column. See [`DrawableContainer`](./DrawableContainer).
+
 ### Shorthands {#shorthands}
 
 A spec can also give its box in one go. These spread into the edge fields, and only work in a spec:
@@ -109,6 +113,7 @@ The parent's box is:
 - in [`output.drawables`](./Output#drawables), the whole output.
 - in `wm.drawables`, a box of size 0 at 0,0 in global coordinates. `right` and `bottom` measure from that point, so `right = 0` ends the drawable at x 0.
 - in [`cursor.drawables`](./Cursor#drawables), a box of size 0 at the pointer's hotspot, measured the same way.
+- in a [`DrawableContainer`](./DrawableContainer), the container's box. With a [`flow`](./DrawableContainer#flow), a child that sets nothing on an axis is laid out in the flow instead of anchored.
 
 ```lua
 local underline = DrawableRect({ left = 0, right = 0, bottom = -3, height = 2, color = "#88c0d0" })
@@ -123,7 +128,7 @@ underline.width = Animated.spring(120)
 
 **Errors** for a value outside a field's limits, and for a field the drawable's kind doesn't have.
 
-### `drawable.kind: "rect" | "text" | "image" | "window"` <Badge type="info" text="read only" /> {#kind}
+### `drawable.kind: "rect" | "text" | "image" | "window" | "container"` <Badge type="info" text="read only" /> {#kind}
 
 Which class made it. To change kind, make a new drawable.
 
@@ -165,7 +170,7 @@ Distance in from the parent's bottom edge.
 
 ### `drawable.height: number | Animated | nil` {#height}
 
-The drawable's height. On text it is the box [`align_y`](./DrawableText#align_y) places the lines in.
+The drawable's height. On text it is the box [`align`](./DrawableText#align) places the lines in.
 
 - Default: nil, the drawable's own height.
 - 0 to 16384.
@@ -194,7 +199,16 @@ Use `"overlay"` to cover fullscreen windows too, and `"background"` for a wallpa
 Whether the drawable is drawn.
 
 - Default: true.
-- A hidden drawable stays in its lists.
+- A hidden drawable stays in its lists. It gets no pointer events.
+- In a flowing [container](./DrawableContainer) it takes no room, and with a [`child_spring`](./DrawableContainer#child_spring) it shrinks out or grows back.
+
+### `drawable.drawn_rect: Rect?` <Badge type="info" text="read only" /> {#drawn_rect}
+
+Where the drawable was last drawn, in global coordinates.
+
+- nil before its first draw.
+- In several lists, the most recent copy.
+- Where it is placed in layout, whatever a clip cuts off.
 
 ## Methods
 
@@ -215,6 +229,38 @@ wm.input:on("pointer_button", function(event)
 	if close_button:contains(event.pointer.position:now()) then
 		event:prevent_default()
 		window:close()
+	end
+end)
+```
+
+### `drawable:on(event: string, handler: function) -> nil` {#on}
+
+Calls `handler(event, drawable)` for pointer events on this drawable. The events are:
+
+- `"pointer_enter"` and `"pointer_leave"`, as a [PointerMoveEvent](./PointerMoveEvent), when the pointer comes into or leaves the drawable's [`drawn_rect`](#drawn_rect). They also fire when the drawable moves, appears or goes under a pointer that is not moving.
+- `"pointer_move"`, as a PointerMoveEvent, for each move while the pointer is inside.
+- `"pointer_button"`, a [PointerButtonEvent](./PointerButtonEvent).
+- `"pointer_scroll"`, a [PointerScrollEvent](./PointerScrollEvent).
+
+The events have the same fields as the ones [`wm.input`](./Input) gets. Drawable handlers run first, then the [`wm.input`](./Input) ones, which run whatever the drawables did.
+
+- Drawables are tried front to back, in the order they are drawn. A drawable behind a window or layer surface under the pointer is not reached.
+- [`event:prevent_default()`](./PointerButtonEvent#prevent_default) stops the event from reaching the drawables behind and the app under the pointer. On `pointer_move` it also keeps the pointer where it was, the same as in a global handler.
+- A button press keeps `pointer_move` and the release coming to the drawable that got the press, wherever the pointer goes, until the release.
+- A drawable in several lists gets each event once.
+- A hidden drawable gets nothing. For text, the area is the box the text sits in.
+
+**Errors** for an event name that isn't one of these.
+
+```lua
+local button = DrawableRect({ right = 16, bottom = 16, width = 120, height = 36, radius = 8, color = "#3b4252" })
+output.drawables:add(button)
+button:on("pointer_enter", function() button.color = Animated.tween("#4c566a", 120) end)
+button:on("pointer_leave", function() button.color = Animated.tween("#3b4252", 120) end)
+button:on("pointer_button", function(event)
+	if event.pressed and event.button == Button.Left then
+		event:prevent_default()
+		print("clicked")
 	end
 end)
 ```

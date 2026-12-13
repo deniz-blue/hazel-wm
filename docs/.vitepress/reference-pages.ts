@@ -6,7 +6,7 @@ export const referenceGroups: [string, string[]][] = [
 	['Windows', ['WindowList', 'Window', 'WindowBox', 'WindowStates', 'WindowDragRequest']],
 	['Layers and locking', ['LayerList', 'Layer', 'SessionLock', 'LockSurface']],
 	['Outputs', ['OutputList', 'Output', 'OutputMode']],
-	['Drawing', ['Drawable', 'DrawableRect', 'DrawableText', 'DrawableImage', 'DrawableWindow', 'DrawableList', 'TextMetrics', 'Font']],
+	['Drawing', ['Drawable', 'DrawableRect', 'DrawableText', 'DrawableImage', 'DrawableWindow', 'DrawableContainer', 'DrawableList', 'TextMetrics', 'Font']],
 	['Input', ['Input', 'InputDeviceList', 'InputDevice', 'InputCapabilities', 'VirtualDeviceRequest', 'SeatList', 'Seat', 'SeatClipboard', 'ClipboardOffer']],
 	['Keyboard', ['Keyboard', 'KeyEvent', 'Modifiers', 'LockKeys', 'Keysym', 'KeysymSet', 'ShortcutsInhibitor']],
 	['Pointer', ['Pointer', 'Cursor', 'PointerMoveEvent', 'PointerButtonEvent', 'PointerScrollEvent', 'PointerGestureEvent', 'PointerConstraint', 'MouseButton', 'MouseButtonSet']],

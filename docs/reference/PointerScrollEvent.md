@@ -1,6 +1,6 @@
 # Class `PointerScrollEvent`
 
-A scroll, from a device or from [`pointer:scroll`](./Pointer#scroll), passed to [`pointer_scroll`](./Input#pointer_scroll) handlers before the app under the pointer gets it.
+A scroll, from a device or from [`pointer:scroll`](./Pointer#scroll), passed to [`pointer_scroll`](./Input#pointer_scroll) handlers before the app under the pointer gets it. [Drawables](./Drawable#on) get it first, as `pointer_scroll`.
 
 Super and the wheel changing a window's opacity, with the scroll kept from the app:
 
