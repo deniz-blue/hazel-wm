@@ -89,7 +89,7 @@ impl UserData for Cursor {
                 Ok(())
             })
         });
-        fields.add_typed_field("app_shape: CursorShapeName|\"surface\"", |_, this| this.with_state(|state, _| Ok(app_shape_name(&state.app_cursor_image))));
+        fields.add_typed_field("app_shape: CursorShapeName|\"surface\"", |_, this| this.with_state(|state, _| Ok(app_shape_name(state.app_cursor(&this.0)))));
         fields.add_typed_field("size: AnimatedOr<number>?", |_, this| this.with_settings(|settings, _| Ok(settings.size.animation().map(LuaAnimated))));
         add_field_setter(fields, "size", |_, this, value: LuaValue| this.set_size(&value));
         fields.add_typed_field("theme: string?", |_, this| this.with_settings(|settings, _| Ok(settings.theme.clone())));
@@ -117,12 +117,16 @@ impl UserData for Cursor {
 }
 
 impl Hazel {
-    pub fn emit_pending_cursor_shape_changes(&mut self) {
-        let changed = std::mem::take(&mut self.compositor.pending_cursor_shape_changes);
+    pub fn emit_app_shape_changes(&mut self) {
+        let changed: Vec<_> = self
+            .compositor
+            .pointers
+            .iter_mut()
+            .filter_map(|(pointer, state)| state.report_app_cursor_change(pointer).then(|| (pointer.clone(), state.id)))
+            .collect();
         let lua = &self.lua.lua;
         let Ok(listeners) = CursorListeners::of(lua) else { return };
-        for pointer in changed {
-            let Some(id) = self.compositor.pointers.get(&pointer).map(|state| state.id) else { continue };
+        for (pointer, id) in changed {
             let _ = listeners.0.emit(lua, id, "app_shape_changed", (), Cursor(pointer));
         }
     }

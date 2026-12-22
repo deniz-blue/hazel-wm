@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use smithay::{
     input::pointer::CursorImageStatus,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
-    utils::{Logical, Point},
+    utils::{Logical, Point, Serial},
 };
 
 use crate::{
@@ -22,6 +22,8 @@ pub struct PointerState {
     pub absolute_mapping: PointerAbsoluteMapping,
     pub previous_absolute_position: Point<f64, Logical>,
     pub app_cursor_image: CursorImageStatus,
+    pub app_hid_cursor_at_enter: Option<Serial>,
+    pub reported_app_cursor: CursorImageStatus,
     pub drag_icon: Option<DragIcon>,
     pub cursor: CursorSettings,
     pub gesture: Option<ActiveGesture>,
@@ -46,6 +48,8 @@ impl PointerState {
             absolute_mapping: PointerAbsoluteMapping::FirstContainingOutput,
             previous_absolute_position: (0.0, 0.0).into(),
             app_cursor_image: CursorImageStatus::default_named(),
+            app_hid_cursor_at_enter: None,
+            reported_app_cursor: CursorImageStatus::default_named(),
             drag_icon: None,
             cursor: CursorSettings::default(),
             gesture: None,

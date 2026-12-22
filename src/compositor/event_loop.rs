@@ -18,7 +18,7 @@ impl Hazel {
         self.release_overdue_commit_barriers();
         GlobalHazel::execute(self, |hazel| {
             hazel.emit_pending_focus_changes();
-            hazel.emit_pending_cursor_shape_changes();
+            hazel.emit_app_shape_changes();
             let _ = hazel.wm().events.emit("tick", ());
             hazel.run_scheduled_work();
         });

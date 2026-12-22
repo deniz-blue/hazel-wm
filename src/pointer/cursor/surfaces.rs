@@ -4,7 +4,7 @@ use smithay::{
     desktop::utils::send_frames_surface_tree,
     input::{
         Seat,
-        pointer::{CursorImageStatus, CursorImageSurfaceData},
+        pointer::{CursorImageStatus, CursorImageSurfaceData, PointerHandle},
     },
     output::Output,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
@@ -24,8 +24,8 @@ pub struct DragIcon {
 }
 
 impl PointerState {
-    pub fn app_cursor_surface(&self) -> Option<&WlSurface> {
-        match (&self.cursor.shape, &self.app_cursor_image) {
+    pub fn drawn_app_cursor_surface(&self, pointer: &PointerHandle<Hazel>) -> Option<&WlSurface> {
+        match (&self.cursor.shape, self.app_cursor(pointer)) {
             (None, CursorImageStatus::Surface(surface)) if surface.alive() => Some(surface),
             _ => None,
         }
@@ -57,7 +57,7 @@ impl HazelCompositor {
         for state in self.pointers.values_mut() {
             if let Some(icon) = state.drag_icon.as_mut().filter(|icon| &icon.surface == surface) {
                 icon.offset_from_pointer += take_buffer_offset(surface);
-            } else if state.app_cursor_surface() == Some(surface) {
+            } else if matches!(&state.app_cursor_image, CursorImageStatus::Surface(cursor) if cursor == surface) {
                 move_cursor_hotspot(surface, take_buffer_offset(surface));
             }
         }
@@ -66,7 +66,7 @@ impl HazelCompositor {
     pub fn pointer_surfaces_on(&self, output: &Output) -> impl Iterator<Item = &WlSurface> {
         let area = self.drawn_view_of(output).map(|view| view.area);
         let on_output = self.pointers.iter().filter(move |(pointer, _)| area.is_some_and(|area| area.contains(pointer.current_location())));
-        on_output.flat_map(|(_, state)| state.app_cursor_surface().into_iter().chain(state.live_drag_icon().map(|icon| &icon.surface)))
+        on_output.flat_map(|(pointer, state)| state.drawn_app_cursor_surface(pointer).into_iter().chain(state.live_drag_icon().map(|icon| &icon.surface)))
     }
 
     pub fn send_pointer_surface_frame_callbacks(&self, output: &Output) {

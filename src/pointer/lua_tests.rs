@@ -10,18 +10,18 @@ use crate::lua::tests::session::{HANDLES, Session};
 
 const REFUSE_EVERY_CONSTRAINT: &str = r#"wm.input:on("pointer_constraint", function(constraint) constraint:prevent_default() end)"#;
 const KEEP_THE_CONSTRAINT: &str = r#"wm.input:on("pointer_constraint", function(constraint) kept = constraint end)"#;
-const FOCUS: &str = "seat():focus(window())";
-const UNFOCUS: &str = "seat():focus(nil)";
+pub(super) const FOCUS: &str = "seat():focus(window())";
+pub(super) const UNFOCUS: &str = "seat():focus(nil)";
 
-struct Game {
-    session: Session,
-    client: TestConnection,
-    surface: WlSurface,
-    pointer: WlPointer,
+pub(super) struct Game {
+    pub session: Session,
+    pub client: TestConnection,
+    pub surface: WlSurface,
+    pub pointer: WlPointer,
 }
 
 impl Game {
-    fn under_the_pointer(name: &str, config: &str) -> Self {
+    pub fn under_the_pointer(name: &str, config: &str) -> Self {
         let mut session = Session::start(name);
         session.write_config_file("main.lua", config);
         session.reload();
@@ -35,26 +35,26 @@ impl Game {
         Self { session, client, surface, pointer }
     }
 
-    fn lock(&mut self, lifetime: Lifetime) -> ZwpLockedPointerV1 {
+    pub fn lock(&mut self, lifetime: Lifetime) -> ZwpLockedPointerV1 {
         let constraints: ZwpPointerConstraintsV1 = self.client.bind();
         let lock = constraints.lock_pointer(&self.surface, &self.pointer, None, lifetime, &self.client.handle(), Recorded);
         self.settle();
         lock
     }
 
-    fn confine(&mut self) -> ZwpConfinedPointerV1 {
+    pub fn confine(&mut self) -> ZwpConfinedPointerV1 {
         let constraints: ZwpPointerConstraintsV1 = self.client.bind();
         let confinement = constraints.confine_pointer(&self.surface, &self.pointer, None, Lifetime::Persistent, &self.client.handle(), Recorded);
         self.settle();
         confinement
     }
 
-    fn run(&mut self, code: &str) {
+    pub fn run(&mut self, code: &str) {
         self.session.run(code);
         self.settle();
     }
 
-    fn settle(&mut self) {
+    pub fn settle(&mut self) {
         self.client.roundtrip(&mut self.session.server).expect("roundtrip");
     }
 

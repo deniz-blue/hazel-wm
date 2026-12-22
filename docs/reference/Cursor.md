@@ -3,6 +3,7 @@
 What a pointer shows on screen, from [`pointer.cursor`](./Pointer#cursor). Each pointer has its own.
 
 - By default the cursor is whatever the app under the pointer asked for. Setting [`shape`](#shape) overrides that.
+- [Under a pointer lock](./PointerConstraint#cursor), a cursor the app hid stays hidden until the lock ends.
 - A reload sets every field back to its default and empties [`drawables`](#drawables), except for [drawables kept in data](./Drawable#reloading). If the new config fails to load, the old settings come back.
 
 A larger cursor with a ring around the hotspot, on every pointer:
@@ -49,6 +50,7 @@ show_edge(nil)
 What the app under the pointer last asked for, whether or not [`shape`](#shape) overrides it.
 
 - A shape name, `"surface"` when the app draws its own cursor image, or `"none"` when it hid the cursor.
+- Also `"none"` while a [pointer lock keeps the cursor hidden](./PointerConstraint#cursor), whatever the app has asked for since.
 
 ### `cursor.size: number | Animated | nil` {#size}
 
@@ -98,9 +100,10 @@ Listen with `cursor:on(name, fn)`, which returns a function that stops listening
 
 ### `"app_shape_changed" (cursor: Cursor)` {#app_shape_changed}
 
-The app under the pointer asked for a different cursor. [`app_shape`](#app_shape) has the new one.
+[`app_shape`](#app_shape) changed.
 
 - Fires when the pointer moves onto an app that wants another shape, and when the app changes its cursor while the pointer stands still.
+- Fires when a pointer lock that keeps the cursor hidden goes into or out of effect.
 - A request for the shape it already has doesn't fire it.
 
 ```lua

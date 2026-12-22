@@ -26,14 +26,7 @@ impl SeatHandler for Hazel {
     fn cursor_image(&mut self, seat: &SmithaySeat<Self>, image: CursorImageStatus) {
         tracing::trace!(?image, "cursor image updated");
         if let Some(pointer) = seat.get_pointer() {
-            let state = self.compositor.pointers.entry(pointer.clone()).or_default();
-            if state.app_cursor_image == image {
-                return;
-            }
-            state.app_cursor_image = image;
-            if !self.compositor.pending_cursor_shape_changes.contains(&pointer) {
-                self.compositor.pending_cursor_shape_changes.push(pointer);
-            }
+            self.compositor.pointers.entry(pointer.clone()).or_default().set_app_cursor(&pointer, image);
         }
     }
 }

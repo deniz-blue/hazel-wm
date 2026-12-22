@@ -52,6 +52,10 @@ fn active_constraint(surface: &WlSurface, pointer: &PointerHandle<Hazel>) -> Opt
     })
 }
 
+pub fn is_pointer_locked(pointer: &PointerHandle<Hazel>) -> bool {
+    pointer.current_focus().is_some_and(|surface| matches!(active_constraint(&surface, pointer), Some(ActiveConstraint::Locked)))
+}
+
 impl HazelCompositor {
     pub fn leave_constraint_to_config(&mut self, surface: &WlSurface, pointer: &PointerHandle<Hazel>) {
         let surfaces = &mut self.pointers.entry(pointer.clone()).or_default().surfaces_with_constraints_left_to_config;
@@ -124,6 +128,7 @@ impl Hazel {
 impl PointerConstraintsHandler for Hazel {
     fn new_constraint(&mut self, surface: &WlSurface, pointer: &PointerHandle<Self>) {
         self.compositor.take_back_constraint_from_config(surface, pointer);
+        self.compositor.pointers.entry(pointer.clone()).or_default().forget_cursor_hidden_before_constraint(pointer, surface);
         let _ = self.wm().input.events.emit(LuaPointerConstraint::EVENT_NAME, LuaPointerConstraint { surface: surface.clone(), pointer: pointer.clone() });
     }
 

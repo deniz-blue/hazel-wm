@@ -17,6 +17,16 @@ wm.input:on("pointer_constraint", function(constraint)
 end)
 ```
 
+## The cursor under a lock {#cursor}
+
+An app that hides its cursor for a lock gets it kept hidden, also if it asks for one again right after, as some games do.
+
+- Applies when the app hid its cursor before asking for the lock or at any time after, while the lock is in effect.
+- Ends when the lock goes out of effect. The cursor the app asked for last is shown again.
+- An app that locks without hiding its cursor keeps it on screen, as when dragging a slider.
+- A cursor the app sets after the pointer has left and come back is shown, unless it hides it again.
+- A confinement never hides the cursor.
+
 ## Properties
 
 ### `constraint.is_alive: boolean` <Badge type="info" text="read only" /> {#is_alive}

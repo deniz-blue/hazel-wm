@@ -4,13 +4,13 @@ use smithay::{
         element::{AsRenderElements, Kind, memory::MemoryRenderBufferRenderElement},
     },
     desktop::space::SurfaceTree,
-    input::pointer::{CursorIcon, CursorImageStatus},
+    input::pointer::{CursorIcon, CursorImageStatus, PointerHandle},
     utils::{IsAlive, Logical, Physical, Point, Scale, Size},
 };
 
 use crate::{
     animation::value::Value,
-    compositor::state::HazelCompositor,
+    compositor::{Hazel, state::HazelCompositor},
     pointer::{
         cursor::{
             images::{CursorShape, default_cursor_size, default_cursor_theme},
@@ -25,7 +25,7 @@ impl HazelCompositor {
     fn pointer_image_elements<R>(
         &self,
         renderer: &mut R,
-        state: &PointerState,
+        (pointer, state): (&PointerHandle<Hazel>, &PointerState),
         cursor_physical: Point<f64, Physical>,
         output_scale: Scale<f64>,
     ) -> Vec<HazelElement<R>>
@@ -33,7 +33,7 @@ impl HazelCompositor {
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let icon = match (state.cursor.shape, &state.app_cursor_image) {
+        let icon = match (state.cursor.shape, state.app_cursor(pointer)) {
             (Some(CursorShape::Hidden), _) | (None, CursorImageStatus::Hidden) => return vec![],
             (Some(CursorShape::Named(icon)), _) => icon,
             (None, CursorImageStatus::Named(icon)) => *icon,
@@ -102,7 +102,7 @@ impl HazelCompositor {
                 continue;
             }
             let cursor_physical = view.screen_point_of(cursor_global).to_physical(output_scale).to_i32_round::<i32>().to_f64();
-            elements.extend(self.pointer_image_elements(renderer, state, cursor_physical, output_scale));
+            elements.extend(self.pointer_image_elements(renderer, (&pointer, state), cursor_physical, output_scale));
             elements.extend(self.drag_icon_elements(renderer, state, cursor_physical, output_scale));
         }
 
