@@ -1,3 +1,5 @@
+const LONGEST_LINE: usize = 1024 * 1024;
+
 #[derive(Default)]
 pub struct LineBuffer {
     pending: Vec<u8>,
@@ -5,15 +7,23 @@ pub struct LineBuffer {
 
 impl LineBuffer {
     pub fn push(&mut self, bytes: &[u8]) -> Vec<Vec<u8>> {
-        self.pending.extend_from_slice(bytes);
         let mut lines = vec![];
-        while let Some(end) = self.pending.iter().position(|&byte| byte == b'\n') {
-            let mut line: Vec<u8> = self.pending.drain(..=end).collect();
-            line.pop();
-            if line.last() == Some(&b'\r') {
-                line.pop();
+        for piece in bytes.split_inclusive(|&byte| byte == b'\n') {
+            self.pending.extend_from_slice(piece);
+            let ended = self.pending.ends_with(b"\n");
+            if ended {
+                self.pending.pop();
+                if self.pending.last() == Some(&b'\r') {
+                    self.pending.pop();
+                }
             }
-            lines.push(line);
+            let may_end_in_a_newline = !ended && self.pending.ends_with(b"\r");
+            while self.pending.len() > LONGEST_LINE + usize::from(may_end_in_a_newline) {
+                lines.push(self.pending.drain(..LONGEST_LINE).collect());
+            }
+            if ended {
+                lines.push(std::mem::take(&mut self.pending));
+            }
         }
         lines
     }
@@ -41,6 +51,15 @@ mod tests {
         assert_eq!(buffer.push(b"tail"), [] as [Vec<u8>; 0]);
         assert_eq!(buffer.finish(), Some(b"tail".to_vec()));
         assert_eq!(buffer.finish(), None);
+    }
+
+    #[test]
+    fn a_line_of_the_longest_length_is_not_followed_by_an_empty_one() {
+        let mut buffer = LineBuffer::default();
+        let mut longest = vec![b'x'; LONGEST_LINE];
+        longest.push(b'\r');
+        assert_eq!(buffer.push(&longest), [] as [Vec<u8>; 0]);
+        assert_eq!(buffer.push(b"\n"), [vec![b'x'; LONGEST_LINE]]);
     }
 
     #[test]

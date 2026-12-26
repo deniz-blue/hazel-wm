@@ -108,6 +108,7 @@ Called for each line the process writes to standard output, without the line end
 
 - Each call has its own [instruction budget](./instruction-budget). An error in it is logged.
 - A last line with no line ending arrives when the process exits.
+- A line longer than 1 MiB arrives in pieces of 1 MiB.
 
 ### `options.on_stderr: fun(line: string)?` {#on_stderr}
 

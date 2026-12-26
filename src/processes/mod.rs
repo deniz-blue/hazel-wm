@@ -1,6 +1,8 @@
 mod child_environment;
 mod lines;
 pub mod lua;
+#[cfg(test)]
+mod lua_tests;
 mod run;
 
 use std::{
@@ -19,6 +21,8 @@ use rustix::{
 };
 
 const GRACE_BEFORE_KILL: Duration = Duration::from_secs(1);
+const MOST_BYTES_PER_PIPE_WHILE_RUNNING: usize = 64 * 1024;
+const MOST_BYTES_PER_PIPE_AFTER_EXIT: usize = 1024 * 1024;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum OnReload {
@@ -112,17 +116,22 @@ fn signal_group(pid: u32, signal: Signal) {
     }
 }
 
-fn drain<R: Read>(pipe: &mut Option<R>, make_event: impl Fn(Vec<u8>) -> ProcessEvent, emit: bool, events: &mut Vec<ProcessEvent>) {
+fn drain<R: Read>(pipe: &mut Option<R>, most: usize, make_event: impl Fn(Vec<u8>) -> ProcessEvent, emit: bool, events: &mut Vec<ProcessEvent>) {
     let Some(reader) = pipe else { return };
     let mut chunk = [0u8; 4096];
-    loop {
+    let mut read = 0;
+    while read < most {
         match reader.read(&mut chunk) {
             Ok(0) => {
                 *pipe = None;
                 return;
             }
-            Ok(count) if emit => events.push(make_event(chunk[..count].to_vec())),
-            Ok(_) => {}
+            Ok(count) => {
+                read += count;
+                if emit {
+                    events.push(make_event(chunk[..count].to_vec()));
+                }
+            }
             Err(error) if error.kind() == ErrorKind::Interrupted => {}
             Err(error) if error.kind() == ErrorKind::WouldBlock => return,
             Err(_) => {
@@ -138,10 +147,10 @@ fn report_of(status: ExitStatus, timed_out: bool) -> ExitReport {
 }
 
 impl Running {
-    fn read_pipes(&mut self, events: &mut Vec<ProcessEvent>) {
+    fn read_pipes(&mut self, most: usize, events: &mut Vec<ProcessEvent>) {
         let pid = self.pid;
-        drain(&mut self.stdout, |line| ProcessEvent::Output(pid, ProcessStream::Stdout, line), self.watch.stdout, events);
-        drain(&mut self.stderr, |line| ProcessEvent::Output(pid, ProcessStream::Stderr, line), self.watch.stderr, events);
+        drain(&mut self.stdout, most, |chunk| ProcessEvent::Output(pid, ProcessStream::Stdout, chunk), self.watch.stdout, events);
+        drain(&mut self.stderr, most, |chunk| ProcessEvent::Output(pid, ProcessStream::Stderr, chunk), self.watch.stderr, events);
     }
 
     fn enforce_timeout(&mut self, now: Instant) {
@@ -158,12 +167,12 @@ impl Running {
     }
 
     fn poll(&mut self, now: Instant, events: &mut Vec<ProcessEvent>) -> bool {
-        self.read_pipes(events);
+        self.read_pipes(MOST_BYTES_PER_PIPE_WHILE_RUNNING, events);
         self.enforce_timeout(now);
         let Ok(Some(status)) = self.child.try_wait() else {
             return true;
         };
-        self.read_pipes(events);
+        self.read_pipes(MOST_BYTES_PER_PIPE_AFTER_EXIT, events);
         events.push(ProcessEvent::Exited(self.pid, report_of(status, self.terminated_at.is_some())));
         false
     }
