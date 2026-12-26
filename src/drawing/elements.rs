@@ -46,6 +46,23 @@ pub fn physical_area(area: Rectangle<f64, Logical>, scale: Scale<f64>) -> Rectan
 }
 
 impl DrawableParentArea {
+    fn of_output(output: &Output, view: OutputView) -> Self {
+        Self::on_screen(output, view, Rectangle::from_size(view.screen_size.to_f64()))
+    }
+
+    fn of_desktop(output: &Output, view: OutputView) -> Self {
+        let canvas_origin = Rectangle::new(Point::from((-view.area.loc.x, -view.area.loc.y)), Size::default());
+        Self::on_canvas(output, view, canvas_origin, 1.0)
+    }
+
+    fn of_window(output: &Output, view: OutputView, drawn: Rectangle<f64, Logical>, alpha: f32) -> Self {
+        Self::on_canvas(output, view, Rectangle::new(drawn.loc - view.area.loc, drawn.size), alpha)
+    }
+
+    fn of_cursor(output: &Output, view: OutputView, location: Point<f64, Logical>) -> Self {
+        Self::on_screen(output, view, Rectangle::new(view.screen_point_of(location), Size::default()))
+    }
+
     fn on_canvas(output: &Output, view: OutputView, area_from_view_corner: Rectangle<f64, Logical>, alpha: f32) -> Self {
         let scale = Scale::from(output.current_scale().fractional_scale());
         let output_area = Rectangle::from_size(view.area.size.to_physical(scale).to_i32_round());
@@ -204,7 +221,7 @@ impl HazelCompositor {
         let Some(view) = self.drawn_view_of(output) else {
             return vec![];
         };
-        let parent = DrawableParentArea::on_screen(output, view, Rectangle::from_size(view.screen_size.to_f64()));
+        let parent = DrawableParentArea::of_output(output, view);
         self.drawing.lay_out(&DrawableParent::Output(output.downgrade()), parent.area.size, self.frame_clock.now_ms());
         let drawables = self.drawing.on_output(output, layer);
         self.elements_of_drawables(renderer, &drawables, &parent)
@@ -218,8 +235,7 @@ impl HazelCompositor {
         let Some(view) = self.drawn_view_of(output) else {
             return DrawableElements { in_front: vec![], behind: vec![] };
         };
-        let canvas_origin = Rectangle::new(Point::from((-view.area.loc.x, -view.area.loc.y)), Size::default());
-        let parent = DrawableParentArea::on_canvas(output, view, canvas_origin, 1.0);
+        let parent = DrawableParentArea::of_desktop(output, view);
         self.drawing.lay_out(&DrawableParent::Desktop, parent.area.size, self.frame_clock.now_ms());
         self.elements_in_front_and_behind(renderer, self.drawing.on_desktop(), &parent)
     }
@@ -232,8 +248,7 @@ impl HazelCompositor {
         let Some(view) = self.drawn_view_of(output) else {
             return vec![];
         };
-        let at_pointer = Rectangle::new(view.screen_point_of(pointer.current_location()), Size::default());
-        let parent = DrawableParentArea::on_screen(output, view, at_pointer);
+        let parent = DrawableParentArea::of_cursor(output, view, pointer.current_location());
         self.drawing.lay_out(&DrawableParent::Cursor(pointer.clone()), parent.area.size, self.frame_clock.now_ms());
         self.elements_of_drawables(renderer, &self.drawing.on_cursor(pointer), &parent)
     }
@@ -253,7 +268,7 @@ impl HazelCompositor {
         let Some(view) = self.drawn_view_of(output) else {
             return DrawableElements { in_front: vec![], behind: vec![] };
         };
-        let parent = DrawableParentArea::on_canvas(output, view, Rectangle::new(drawn.loc - view.area.loc, drawn.size), alpha);
+        let parent = DrawableParentArea::of_window(output, view, drawn, alpha);
         self.drawing.lay_out(&DrawableParent::Window(window.clone()), parent.area.size, self.frame_clock.now_ms());
         self.elements_in_front_and_behind(renderer, self.drawing.on_window(window), &parent)
     }
@@ -271,22 +286,15 @@ impl HazelCompositor {
                 DrawableParent::Output(output) => {
                     let Some(output) = output.upgrade() else { continue };
                     let Some(view) = self.drawn_view_of(&output) else { continue };
-                    DrawableParentArea::on_screen(&output, view, Rectangle::from_size(view.screen_size.to_f64()))
+                    DrawableParentArea::of_output(&output, view)
                 }
-                DrawableParent::Desktop => {
-                    let origin = Rectangle::new(Point::from((-view.area.loc.x, -view.area.loc.y)), Size::default());
-                    DrawableParentArea::on_canvas(output, view, origin, 1.0)
-                }
-                DrawableParent::Window(window) => {
-                    let drawn = self.drawn_box(window);
-                    DrawableParentArea::on_canvas(output, view, Rectangle::new(drawn.loc - view.area.loc, drawn.size), 1.0)
-                }
+                DrawableParent::Desktop => DrawableParentArea::of_desktop(output, view),
+                DrawableParent::Window(window) => DrawableParentArea::of_window(output, view, self.drawn_box(window), 1.0),
                 DrawableParent::Cursor(pointer) => {
                     let location = pointer.current_location();
                     let Some(showing) = self.drawn_view_showing(location) else { continue };
                     let Some(showing_output) = self.space.outputs().find(|output| self.drawn_view_of(output) == Some(showing)) else { continue };
-                    let at_pointer = Rectangle::new(showing.screen_point_of(location), Size::default());
-                    DrawableParentArea::on_screen(showing_output, showing, at_pointer)
+                    DrawableParentArea::of_cursor(showing_output, showing, location)
                 }
                 DrawableParent::Container(_) => continue,
             };
