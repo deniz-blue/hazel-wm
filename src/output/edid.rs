@@ -10,9 +10,6 @@ pub const UNSTATED_ON_THE_WIRE: &str = "Unknown";
 
 const CTA_861_EXTENSION_TAG: u8 = 0x02;
 
-// piaf decodes CTA-861's luminance code 0, which means "no data", as 50 cd/m2.
-const LUMINANCE_OF_CODE_ZERO: f32 = 50.0;
-
 static PNP_IDS: LazyLock<String> =
     LazyLock::new(|| fs::read("/usr/share/hwdata/pnp.ids").map(|bytes| String::from_utf8_lossy(&bytes).into_owned()).unwrap_or_default());
 
@@ -89,14 +86,12 @@ fn refresh_range_in(capabilities: &DisplayCapabilities) -> Option<RefreshRange> 
 fn hdr_support_in(capabilities: &DisplayCapabilities) -> Option<HdrSupport> {
     let block = capabilities.get_extension_data::<Cea861Capabilities>(CTA_861_EXTENSION_TAG)?.hdr_static_metadata.as_ref()?;
     let (pq, hlg) = (block.eotf.contains(HdrEotf::ST2084), block.eotf.contains(HdrEotf::HLG));
-    let stated = |luminance: Option<f32>| luminance.filter(|&nits| nits != LUMINANCE_OF_CODE_ZERO);
-    let max_luminance = stated(block.max_luminance);
     (pq || hlg).then_some(HdrSupport {
         pq,
         hlg,
-        max_luminance,
-        max_frame_average_luminance: stated(block.max_fall),
-        min_luminance: block.min_luminance.filter(|&nits| max_luminance.is_some() && nits > 0.0),
+        max_luminance: block.max_luminance,
+        max_frame_average_luminance: block.max_fall,
+        min_luminance: block.min_luminance,
     })
 }
 
