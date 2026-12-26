@@ -2,7 +2,10 @@ use std::time::{Duration, Instant};
 
 use smithay::{
     output::Output,
-    reexports::wayland_server::{Resource, protocol::wl_surface::WlSurface},
+    reexports::{
+        wayland_protocols::ext::session_lock::v1::server::ext_session_lock_v1::ExtSessionLockV1,
+        wayland_server::{Resource, protocol::wl_surface::WlSurface},
+    },
     utils::{Logical, Point, Size},
     wayland::session_lock::{LockSurface, SessionLocker},
 };
@@ -24,7 +27,7 @@ enum LockPhase {
         locker: SessionLocker,
         since: Instant,
     },
-    Locked,
+    Locked(ExtSessionLockV1),
 }
 
 pub struct SessionLock {
@@ -44,7 +47,7 @@ impl SessionLock {
         match self.phase {
             LockPhase::Unlocked => "unlocked",
             LockPhase::Locking { .. } => "locking",
-            LockPhase::Locked => "locked",
+            LockPhase::Locked(_) => "locked",
         }
     }
 
@@ -60,7 +63,7 @@ impl SessionLock {
         match &self.phase {
             LockPhase::Unlocked => false,
             LockPhase::Locking { locker, .. } => !locker.ext_session_lock().is_alive(),
-            LockPhase::Locked => self.live_surfaces().next().is_none(),
+            LockPhase::Locked(lock) => !lock.is_alive(),
         }
     }
 
@@ -86,8 +89,9 @@ impl SessionLock {
     pub fn confirm(&mut self) -> bool {
         match std::mem::take(&mut self.phase) {
             LockPhase::Locking { locker, .. } => {
+                let lock = locker.ext_session_lock().clone();
                 locker.lock();
-                self.phase = LockPhase::Locked;
+                self.phase = LockPhase::Locked(lock);
                 true
             }
             other => {

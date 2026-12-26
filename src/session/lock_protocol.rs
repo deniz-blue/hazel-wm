@@ -105,10 +105,17 @@ impl Hazel {
 
 #[cfg(test)]
 mod tests {
-    use wayland_client::protocol::{wl_compositor::WlCompositor, wl_output::WlOutput};
-    use wayland_protocols::ext::session_lock::v1::client::{ext_session_lock_manager_v1::ExtSessionLockManagerV1, ext_session_lock_v1::ExtSessionLockV1};
+    use std::{thread, time::Duration};
 
-    use crate::compositor::headless_session::{HeadlessHazel, Recorded, TestConnection};
+    use wayland_client::protocol::{wl_compositor::WlCompositor, wl_output::WlOutput, wl_surface::WlSurface};
+    use wayland_protocols::ext::session_lock::v1::client::{
+        ext_session_lock_manager_v1::ExtSessionLockManagerV1, ext_session_lock_surface_v1::ExtSessionLockSurfaceV1, ext_session_lock_v1::ExtSessionLockV1,
+    };
+
+    use crate::{
+        compositor::headless_session::{HeadlessHazel, Recorded, TestConnection},
+        surface::shown_on_output::ShownOnOutput,
+    };
 
     fn lock(client: &mut TestConnection) -> ExtSessionLockV1 {
         let manager: ExtSessionLockManagerV1 = client.bind();
@@ -119,6 +126,109 @@ mod tests {
         let mut server = HeadlessHazel::start();
         server.add_output("A", 800, 600);
         server
+    }
+
+    fn cover_the_output(server: &mut HeadlessHazel, client: &mut TestConnection, lock: &ExtSessionLockV1) -> (WlSurface, ExtSessionLockSurfaceV1) {
+        let compositor: WlCompositor = client.bind();
+        let output: WlOutput = client.bind();
+        let surface = compositor.create_surface(&client.handle(), Recorded);
+        let lock_surface = lock.get_lock_surface(&surface, &output, &client.handle(), Recorded);
+        client.roundtrip(server).unwrap();
+        lock_surface.ack_configure(client.latest_serial("ext_session_lock_surface_v1.Configure"));
+        client.attach_and_commit(server, &surface, (800, 600));
+        (surface, lock_surface)
+    }
+
+    fn unplug_the_output(server: &mut HeadlessHazel) {
+        server
+            .execute(|hazel| {
+                let output = hazel.compositor.virtual_outputs().remove(0);
+                hazel.remove_virtual_output(&output)
+            })
+            .unwrap();
+    }
+
+    fn phase(server: &HeadlessHazel) -> &'static str {
+        server.hazel.compositor.session_lock.phase_name()
+    }
+
+    fn shows_a_window(server: &HeadlessHazel) -> bool {
+        let compositor = &server.hazel.compositor;
+        let mut shown = false;
+        for output in compositor.space.outputs() {
+            compositor.for_each_shown_on(output, |what| shown |= matches!(what, ShownOnOutput::Window(_)));
+        }
+        shown
+    }
+
+    fn assert_refused(server: &mut HeadlessHazel) {
+        let mut intruder = server.connect();
+        lock(&mut intruder);
+        intruder.roundtrip(server).unwrap();
+        assert!(intruder.has_received("ext_session_lock_v1.Finished"), "{:?}", intruder.client.received);
+        assert!(!intruder.has_received("ext_session_lock_v1.Locked"), "{:?}", intruder.client.received);
+        assert_eq!(phase(server), "locked");
+    }
+
+    #[test]
+    fn a_locker_left_without_a_surface_by_an_unplugged_output_cannot_be_replaced() {
+        let mut server = server_with_an_output();
+        let mut locker = server.connect();
+        let session_lock = lock(&mut locker);
+        let (surface, lock_surface) = cover_the_output(&mut server, &mut locker, &session_lock);
+        assert!(locker.has_received("ext_session_lock_v1.Locked"));
+
+        unplug_the_output(&mut server);
+        lock_surface.destroy();
+        surface.destroy();
+        locker.roundtrip(&mut server).unwrap();
+        assert_refused(&mut server);
+
+        session_lock.unlock_and_destroy();
+        locker.roundtrip(&mut server).unwrap();
+        assert_eq!(phase(&server), "unlocked");
+    }
+
+    #[test]
+    fn a_locker_confirmed_without_a_surface_cannot_be_replaced() {
+        let mut server = server_with_an_output();
+        let mut locker = server.connect();
+        lock(&mut locker);
+        locker.roundtrip(&mut server).unwrap();
+        thread::sleep(Duration::from_millis(1500));
+        locker.roundtrip(&mut server).unwrap();
+        assert!(locker.has_received("ext_session_lock_v1.Locked"));
+
+        assert_refused(&mut server);
+    }
+
+    #[test]
+    fn a_locker_that_dies_can_be_replaced_while_the_session_stays_locked() {
+        let mut server = server_with_an_output();
+        server.execute(|hazel| hazel.lua.lua.load("unlocks = 0 wm:on('session_unlocked', function() unlocks = unlocks + 1 end)").exec()).unwrap();
+        let mut application = server.connect();
+        application.map_window(&mut server, (200, 150));
+        assert!(shows_a_window(&server));
+
+        let mut first = server.connect();
+        let session_lock = lock(&mut first);
+        cover_the_output(&mut server, &mut first, &session_lock);
+        server.disconnect(first);
+        assert_eq!(phase(&server), "locked");
+        assert!(!shows_a_window(&server));
+
+        let mut second = server.connect();
+        let session_lock = lock(&mut second);
+        second.roundtrip(&mut server).unwrap();
+        assert!(!second.has_received("ext_session_lock_v1.Finished"));
+        assert_ne!(phase(&server), "unlocked");
+        assert!(!shows_a_window(&server));
+
+        cover_the_output(&mut server, &mut second, &session_lock);
+        assert!(second.has_received("ext_session_lock_v1.Locked"));
+        assert_eq!(phase(&server), "locked");
+        assert!(!shows_a_window(&server));
+        assert_eq!(server.hazel.lua.lua.globals().get::<u32>("unlocks").unwrap(), 0);
     }
 
     #[test]
