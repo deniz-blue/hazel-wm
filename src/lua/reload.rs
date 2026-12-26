@@ -140,8 +140,9 @@ impl Hazel {
     }
 
     fn announce_existing_outputs(&self) {
-        for output in self.compositor.space.outputs() {
-            let _ = self.wm().outputs.events.emit("added", LuaOutput::new(output));
+        let outputs: Vec<_> = self.compositor.space.outputs().cloned().collect();
+        for output in outputs {
+            let _ = self.wm().outputs.events.emit("added", LuaOutput::new(&output));
         }
     }
 

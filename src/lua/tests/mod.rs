@@ -6,6 +6,7 @@ mod example_compositor;
 mod ids;
 mod layouts;
 mod object_data;
+mod reload;
 pub mod session;
 
 pub fn lua_with_points_and_rects() -> Lua {
