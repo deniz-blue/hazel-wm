@@ -16,6 +16,7 @@ use smithay::{
 
 use crate::{
     compositor::Hazel,
+    output::lua::Output as LuaOutput,
     window::{lua::Window as LuaWindow, mapping::is_mapped, shell_window::ShellWindow},
 };
 
@@ -108,21 +109,20 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
         let Some(window) = state.compositor.windows().find(|w| LuaWindow((*w).clone()).id() == *window_id).cloned() else {
             return;
         };
-        let (event, output) = match request {
-            Request::SetMaximized => ("maximize_request", None),
-            Request::UnsetMaximized => ("unmaximize_request", None),
-            Request::SetMinimized => ("minimize_request", None),
-            Request::UnsetMinimized => ("unminimize_request", None),
-            Request::SetFullscreen { output } => ("fullscreen_request", output.as_ref().and_then(Output::from_resource)),
-            Request::UnsetFullscreen => ("unfullscreen_request", None),
-            Request::Activate { .. } => ("activation_request", None),
-            Request::Close => {
-                LuaWindow(window).close();
-                return;
+        match request {
+            Request::SetMaximized => state.emit_window_event(&window, "maximize_request", ()),
+            Request::UnsetMaximized => state.emit_window_event(&window, "unmaximize_request", ()),
+            Request::SetMinimized => state.emit_window_event(&window, "minimize_request", ()),
+            Request::UnsetMinimized => state.emit_window_event(&window, "unminimize_request", ()),
+            Request::SetFullscreen { output } => {
+                let output = output.as_ref().and_then(Output::from_resource).map(|output| LuaOutput::new(&output));
+                state.emit_window_event(&window, "fullscreen_request", output);
             }
-            _ => return,
-        };
-        state.emit_toplevel_request(event, &window, output.as_ref());
+            Request::UnsetFullscreen => state.emit_window_event(&window, "unfullscreen_request", ()),
+            Request::Activate { .. } => state.emit_window_event(&window, "activation_request", None::<u64>),
+            Request::Close => LuaWindow(window).close(),
+            _ => {}
+        }
     }
 
     fn destroyed(state: &mut Self, _: ClientId, handle: &ZwlrForeignToplevelHandleV1, _: &u64) {
@@ -138,16 +138,6 @@ impl Hazel {
         state.managers.retain(|m| m != manager);
         for entry in &mut state.entries {
             entry.instances.retain(|instance| &instance.manager != manager);
-        }
-    }
-
-    fn emit_toplevel_request(&self, event: &str, window: &Window, output: Option<&Output>) {
-        match (event, output) {
-            ("fullscreen_request", output) => {
-                self.emit_window_event(window, event, output.map(crate::output::lua::Output::new));
-            }
-            ("activation_request", _) => self.emit_window_event(window, event, None::<u64>),
-            _ => self.emit_window_event(window, event, ()),
         }
     }
 
