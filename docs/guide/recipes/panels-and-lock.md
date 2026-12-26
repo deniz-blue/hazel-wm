@@ -78,6 +78,8 @@ end
 
 hypridle works too, with its own config file.
 
+A video player or game that asks to keep the screen awake holds the timer off only while its window is shown.
+
 ## All of them
 
 ```lua

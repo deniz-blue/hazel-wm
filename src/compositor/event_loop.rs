@@ -38,6 +38,7 @@ impl Hazel {
         self.sync_foreign_toplevel_list();
         self.compositor.space.refresh();
         self.compositor.protocols.popups.cleanup();
+        self.update_idle_inhibition();
 
         self.compositor.send_animated_client_sizes();
         self.compositor.drop_settled_closing_windows();
