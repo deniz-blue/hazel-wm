@@ -63,6 +63,8 @@ end
 
 local function focus(window)
 	if not seat() then return end
+	local layer = seat():focused("layer")
+	if layer and layer.keyboard_interactivity == "exclusive" then return end
 	seat():focus(window)
 	if window then window.box:raise() end
 end
@@ -118,6 +120,15 @@ wm.windows:on("new_window", function(window)
 	end)
 end)
 
+wm.layers:on("new_layer", function(layer)
+	layer:on("first_content", function(layer)
+		if layer.keyboard_interactivity == "exclusive" and seat() then seat():focus(layer) end
+	end)
+	layer:on("closed", function()
+		if not (seat() and seat():focused("window")) then focus_topmost() end
+	end)
+end)
+
 bind(Modifiers(mod), "Return", function() spawn(terminal) end)
 bind(Modifiers(mod), "q", function()
 	local target = seat() and seat():focused()
@@ -141,6 +152,7 @@ bind(Modifiers(mod, "shift"), "e", function() wm:quit() end)
 - Bindings don't run on the lock screen or while an app such as a VM viewer holds the keyboard (`event.shortcuts_inhibited`).
 - A new window has no size until it first draws. `first_content` is the first moment it has one, so it is centred and focused there. After a reload `first_content` fires again for every open window, so floating windows are centred again each time you save.
 - When the focused window closes, focus goes to the topmost window left.
+- A launcher or password prompt that asks for the keyboard has it while it is open. A window that opens meanwhile gets it afterwards.
 - `output_of` finds the output a window's centre is on. Recipes use it.
 - Hazel focuses and raises the window you click, after the app gets the click.
 - `Key[...]` takes xkb key names: `"Return"`, `"q"`, `"F1"`, `"XF86AudioMute"`.

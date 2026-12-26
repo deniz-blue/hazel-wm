@@ -33,19 +33,10 @@ waybar's `hyprland/workspaces` and `niri/workspaces` modules don't work with Haz
 
 ## Launchers
 
-`mod` + D opens fuzzel. Launchers, and other panels that ask for the keyboard, get focus while they are open. Hazel itself focuses a panel that takes the keyboard when picked, such as a search field, when you click it.
+`mod` + D opens fuzzel. Launchers, and other panels that ask for the keyboard, get focus while they are open: [your first config](../first-config) does that. Hazel itself focuses a panel that takes the keyboard when picked, such as a search field, when you click it.
 
 ```lua
 bind(Modifiers(mod), "d", function() spawn("fuzzel") end)
-
-wm.layers:on("new_layer", function(layer)
-	layer:on("first_content", function(layer)
-		if layer.keyboard_interactivity == "exclusive" and seat() then seat():focus(layer) end
-	end)
-	layer:on("closed", function()
-		if not (seat() and seat():focused("window")) then focus_topmost() end
-	end)
-end)
 ```
 
 rofi 2.0 and later, wofi and tofi work the same way.
@@ -89,15 +80,6 @@ if not wm.is_reload then
 end
 
 bind(Modifiers(mod), "d", function() spawn("fuzzel") end)
-
-wm.layers:on("new_layer", function(layer)
-	layer:on("first_content", function(layer)
-		if layer.keyboard_interactivity == "exclusive" and seat() then seat():focus(layer) end
-	end)
-	layer:on("closed", function()
-		if not (seat() and seat():focused("window")) then focus_topmost() end
-	end)
-end)
 
 wm.session_lock.backdrop_color = "#1d2021"
 

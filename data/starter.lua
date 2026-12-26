@@ -17,6 +17,8 @@ end
 
 local function focus(window)
 	if not seat() then return end
+	local layer = seat():focused("layer")
+	if layer and layer.keyboard_interactivity == "exclusive" then return end
 	seat():focus(window)
 	if window then window.box:raise() end
 end
@@ -68,6 +70,15 @@ wm.windows:on("new_window", function(window)
 		focus(window)
 	end)
 	window:on("closed", function()
+		if not (seat() and seat():focused("window")) then focus_topmost() end
+	end)
+end)
+
+wm.layers:on("new_layer", function(layer)
+	layer:on("first_content", function(layer)
+		if layer.keyboard_interactivity == "exclusive" and seat() then seat():focus(layer) end
+	end)
+	layer:on("closed", function()
 		if not (seat() and seat():focused("window")) then focus_topmost() end
 	end)
 end)

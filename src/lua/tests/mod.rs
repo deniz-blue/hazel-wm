@@ -8,6 +8,7 @@ mod layouts;
 mod object_data;
 mod reload;
 pub mod session;
+mod starter;
 
 pub fn lua_with_points_and_rects() -> Lua {
     let lua = Lua::new();
