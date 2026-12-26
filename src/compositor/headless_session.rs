@@ -197,10 +197,28 @@ impl TestConnection {
         I: Proxy + 'static,
         TestClient: Dispatch<I, Recorded>,
     {
+        self.bind_global(index, Recorded)
+    }
+
+    pub fn bind_as<I, D>(&mut self, data: D) -> I
+    where
+        I: Proxy + 'static,
+        D: Send + Sync + 'static,
+        TestClient: Dispatch<I, D>,
+    {
+        self.bind_global(0, data)
+    }
+
+    fn bind_global<I, D>(&mut self, index: usize, data: D) -> I
+    where
+        I: Proxy + 'static,
+        D: Send + Sync + 'static,
+        TestClient: Dispatch<I, D>,
+    {
         let wanted = I::interface();
         let mut advertised = self.client.globals.iter().filter(|(_, interface, _)| interface == wanted.name);
         let (name, _, version) = advertised.nth(index).expect("the global is advertised");
-        self.registry.bind(*name, (*version).min(wanted.version), &self.queue.handle(), Recorded)
+        self.registry.bind(*name, (*version).min(wanted.version), &self.queue.handle(), data)
     }
 
     pub fn shm_buffer(&mut self, size: (i32, i32), stride: i32) -> WlBuffer {

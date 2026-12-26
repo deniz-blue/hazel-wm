@@ -9,6 +9,7 @@ use smithay::{
         wayland_server::{
             Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
             backend::{ClientId, GlobalId},
+            protocol::wl_output::WlOutput,
         },
     },
 };
@@ -18,7 +19,7 @@ use crate::{
     window::{lua::Window as LuaWindow, mapping::is_mapped, shell_window::ShellWindow},
 };
 
-const VERSION: u32 = 3;
+const VERSION: u32 = 2;
 const STATE_MAXIMIZED: u32 = 0;
 const STATE_MINIMIZED: u32 = 1;
 const STATE_ACTIVATED: u32 = 2;
@@ -52,6 +53,16 @@ pub struct ForeignToplevelState {
 impl ForeignToplevelState {
     pub fn new(display: &DisplayHandle) -> Self {
         Self { _global: display.create_global::<Hazel, ZwlrForeignToplevelManagerV1, ()>(VERSION, ()), managers: vec![], entries: vec![] }
+    }
+
+    pub fn output_bound(&self, output: &Output, wl_output: &WlOutput) {
+        for instance in self.entries.iter().flat_map(|entry| &entry.instances) {
+            let is_on_it = instance.sent.as_ref().is_some_and(|sent| sent.output.as_ref() == Some(output));
+            if is_on_it && instance.handle.id().same_client_as(&wl_output.id()) {
+                instance.handle.output_enter(wl_output);
+                instance.handle.done();
+            }
+        }
     }
 }
 
@@ -235,4 +246,63 @@ fn send_changes(instance: &mut Instance, now: &Snapshot) {
     }
     handle.done();
     instance.sent = Some(now.clone());
+}
+
+#[cfg(test)]
+mod tests {
+    use wayland_client::{Connection, Dispatch, QueueHandle, event_created_child, protocol::wl_output::WlOutput};
+    use wayland_protocols_wlr::foreign_toplevel::v1::client::{
+        zwlr_foreign_toplevel_handle_v1::ZwlrForeignToplevelHandleV1,
+        zwlr_foreign_toplevel_manager_v1::{self, ZwlrForeignToplevelManagerV1},
+    };
+
+    use crate::compositor::headless_session::{HeadlessHazel, Recorded, TestClient, TestConnection};
+
+    struct Taskbar;
+
+    impl Dispatch<ZwlrForeignToplevelManagerV1, Taskbar> for TestClient {
+        fn event(
+            state: &mut Self,
+            _: &ZwlrForeignToplevelManagerV1,
+            event: zwlr_foreign_toplevel_manager_v1::Event,
+            _: &Taskbar,
+            _: &Connection,
+            _: &QueueHandle<Self>,
+        ) {
+            state.received.push(format!("zwlr_foreign_toplevel_manager_v1.{event:?}"));
+        }
+
+        event_created_child!(TestClient, ZwlrForeignToplevelManagerV1, [
+            zwlr_foreign_toplevel_manager_v1::EVT_TOPLEVEL_OPCODE => (ZwlrForeignToplevelHandleV1, Recorded),
+        ]);
+    }
+
+    fn count(client: &TestConnection, event: &str) -> usize {
+        let event = format!("zwlr_foreign_toplevel_handle_v1.{event}");
+        client.client.received.iter().filter(|received| received.starts_with(&event)).count()
+    }
+
+    #[test]
+    fn a_taskbar_that_binds_an_output_late_learns_which_windows_are_on_it() {
+        let mut server = HeadlessHazel::start();
+        server.add_output("A", 800, 600);
+        let mut application = server.connect();
+        application.map_window(&mut server, (200, 150));
+        let mut taskbar = server.connect();
+        let _: WlOutput = taskbar.bind();
+        let _: ZwlrForeignToplevelManagerV1 = taskbar.bind_as(Taskbar);
+        taskbar.roundtrip(&mut server).unwrap();
+        assert_eq!(count(&taskbar, "OutputEnter"), 1);
+
+        server.add_output("B", 800, 600);
+        server.execute(|hazel| hazel.lua.lua.load("wm.windows[1].box.position = Point(900, 100)").exec()).unwrap();
+        server.turn();
+        taskbar.roundtrip(&mut server).unwrap();
+        assert_eq!(count(&taskbar, "OutputLeave"), 1);
+        assert_eq!(count(&taskbar, "OutputEnter"), 1);
+
+        let _: WlOutput = taskbar.bind_nth(1);
+        taskbar.roundtrip(&mut server).unwrap();
+        assert_eq!(count(&taskbar, "OutputEnter"), 2);
+    }
 }
