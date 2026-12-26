@@ -2,7 +2,7 @@ use std::{cell::RefCell, collections::HashMap};
 
 use mlua::{AnyUserData, AppDataRef, IntoLua, Lua, RegistryKey, Table, UserDataFields, Value};
 use smithay::{
-    desktop::{LayerSurface, Window, layer_map_for_output},
+    desktop::{LayerSurface, Window},
     input::Seat,
     output::WeakOutput,
 };
@@ -136,7 +136,7 @@ impl Hazel {
         let compositor = &self.compositor;
         match owner {
             DataOwner::Window(window) => compositor.windows().any(|known| known == window),
-            DataOwner::Layer(layer) => compositor.space.outputs().any(|output| layer_map_for_output(output).layers().any(|known| known == layer)),
+            DataOwner::Layer(layer) => compositor.all_layers().contains(layer),
             DataOwner::Output(output) => compositor.all_outputs.iter().any(|known| output == known),
             DataOwner::Seat(seat) => compositor.seats.values().any(|known| known == seat),
             DataOwner::InputDevice(id) => compositor.input_device(*id).is_some(),

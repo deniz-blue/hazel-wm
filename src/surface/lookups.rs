@@ -34,6 +34,10 @@ impl HazelCompositor {
         let root = self.shell_root_of(surface);
         self.space.outputs().find_map(|output| layer_map_for_output(output).layer_for_surface(&root, WindowSurfaceType::TOPLEVEL).cloned())
     }
+
+    pub fn all_layers(&self) -> Vec<LayerSurface> {
+        self.space.outputs().flat_map(|output| layer_map_for_output(output).layers().cloned().collect::<Vec<_>>()).collect()
+    }
 }
 
 impl Hazel {

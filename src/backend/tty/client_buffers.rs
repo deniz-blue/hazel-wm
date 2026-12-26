@@ -27,9 +27,10 @@ impl HazelTtyBackend {
     }
 
     pub fn dmabuf_capture_support(&self, output: &Output) -> Option<&DmabufCaptureSupport> {
-        let drawn_on_primary_gpu = self.output_devices.values().any(|device| {
-            device.render_node.unwrap_or(self.primary_gpu) == self.primary_gpu && device.surfaces.values().any(|surface| surface.output == *output)
-        });
+        let drawn_on_primary_gpu = self
+            .output_devices
+            .values()
+            .any(|device| device.render_node == self.primary_gpu && device.surfaces.values().any(|surface| surface.output == *output));
         self.primary_gpu_capture.as_ref().filter(|_| drawn_on_primary_gpu || is_virtual_output(output))
     }
 

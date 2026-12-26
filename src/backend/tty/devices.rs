@@ -85,7 +85,7 @@ impl HazelTtyBackend {
             DrmEvent::Error(error) => warn!("DRM error: {error}"),
         })?;
 
-        let device = OutputDevice { token, render_node: Some(render_node), drm, gbm, allocator, drm_scanner: DrmScanner::new(), surfaces: HashMap::new() };
+        let device = OutputDevice { token, render_node, drm, gbm, allocator, drm_scanner: DrmScanner::new(), surfaces: HashMap::new() };
 
         self.output_devices.insert(node, device);
 

@@ -38,7 +38,7 @@ impl HazelCompositor {
 
     pub fn refresh_fractional_scales(&self) {
         let toplevels = self.windows().filter_map(ShellWindow::root_surface);
-        let layers = self.space.outputs().flat_map(|output| layer_map_for_output(output).layers().map(|layer| layer.wl_surface().clone()).collect::<Vec<_>>());
+        let layers = self.all_layers().into_iter().map(|layer| layer.wl_surface().clone());
         for root in toplevels.chain(layers) {
             let scale = self.preferred_scale_for(&root);
             with_surface_tree_downward(

@@ -67,14 +67,14 @@ impl XdgShellHandler for Hazel {
 
     fn title_changed(&mut self, surface: ToplevelSurface) {
         if let Some(window) = self.window_for_toplevel(&surface) {
-            window.shell_title();
+            window.remember_shell_names();
         }
         self.emit_toplevel_event("title_changed", &surface);
     }
 
     fn app_id_changed(&mut self, surface: ToplevelSurface) {
         if let Some(window) = self.window_for_toplevel(&surface) {
-            window.shell_app_id();
+            window.remember_shell_names();
         }
         self.emit_toplevel_event("app_id_changed", &surface);
     }

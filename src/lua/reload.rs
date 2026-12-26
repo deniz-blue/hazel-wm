@@ -1,6 +1,5 @@
 use std::{path::PathBuf, rc::Rc, time::Instant};
 
-use smithay::desktop::layer_map_for_output;
 use tracing::{error, info, warn};
 
 use crate::{
@@ -156,8 +155,7 @@ impl Hazel {
     }
 
     fn announce_existing_layers(&self) {
-        let layers: Vec<_> = self.compositor.space.outputs().flat_map(|output| layer_map_for_output(output).layers().cloned().collect::<Vec<_>>()).collect();
-        for layer in layers {
+        for layer in self.compositor.all_layers() {
             let _ = self.wm().layers.events.emit("new_layer", LuaLayer(layer.clone()));
             if layer_has_content(&layer) {
                 self.emit_layer_event(&layer, "first_content", ());

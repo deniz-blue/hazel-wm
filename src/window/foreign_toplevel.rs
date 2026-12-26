@@ -198,8 +198,8 @@ impl Hazel {
         ];
         let states = flags.into_iter().filter_map(|(code, set)| set.then_some(code)).collect();
         Snapshot {
-            title: window.shell_title().unwrap_or_default(),
-            app_id: window.shell_app_id().unwrap_or_default(),
+            title: window.last_known_title().unwrap_or_default(),
+            app_id: window.last_known_app_id().unwrap_or_default(),
             states,
             output: self.compositor.output_of_window(window),
         }

@@ -62,7 +62,7 @@ impl Hazel {
             return;
         }
 
-        let render_node = device.render_node.unwrap_or(tty.primary_gpu);
+        let render_node = device.render_node;
         let Ok(mut renderer) = tty.gpu_manager.single_renderer(&render_node) else {
             return;
         };

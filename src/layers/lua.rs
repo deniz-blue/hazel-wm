@@ -52,30 +52,14 @@ impl UserData for LayerList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_checked_events(methods, "wm.layers", LAYER_LIST_EVENTS, |list: &Self| &list.events);
 
-        add_readonly_list_methods(methods, "Layer", |_| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.space.outputs().flat_map(|o| layer_map_for_output(o).layers().cloned().map(Layer).collect::<Vec<_>>()).collect())
-            })
-        });
+        add_readonly_list_methods(methods, "Layer", |_| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_layers().into_iter().map(Layer).collect())));
 
         methods.add_typed_method("id(id: integer): Layer?", |_, _, id: u64| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel.compositor.space.outputs().find_map(|output| layer_map_for_output(output).layers().cloned().map(Layer).find(|layer| layer.id() == id)))
-            })
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_layers().into_iter().map(Layer).find(|layer| layer.id() == id)))
         });
 
         methods.add_typed_method("namespace(name: string): Layer[]", |_, _, ns: String| {
-            GlobalHazel::try_with(|hazel| {
-                Ok(hazel
-                    .compositor
-                    .space
-                    .outputs()
-                    .flat_map(|o| {
-                        let map = layer_map_for_output(o);
-                        map.layers().filter(|l| l.namespace() == ns).cloned().map(Layer).collect::<Vec<_>>()
-                    })
-                    .collect::<Vec<_>>())
-            })
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_layers().into_iter().filter(|layer| layer.namespace() == ns).map(Layer).collect::<Vec<_>>()))
         });
 
         methods.add_typed_method("depth(depth: LayerDepth): Layer[]", |_, _, depth: String| {

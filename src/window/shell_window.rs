@@ -10,7 +10,7 @@ use smithay::{
     wayland::{
         compositor::with_states,
         seat::WaylandFocus,
-        shell::xdg::{SurfaceCachedState, ToplevelSurface, XdgToplevelSurfaceData},
+        shell::xdg::{SurfaceCachedState, ToplevelSurface, XdgToplevelSurfaceData, XdgToplevelSurfaceRoleAttributes},
     },
 };
 
@@ -25,8 +25,9 @@ struct LastShellNames {
 pub trait ShellWindow {
     fn root_surface(&self) -> Option<WlSurface>;
     fn is_shell_alive(&self) -> bool;
-    fn shell_title(&self) -> Option<String>;
-    fn shell_app_id(&self) -> Option<String>;
+    fn last_known_title(&self) -> Option<String>;
+    fn last_known_app_id(&self) -> Option<String>;
+    fn remember_shell_names(&self);
     fn request_close(&self);
     fn has_shell_state(&self, state: State) -> bool;
     fn set_shell_state(&self, state: State, enabled: bool);
@@ -45,6 +46,24 @@ fn toplevel_of(window: &Window) -> &ToplevelSurface {
     toplevel
 }
 
+fn last_shell_names(window: &Window) -> &LastShellNames {
+    window.user_data().get_or_insert(LastShellNames::default)
+}
+
+fn last_known_name(window: &Window, last: &RefCell<Option<String>>, current: fn(&XdgToplevelSurfaceRoleAttributes) -> &Option<String>) -> Option<String> {
+    let toplevel = toplevel_of(window);
+    if toplevel.alive() {
+        let name = with_states(toplevel.wl_surface(), |states| {
+            let attributes = states.data_map.get::<XdgToplevelSurfaceData>()?.lock().ok()?;
+            current(&attributes).clone()
+        });
+        if name.is_some() {
+            *last.borrow_mut() = name;
+        }
+    }
+    last.borrow().clone()
+}
+
 impl ShellWindow for Window {
     fn root_surface(&self) -> Option<WlSurface> {
         self.wl_surface().map(std::borrow::Cow::into_owned)
@@ -54,34 +73,17 @@ impl ShellWindow for Window {
         toplevel_of(self).alive()
     }
 
-    fn shell_title(&self) -> Option<String> {
-        let last = &self.user_data().get_or_insert(LastShellNames::default).title;
-        let toplevel = toplevel_of(self);
-        let current = toplevel.alive().then(|| {
-            with_states(toplevel.wl_surface(), |states| {
-                let data = states.data_map.get::<XdgToplevelSurfaceData>()?;
-                data.lock().ok()?.title.clone()
-            })
-        });
-        if let Some(current) = current.flatten() {
-            *last.borrow_mut() = Some(current);
-        }
-        last.borrow().clone()
+    fn last_known_title(&self) -> Option<String> {
+        last_known_name(self, &last_shell_names(self).title, |attributes| &attributes.title)
     }
 
-    fn shell_app_id(&self) -> Option<String> {
-        let last = &self.user_data().get_or_insert(LastShellNames::default).app_id;
-        let toplevel = toplevel_of(self);
-        let current = toplevel.alive().then(|| {
-            with_states(toplevel.wl_surface(), |states| {
-                let data = states.data_map.get::<XdgToplevelSurfaceData>()?;
-                data.lock().ok()?.app_id.clone()
-            })
-        });
-        if let Some(current) = current.flatten() {
-            *last.borrow_mut() = Some(current);
-        }
-        last.borrow().clone()
+    fn last_known_app_id(&self) -> Option<String> {
+        last_known_name(self, &last_shell_names(self).app_id, |attributes| &attributes.app_id)
+    }
+
+    fn remember_shell_names(&self) {
+        self.last_known_title();
+        self.last_known_app_id();
     }
 
     fn request_close(&self) {

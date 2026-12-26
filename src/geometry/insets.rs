@@ -1,7 +1,7 @@
 use mlua::{FromLua, IntoLua, Lua, MetaMethod, MultiValue, UserData, Value};
 
 use crate::{
-    geometry::lua_number,
+    geometry::{lua_number, number_of},
     lua::{
         typedefs::typed_registration::{GlobalClass, TypedFields, TypedMethods},
         userdata::{metamethods::add_display_as_text, unknown_fields::add_unknown_field_errors},
@@ -27,14 +27,6 @@ pub const SIDE_NAMES: [&str; 4] = ["top", "right", "bottom", "left"];
 
 fn finite(number: f64) -> mlua::Result<f64> {
     if number.is_finite() { Ok(number) } else { Err(mlua::Error::external(format!("an inset must be a finite number, got {number}"))) }
-}
-
-const fn number_of(value: &Value) -> Option<f64> {
-    match value {
-        Value::Integer(number) => Some(*number as f64),
-        Value::Number(number) => Some(*number),
-        _ => None,
-    }
 }
 
 impl LuaInsets {

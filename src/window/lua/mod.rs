@@ -84,8 +84,8 @@ pub struct Window(pub desktop::Window);
 
 impl Window {
     pub fn text_with_kind(&self, kind: &str) -> String {
-        let app_id = self.0.shell_app_id();
-        let title = self.0.shell_title().map(|title| format!("{title:?}"));
+        let app_id = self.0.last_known_app_id();
+        let title = self.0.last_known_title().map(|title| format!("{title:?}"));
         let names: Vec<String> = app_id.into_iter().chain(title).collect();
         format!("{kind}({})", names.join(" "))
     }
@@ -151,8 +151,8 @@ impl UserData for Window {
             Ok(())
         });
 
-        fields.add_typed_field("title: string?", |_, this| Ok(this.0.shell_title()));
-        fields.add_typed_field("app_id: string?", |_, this| Ok(this.0.shell_app_id()));
+        fields.add_typed_field("title: string?", |_, this| Ok(this.0.last_known_title()));
+        fields.add_typed_field("app_id: string?", |_, this| Ok(this.0.last_known_app_id()));
         fields.add_typed_field("kind: \"window\"", |_, _| Ok("window"));
         fields.add_typed_field("id: integer", |_, this| Ok(this.id()));
         fields.add_typed_field("parent: Window?", |_, this| with_hazel!(hazel => hazel.compositor.parent_of_window(&this.0).map(Window)));

@@ -31,8 +31,8 @@ impl Hazel {
             open
         });
         for window in &windows {
-            let title = window.shell_title().unwrap_or_default();
-            let app_id = window.shell_app_id().unwrap_or_default();
+            let title = window.last_known_title().unwrap_or_default();
+            let app_id = window.last_known_app_id().unwrap_or_default();
             if let Some((_, handle)) = listed.iter().find(|(listed_window, _)| listed_window == window) {
                 if handle.title() != title || handle.app_id() != app_id {
                     handle.send_title(&title);
