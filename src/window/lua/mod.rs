@@ -20,7 +20,7 @@ use crate::{
     lua::{
         collections::readonly_list::add_readonly_list_methods,
         conversions::clone_from_userdata,
-        event_handler::LuaEventHandler,
+        event_handler::{LuaEventHandler, add_checked_events},
         event_list::EventList,
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
@@ -42,7 +42,7 @@ use crate::{
     with_hazel,
 };
 
-const WINDOW_LIST_EVENTS: EventList = EventList::only(&["new_window(window: Window)"]);
+const WINDOW_LIST_EVENTS: EventList = EventList::only(&["new_window(window: Window)"]).with_hint("the others are on each window: window:on(name, fn)");
 
 struct WindowId(u64);
 
@@ -65,14 +65,7 @@ impl Default for WindowList {
 
 impl UserData for WindowList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        methods.add_events(WINDOW_LIST_EVENTS, |lua, this, event_name, handler| {
-            if event_name != "new_window" {
-                return Err(mlua::Error::external(format!(
-                    "wm.windows has only the \"new_window\" event, got {event_name:?}; the others are on each window: window:on(name, fn)"
-                )));
-            }
-            this.events.add_function(lua, event_name, handler)
-        });
+        add_checked_events(methods, "wm.windows", WINDOW_LIST_EVENTS, |list: &Self| &list.events);
 
         add_readonly_list_methods(methods, "Window", |_| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect())));
 
@@ -185,7 +178,7 @@ impl UserData for Window {
             Ok(())
         });
         methods.add_typed_method("request_size(size: AnimatedOr<Size>?)", |_, this, arguments: mlua::MultiValue| this.request_size(arguments));
-        methods.add_events(WINDOW_EVENTS, |lua, this, event_name, handler| WindowListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler));
+        methods.add_events(WINDOW_EVENTS, |lua, this, event_name, handler| WindowListeners::of(lua)?.listen(lua, this.id(), event_name, handler));
 
         add_equality_by_value(methods);
     }

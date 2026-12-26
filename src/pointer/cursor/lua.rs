@@ -1,4 +1,4 @@
-use mlua::{AppDataRef, Lua, UserData, Value as LuaValue};
+use mlua::{UserData, Value as LuaValue};
 use smithay::input::pointer::PointerHandle;
 
 use crate::{
@@ -13,7 +13,7 @@ use crate::{
     },
     input::lua::seats::seat_name_or_none,
     lua::{
-        event_handler::ListenersById,
+        event_handler::{Listened, ListenersById},
         event_list::EventList,
         typedefs::typed_registration::{TypedFields, TypedMethods},
         userdata::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
@@ -26,17 +26,12 @@ use crate::{
 
 pub const CURSOR_EVENTS: EventList = EventList::only(&["app_shape_changed(cursor: Cursor)"]);
 
-pub struct CursorListeners(pub ListenersById);
-
-impl CursorListeners {
-    pub fn register(lua: &Lua) {
-        lua.set_app_data(Self(ListenersById::new("cursor", CURSOR_EVENTS)));
-    }
-
-    fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
-        lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("cursor listeners are not registered in this Lua state"))
-    }
+impl Listened for Cursor {
+    const KIND: &'static str = "cursor";
+    const EVENTS: EventList = CURSOR_EVENTS;
 }
+
+pub type CursorListeners = ListenersById<Cursor>;
 
 #[derive(Clone)]
 pub struct Cursor(pub PointerHandle<Hazel>);
@@ -111,7 +106,7 @@ impl UserData for Cursor {
         add_text_metamethods(methods, |_, this| Ok(format!("Cursor({})", seat_name_or_none(|compositor| compositor.seat_of_pointer(&this.0)))));
         methods.add_events(CURSOR_EVENTS, |lua, this, event_name, handler| {
             let id = this.with_state(|state, _| Ok(state.id))?;
-            CursorListeners::of(lua)?.0.listen(lua, id, event_name, handler)
+            CursorListeners::of(lua)?.listen(lua, id, event_name, handler)
         });
     }
 }
@@ -127,7 +122,7 @@ impl Hazel {
         let lua = &self.lua.lua;
         let Ok(listeners) = CursorListeners::of(lua) else { return };
         for (pointer, id) in changed {
-            let _ = listeners.0.emit(lua, id, "app_shape_changed", (), Cursor(pointer));
+            let _ = listeners.emit(lua, id, "app_shape_changed", (), Cursor(pointer));
         }
     }
 

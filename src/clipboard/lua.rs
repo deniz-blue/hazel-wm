@@ -109,9 +109,7 @@ impl UserData for SeatClipboard {
         });
 
         methods.add_events(SEAT_CLIPBOARD_EVENTS, |lua, this, event_name, handler| {
-            if event_name != "changed" {
-                return Err(mlua::Error::external(format!("a seat's clipboard has only the \"changed\" event, got {event_name:?}")));
-            }
+            SEAT_CLIPBOARD_EVENTS.check("a seat's clipboard", &event_name)?;
             let clipboard = GlobalHazel::try_with(|hazel| Ok(hazel.wm().clipboard.clone()))?;
             clipboard.listeners_of(this.0.name()).add_function(lua, event_name, handler)
         });

@@ -1,4 +1,4 @@
-use mlua::{AppDataRef, Lua, UserData};
+use mlua::UserData;
 
 use crate::{
     compositor::{GlobalHazel, Hazel},
@@ -12,7 +12,7 @@ use crate::{
             name_set::{add_set_fields, add_set_methods},
             readonly_list::add_readonly_list_methods,
         },
-        event_handler::ListenersById,
+        event_handler::{Listened, ListenersById},
         event_list::EventList,
         object_data::{DataOwner, add_data_field},
         typedefs::typed_registration::{TypedFields, TypedMethods},
@@ -26,17 +26,12 @@ use crate::{
 
 pub const INPUT_DEVICE_EVENTS: EventList = EventList::only(&["removed(device: InputDevice)"]);
 
-pub struct InputDeviceListeners(pub ListenersById);
-
-impl InputDeviceListeners {
-    pub fn register(lua: &Lua) {
-        lua.set_app_data(Self(ListenersById::new("input device", INPUT_DEVICE_EVENTS)));
-    }
-
-    fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
-        lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("input device listeners are not registered in this Lua state"))
-    }
+impl Listened for LuaInputDevice {
+    const KIND: &'static str = "input device";
+    const EVENTS: EventList = INPUT_DEVICE_EVENTS;
 }
+
+pub type InputDeviceListeners = ListenersById<LuaInputDevice>;
 
 impl Hazel {
     pub fn close_input_device_in_lua(&mut self, device: InputDevice) {
@@ -45,8 +40,8 @@ impl Hazel {
         self.drop_object_data_after(&DataOwner::InputDevice(id), || {
             let lua = &self.lua.lua;
             if let Ok(listeners) = InputDeviceListeners::of(lua) {
-                let _ = listeners.0.emit(lua, id, "removed", (), LuaInputDevice(id));
-                listeners.0.forget(id);
+                let _ = listeners.emit(lua, id, "removed", (), LuaInputDevice(id));
+                listeners.forget(id);
             }
         });
         self.compositor.just_removed_input_device = None;
@@ -134,7 +129,7 @@ impl UserData for LuaInputDevice {
         add_equality_by_value(methods);
         methods.add_events(INPUT_DEVICE_EVENTS, |lua, this, event_name, handler| {
             let id = this.read(|device| device.id)?;
-            InputDeviceListeners::of(lua)?.0.listen(lua, id, event_name, handler)
+            InputDeviceListeners::of(lua)?.listen(lua, id, event_name, handler)
         });
         methods.add_typed_method("set_seat(name: string)", |_, this, name: String| {
             if name.is_empty() {

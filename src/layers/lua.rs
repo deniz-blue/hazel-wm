@@ -1,6 +1,6 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use mlua::{AppDataRef, IntoLuaMulti, Lua, Table, UserData};
+use mlua::{IntoLuaMulti, Lua, Table, UserData};
 use smithay::{
     desktop::{LayerSurface as DesktopLayerSurface, layer_map_for_output},
     utils::{Logical, Point, Size},
@@ -17,7 +17,7 @@ use crate::{
     lua::{
         collections::readonly_list::add_readonly_list_methods,
         conversions::clone_from_userdata,
-        event_handler::{ListenersById, LuaEventHandler},
+        event_handler::{Listened, ListenersById, LuaEventHandler, add_checked_events},
         event_list::EventList,
         object_data::{DataOwner, add_data_field},
         typedefs::{
@@ -33,7 +33,7 @@ use crate::{
     with_hazel,
 };
 
-const LAYER_LIST_EVENTS: EventList = EventList::only(&["new_layer(layer: Layer)"]);
+const LAYER_LIST_EVENTS: EventList = EventList::only(&["new_layer(layer: Layer)"]).with_hint("the others are on each layer: layer:on(name, fn)");
 
 pub const LAYER_ANCHOR: TableShape =
     TableShape { name: "LayerAnchor", description: None, fields: &["top: boolean", "bottom: boolean", "left: boolean", "right: boolean"] };
@@ -50,14 +50,7 @@ impl Default for LayerList {
 
 impl UserData for LayerList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
-        methods.add_events(LAYER_LIST_EVENTS, |lua, this, event_name, handler| {
-            if event_name != "new_layer" {
-                return Err(mlua::Error::external(format!(
-                    "wm.layers has only the \"new_layer\" event, got {event_name:?}; the others are on each layer: layer:on(name, fn)"
-                )));
-            }
-            this.events.add_function(lua, event_name, handler)
-        });
+        add_checked_events(methods, "wm.layers", LAYER_LIST_EVENTS, |list: &Self| &list.events);
 
         add_readonly_list_methods(methods, "Layer", |_| {
             GlobalHazel::try_with(|hazel| {
@@ -144,17 +137,12 @@ impl UserData for LayerList {
 
 pub const LAYER_EVENTS: EventList = EventList::only(&["first_content(layer: Layer)", "changed(layer: Layer)", "closed(layer: Layer)"]);
 
-pub struct LayerListeners(pub ListenersById);
-
-impl LayerListeners {
-    pub fn register(lua: &Lua) {
-        lua.set_app_data(Self(ListenersById::new("layer", LAYER_EVENTS)));
-    }
-
-    fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
-        lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external("layer listeners are not registered in this Lua state"))
-    }
+impl Listened for Layer {
+    const KIND: &'static str = "layer";
+    const EVENTS: EventList = LAYER_EVENTS;
 }
+
+pub type LayerListeners = ListenersById<Layer>;
 
 struct LayerId(u64);
 
@@ -250,14 +238,14 @@ impl Hazel {
         let lua = &self.lua.lua;
         if let Ok(listeners) = LayerListeners::of(lua) {
             let source = Layer(layer.clone());
-            let _ = listeners.0.emit(lua, source.id(), event_name, args, source);
+            let _ = listeners.emit(lua, source.id(), event_name, args, source);
         }
     }
 
     pub fn close_layer_in_lua(&self, layer: &DesktopLayerSurface) {
         self.drop_object_data_after(&DataOwner::Layer(layer.clone()), || self.emit_layer_event(layer, "closed", ()));
         if let Ok(listeners) = LayerListeners::of(&self.lua.lua) {
-            listeners.0.forget(Layer(layer.clone()).id());
+            listeners.forget(Layer(layer.clone()).id());
         }
     }
 }
@@ -293,7 +281,7 @@ impl UserData for Layer {
             this.close();
             Ok(())
         });
-        methods.add_events(LAYER_EVENTS, |lua, this, event_name, handler| LayerListeners::of(lua)?.0.listen(lua, this.id(), event_name, handler));
+        methods.add_events(LAYER_EVENTS, |lua, this, event_name, handler| LayerListeners::of(lua)?.listen(lua, this.id(), event_name, handler));
 
         add_equality_by_value(methods);
     }

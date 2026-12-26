@@ -4,15 +4,20 @@ use crate::lua::typedefs::signature::signature_name;
 pub struct EventList {
     pub signatures: &'static [&'static str],
     pub takes_any_name: bool,
+    pub hint: Option<&'static str>,
 }
 
 impl EventList {
     pub const fn only(signatures: &'static [&'static str]) -> Self {
-        Self { signatures, takes_any_name: false }
+        Self { signatures, takes_any_name: false, hint: None }
     }
 
     pub const fn and_any_name(signatures: &'static [&'static str]) -> Self {
-        Self { signatures, takes_any_name: true }
+        Self { signatures, takes_any_name: true, hint: None }
+    }
+
+    pub const fn with_hint(self, hint: &'static str) -> Self {
+        Self { hint: Some(hint), ..self }
     }
 
     fn names(&self) -> impl Iterator<Item = &'static str> {
@@ -24,7 +29,8 @@ impl EventList {
             return Ok(());
         }
         let names: Vec<_> = self.names().collect();
-        Err(mlua::Error::external(format!("{owner} has no {event_name:?} event; its events are {}", names.join(", "))))
+        let hint = self.hint.map(|hint| format!("; {hint}")).unwrap_or_default();
+        Err(mlua::Error::external(format!("{owner} has no {event_name:?} event; its events are {}{hint}", names.join(", "))))
     }
 }
 
@@ -40,5 +46,7 @@ mod tests {
         let error = EVENTS.check("a thing", "closed").unwrap_err().to_string();
         assert!(error.contains("a thing has no \"closed\" event; its events are opened, moved"), "{error}");
         assert!(EventList::and_any_name(EVENTS.signatures).check("wm", "closed").is_ok());
+        let hinted = EVENTS.with_hint("try a door").check("a thing", "closed").unwrap_err().to_string();
+        assert!(hinted.contains("its events are opened, moved; try a door"), "{hinted}");
     }
 }

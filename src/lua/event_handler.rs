@@ -1,6 +1,6 @@
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, marker::PhantomData, rc::Rc};
 
-use mlua::{Function, IntoLua, IntoLuaMulti, Lua, MultiValue, RegistryKey, UserDataMethods, Value};
+use mlua::{AppDataRef, Function, IntoLua, IntoLuaMulti, Lua, MultiValue, RegistryKey, UserDataMethods, Value};
 
 use crate::{
     compositor::GlobalHazel,
@@ -86,20 +86,28 @@ fn call_each(lua: &Lua, event_name: &str, handlers: Vec<Function>, args: &MultiV
     }
 }
 
-pub struct ListenersById {
-    owner: &'static str,
-    events: EventList,
-    handlers: RefCell<HashMap<u64, LuaEventHandler>>,
+pub trait Listened: 'static {
+    const KIND: &'static str;
+    const EVENTS: EventList;
 }
 
-impl ListenersById {
-    pub fn new(owner: &'static str, events: EventList) -> Self {
-        Self { owner, events, handlers: RefCell::default() }
+pub struct ListenersById<T> {
+    handlers: RefCell<HashMap<u64, LuaEventHandler>>,
+    listened: PhantomData<T>,
+}
+
+impl<T: Listened> ListenersById<T> {
+    pub fn register(lua: &Lua) {
+        lua.set_app_data(Self { handlers: RefCell::default(), listened: PhantomData });
+    }
+
+    pub fn of(lua: &Lua) -> mlua::Result<AppDataRef<'_, Self>> {
+        lua.app_data_ref::<Self>().ok_or_else(|| mlua::Error::external(format!("{} listeners are not registered in this Lua state", T::KIND)))
     }
 
     pub fn listen(&self, lua: &Lua, id: u64, event_name: String, handler: Function) -> mlua::Result<Function> {
-        self.events.check(&format!("a {}", self.owner), &event_name)?;
-        let events = self.handlers.borrow_mut().entry(id).or_insert_with(|| LuaEventHandler::new(self.owner)).clone();
+        T::EVENTS.check(&format!("a {}", T::KIND), &event_name)?;
+        let events = self.handlers.borrow_mut().entry(id).or_insert_with(|| LuaEventHandler::new(T::KIND)).clone();
         events.add_function(lua, event_name, handler)
     }
 
