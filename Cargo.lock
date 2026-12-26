@@ -486,11 +486,12 @@ dependencies = [
 
 [[package]]
 name = "display-types"
-version = "0.6.0"
+version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12c013a8c3b1c5f04e67fbfdd292844ffaf7904335942a173bd333cb9843c620"
+checksum = "8c1395c0573b9aeb501f48de066c86a5a347fd0530813f9086e08d17ecd6f07e"
 dependencies = [
  "bitflags 2.11.1",
+ "serde",
 ]
 
 [[package]]
@@ -1644,12 +1645,13 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "piaf"
-version = "0.8.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c4fb8bad95a555a97769ca0b4a88f1c265543f5f30b2f507be02fe224e748de1"
+checksum = "eb3278d0eec2364e281eb8286504531e4fff3d9c2deb809b855d3f33b54b5299"
 dependencies = [
  "bitflags 2.11.1",
  "display-types",
+ "serde",
  "thiserror 2.0.18",
 ]
 
