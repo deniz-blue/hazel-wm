@@ -16,6 +16,7 @@ seat.clipboard:set({
 What is on the clipboard now. Read the data with [`offer:read`](./ClipboardOffer#read).
 
 - nil when the clipboard is empty.
+- A seat that goes away takes its clipboard with it. A new seat of the same name starts empty.
 
 ## Methods
 

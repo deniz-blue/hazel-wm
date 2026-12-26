@@ -251,6 +251,7 @@ end)
 `seat`'s keyboard focus moved onto the window (`focused` is true) or off it.
 
 - When focus moves between windows, the one it left hears first.
+- It also fires with `focused` false when the seat's keyboard is unplugged or moved to another seat.
 - [`window.focused_seats`](#focused_seats) is already up to date.
 
 ### `"title_changed" (window: Window)` {#title_changed}

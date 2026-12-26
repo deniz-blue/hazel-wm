@@ -42,6 +42,6 @@ impl Hazel {
         set_primary_focus(&self.display_handle, seat, client);
 
         let window = focused.and_then(|surface| self.compositor.window_of_surface(surface));
-        self.compositor.pending_focus_changes.push((seat.name().to_owned(), window));
+        self.compositor.pending_focus_changes.push((seat.clone(), window));
     }
 }

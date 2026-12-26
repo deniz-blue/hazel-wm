@@ -105,6 +105,12 @@ impl ClipboardState {
         self.changes.push(ClipboardChange { seat: seat.to_owned(), offer: None });
     }
 
+    pub fn forget_seat(&mut self, seat: &str) {
+        if self.seats.remove(seat).is_some_and(|clipboard| clipboard.current.is_some()) {
+            self.changes.push(ClipboardChange { seat: seat.to_owned(), offer: None });
+        }
+    }
+
     pub fn stored(&self, seat: &str) -> Option<Arc<StoredContents>> {
         self.seats.get(seat)?.stored.clone()
     }

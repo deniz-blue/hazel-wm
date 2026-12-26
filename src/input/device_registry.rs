@@ -177,13 +177,14 @@ impl Hazel {
         let keyboard_stays = on_seat("keyboard");
         let pointer_stays = on_seat("pointer");
         let seat_stays = self.compositor.input_devices.iter().any(|device| device.applied_seat() == Some(seat_name));
-        let Some(seat) = self.compositor.seats.get_mut(seat_name) else {
+        let Some(mut seat) = self.compositor.seats.get(seat_name).cloned() else {
             return;
         };
         if capabilities.has("keyboard") && !keyboard_stays {
             if let Some(keyboard) = seat.get_keyboard() {
                 self.compositor.lock_keys_of_removed_seat_keyboards.insert(seat_name.to_owned(), LockKeyState::of(&keyboard));
             }
+            self.set_keyboard_focus(&seat, None);
             seat.remove_keyboard();
             self.compositor.seat_keyboard_settings.remove(seat_name);
         }
@@ -199,9 +200,17 @@ impl Hazel {
                 if let Some(global) = seat.global() {
                     self.display_handle.remove_global::<Self>(global);
                 }
-                self.drop_object_data(&DataOwner::Seat(seat));
+                self.ensure_object_data(&DataOwner::Seat(seat.clone()));
+                self.compositor.removed_seats.push(seat);
             }
             self.compositor.seat_keyboard_settings.remove(seat_name);
+            self.compositor.clipboard.forget_seat(seat_name);
+        }
+    }
+
+    pub fn drop_data_of_removed_seats(&mut self) {
+        for seat in std::mem::take(&mut self.compositor.removed_seats) {
+            self.drop_object_data(&DataOwner::Seat(seat));
         }
     }
 

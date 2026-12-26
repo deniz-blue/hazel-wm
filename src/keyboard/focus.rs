@@ -96,11 +96,10 @@ impl Hazel {
     pub fn emit_pending_focus_changes(&mut self) {
         while !self.compositor.pending_focus_changes.is_empty() {
             let changes = std::mem::take(&mut self.compositor.pending_focus_changes);
-            for (seat_name, window) in changes {
-                let Some(seat) = self.compositor.seats.get(&seat_name).cloned() else { continue };
+            for (seat, window) in changes {
                 let focused_before = match &window {
-                    Some(window) => self.compositor.window_focused_by_seat.insert(seat_name, window.clone()),
-                    None => self.compositor.window_focused_by_seat.remove(&seat_name),
+                    Some(window) => self.compositor.window_focused_by_seat.insert(seat.name().to_owned(), window.clone()),
+                    None => self.compositor.window_focused_by_seat.remove(seat.name()),
                 };
                 if focused_before == window {
                     continue;
