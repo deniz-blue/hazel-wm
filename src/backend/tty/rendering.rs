@@ -14,7 +14,7 @@ use smithay::{
         drm::control::crtc,
     },
 };
-use tracing::{error, info};
+use tracing::{debug, error};
 
 use crate::{
     backend::{Backend, tty::HazelTtyBackend},
@@ -71,12 +71,20 @@ impl Hazel {
 
         let clear_color = self.compositor.backdrop_color();
         let queued = match surface.compositor.render_frame::<_, _>(&mut renderer, &elements, clear_color, FrameFlags::DEFAULT) {
-            Ok(result) if !result.is_empty => surface.compositor.queue_frame(self.compositor.take_presentation_feedback(output)).is_ok(),
-            _ => false,
+            Ok(result) if !result.is_empty => surface
+                .compositor
+                .queue_frame(self.compositor.take_presentation_feedback(output))
+                .inspect_err(|e| error!("Could not queue a frame on {}: {e}", output.name()))
+                .is_ok(),
+            Ok(_) => false,
+            Err(e) => {
+                error!("Could not render a frame for {}: {e}", output.name());
+                false
+            }
         };
         if queued {
             surface.frames.frame_queued(Instant::now());
-            info!("Flip on {} ({} elements)", output.name(), elements.len());
+            debug!("Flip on {} ({} elements)", output.name(), elements.len());
         }
 
         self.compositor.serve_captures(&mut renderer, output, is_main);
