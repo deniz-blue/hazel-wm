@@ -3,6 +3,7 @@ use mlua::Lua;
 use crate::geometry::{LuaPoint, LuaRect, LuaSize};
 
 mod example_compositor;
+mod garbage;
 mod ids;
 mod layouts;
 mod object_data;

@@ -30,6 +30,8 @@ use crate::{
     window::lua::events::WindowListeners,
 };
 
+const GC_PAUSE_PERCENT: i32 = 150;
+
 pub struct HazelLua {
     pub lua: Lua,
     pub wm: Rc<Wm>,
@@ -47,6 +49,8 @@ impl HazelLua {
             wm: Rc::new(Wm::new(is_reload, dir.to_path_buf())),
             loaded: true,
         };
+        // Lua frees a userdata one cycle after finalizing it and counts it as in use until then: with a pause of 200 the heap can grow without end.
+        this.lua.gc_inc(GC_PAUSE_PERCENT, 0, 0);
         InstructionBudget::install(&this.lua, this.wm.events.clone())?;
         LuaErrorReporter::install(&this.lua, errors, dir.to_path_buf());
         this.init_globals()?;
