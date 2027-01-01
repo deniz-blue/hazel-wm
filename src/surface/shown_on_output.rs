@@ -15,7 +15,7 @@ pub enum ShownOnOutput<'a> {
 }
 
 impl ShownOnOutput<'_> {
-    fn with_surfaces(&self, visit: &mut impl FnMut(&WlSurface, &SurfaceData)) {
+    pub fn with_surfaces(&self, visit: &mut impl FnMut(&WlSurface, &SurfaceData)) {
         match self {
             Self::Window(window) => window.with_surfaces(visit),
             Self::Layer(layer) => layer.with_surfaces(visit),

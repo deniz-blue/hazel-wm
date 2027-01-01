@@ -169,7 +169,7 @@ impl HazelCompositor {
         };
         self.closing_windows.learn_renderer(Renderer::context_id(renderer));
         let scale = Scale::from(output.current_scale().fractional_scale());
-        let live: Vec<&Window> = self.space.elements().rev().filter(|window| self.relative_to_top_layer(window) == side).collect();
+        let live: Vec<&Window> = self.windows_front_first(side).collect();
         let (closing, mut elements, behind_windows): (Vec<(&Window, Option<&Window>)>, _, _) = match side {
             RelativeToTopLayer::Above => (vec![], vec![], vec![]),
             RelativeToTopLayer::Below => {

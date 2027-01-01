@@ -27,12 +27,16 @@ impl HazelCompositor {
         self.space.elements().any(|w| w == window)
     }
 
-    pub fn windows_only_in_pictures(&self) -> Vec<Window> {
-        let mut windows = self.drawing.windows_in_pictures(|parent| match parent {
+    pub fn windows_in_shown_pictures(&self) -> Vec<Window> {
+        self.drawing.windows_in_pictures(|parent| match parent {
             DrawableParent::Output(output) => output.upgrade().is_some(),
             DrawableParent::Window(window) => self.is_window_visible(window),
             DrawableParent::Desktop | DrawableParent::Cursor(_) | DrawableParent::Container(_) => true,
-        });
+        })
+    }
+
+    pub fn windows_only_in_pictures(&self) -> Vec<Window> {
+        let mut windows = self.windows_in_shown_pictures();
         windows.retain(|window| !self.is_window_visible(window));
         windows
     }

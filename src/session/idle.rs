@@ -6,7 +6,10 @@ use smithay::{
     },
 };
 
-use crate::compositor::{Hazel, state::HazelCompositor};
+use crate::{
+    compositor::{Hazel, state::HazelCompositor},
+    surface::shown_on_output::ShownOnOutput,
+};
 
 impl IdleNotifierHandler for Hazel {
     fn idle_notifier_state(&mut self) -> &mut IdleNotifierState<Self> {
@@ -31,7 +34,11 @@ impl HazelCompositor {
         !self.idle_inhibitors.is_empty()
             && self.space.outputs().any(|output| {
                 let mut shown = false;
-                self.for_each_surface_shown_on(output, |surface, _| shown |= self.idle_inhibitors.contains(surface));
+                self.for_each_shown_on(output, |item| {
+                    let mut inhibits = false;
+                    item.with_surfaces(&mut |surface, _| inhibits |= self.idle_inhibitors.contains(surface));
+                    shown |= inhibits && !matches!(item, ShownOnOutput::Window(window) if self.is_window_completely_covered(window));
+                });
                 shown
             })
     }
@@ -111,10 +118,75 @@ mod tests {
         client.roundtrip(server).unwrap();
     }
 
-    fn set_window_visible(server: &mut HeadlessHazel, visible: bool) {
-        let code = format!("wm.windows[1].box.visible = {visible}");
+    fn run(server: &mut HeadlessHazel, code: &str) {
         server.execute(|hazel| hazel.lua.lua.load(code).exec()).unwrap();
         server.turn();
+    }
+
+    fn set_window_visible(server: &mut HeadlessHazel, visible: bool) {
+        run(server, &format!("wm.windows[1].box.visible = {visible}"));
+    }
+
+    fn map_opaque_window(server: &mut HeadlessHazel, client: &mut TestConnection, (width, height): (i32, i32)) {
+        let compositor: WlCompositor = client.bind();
+        let surface = client.map_window(server, (width, height));
+        let region = compositor.create_region(&client.handle(), Recorded);
+        region.add(0, 0, width, height);
+        surface.set_opaque_region(Some(&region));
+        client.attach_and_commit(server, &surface, (width, height));
+    }
+
+    #[test]
+    fn a_window_inhibits_idle_only_while_opaque_windows_leave_some_of_it_bare() {
+        let mut server = server_with_an_output();
+        let mut client = server.connect();
+        inhibiting_window(&mut server, &mut client);
+        map_opaque_window(&mut server, &mut client, (200, 150));
+        assert!(!is_inhibited(&mut server));
+
+        run(&mut server, "wm.windows[2].box.position = Point(100, 0)");
+        assert!(is_inhibited(&mut server));
+
+        map_opaque_window(&mut server, &mut client, (100, 150));
+        assert!(!is_inhibited(&mut server));
+    }
+
+    #[test]
+    fn a_window_seen_through_the_one_in_front_of_it_inhibits_idle() {
+        let mut server = server_with_an_output();
+        let mut client = server.connect();
+        inhibiting_window(&mut server, &mut client);
+        client.map_window(&mut server, (200, 150));
+        assert!(is_inhibited(&mut server));
+
+        map_opaque_window(&mut server, &mut client, (200, 150));
+        assert!(!is_inhibited(&mut server));
+
+        run(&mut server, "wm.windows[3].box.opacity = 0.9");
+        assert!(is_inhibited(&mut server));
+
+        run(&mut server, "wm.windows[3].box.opacity = 1 wm.windows[3].box.corner_radius = 8");
+        assert!(is_inhibited(&mut server));
+    }
+
+    #[test]
+    fn a_fullscreen_window_covers_one_that_was_raised_above_it() {
+        let mut server = server_with_an_output();
+        let mut client = server.connect();
+        inhibiting_window(&mut server, &mut client);
+        map_opaque_window(&mut server, &mut client, (200, 150));
+        run(&mut server, r#"local video, other = wm.windows[1], wm.windows[2] other.states:set("fullscreen", true) video.box:raise()"#);
+        assert!(!is_inhibited(&mut server));
+    }
+
+    #[test]
+    fn a_covered_window_that_is_also_shown_in_a_picture_inhibits_idle() {
+        let mut server = server_with_an_output();
+        let mut client = server.connect();
+        inhibiting_window(&mut server, &mut client);
+        map_opaque_window(&mut server, &mut client, (200, 150));
+        run(&mut server, "wm.outputs[1].drawables:add(DrawableWindow({ window = wm.windows[1], size = Size(20, 15) }))");
+        assert!(is_inhibited(&mut server));
     }
 
     #[test]

@@ -10,6 +10,7 @@ pub mod lua;
 #[cfg(test)]
 mod lua_tests;
 pub mod mapping;
+pub mod occlusion;
 pub mod popups;
 pub mod properties;
 pub mod rendering;

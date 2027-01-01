@@ -30,7 +30,7 @@ impl CornerRadius {
         Self { top_left: radius, top_right: radius, bottom_right: radius, bottom_left: radius }
     }
 
-    fn is_square(&self) -> bool {
+    pub fn is_square(&self) -> bool {
         [self.top_left, self.top_right, self.bottom_right, self.bottom_left].iter().all(|radius| *radius <= 0.0)
     }
 

@@ -73,8 +73,7 @@ impl HazelCompositor {
     }
 
     pub fn surface_under_windows(&self, pos: Point<f64, Logical>, side: RelativeToTopLayer) -> Option<(Window, WlSurface, Point<f64, Logical>)> {
-        let mut front_first = self.space.elements().rev().filter(|window| self.relative_to_top_layer(window) == side);
-        front_first.find_map(|window| self.surface_under_window(window, pos).map(|(surface, origin)| (window.clone(), surface, origin)))
+        self.windows_front_first(side).find_map(|window| self.surface_under_window(window, pos).map(|(surface, origin)| (window.clone(), surface, origin)))
     }
 
     pub fn surface_under_window(&self, window: &Window, pos: Point<f64, Logical>) -> Option<(WlSurface, Point<f64, Logical>)> {

@@ -17,6 +17,10 @@ impl HazelCompositor {
         if self.window_has_state(window, xdg_toplevel::State::Fullscreen) { RelativeToTopLayer::Above } else { RelativeToTopLayer::Below }
     }
 
+    pub fn windows_front_first(&self, side: RelativeToTopLayer) -> impl Iterator<Item = &Window> {
+        self.space.elements().rev().filter(move |window| self.relative_to_top_layer(window) == side)
+    }
+
     pub fn restack(&mut self) {
         let mut order: Vec<Window> = self.space.elements().cloned().collect();
         if order.windows(2).all(|pair| window_z(&pair[0]) <= window_z(&pair[1])) {
