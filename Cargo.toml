@@ -16,7 +16,6 @@ mlua = { version = "0.11.6", features = [
 mlua-pkg = "0.3.0"
 calloop-notify = "0.2.0"
 tracing = "0.1.44"
-smithay-drm-extras = { version = "0.1.0", default-features = false }
 piaf = "0.12"
 png = "0.17"
 resvg = { version = "0.49", default-features = false, features = ["text", "system-fonts", "memmap-fonts"] }

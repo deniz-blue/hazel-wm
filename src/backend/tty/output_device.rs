@@ -12,7 +12,6 @@ use smithay::{
         drm::control::{Mode as DrmMode, connector, crtc},
     },
 };
-use smithay_drm_extras::drm_scanner::DrmScanner;
 
 use super::{frame_schedule::FrameSchedule, gamma::CrtcGamma, probing::ProbeStage};
 
@@ -35,7 +34,6 @@ pub struct OutputDevice {
     pub drm: DrmDevice,
     pub gbm: GbmDevice<DrmDeviceFd>,
     pub allocator: GbmAllocator<DrmDeviceFd>,
-    pub drm_scanner: DrmScanner,
     pub probe_stage: ProbeStage,
     pub surfaces: HashMap<crtc::Handle, Surface>,
 }

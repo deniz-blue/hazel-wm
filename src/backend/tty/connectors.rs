@@ -6,7 +6,6 @@ use smithay::{
     output::{Mode as OutputMode, Output, OutputModeSource},
     reexports::drm::control::{Device as ControlDevice, Mode as DrmMode, ModeTypeFlags, connector, crtc},
 };
-use smithay_drm_extras::drm_scanner::DrmScanEvent;
 use tracing::{error, info, warn};
 
 use super::{
@@ -14,7 +13,7 @@ use super::{
     frame_schedule::FrameSchedule,
     gamma::{CrtcGamma, CrtcGammaTable},
     output_device::{OutputDevice, Surface},
-    probing::ProbedDevice,
+    probing::ProbedConnectors,
     start_rendering,
 };
 use crate::{
@@ -32,52 +31,59 @@ pub(super) enum ConnectorChange {
 }
 
 impl HazelTtyBackend {
-    pub(super) fn update_surfaces(&mut self, node: DrmNode, probed: &ProbedDevice) -> Vec<ConnectorChange> {
-        let mut changes = vec![];
+    pub(super) fn update_surfaces(&mut self, node: DrmNode, probed: &ProbedConnectors) -> Vec<ConnectorChange> {
         let Some(device) = self.output_devices.get_mut(&node) else {
             error!("update_surfaces: device not found");
-            return changes;
+            return vec![];
         };
-
-        let scan_result = match device.drm_scanner.scan_connectors(probed) {
-            Ok(r) => r,
-            Err(e) => {
-                error!("Error scanning connectors on device {node:?}: {e}");
-                return changes;
-            }
-        };
-
-        for event in scan_result {
-            match event {
-                DrmScanEvent::Connected { connector, crtc: Some(crtc) } => {
-                    let connector_name = format_connector_name(&connector);
-                    let created = stall_log::warn_if_slow(Work::OutputSetup(&connector_name), || create_connector_output(device, &connector, crtc));
-                    if let Some(output) = created {
-                        changes.push(ConnectorChange::Connected { output, crtc });
-                    }
-                }
-                DrmScanEvent::Connected { .. } => {
-                    info!("Connector connected but no CRTC assigned yet");
-                }
-                DrmScanEvent::Disconnected { connector, crtc } => {
-                    let connector_name = format_connector_name(&connector);
-                    info!("Connector disconnected: {connector_name} (CRTC: {crtc:?})");
-
-                    let Some(mut surface) = crtc.and_then(|crtc| device.surfaces.remove(&crtc)) else {
-                        continue;
-                    };
-                    let output = surface.output.clone();
-                    stall_log::warn_if_slow(Work::OutputTeardown(&output), move || {
-                        if let Err(e) = surface.compositor.clear() {
-                            error!("Error clearing compositor for {connector_name}: {e}");
-                        }
-                    });
-                    changes.push(ConnectorChange::Disconnected(output));
-                }
-            }
-        }
+        let mut changes = remove_unplugged_surfaces(device, probed);
+        changes.extend(add_plugged_in_surfaces(device, probed));
         changes
     }
+}
+
+fn remove_unplugged_surfaces(device: &mut OutputDevice, probed: &ProbedConnectors) -> Vec<ConnectorChange> {
+    let unplugged: Vec<crtc::Handle> = device.surfaces.iter().filter(|(_, surface)| probed.is_unplugged(surface.connector)).map(|(crtc, _)| *crtc).collect();
+    let mut changes = vec![];
+    for crtc in unplugged {
+        let Some(mut surface) = device.surfaces.remove(&crtc) else { continue };
+        let output = surface.output.clone();
+        info!("Connector disconnected: {} (CRTC: {crtc:?})", output.name());
+        stall_log::warn_if_slow(Work::OutputTeardown(&output), move || {
+            if let Err(e) = surface.compositor.clear() {
+                error!("Error clearing compositor for {}: {e}", surface.output.name());
+            }
+        });
+        changes.push(ConnectorChange::Disconnected(output));
+    }
+    changes
+}
+
+fn add_plugged_in_surfaces(device: &mut OutputDevice, probed: &ProbedConnectors) -> Vec<ConnectorChange> {
+    let mut new: Vec<&connector::Info> =
+        probed.plugged_in().filter(|connector| device.surfaces.values().all(|surface| surface.connector != connector.handle())).collect();
+    new.sort_by_key(|connector| connector.current_encoder().is_none());
+    let mut changes = vec![];
+    for connector in new {
+        let Some(crtc) = free_crtc_for(&device.drm, connector, |crtc| device.surfaces.contains_key(&crtc)) else {
+            info!("Connector connected but no CRTC is free for it");
+            continue;
+        };
+        let connector_name = format_connector_name(connector);
+        let created = stall_log::warn_if_slow(Work::OutputSetup(&connector_name), || create_connector_output(device, connector, crtc));
+        if let Some(output) = created {
+            changes.push(ConnectorChange::Connected { output, crtc });
+        }
+    }
+    changes
+}
+
+fn free_crtc_for(device: &impl ControlDevice, connector: &connector::Info, is_taken: impl Fn(crtc::Handle) -> bool) -> Option<crtc::Handle> {
+    let resources = device.resource_handles().ok()?;
+    let encoder = |handle| device.get_encoder(handle).ok();
+    let current = connector.current_encoder().and_then(encoder).and_then(|encoder| encoder.crtc());
+    let possible = connector.encoders().iter().filter_map(|&handle| encoder(handle)).flat_map(|encoder| resources.filter_crtcs(encoder.possible_crtcs()));
+    current.into_iter().chain(possible).find(|&crtc| !is_taken(crtc))
 }
 
 impl Hazel {

@@ -1,21 +1,13 @@
-use std::{
-    collections::HashMap,
-    io,
-    os::fd::{AsFd, BorrowedFd},
-    thread,
-};
+use std::{collections::HashMap, io, thread};
 
 use smithay::{
-    backend::drm::{DrmDeviceFd, DrmNode},
+    backend::drm::DrmNode,
     reexports::{
         calloop::{
             channel,
             timer::{TimeoutAction, Timer},
         },
-        drm::{
-            self,
-            control::{self, Device as _, connector},
-        },
+        drm::control::{self, connector},
     },
 };
 use tracing::{error, info};
@@ -27,30 +19,30 @@ use crate::{
 };
 
 #[derive(Debug)]
-pub struct ProbedDevice {
-    fd: DrmDeviceFd,
-    connectors: HashMap<connector::Handle, connector::Info>,
+pub struct ProbedConnectors {
+    listed: Vec<connector::Handle>,
+    read: HashMap<connector::Handle, connector::Info>,
 }
 
-impl ProbedDevice {
-    fn probe(fd: DrmDeviceFd) -> io::Result<Self> {
-        let connectors = fd.resource_handles()?.connectors().iter().filter_map(|&handle| Some((handle, fd.get_connector(handle, true).ok()?))).collect();
-        Ok(Self { fd, connectors })
+impl ProbedConnectors {
+    fn probe(device: &impl control::Device) -> io::Result<Self> {
+        let listed = device.resource_handles()?.connectors().to_vec();
+        let read = listed.iter().filter_map(|&handle| Some((handle, device.get_connector(handle, true).ok()?))).collect();
+        Ok(Self { listed, read })
+    }
+
+    pub(super) fn plugged_in(&self) -> impl Iterator<Item = &connector::Info> {
+        self.listed.iter().filter_map(|handle| self.read.get(handle)).filter(|connector| connector.state() == connector::State::Connected)
+    }
+
+    pub(super) fn is_unplugged(&self, handle: connector::Handle) -> bool {
+        means_unplugged(self.listed.contains(&handle), self.read.get(&handle).map(connector::Info::state))
     }
 }
 
-impl AsFd for ProbedDevice {
-    fn as_fd(&self) -> BorrowedFd<'_> {
-        self.fd.as_fd()
-    }
-}
-
-impl drm::Device for ProbedDevice {}
-
-impl control::Device for ProbedDevice {
-    fn get_connector(&self, handle: connector::Handle, _: bool) -> io::Result<connector::Info> {
-        self.connectors.get(&handle).cloned().ok_or_else(|| io::ErrorKind::NotFound.into())
-    }
+// A DisplayPort MST connector leaves the device's list when it is unplugged, without ever reading as disconnected.
+fn means_unplugged(listed: bool, state: Option<connector::State>) -> bool {
+    !listed || state == Some(connector::State::Disconnected)
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -82,7 +74,7 @@ impl ProbeStage {
 #[derive(Debug)]
 pub struct FinishedProbe {
     node: DrmNode,
-    probed: io::Result<ProbedDevice>,
+    probed: io::Result<ProbedConnectors>,
 }
 
 pub(super) fn receive_finished_probes(event_loop: &HazelEventLoop) -> Result<channel::Sender<FinishedProbe>, Box<dyn std::error::Error>> {
@@ -99,7 +91,7 @@ impl HazelTtyBackend {
     pub(super) fn probe_connectors_blocking(&mut self, node: DrmNode) -> Vec<ConnectorChange> {
         let Some(device) = self.output_devices.get(&node) else { return vec![] };
         let fd = device.drm.device_fd().clone();
-        match stall_log::warn_if_slow(Work::ConnectorProbe, || ProbedDevice::probe(fd)) {
+        match stall_log::warn_if_slow(Work::ConnectorProbe, || ProbedConnectors::probe(&fd)) {
             Ok(probed) => self.update_surfaces(node, &probed),
             Err(e) => {
                 error!("Error probing connectors on device {node:?}: {e}");
@@ -117,7 +109,7 @@ impl HazelTtyBackend {
         let fd = device.drm.device_fd().clone();
         let sender = self.finished_probes.clone();
         let spawned = thread::Builder::new().name("connector-probe".to_owned()).spawn(move || {
-            let _ = sender.send(FinishedProbe { node, probed: ProbedDevice::probe(fd) });
+            let _ = sender.send(FinishedProbe { node, probed: ProbedConnectors::probe(&fd) });
         });
         device.probe_stage = match spawned {
             Ok(_) => ProbeStage::Running,
@@ -174,7 +166,22 @@ impl Hazel {
 
 #[cfg(test)]
 mod tests {
-    use super::ProbeStage;
+    use smithay::reexports::drm::control::connector::State;
+
+    use super::{ProbeStage, means_unplugged};
+
+    #[test]
+    fn a_connector_that_left_the_list_or_reads_disconnected_is_unplugged() {
+        assert!(means_unplugged(false, None));
+        assert!(means_unplugged(true, Some(State::Disconnected)));
+    }
+
+    #[test]
+    fn a_listed_connector_that_is_connected_unknown_or_unreadable_is_left_alone() {
+        assert!(!means_unplugged(true, Some(State::Connected)));
+        assert!(!means_unplugged(true, Some(State::Unknown)));
+        assert!(!means_unplugged(true, None));
+    }
 
     #[test]
     fn asking_again_before_the_probe_starts_adds_nothing() {

@@ -13,7 +13,6 @@ use smithay::{
     reexports::{calloop::LoopHandle, rustix::fs::OFlags},
     utils::DeviceFd,
 };
-use smithay_drm_extras::drm_scanner::DrmScanner;
 use tracing::{debug, error, warn};
 
 use super::{HazelTtyBackend, connectors::ConnectorChange, frame_schedule::FrameSchedule, output_device::OutputDevice, probing::ProbeStage, start_rendering};
@@ -85,16 +84,7 @@ impl HazelTtyBackend {
             DrmEvent::Error(error) => warn!("DRM error: {error}"),
         })?;
 
-        let device = OutputDevice {
-            token,
-            render_node,
-            drm,
-            gbm,
-            allocator,
-            drm_scanner: DrmScanner::new(),
-            probe_stage: ProbeStage::default(),
-            surfaces: HashMap::new(),
-        };
+        let device = OutputDevice { token, render_node, drm, gbm, allocator, probe_stage: ProbeStage::default(), surfaces: HashMap::new() };
 
         self.output_devices.insert(node, device);
 
