@@ -26,6 +26,7 @@ enum LockPhase {
     Locking {
         locker: SessionLocker,
         since: Instant,
+        replaces_a_dead_locker: bool,
     },
     Locked(ExtSessionLockV1),
 }
@@ -69,7 +70,21 @@ impl SessionLock {
 
     pub fn begin(&mut self, locker: SessionLocker) {
         self.surfaces.clear();
-        self.phase = LockPhase::Locking { locker, since: Instant::now() };
+        self.phase = LockPhase::Locking { locker, since: Instant::now(), replaces_a_dead_locker: self.is_active() };
+    }
+
+    pub fn abandon(&mut self, lock: &ExtSessionLockV1) -> bool {
+        let LockPhase::Locking { locker, replaces_a_dead_locker, .. } = &self.phase else { return false };
+        if locker.ext_session_lock() != lock {
+            return false;
+        }
+        if *replaces_a_dead_locker {
+            self.phase = LockPhase::Locked(lock.clone());
+            self.surfaces.clear();
+        } else {
+            self.release();
+        }
+        true
     }
 
     pub fn add_surface(&mut self, surface: LockSurface, output: Output, size: Option<Size<i32, Logical>>) {

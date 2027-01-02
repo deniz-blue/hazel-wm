@@ -86,7 +86,7 @@ The largest size the app says it can be. Same rules as [`min_size`](#min_size).
 
 Who draws the title bar and borders. `"server"` asks the app to leave them out, `"client"` asks it to draw its own.
 
-- `"none"`: no mode has been set.
+- `"none"`: no mode has been set, or the app has since destroyed its decoration object.
 - Hazel draws no title bar. With `"server"`, draw one with [drawables](#drawables).
 - Apps that don't support this setting ignore it.
 

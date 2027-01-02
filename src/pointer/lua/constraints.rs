@@ -64,7 +64,7 @@ impl PointerConstraint {
                 if let Some(constraint) = constraint
                     && constraint.is_active()
                 {
-                    constraint.deactivate(hazel, &self.surface, &self.pointer);
+                    constraint.deactivate();
                 }
             });
             Ok(())

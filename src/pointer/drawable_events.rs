@@ -73,8 +73,8 @@ impl Hazel {
         let pointers: Vec<PointerHandle<Self>> = self.compositor.pointers.keys().cloned().collect();
         for pointer in pointers {
             let position = pointer.current_location();
-            let utime = self.compositor.presentation_clock.now().as_micros();
-            let still = self.compositor.pointer_move_event(&pointer, None, position, None, utime);
+            let time = self.compositor.input_time_now();
+            let still = self.compositor.pointer_move_event(&pointer, None, position, None, time);
             self.update_drawable_hover(&pointer, position, &still)?;
         }
         Ok(())

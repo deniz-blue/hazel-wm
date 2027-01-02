@@ -1,7 +1,7 @@
 use std::error::Error as StdError;
 
 use smithay::{
-    backend::input::{ButtonState, Device, Event, InputBackend, PointerButtonEvent as SmithayPointerButtonEvent},
+    backend::input::{ButtonState, Device, Event, InputBackend, InputTime, PointerButtonEvent as SmithayPointerButtonEvent},
     input::{Seat, pointer::PointerHandle},
     utils::{Logical, Point, SERIAL_COUNTER},
     wayland::shell::wlr_layer::KeyboardInteractivity,
@@ -25,7 +25,7 @@ impl Hazel {
         device: Option<String>,
         button: u32,
         state: ButtonState,
-        utime: u64,
+        time: InputTime,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
         let serial = SERIAL_COUNTER.next_serial();
@@ -40,8 +40,7 @@ impl Hazel {
             return Ok(());
         }
 
-        let event =
-            PointerButtonEvent { common: self.compositor.pointer_event_common(pointer, device), button, state, serial, utime, pointer: pointer.clone() };
+        let event = PointerButtonEvent { common: self.compositor.pointer_event_common(pointer, device), button, state, serial, time, pointer: pointer.clone() };
 
         self.deliver_button_to_drawables(pointer, &event)?;
         self.wm().input.events.emit(PointerButtonEvent::EVENT_NAME, event.clone()).into_box()?;

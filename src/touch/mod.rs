@@ -90,7 +90,7 @@ impl Hazel {
         state.fingers.retain(|finger| finger.slot != event.slot());
         state.fingers.push(Finger { slot: event.slot(), position });
         state.has_unframed_events = true;
-        touch.down(self, under, &DownEvent { slot: event.slot(), location: position, serial, time: event.time_msec() });
+        touch.down(self, under, &DownEvent { slot: event.slot(), location: position, serial, time: event.time() });
         if is_first_finger {
             self.focus_and_raise_under(&seat, position);
         }
@@ -108,7 +108,7 @@ impl Hazel {
         finger.position = position;
         state.has_unframed_events = true;
         let under = self.compositor.input_under(position);
-        touch.motion(self, under, &MotionEvent { slot: event.slot(), location: position, time: event.time_msec() });
+        touch.motion(self, under, &MotionEvent { slot: event.slot(), location: position, time: event.time() });
     }
 
     pub fn on_touch_up<B: InputBackend>(&mut self, event: &B::TouchUpEvent) {
@@ -119,7 +119,7 @@ impl Hazel {
             return;
         }
         state.has_unframed_events = true;
-        touch.up(self, &UpEvent { slot: event.slot(), serial: SERIAL_COUNTER.next_serial(), time: event.time_msec() });
+        touch.up(self, &UpEvent { slot: event.slot(), serial: SERIAL_COUNTER.next_serial(), time: event.time() });
         if let Some(state) = self.compositor.touches.get_mut(&touch) {
             state.fingers.retain(|finger| finger.slot != event.slot());
         }
@@ -139,7 +139,7 @@ impl Hazel {
         if fingers.is_empty() {
             return;
         }
-        let time = self.compositor.presentation_clock.now().as_millis();
+        let time = self.compositor.input_time_now();
         // smithay's cancel only reaches touch points that had an event since the last frame.
         for finger in fingers {
             touch.motion(self, None, &MotionEvent { slot: finger.slot, location: finger.position, time });

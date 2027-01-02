@@ -4,7 +4,7 @@ pub mod mouse_button;
 
 use mlua::UserData;
 use smithay::{
-    backend::input::{AxisSource, ButtonState},
+    backend::input::{AxisSource, ButtonState, InputTime},
     input::pointer::{ButtonEvent, MotionEvent, PointerHandle, RelativeMotionEvent},
     utils::{Logical, Point, Serial},
 };
@@ -58,8 +58,8 @@ impl Pointer {
     fn send(&self, button: &LuaMouseButton, states: &[ButtonState]) -> mlua::Result<()> {
         GlobalHazel::try_with(|hazel| {
             for &state in states {
-                let utime = hazel.compositor.presentation_clock.now().as_micros();
-                hazel.press_pointer_button(&self.0, None, button.0, state, utime).map_err(|e| mlua::Error::external(e.to_string()))?;
+                let time = hazel.compositor.input_time_now();
+                hazel.press_pointer_button(&self.0, None, button.0, state, time).map_err(|e| mlua::Error::external(e.to_string()))?;
             }
             Ok(())
         })
@@ -124,7 +124,7 @@ impl UserData for Pointer {
                     }
                 };
                 GlobalHazel::try_with(|hazel| {
-                    let time = hazel.compositor.presentation_clock.now().as_millis();
+                    let time = hazel.compositor.input_time_now();
                     hazel.send_scroll(&this.0, None, scroll, time).map_err(|error| mlua::Error::external(error.to_string()))?;
                     Ok(())
                 })
@@ -136,7 +136,7 @@ impl UserData for Pointer {
             |_, this, (kind, phase, options): (String, String, Option<mlua::Table>)| {
                 let gesture = parse_gesture(&kind, &phase, options)?;
                 GlobalHazel::try_with(|hazel| {
-                    let time = hazel.compositor.presentation_clock.now().as_millis();
+                    let time = hazel.compositor.input_time_now();
                     hazel.send_gesture(&this.0, None, gesture, time).map_err(mlua::Error::external)
                 })
             },
@@ -162,7 +162,7 @@ impl UserData for Pointer {
 pub struct PointerButtonEvent {
     pub common: InputEventCommon,
     pub serial: Serial,
-    pub utime: u64,
+    pub time: InputTime,
     pub button: u32,
     pub state: ButtonState,
     pub pointer: PointerHandle<Hazel>,
@@ -172,7 +172,7 @@ impl PointerButtonEvent {
     pub const EVENT_NAME: &str = "pointer_button";
 
     pub const fn button_event(&self) -> ButtonEvent {
-        ButtonEvent { serial: self.serial, time: (self.utime / 1000) as u32, button: self.button, state: self.state }
+        ButtonEvent { serial: self.serial, time: self.time, button: self.button, state: self.state }
     }
 }
 
@@ -245,23 +245,19 @@ pub struct PointerMoveEvent {
     pub position: Point<f64, Logical>,
     pub output_position: Option<Point<f64, Logical>>,
     pub pointer: PointerHandle<Hazel>,
-    pub utime: u64,
+    pub time: InputTime,
     pub serial: Serial,
 }
 
 impl PointerMoveEvent {
     pub const EVENT_NAME: &str = "pointer_move";
 
-    const fn time_msec(&self) -> u32 {
-        (self.utime / 1000) as u32
-    }
-
     pub const fn motion(&self) -> MotionEvent {
-        MotionEvent { location: self.position, serial: self.serial, time: self.time_msec() }
+        MotionEvent { location: self.position, serial: self.serial, time: self.time }
     }
 
     pub const fn relative_motion(&self) -> RelativeMotionEvent {
-        RelativeMotionEvent { delta: self.delta, delta_unaccel: self.delta_unaccel, utime: self.utime }
+        RelativeMotionEvent { delta: self.delta, delta_unaccel: self.delta_unaccel, time: self.time }
     }
 }
 

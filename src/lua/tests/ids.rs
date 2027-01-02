@@ -1,4 +1,4 @@
-use smithay::backend::input::{KeyState, Keycode};
+use smithay::backend::input::{InputTime, KeyState, Keycode};
 
 use crate::lua::tests::session::{HANDLES, Session};
 
@@ -58,7 +58,7 @@ fn a_key_event_names_the_device_it_came_from() {
     session.run(r#"wm.input:on("key", function(event) wm.data.from = event.device end)"#);
     session.server.execute(|hazel| {
         let (_, keyboard) = hazel.compositor.get_keyboard_handle("headless").expect("keyboard");
-        hazel.press_key(&keyboard, Some("headless".to_owned()), Keycode::new(38), KeyState::Pressed, 0).expect("key");
+        hazel.press_key(&keyboard, Some("headless".to_owned()), Keycode::new(38), KeyState::Pressed, InputTime::from_millis(0)).expect("key");
     });
     session.run(HANDLES);
     session.run("assert(wm.data.from == device())");

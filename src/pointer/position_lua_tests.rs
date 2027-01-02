@@ -1,3 +1,4 @@
+use smithay::backend::input::InputTime;
 use std::{thread, time::Duration};
 
 use crate::{
@@ -81,7 +82,7 @@ fn device_motion_replaces_a_running_animation() {
     session.run("seat().pointer.position = Animated.tween(Point(200, 100), 10000)");
     session.server.execute(|hazel| {
         let pointer = hazel.compositor.seats.values().next().and_then(|seat| seat.get_pointer()).expect("pointer");
-        hazel.move_pointer_by(&pointer, Some("test".into()), (3.0, 4.0).into(), (3.0, 4.0).into(), 0).expect("move");
+        hazel.move_pointer_by(&pointer, Some("test".into()), (3.0, 4.0).into(), (3.0, 4.0).into(), InputTime::from_millis(0)).expect("move");
     });
     frame_after(&mut session, Duration::from_millis(20));
     assert_pointer_at(&mut session, 3.0, 4.0);

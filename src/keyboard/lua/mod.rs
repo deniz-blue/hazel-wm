@@ -3,7 +3,7 @@ pub mod shortcuts;
 
 use mlua::{MetaMethod, UserData, Value};
 use smithay::{
-    backend::input::{KeyState, Keycode},
+    backend::input::{InputTime, KeyState, Keycode},
     input::keyboard::{KeyboardHandle, Keysym, ModifiersState, xkb::keysym_get_name},
     utils::Serial,
 };
@@ -61,7 +61,7 @@ impl Keyboard {
                 mlua::Error::external(format!("no key gives {} without modifiers in this keyboard's current layout", keysym_get_name(keysym.0)))
             })?;
             for &state in states {
-                let time = hazel.compositor.presentation_clock.now().as_millis();
+                let time = hazel.compositor.input_time_now();
                 hazel.press_key(&self.0, None, keycode, state, time).map_err(|e| mlua::Error::external(e.to_string()))?;
             }
             Ok(())
@@ -117,7 +117,7 @@ pub struct KeyEvent {
     pub raw_keysym: Keysym,
     pub state: KeyState,
     pub serial: Serial,
-    pub time: u32,
+    pub time: InputTime,
     pub shortcuts_inhibited: bool,
 }
 
@@ -143,7 +143,7 @@ impl UserData for KeyEvent {
         fields.add_typed_field("shortcuts_inhibited: boolean", |_, this| Ok(this.shortcuts_inhibited));
         fields.add_typed_field("pressed: boolean", |_, this| Ok(this.state == KeyState::Pressed));
         fields.add_typed_field("serial: integer", |_, this| Ok(Into::<u32>::into(this.serial)));
-        fields.add_typed_field("time: integer", |_, this| Ok(this.time));
+        fields.add_typed_field("time: integer", |_, this| Ok(this.time.millis()));
         fields.add_typed_field("keycode: integer", |_, this| Ok(this.keycode.raw()));
         fields.add_typed_field("key: Keysym", |_, this| Ok(LuaKeysym(this.keysym)));
         fields.add_typed_field("raw_key: Keysym", |_, this| Ok(LuaKeysym(this.raw_keysym)));

@@ -1,7 +1,7 @@
 use std::error::Error as StdError;
 
 use smithay::{
-    backend::input::{Axis, Device, Event, InputBackend, PointerAxisEvent},
+    backend::input::{Axis, Device, Event, InputBackend, InputTime, PointerAxisEvent},
     input::pointer::PointerHandle,
 };
 
@@ -26,7 +26,7 @@ impl Hazel {
             horizontal_v120: event.amount_v120(Axis::Horizontal),
             vertical_v120: event.amount_v120(Axis::Vertical),
         };
-        self.send_scroll(&pointer, Some(device_id), scroll, event.time_msec())
+        self.send_scroll(&pointer, Some(device_id), scroll, event.time())
     }
 
     pub fn send_scroll(
@@ -34,7 +34,7 @@ impl Hazel {
         pointer: &PointerHandle<Self>,
         device: Option<String>,
         scroll: Scroll,
-        time: u32,
+        time: InputTime,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
         let event = PointerScrollEvent { common: self.compositor.pointer_event_common(pointer, device), scroll, pointer: pointer.clone() };

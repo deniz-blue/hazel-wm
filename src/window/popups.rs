@@ -116,7 +116,7 @@ impl Hazel {
         let serial = grab.serial();
         grab.ungrab(PopupUngrabStrategy::All);
         if let Some(pointer) = seat.get_pointer().filter(|pointer| pointer.has_grab(serial)) {
-            let time = self.compositor.presentation_clock.now().as_millis();
+            let time = self.compositor.input_time_now();
             pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), time);
         }
     }
@@ -124,7 +124,10 @@ impl Hazel {
 
 #[cfg(test)]
 mod tests {
-    use smithay::{backend::input::ButtonState, input::pointer::PointerHandle};
+    use smithay::{
+        backend::input::{ButtonState, InputTime},
+        input::pointer::PointerHandle,
+    };
     use wayland_client::protocol::{wl_compositor::WlCompositor, wl_seat::WlSeat, wl_surface::WlSurface};
     use wayland_protocols::xdg::shell::client::{
         xdg_popup::XdgPopup,
@@ -158,9 +161,9 @@ mod tests {
             let seat: WlSeat = client.bind();
             seat.get_pointer(&client.handle(), Recorded);
             let (_, window_shell_surface, _) = client.map_toplevel(&mut server, (200, 200));
-            server.execute(|hazel| hazel.move_pointer(&pointer, (10.0, 10.0).into(), 0).unwrap());
+            server.execute(|hazel| hazel.move_pointer(&pointer, (10.0, 10.0).into(), InputTime::from_millis(0)).unwrap());
             for state in [ButtonState::Pressed, ButtonState::Released] {
-                server.execute(|hazel| hazel.press_pointer_button(&pointer, None, LEFT_BUTTON, state, 0).unwrap());
+                server.execute(|hazel| hazel.press_pointer_button(&pointer, None, LEFT_BUTTON, state, InputTime::from_millis(0)).unwrap());
             }
             client.roundtrip(&mut server).unwrap();
 
@@ -187,7 +190,7 @@ mod tests {
 
         fn point_at(&mut self, position: (f64, f64)) {
             let pointer = self.pointer.clone();
-            self.server.execute(|hazel| hazel.move_pointer(&pointer, position.into(), 0).unwrap());
+            self.server.execute(|hazel| hazel.move_pointer(&pointer, position.into(), InputTime::from_millis(0)).unwrap());
             self.client.roundtrip(&mut self.server).unwrap();
         }
 

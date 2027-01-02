@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use smithay::backend::input::{
-    AbsolutePositionEvent, Device, DeviceCapability, Event, InputBackend, InputEvent, TouchCancelEvent, TouchDownEvent, TouchEvent, TouchFrameEvent,
+    AbsolutePositionEvent, Device, DeviceCapability, Event, InputBackend, InputEvent, InputTime, TouchCancelEvent, TouchDownEvent, TouchEvent, TouchFrameEvent,
     TouchMotionEvent, TouchSlot, TouchUpEvent, UnusedEvent,
 };
 
@@ -46,8 +46,8 @@ struct Touched {
 }
 
 impl Event<Touchscreen> for Touched {
-    fn time(&self) -> u64 {
-        1000
+    fn time(&self) -> InputTime {
+        InputTime::from_millis(1)
     }
 
     fn device(&self) -> Glass {
@@ -111,6 +111,9 @@ impl InputBackend for Touchscreen {
     type TabletToolProximityEvent = UnusedEvent;
     type TabletToolTipEvent = UnusedEvent;
     type TabletToolButtonEvent = UnusedEvent;
+    type TabletPadButtonEvent = UnusedEvent;
+    type TabletPadRingEvent = UnusedEvent;
+    type TabletPadStripEvent = UnusedEvent;
     type SwitchToggleEvent = UnusedEvent;
     type SpecialEvent = ();
 }

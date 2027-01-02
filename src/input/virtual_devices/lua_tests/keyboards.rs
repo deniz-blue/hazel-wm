@@ -1,4 +1,4 @@
-use smithay::backend::input::{KeyState, Keycode};
+use smithay::backend::input::{InputTime, KeyState, Keycode};
 use wayland_client::protocol::wl_seat::WlSeat;
 
 use crate::{
@@ -112,7 +112,7 @@ fn ctrl_alt_f2_from_a_plugged_in_keyboard_switches_vt() {
         let (_, keyboard) = hazel.compositor.get_keyboard_handle("headless").expect("keyboard");
         for evdev_code in [EVDEV_LEFT_CTRL, EVDEV_LEFT_ALT, EVDEV_F2] {
             let keycode = Keycode::new(evdev_code + 8);
-            hazel.press_key(&keyboard, Some("headless".to_owned()), keycode, KeyState::Pressed, 0).expect("key");
+            hazel.press_key(&keyboard, Some("headless".to_owned()), keycode, KeyState::Pressed, InputTime::from_millis(0)).expect("key");
         }
     });
     assert_eq!(session.server.requested_vt_switches(), [2]);

@@ -1,7 +1,7 @@
 use std::error::Error as StdError;
 
 use smithay::{
-    backend::input::{Device, Event, InputBackend, KeyState, KeyboardKeyEvent, Keycode},
+    backend::input::{Device, Event, InputBackend, InputTime, KeyState, KeyboardKeyEvent, Keycode},
     input::keyboard::{FilterResult, KeyboardHandle, Keysym, keysyms},
     utils::SERIAL_COUNTER,
 };
@@ -22,7 +22,7 @@ impl Hazel {
             self.configure_seat_keyboard(seat.name(), &device_keyboard);
         }
 
-        self.press_key(&keyboard, Some(device_id), event.key_code(), event.state(), event.time_msec())
+        self.press_key(&keyboard, Some(device_id), event.key_code(), event.state(), event.time())
     }
 
     pub fn press_key(
@@ -31,7 +31,7 @@ impl Hazel {
         device: Option<String>,
         keycode: Keycode,
         state: KeyState,
-        time: u32,
+        time: InputTime,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         self.notify_idle_activity();
         let serial = SERIAL_COUNTER.next_serial();

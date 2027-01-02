@@ -29,7 +29,7 @@ taffy = { version = "0.16", default-features = false, features = ["std", "taffy_
 
 [dependencies.smithay]
 git = "https://github.com/Smithay/smithay"
-rev = "4cf0b62028039661477d482ec4758b687d8f4392"
+rev = "0bb29c0e6719d72b8f77dfdd95d79cf0b6e78497"
 default-features = false
 features = [
 	"backend_winit",

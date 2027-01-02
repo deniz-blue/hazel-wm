@@ -1,4 +1,4 @@
-use smithay::backend::input::{ButtonState, KeyState, Keycode};
+use smithay::backend::input::{ButtonState, InputTime, KeyState, Keycode};
 
 use crate::lua::tests::session::Session;
 
@@ -19,10 +19,10 @@ fn key_and_button_events_say_whether_they_are_a_press() {
         let (_, keyboard) = hazel.compositor.get_keyboard_handle("headless").expect("keyboard");
         let (_, pointer) = hazel.compositor.get_pointer_handle("headless").expect("pointer");
         for state in [KeyState::Pressed, KeyState::Released] {
-            hazel.press_key(&keyboard, None, Keycode::new(38), state, 0).expect("key");
+            hazel.press_key(&keyboard, None, Keycode::new(38), state, InputTime::from_millis(0)).expect("key");
         }
         for state in [ButtonState::Pressed, ButtonState::Released] {
-            hazel.press_pointer_button(&pointer, None, BTN_LEFT, state, 0).expect("button");
+            hazel.press_pointer_button(&pointer, None, BTN_LEFT, state, InputTime::from_millis(0)).expect("button");
         }
     });
     session.run("assert(table.concat(seen, ' ') == 'true false true false', table.concat(seen, ' '))");

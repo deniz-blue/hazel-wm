@@ -95,14 +95,14 @@ impl Hazel {
         if !holds_exclusive_grab(pointer) {
             return;
         }
-        let time = self.compositor.presentation_clock.now().as_millis();
+        let time = self.compositor.input_time_now();
         pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), time);
         self.focus_pointer_on_what_is_at(pointer, pointer.current_location());
     }
 
     pub fn focus_pointer_on_what_is_at(&mut self, pointer: &PointerHandle<Self>, location: Point<f64, Logical>) {
         let under = self.compositor.input_under(location);
-        let time = self.compositor.presentation_clock.now().as_millis();
+        let time = self.compositor.input_time_now();
         pointer.motion(self, under, &MotionEvent { location, serial: SERIAL_COUNTER.next_serial(), time });
         pointer.frame(self);
     }

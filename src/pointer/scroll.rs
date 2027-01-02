@@ -1,5 +1,5 @@
 use smithay::{
-    backend::input::{AxisRelativeDirection, AxisSource},
+    backend::input::{AxisRelativeDirection, AxisSource, InputTime},
     input::pointer::AxisFrame,
 };
 
@@ -46,7 +46,7 @@ impl Scroll {
         }
     }
 
-    pub fn axis_frame(&self, time: u32) -> AxisFrame {
+    pub fn axis_frame(&self, time: InputTime) -> AxisFrame {
         let (horizontal, vertical) = self.pixel_amounts();
         let is_wheel = self.source == AxisSource::Wheel;
         let has_v120 = self.horizontal_v120.is_some() || self.vertical_v120.is_some();
@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn wheel_notches_carry_pixels_and_v120() {
-        let frame = Scroll::wheel_notches(0.0, 2.0).axis_frame(5);
+        let frame = Scroll::wheel_notches(0.0, 2.0).axis_frame(InputTime::from_millis(5));
         assert_eq!(frame.axis, (0.0, 30.0));
         assert_eq!(frame.v120, Some((0, 240)));
         assert_eq!(frame.stop, (false, false));
@@ -79,14 +79,14 @@ mod tests {
     #[test]
     fn missing_pixels_are_derived_from_v120() {
         let scroll = Scroll { source: AxisSource::Wheel, horizontal: None, vertical: None, horizontal_v120: Some(60.0), vertical_v120: None };
-        let frame = scroll.axis_frame(0);
+        let frame = scroll.axis_frame(InputTime::from_millis(0));
         assert_eq!(frame.axis, (7.5, 0.0));
         assert_eq!(frame.v120, Some((60, 0)));
     }
 
     #[test]
     fn finger_scroll_has_no_v120_and_stops_at_zero() {
-        let frame = Scroll::pixels(AxisSource::Finger, 0.0, 12.0).axis_frame(0);
+        let frame = Scroll::pixels(AxisSource::Finger, 0.0, 12.0).axis_frame(InputTime::from_millis(0));
         assert_eq!(frame.v120, None);
         assert_eq!(frame.stop, (true, false));
     }
@@ -94,6 +94,6 @@ mod tests {
     #[test]
     fn an_axis_a_finger_did_not_scroll_gets_no_stop() {
         let scroll = Scroll { source: AxisSource::Finger, horizontal: None, vertical: Some(4.0), horizontal_v120: None, vertical_v120: None };
-        assert_eq!(scroll.axis_frame(0).stop, (false, false));
+        assert_eq!(scroll.axis_frame(InputTime::from_millis(0)).stop, (false, false));
     }
 }

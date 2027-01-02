@@ -37,8 +37,8 @@ impl Hazel {
 
     pub fn on_virtual_motion(&mut self, id: u64, delta: Point<f64, Logical>) {
         let Some((device, pointer)) = self.virtual_pointer_handle(id) else { return };
-        let utime = self.compositor.presentation_clock.now().as_micros();
-        if let Err(e) = self.move_pointer_by(&pointer, Some(device), delta, delta, utime) {
+        let time = self.compositor.input_time_now();
+        if let Err(e) = self.move_pointer_by(&pointer, Some(device), delta, delta, time) {
             error!("Motion of virtual pointer {id} failed: {e}");
         }
     }
@@ -53,8 +53,8 @@ impl Hazel {
         };
         let Some(position) = area.and_then(|area| motion.within(area)) else { return };
         let output_position = named.flatten().map(|view| view.screen_point_of(position));
-        let utime = self.compositor.presentation_clock.now().as_micros();
-        if let Err(e) = self.move_pointer_to(&pointer, Some(device), position, output_position, utime) {
+        let time = self.compositor.input_time_now();
+        if let Err(e) = self.move_pointer_to(&pointer, Some(device), position, output_position, time) {
             error!("Motion of virtual pointer {id} failed: {e}");
         }
     }
@@ -77,8 +77,8 @@ impl Hazel {
 
     fn deliver_virtual_button(&mut self, id: u64, button: u32, state: ButtonState) {
         let Some((device, pointer)) = self.virtual_pointer_handle(id) else { return };
-        let utime = self.compositor.presentation_clock.now().as_micros();
-        if let Err(e) = self.press_pointer_button(&pointer, Some(device), button, state, utime) {
+        let time = self.compositor.input_time_now();
+        if let Err(e) = self.press_pointer_button(&pointer, Some(device), button, state, time) {
             error!("Button of virtual pointer {id} failed: {e}");
         }
     }
@@ -88,7 +88,7 @@ impl Hazel {
             return;
         };
         let Some((device, pointer)) = self.virtual_pointer_handle(id) else { return };
-        let time = self.compositor.presentation_clock.now().as_millis();
+        let time = self.compositor.input_time_now();
         if let Err(e) = self.send_scroll(&pointer, Some(device), scroll, time) {
             error!("Scroll of virtual pointer {id} failed: {e}");
         }

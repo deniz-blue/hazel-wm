@@ -50,7 +50,7 @@ impl Hazel {
         let serial = SERIAL_COUNTER.next_serial();
         let location_output = event.position_transformed(view.screen_size);
         let location = view.canvas_point_at(location_output);
-        let utime = event.time();
+        let time = event.time();
 
         let delta = location_output - previous_output_position;
 
@@ -64,7 +64,7 @@ impl Hazel {
             output_position: Some(location_output),
             position: location,
             serial,
-            utime,
+            time,
         })
     }
 }

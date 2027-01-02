@@ -87,12 +87,12 @@ impl Hazel {
             raw_keysym: decoded.raw_keysym,
             state,
             serial: SERIAL_COUNTER.next_serial(),
-            time: self.compositor.presentation_clock.now().as_millis(),
+            time: self.compositor.input_time_now(),
             shortcuts_inhibited: self.compositor.shortcuts_inhibited(&seat_keyboard),
         };
         if self.offer_key_to_lua(&event) {
             self.send_as_virtual_keyboard(id, &seat_keyboard, |wl_keyboard| {
-                wl_keyboard.key(event.serial.into(), event.time, keycode.raw() - XKB_KEYCODE_OFFSET, state.into());
+                wl_keyboard.key(event.serial.into(), event.time.millis(), keycode.raw() - XKB_KEYCODE_OFFSET, state.into());
             });
         }
     }

@@ -19,6 +19,7 @@ While the session is locked or locking:
 - Pointer and keyboard go to the lock client. [`seat:focus`](./Seat#focus) does nothing.
 - Input events still reach the config first. `prevent_default()` keeps one from the lock client.
 - A second lock client is turned away, unless the first one died after locking. The session then stays locked on the backdrop until a new one takes over.
+- A lock client can give up while the session is still `"locking"`. The session then unlocks and [`session_unlocked`](./Wm#session_unlocked) fires. If it was taking over from one that died, the session stays locked.
 
 When the lock client unlocks, no seat has keyboard focus. Give it back in [`wm`](./Wm#session_unlocked)'s `session_unlocked` event:
 

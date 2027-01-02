@@ -1,5 +1,5 @@
 use smithay::{
-    backend::input::{Device, Event, GestureBeginEvent, GestureEndEvent, GesturePinchUpdateEvent, GestureSwipeUpdateEvent},
+    backend::input::{Device, Event, GestureBeginEvent, GestureEndEvent, GesturePinchUpdateEvent, GestureSwipeUpdateEvent, InputTime},
     input::pointer::{
         GestureHoldBeginEvent, GestureHoldEndEvent, GesturePinchBeginEvent, GesturePinchEndEvent, GesturePinchUpdateEvent as PinchUpdate,
         GestureSwipeBeginEvent, GestureSwipeEndEvent, GestureSwipeUpdateEvent as SwipeUpdate, PointerHandle,
@@ -61,7 +61,7 @@ impl Gesture {
 }
 
 impl Hazel {
-    pub fn send_gesture(&mut self, pointer: &PointerHandle<Self>, device: Option<String>, mut gesture: Gesture, time: u32) -> Result<(), String> {
+    pub fn send_gesture(&mut self, pointer: &PointerHandle<Self>, device: Option<String>, mut gesture: Gesture, time: InputTime) -> Result<(), String> {
         let active = self.compositor.pointers.get(pointer).and_then(|state| state.gesture);
         gesture.check_order(active.as_ref())?;
         if let Some(active) = &active {
@@ -99,7 +99,7 @@ impl Hazel {
         };
     }
 
-    fn forward_gesture(&mut self, pointer: &PointerHandle<Self>, gesture: Gesture, time: u32) {
+    fn forward_gesture(&mut self, pointer: &PointerHandle<Self>, gesture: Gesture, time: InputTime) {
         let serial = SERIAL_COUNTER.next_serial();
         let (fingers, delta, cancelled) = (gesture.fingers, gesture.delta, gesture.cancelled);
         match (gesture.kind, gesture.phase) {
@@ -139,7 +139,7 @@ impl Hazel {
         };
         let mut gesture = Gesture::new(kind, GesturePhase::Begin);
         gesture.fingers = event.fingers();
-        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
+        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time());
     }
 
     pub fn on_gesture_end<E: GestureEndEvent<B>, B: smithay::backend::input::InputBackend>(&mut self, kind: GestureKind, event: &E) {
@@ -149,7 +149,7 @@ impl Hazel {
         };
         let mut gesture = Gesture::new(kind, GesturePhase::End);
         gesture.cancelled = event.cancelled();
-        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
+        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time());
     }
 
     pub fn on_swipe_update<B: smithay::backend::input::InputBackend>(&mut self, event: &B::GestureSwipeUpdateEvent) {
@@ -159,7 +159,7 @@ impl Hazel {
         };
         let mut gesture = Gesture::new(GestureKind::Swipe, GesturePhase::Update);
         gesture.delta = (event.delta_x(), event.delta_y()).into();
-        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
+        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time());
     }
 
     pub fn on_pinch_update<B: smithay::backend::input::InputBackend>(&mut self, event: &B::GesturePinchUpdateEvent) {
@@ -171,7 +171,7 @@ impl Hazel {
         gesture.delta = (event.delta_x(), event.delta_y()).into();
         gesture.scale = event.scale();
         gesture.rotation = event.rotation();
-        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time_msec());
+        let _ = self.send_gesture(&pointer, Some(device_id), gesture, event.time());
     }
 }
 

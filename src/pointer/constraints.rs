@@ -103,7 +103,7 @@ impl Hazel {
         let due: Vec<_> = self.compositor.seats.values().filter_map(|seat| self.compositor.constraint_due_to_switch(seat)).collect();
         for (surface, pointer) in due {
             with_pointer_constraint(&surface, &pointer, |constraint| match constraint {
-                Some(constraint) if constraint.is_active() => constraint.deactivate(self, &surface, &pointer),
+                Some(constraint) if constraint.is_active() => constraint.deactivate(),
                 Some(constraint) => constraint.activate(),
                 None => {}
             });

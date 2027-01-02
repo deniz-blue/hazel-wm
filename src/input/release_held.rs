@@ -23,7 +23,7 @@ impl Hazel {
     fn release_held_keys(&mut self, keyboard: &KeyboardHandle<Self>) {
         let mut held: Vec<_> = keyboard.pressed_keys().into_iter().collect();
         held.sort_by_key(|keycode| keycode.raw());
-        let time = self.compositor.presentation_clock.now().as_millis();
+        let time = self.compositor.input_time_now();
         for keycode in held {
             if let Err(e) = self.press_key(keyboard, None, keycode, KeyState::Released, time) {
                 error!("Could not release held key {}: {e}", keycode.raw());
@@ -33,9 +33,9 @@ impl Hazel {
 
     fn release_held_buttons(&mut self, pointer: &PointerHandle<Self>) {
         let held = self.compositor.pointers.get(pointer).map(|state| state.pressed_buttons.clone()).unwrap_or_default();
-        let utime = self.compositor.presentation_clock.now().as_micros();
+        let time = self.compositor.input_time_now();
         for button in held.into_iter().rev() {
-            if let Err(e) = self.press_pointer_button(pointer, None, button, ButtonState::Released, utime) {
+            if let Err(e) = self.press_pointer_button(pointer, None, button, ButtonState::Released, time) {
                 error!("Could not release held button {button}: {e}");
             }
         }

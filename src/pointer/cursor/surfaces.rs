@@ -110,7 +110,7 @@ impl HazelCompositor {
 #[cfg(test)]
 mod tests {
     use smithay::{
-        backend::input::ButtonState,
+        backend::input::{ButtonState, InputTime},
         input::pointer::{CursorImageStatus, PointerHandle},
         output::Output,
     };
@@ -147,7 +147,7 @@ mod tests {
             let seat: WlSeat = client.bind();
             let wl_pointer = seat.get_pointer(&client.handle(), Recorded);
             let window = client.map_window(&mut server, (100, 100));
-            server.execute(|hazel| hazel.move_pointer(&pointer, (10.0, 10.0).into(), 0).unwrap());
+            server.execute(|hazel| hazel.move_pointer(&pointer, (10.0, 10.0).into(), InputTime::from_millis(0)).unwrap());
             client.roundtrip(&mut server).unwrap();
             Self { server, client, output, pointer, wl_pointer, seat, window }
         }
@@ -162,7 +162,7 @@ mod tests {
 
         fn press(&mut self, state: ButtonState) {
             let pointer = self.pointer.clone();
-            self.server.execute(|hazel| hazel.press_pointer_button(&pointer, None, LEFT_BUTTON, state, 0).unwrap());
+            self.server.execute(|hazel| hazel.press_pointer_button(&pointer, None, LEFT_BUTTON, state, InputTime::from_millis(0)).unwrap());
             self.client.roundtrip(&mut self.server).unwrap();
         }
 

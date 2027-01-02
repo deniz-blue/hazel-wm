@@ -1,7 +1,7 @@
 use std::error::Error as StdError;
 
 use smithay::{
-    backend::input::{Device, Event, InputBackend, PointerMotionEvent},
+    backend::input::{Device, Event, InputBackend, InputTime, PointerMotionEvent},
     input::pointer::PointerHandle,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Point, SERIAL_COUNTER},
@@ -32,14 +32,14 @@ impl Hazel {
         device: Option<String>,
         delta: Point<f64, Logical>,
         delta_unaccel: Point<f64, Logical>,
-        utime: u64,
+        time: InputTime,
     ) -> std::result::Result<(), Box<dyn StdError>> {
         let zoom = self.compositor.drawn_view_showing(pointer.current_location()).map_or(1.0, |view| view.zoom());
         self.send_pointer_motion(PointerMoveEvent {
             common: self.compositor.pointer_event_common(pointer, device),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
-            utime,
+            time,
             delta,
             delta_unaccel,
             output_position: None,
@@ -47,9 +47,14 @@ impl Hazel {
         })
     }
 
-    pub fn move_pointer(&mut self, pointer: &PointerHandle<Self>, position: Point<f64, Logical>, utime: u64) -> std::result::Result<(), Box<dyn StdError>> {
+    pub fn move_pointer(
+        &mut self,
+        pointer: &PointerHandle<Self>,
+        position: Point<f64, Logical>,
+        time: InputTime,
+    ) -> std::result::Result<(), Box<dyn StdError>> {
         self.compositor.pointers.entry(pointer.clone()).or_default().previous_absolute_position = position;
-        self.move_pointer_to(pointer, None, position, None, utime)
+        self.move_pointer_to(pointer, None, position, None, time)
     }
 
     pub fn move_pointer_to(
@@ -58,9 +63,9 @@ impl Hazel {
         device: Option<String>,
         position: Point<f64, Logical>,
         output_position: Option<Point<f64, Logical>>,
-        utime: u64,
+        time: InputTime,
     ) -> std::result::Result<(), Box<dyn StdError>> {
-        let event = self.compositor.pointer_move_event(pointer, device, position, output_position, utime);
+        let event = self.compositor.pointer_move_event(pointer, device, position, output_position, time);
         self.send_pointer_motion(event)
     }
 
@@ -116,14 +121,14 @@ impl HazelCompositor {
         device: Option<String>,
         position: Point<f64, Logical>,
         output_position: Option<Point<f64, Logical>>,
-        utime: u64,
+        time: InputTime,
     ) -> PointerMoveEvent {
         let delta = position - pointer.current_location();
         PointerMoveEvent {
             common: self.pointer_event_common(pointer, device),
             pointer: pointer.clone(),
             serial: SERIAL_COUNTER.next_serial(),
-            utime,
+            time,
             delta,
             delta_unaccel: delta,
             output_position,

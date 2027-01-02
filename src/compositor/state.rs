@@ -1,7 +1,7 @@
 use std::{collections::HashMap, ffi::OsString, sync::Arc};
 
 use smithay::{
-    backend::allocator::dmabuf::Dmabuf,
+    backend::{allocator::dmabuf::Dmabuf, input::InputTime},
     desktop::{Space, Window},
     input::{Seat, pointer::PointerHandle, touch::TouchHandle},
     output::Output,
@@ -110,6 +110,10 @@ impl HazelCompositor {
         };
         compositor.create_default_seat(dh);
         compositor
+    }
+
+    pub fn input_time_now(&self) -> InputTime {
+        InputTime::from_micros(self.presentation_clock.now().as_micros())
     }
 
     pub fn listen_for_clients(&mut self, event_loop: &HazelEventLoop) -> Result<(), Box<dyn std::error::Error>> {

@@ -14,8 +14,8 @@ use crate::{
 impl Hazel {
     pub fn assign_pointer_position(&mut self, pointer: &PointerHandle<Self>, position: Animated) -> Result<(), Box<dyn StdError>> {
         if position.is_fixed() {
-            let utime = self.compositor.presentation_clock.now().as_micros();
-            return self.move_pointer(pointer, position.target().as_point(), utime);
+            let time = self.compositor.input_time_now();
+            return self.move_pointer(pointer, position.target().as_point(), time);
         }
         let now_ms = self.compositor.frame_clock.now_ms();
         let from = Value::point(pointer.current_location());
@@ -47,9 +47,9 @@ impl Hazel {
         if position == pointer.current_location() {
             return Ok(());
         }
-        let utime = self.compositor.presentation_clock.now().as_micros();
+        let time = self.compositor.input_time_now();
         self.compositor.pointers.entry(pointer.clone()).or_default().previous_absolute_position = position;
-        let event = self.compositor.pointer_move_event(pointer, None, position, None, utime);
+        let event = self.compositor.pointer_move_event(pointer, None, position, None, time);
         self.deliver_pointer_motion(event)
     }
 }

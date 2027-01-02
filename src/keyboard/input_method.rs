@@ -2,11 +2,16 @@ use smithay::{
     desktop::{PopupKind, PopupManager},
     reexports::wayland_server::protocol::wl_surface::WlSurface,
     utils::{Logical, Rectangle},
-    wayland::input_method::{InputMethodHandler, PopupSurface},
+    wayland::{
+        input_method::{InputMethodHandler, PopupSurface},
+        text_input::TextInputActivation,
+    },
 };
 use tracing::warn;
 
 use crate::compositor::Hazel;
+
+impl TextInputActivation for Hazel {}
 
 impl InputMethodHandler for Hazel {
     fn new_popup(&mut self, surface: PopupSurface) {

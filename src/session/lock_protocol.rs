@@ -2,6 +2,7 @@ use smithay::{
     output::Output,
     reexports::{
         calloop::timer::{TimeoutAction, Timer},
+        wayland_protocols::ext::session_lock::v1::server::ext_session_lock_v1::ExtSessionLockV1,
         wayland_server::protocol::{wl_output::WlOutput, wl_surface::WlSurface},
     },
     utils::SERIAL_COUNTER,
@@ -36,8 +37,14 @@ impl SessionLockHandler for Hazel {
 
     fn unlock(&mut self) {
         self.compositor.session_lock.release();
-        self.clear_keyboard_focus_of_every_seat();
-        self.emit_session_event("session_unlocked");
+        self.after_unlocking();
+    }
+
+    fn lock_destroyed(&mut self, lock: &ExtSessionLockV1) {
+        let session_lock = &mut self.compositor.session_lock;
+        if session_lock.abandon(lock) && !session_lock.is_active() {
+            self.after_unlocking();
+        }
     }
 
     fn new_surface(&mut self, surface: LockSurface, wl_output: WlOutput) {
@@ -51,6 +58,11 @@ impl SessionLockHandler for Hazel {
 }
 
 impl Hazel {
+    fn after_unlocking(&mut self) {
+        self.clear_keyboard_focus_of_every_seat();
+        self.emit_session_event("session_unlocked");
+    }
+
     fn emit_session_event(&mut self, name: &str) {
         let _ = self.wm().events.emit(name, ());
     }
@@ -163,6 +175,14 @@ mod tests {
         shown
     }
 
+    fn count_unlocks(server: &mut HeadlessHazel) {
+        server.execute(|hazel| hazel.lua.lua.load("unlocks = 0 wm:on('session_unlocked', function() unlocks = unlocks + 1 end)").exec()).unwrap();
+    }
+
+    fn unlocks(server: &HeadlessHazel) -> u32 {
+        server.hazel.lua.lua.globals().get("unlocks").unwrap()
+    }
+
     fn assert_refused(server: &mut HeadlessHazel) {
         let mut intruder = server.connect();
         lock(&mut intruder);
@@ -246,6 +266,48 @@ mod tests {
         second.roundtrip(&mut server).unwrap();
         assert!(!second.has_received("ext_session_lock_v1.Finished"));
         assert_eq!(server.hazel.compositor.session_lock.phase_name(), "locking");
+    }
+
+    #[test]
+    fn a_lock_given_up_before_it_is_confirmed_unlocks_the_session() {
+        let mut server = server_with_an_output();
+        count_unlocks(&mut server);
+        let mut application = server.connect();
+        application.map_window(&mut server, (200, 150));
+        let mut client = server.connect();
+        let session_lock = lock(&mut client);
+        client.roundtrip(&mut server).unwrap();
+        assert!(!shows_a_window(&server));
+
+        session_lock.destroy();
+        client.roundtrip(&mut server).unwrap();
+        assert_eq!(phase(&server), "unlocked");
+        assert!(shows_a_window(&server));
+        assert_eq!(unlocks(&server), 1);
+    }
+
+    #[test]
+    fn a_replacement_that_gives_up_leaves_a_dead_lockers_session_locked() {
+        let mut server = server_with_an_output();
+        count_unlocks(&mut server);
+        let mut application = server.connect();
+        application.map_window(&mut server, (200, 150));
+        let mut first = server.connect();
+        let session_lock = lock(&mut first);
+        cover_the_output(&mut server, &mut first, &session_lock);
+        server.disconnect(first);
+
+        let mut second = server.connect();
+        lock(&mut second).destroy();
+        second.roundtrip(&mut server).unwrap();
+        assert_eq!(phase(&server), "locked");
+        assert!(!shows_a_window(&server));
+        assert_eq!(unlocks(&server), 0);
+
+        let mut third = server.connect();
+        let session_lock = lock(&mut third);
+        cover_the_output(&mut server, &mut third, &session_lock);
+        assert!(third.has_received("ext_session_lock_v1.Locked"));
     }
 
     #[test]
