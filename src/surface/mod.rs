@@ -1,6 +1,7 @@
 pub mod client_state;
 pub mod commit_barriers;
 pub mod dmabuf;
+pub mod explicit_sync;
 mod fractional_scale;
 mod lookups;
 pub mod presentation;

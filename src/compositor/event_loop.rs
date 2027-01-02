@@ -16,6 +16,7 @@ impl Hazel {
 
     fn do_end_of_turn_work(&mut self) {
         self.release_overdue_commit_barriers();
+        self.end_acquire_waits_of_destroyed_surfaces();
         self.emit_pending_focus_changes();
         self.drop_data_of_removed_seats();
         self.emit_app_shape_changes();

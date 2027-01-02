@@ -24,6 +24,7 @@ impl CompositorHandler for Hazel {
     fn new_surface(&mut self, surface: &WlSurface) {
         surface_created(surface);
         Self::watch_for_commit_timestamps(surface);
+        Self::watch_for_acquire_points(surface);
     }
 
     fn destroyed(&mut self, surface: &WlSurface) {

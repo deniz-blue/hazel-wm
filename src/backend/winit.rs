@@ -2,6 +2,7 @@ use std::{cell::Cell, error::Error as StdError, rc::Rc, time::Instant};
 
 use smithay::{
     backend::{
+        drm::{DrmDeviceFd, DrmNode},
         egl::EGLDevice,
         renderer::{ImportDma, Renderer, damage::OutputDamageTracker, gles::GlesRenderer},
         winit::{self, WinitEvent},
@@ -22,7 +23,7 @@ use crate::{
     compositor::{Hazel, HazelEventLoop},
     output::is_output_drawn,
     stall_log::{self, Work},
-    surface::{dmabuf::create_dmabuf_global, presentation::ShownAt},
+    surface::{dmabuf::create_dmabuf_global, explicit_sync::open_gpu_device, presentation::ShownAt},
 };
 
 const FRAME_INTERVAL: std::time::Duration = std::time::Duration::from_micros(16_667);
@@ -96,9 +97,17 @@ fn adopt_window_size(state: &mut Hazel, output: &Output, size: Size<i32, Physica
     state.output_geometry_changed(output);
 }
 
-fn advertise_dmabuf(display_handle: &DisplayHandle, dmabuf_state: &mut DmabufState, renderer: &mut GlesRenderer) -> Option<DmabufCaptureSupport> {
+fn render_node_of(renderer: &GlesRenderer) -> Option<DrmNode> {
+    EGLDevice::device_for_display(renderer.egl_context().display()).ok().and_then(|device| device.try_get_render_node().ok().flatten())
+}
+
+fn advertise_dmabuf(
+    display_handle: &DisplayHandle,
+    dmabuf_state: &mut DmabufState,
+    renderer: &mut GlesRenderer,
+    render_node: Option<DrmNode>,
+) -> Option<DmabufCaptureSupport> {
     let formats = renderer.dmabuf_formats();
-    let render_node = EGLDevice::device_for_display(renderer.egl_context().display()).ok().and_then(|device| device.try_get_render_node().ok().flatten());
     let support = render_node.and_then(|node| DmabufCaptureSupport::for_renderer(node, renderer));
     create_dmabuf_global(display_handle, dmabuf_state, render_node, &formats);
     support
@@ -122,6 +131,7 @@ fn create_window_output(size: Size<i32, Physical>) -> Output {
 pub struct HazelWinitBackend {
     pub output: Output,
     pub dmabuf_capture: Option<DmabufCaptureSupport>,
+    pub rendering_gpu_device: Option<DrmDeviceFd>,
     requested_size: Rc<Cell<Option<Size<i32, Physical>>>>,
 }
 
@@ -133,7 +143,9 @@ impl HazelWinitBackend {
     ) -> std::result::Result<Self, Box<dyn StdError>> {
         let (mut backend, winit) = winit::init_from_attributes(WindowAttributes::default().with_title("Hazel"))?;
 
-        let dmabuf_capture = advertise_dmabuf(display_handle, dmabuf_state, backend.renderer());
+        let render_node = render_node_of(backend.renderer());
+        let dmabuf_capture = advertise_dmabuf(display_handle, dmabuf_state, backend.renderer(), render_node);
+        let rendering_gpu_device = render_node.and_then(|node| open_gpu_device(&node.dev_path()?));
 
         let output = create_window_output(backend.window_size());
 
@@ -237,7 +249,7 @@ impl HazelWinitBackend {
 
         info!("Initialized Winit backend");
 
-        Ok(Self { output, dmabuf_capture, requested_size })
+        Ok(Self { output, dmabuf_capture, rendering_gpu_device, requested_size })
     }
 
     pub fn request_mode(&mut self, mode: Mode) -> Result<ModeChange, String> {

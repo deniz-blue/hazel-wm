@@ -16,7 +16,7 @@ use crate::{
     },
     processes::Processes,
     stall_log::{self, Work, watch_event_loop_sleep},
-    surface::commit_barriers::CommitBarriers,
+    surface::{commit_barriers::CommitBarriers, explicit_sync::create_syncobj_global},
 };
 
 pub mod event_loop;
@@ -56,6 +56,10 @@ impl Hazel {
         }?;
 
         debug!("Backend created: {backend:?}");
+
+        if let Some(device) = backend.rendering_gpu_device() {
+            compositor.protocols.drm_syncobj_state = create_syncobj_global(&display_handle, device);
+        }
 
         compositor_dir()?;
 

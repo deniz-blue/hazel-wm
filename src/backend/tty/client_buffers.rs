@@ -1,6 +1,7 @@
 use smithay::{
     backend::{
         allocator::dmabuf::Dmabuf,
+        drm::DrmDeviceFd,
         renderer::{ImportDma, ImportEgl},
     },
     output::Output,
@@ -24,6 +25,10 @@ impl HazelTtyBackend {
         create_dmabuf_global(display_handle, dmabuf_state, Some(self.primary_gpu), &renderer.dmabuf_formats());
         self.primary_gpu_capture = DmabufCaptureSupport::for_renderer(self.primary_gpu, &renderer);
         info!("Initialized renderer");
+    }
+
+    pub fn primary_gpu_device(&self) -> Option<DrmDeviceFd> {
+        self.output_devices.values().find(|device| device.render_node == self.primary_gpu).map(|device| device.drm.device_fd().clone())
     }
 
     pub fn dmabuf_capture_support(&self, output: &Output) -> Option<&DmabufCaptureSupport> {

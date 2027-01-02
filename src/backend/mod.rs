@@ -1,5 +1,5 @@
 use smithay::{
-    backend::session::Session,
+    backend::{drm::DrmDeviceFd, session::Session},
     output::{Mode, Output},
     reexports::{calloop::LoopHandle, wayland_server::DisplayHandle},
     wayland::dmabuf::DmabufState,
@@ -68,6 +68,15 @@ impl Backend {
         event_loop: &mut HazelEventLoop,
     ) -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self::Udev(Box::new(HazelTtyBackend::new(display_handle, dmabuf_state, event_loop)?)))
+    }
+
+    pub fn rendering_gpu_device(&self) -> Option<DrmDeviceFd> {
+        match self {
+            Self::Winit(backend) => backend.rendering_gpu_device.clone(),
+            Self::Udev(backend) => backend.primary_gpu_device(),
+            #[cfg(test)]
+            Self::Headless { .. } => None,
+        }
     }
 
     pub fn switch_vt(&mut self, vt: u32) -> Result<(), Box<dyn std::error::Error>> {
