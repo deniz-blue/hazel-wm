@@ -3,18 +3,20 @@ use std::error::Error as StdError;
 use smithay::{
     backend::{
         allocator::{Fourcc, dmabuf::Dmabuf},
-        renderer::{Bind, Blit, ExportMem, Offscreen, TextureFilter, damage::OutputDamageTracker, gles::GlesTexture},
+        renderer::{Bind, Blit, Color32F, ExportMem, Offscreen, TextureFilter, damage::OutputDamageTracker, gles::GlesTexture},
     },
+    desktop::Window,
     output::Output,
-    utils::{Buffer, Physical, Rectangle, Size},
+    utils::{Buffer, Physical, Rectangle, Size, Transform},
 };
 use tracing::{error, warn};
 
 use crate::{
     capture::{CaptureRequest, screenshot::ScreenshotRequest, shm::copy_region_to_shm, target::CaptureTarget},
     compositor::state::HazelCompositor,
-    render::elements::HazelRenderer,
+    render::elements::{HazelElement, HazelRenderer},
     stall_log::{self, Work},
+    window::shell_window::ShellWindow,
 };
 
 pub trait CaptureRenderer: HazelRenderer + ExportMem + Blit + Bind<Dmabuf> + Offscreen<GlesTexture> {}
@@ -22,6 +24,14 @@ pub trait CaptureRenderer: HazelRenderer + ExportMem + Blit + Bind<Dmabuf> + Off
 impl<R: HazelRenderer + ExportMem + Blit + Bind<Dmabuf> + Offscreen<GlesTexture>> CaptureRenderer for R {}
 
 type CaptureResult<T> = Result<T, Box<dyn StdError>>;
+
+struct Picture<R: HazelRenderer> {
+    size: Size<i32, Physical>,
+    scale: f64,
+    transform: Transform,
+    background: Color32F,
+    elements: Vec<HazelElement<R>>,
+}
 
 impl HazelCompositor {
     pub fn serve_captures<R>(&mut self, renderer: &mut R, output: &Output, is_main: bool)
@@ -34,6 +44,9 @@ impl HazelCompositor {
         let (shots_with_cursor, shots): (Vec<_>, Vec<_>) = self.take_screenshots(output, is_main).into_iter().partition(|shot| shot.with_cursor);
         self.serve_one_picture(renderer, output, false, requests, &shots);
         self.serve_one_picture(renderer, output, true, requests_with_cursor, &shots_with_cursor);
+        if is_main {
+            self.serve_window_captures(renderer);
+        }
     }
 
     fn serve_one_picture<R>(&self, renderer: &mut R, output: &Output, with_cursor: bool, requests: Vec<CaptureRequest>, screenshots: &[ScreenshotRequest])
@@ -46,18 +59,62 @@ impl HazelCompositor {
             return;
         }
         let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-        stall_log::warn_if_slow(Work::Capture(output), || match self.copy_output(renderer, output, with_cursor, &requests, screenshots) {
-            Ok(copies) => requests.into_iter().zip(copies).for_each(|(request, copy)| self.answer_capture(request, copy, output, size)),
-            Err(e) => {
-                error!("Capturing {} failed: {e}", output.name());
-                requests.into_iter().for_each(CaptureRequest::fail);
-            }
+        stall_log::warn_if_slow(Work::Capture(output), || {
+            let copies = self.copy_output(renderer, output, with_cursor, &requests, screenshots);
+            self.answer_captures(&output.name(), requests, copies, output.current_transform(), size);
         });
     }
 
-    fn answer_capture(&self, request: CaptureRequest, copy: CaptureResult<()>, output: &Output, size: Size<i32, Physical>) {
+    fn serve_window_captures<R>(&mut self, renderer: &mut R)
+    where
+        R: CaptureRenderer,
+        R::Error: 'static,
+        R::TextureId: Send + Clone + 'static,
+    {
+        for (window, request) in self.take_window_capture_requests() {
+            let app_id = window.last_known_app_id().unwrap_or_default();
+            stall_log::warn_if_slow(Work::WindowCapture(&app_id), || self.serve_window_capture(renderer, &window, request));
+        }
+    }
+
+    fn serve_window_capture<R>(&self, renderer: &mut R, window: &Window, request: CaptureRequest)
+    where
+        R: CaptureRenderer,
+        R::Error: 'static,
+        R::TextureId: Send + Clone + 'static,
+    {
+        let size = request.region.size;
+        let picture = Picture {
+            size,
+            scale: self.window_capture_scale(window),
+            transform: Transform::Normal,
+            background: self.window_capture_background(),
+            elements: self.window_capture_elements(renderer, window, request.with_cursor),
+        };
+        let copies = copy_picture(renderer, &picture, std::slice::from_ref(&request), &[]);
+        self.answer_captures("a window", vec![request], copies, Transform::Normal, size);
+    }
+
+    fn answer_captures(
+        &self,
+        captured: &str,
+        requests: Vec<CaptureRequest>,
+        copies: CaptureResult<Vec<CaptureResult<()>>>,
+        transform: Transform,
+        size: Size<i32, Physical>,
+    ) {
+        match copies {
+            Ok(copies) => requests.into_iter().zip(copies).for_each(|(request, copy)| self.answer_capture(request, copy, transform, size)),
+            Err(e) => {
+                error!("Capturing {captured} failed: {e}");
+                requests.into_iter().for_each(CaptureRequest::fail);
+            }
+        }
+    }
+
+    fn answer_capture(&self, request: CaptureRequest, copy: CaptureResult<()>, transform: Transform, size: Size<i32, Physical>) {
         match copy {
-            Ok(()) => self.finish_capture(request, output, size),
+            Ok(()) => self.finish_capture(request, transform, size),
             Err(e) => {
                 warn!("capture failed: {e}");
                 request.fail();
@@ -78,44 +135,41 @@ impl HazelCompositor {
         R::Error: 'static,
         R::TextureId: Send + Clone + 'static,
     {
-        let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-        let mut texture = offscreen_texture(renderer, size)?;
-        let framebuffer = self.render_offscreen(renderer, &mut texture, output, with_cursor)?;
-        // NOTE: smithay's copy_framebuffer leaves the GL read buffer at GL_NONE, so a later blit from the framebuffer copies nothing and reports no error.
-        let blits: Vec<_> = requests.iter().map(|request| blit_if_dmabuf(renderer, &framebuffer, request)).collect();
-        let needs_pixels = !screenshots.is_empty() || blits.iter().any(Option::is_none);
-        let mapping = needs_pixels.then(|| read_back(renderer, &framebuffer, size)).transpose()?;
-        let pixels = mapping.as_ref().map(|mapping| renderer.map_texture(mapping)).transpose()?;
-        if let Some(pixels) = pixels {
-            save_screenshots(screenshots, size, pixels);
-        }
-        Ok(requests.iter().zip(blits).map(|(request, blit)| blit.unwrap_or_else(|| copy_to_shm(request, size, pixels))).collect())
+        let picture = Picture {
+            size: output.current_mode().map(|mode| mode.size).unwrap_or_default(),
+            scale: output.current_scale().fractional_scale(),
+            transform: output.current_transform(),
+            elements: self.output_elements(renderer, output, with_cursor),
+            background: self.backdrop_color().into(),
+        };
+        copy_picture(renderer, &picture, requests, screenshots)
     }
+}
 
-    fn render_offscreen<'texture, R>(
-        &self,
-        renderer: &mut R,
-        texture: &'texture mut GlesTexture,
-        output: &Output,
-        with_cursor: bool,
-    ) -> CaptureResult<R::Framebuffer<'texture>>
-    where
-        R: CaptureRenderer,
-        R::Error: 'static,
-        R::TextureId: Send + Clone + 'static,
-    {
-        let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-        let mut framebuffer = renderer.bind(texture)?;
-        let elements = self.output_elements(renderer, output, with_cursor);
-        OutputDamageTracker::new(size, output.current_scale().fractional_scale(), output.current_transform()).render_output(
-            renderer,
-            &mut framebuffer,
-            0,
-            &elements,
-            self.backdrop_color(),
-        )?;
-        Ok(framebuffer)
+fn copy_picture<R>(
+    renderer: &mut R,
+    picture: &Picture<R>,
+    requests: &[CaptureRequest],
+    screenshots: &[ScreenshotRequest],
+) -> CaptureResult<Vec<CaptureResult<()>>>
+where
+    R: CaptureRenderer,
+    R::Error: 'static,
+    R::TextureId: Send + Clone + 'static,
+{
+    let size = picture.size;
+    let mut texture = offscreen_texture(renderer, size)?;
+    let mut framebuffer = renderer.bind(&mut texture)?;
+    OutputDamageTracker::new(size, picture.scale, picture.transform).render_output(renderer, &mut framebuffer, 0, &picture.elements, picture.background)?;
+    // NOTE: smithay's copy_framebuffer leaves the GL read buffer at GL_NONE, so a later blit from the framebuffer copies nothing and reports no error.
+    let blits: Vec<_> = requests.iter().map(|request| blit_if_dmabuf(renderer, &framebuffer, request)).collect();
+    let needs_pixels = !screenshots.is_empty() || blits.iter().any(Option::is_none);
+    let mapping = needs_pixels.then(|| read_back(renderer, &framebuffer, size)).transpose()?;
+    let pixels = mapping.as_ref().map(|mapping| renderer.map_texture(mapping)).transpose()?;
+    if let Some(pixels) = pixels {
+        save_screenshots(screenshots, size, pixels);
     }
+    Ok(requests.iter().zip(blits).map(|(request, blit)| blit.unwrap_or_else(|| copy_to_shm(request, size, pixels))).collect())
 }
 
 fn save_screenshots(screenshots: &[ScreenshotRequest], size: Size<i32, Physical>, pixels: &[u8]) {
@@ -154,7 +208,7 @@ where
 
 fn copy_to_shm(request: &CaptureRequest, size: Size<i32, Physical>, pixels: Option<&[u8]>) -> CaptureResult<()> {
     let (CaptureTarget::Shm(buffer), Some(pixels)) = (&request.target, pixels) else {
-        return Err("the output was not read back".into());
+        return Err("the picture was not read back".into());
     };
     Ok(copy_region_to_shm(buffer, request.region, size, pixels)?)
 }

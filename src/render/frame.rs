@@ -26,7 +26,7 @@ impl HazelCompositor {
             }
             return;
         }
-        for window in self.space.elements().filter(|window| self.does_output_pace_window(output, window)).chain(self.windows_only_in_pictures().iter()) {
+        for window in self.space.elements().filter(|window| self.does_output_pace_window(output, window)).chain(self.hidden_windows_still_shown().iter()) {
             window.send_frame(output, time, Some(Duration::ZERO), |_, _| Some(output.clone()));
         }
         self.send_layer_frame_callbacks(output);

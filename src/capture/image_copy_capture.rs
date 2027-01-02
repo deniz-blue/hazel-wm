@@ -1,19 +1,14 @@
 use std::sync::Mutex;
 
 use smithay::{
+    desktop::Window,
     output::Output,
     reexports::{
-        wayland_protocols::ext::{
-            image_capture_source::v1::server::{
-                ext_image_capture_source_v1::{self, ExtImageCaptureSourceV1},
-                ext_output_image_capture_source_manager_v1::{self, ExtOutputImageCaptureSourceManagerV1},
-            },
-            image_copy_capture::v1::server::{
-                ext_image_copy_capture_cursor_session_v1::{self, ExtImageCopyCaptureCursorSessionV1},
-                ext_image_copy_capture_frame_v1::{self, ExtImageCopyCaptureFrameV1, FailureReason},
-                ext_image_copy_capture_manager_v1::{self, ExtImageCopyCaptureManagerV1},
-                ext_image_copy_capture_session_v1::{self, ExtImageCopyCaptureSessionV1},
-            },
+        wayland_protocols::ext::image_copy_capture::v1::server::{
+            ext_image_copy_capture_cursor_session_v1::{self, ExtImageCopyCaptureCursorSessionV1},
+            ext_image_copy_capture_frame_v1::{self, ExtImageCopyCaptureFrameV1, FailureReason},
+            ext_image_copy_capture_manager_v1::{self, ExtImageCopyCaptureManagerV1},
+            ext_image_copy_capture_session_v1::{self, ExtImageCopyCaptureSessionV1},
         },
         wayland_server::{
             Client, DataInit, Dispatch, DisplayHandle, GlobalDispatch, New, Resource,
@@ -21,21 +16,23 @@ use smithay::{
             protocol::{wl_buffer::WlBuffer, wl_shm},
         },
     },
-    utils::{Physical, Size},
+    utils::{Physical, Size, Transform},
+    wayland::image_capture_source::{ImageCaptureSource, OutputCaptureSourceState, ToplevelCaptureSourceState},
 };
 
 use crate::{
-    capture::target::{CaptureTarget, DmabufCaptureSupport, classify_buffer},
+    capture::{
+        source::CaptureSource,
+        target::{CaptureTarget, DmabufCaptureSupport, classify_buffer},
+    },
     compositor::Hazel,
     locking::LockRecovering,
 };
 
 const ACCEPTED_FORMATS: [wl_shm::Format; 2] = [wl_shm::Format::Argb8888, wl_shm::Format::Xrgb8888];
 
-struct OutputSource(Output);
-
 struct SessionData {
-    output: Option<Output>,
+    source: Mutex<Option<CaptureSource>>,
     with_cursor: bool,
     size: Mutex<Size<i32, Physical>>,
     has_unfinished_frame: Mutex<bool>,
@@ -56,8 +53,8 @@ pub struct PendingFrame {
 }
 
 impl PendingFrame {
-    pub fn finish(&self, output: &Output, size: Size<i32, Physical>, now: std::time::Duration) {
-        self.frame.transform(output.current_transform().into());
+    pub fn finish(&self, transform: Transform, size: Size<i32, Physical>, now: std::time::Duration) {
+        self.frame.transform(transform.into());
         self.frame.damage(0, 0, size.w, size.h);
         let seconds = now.as_secs();
         self.frame.presentation_time((seconds >> 32) as u32, seconds as u32, now.subsec_nanos());
@@ -84,74 +81,106 @@ impl PendingFrame {
     pub const fn target(&self) -> &CaptureTarget {
         &self.target
     }
+
+    fn source(&self) -> Option<CaptureSource> {
+        self.session.data::<SessionData>()?.source()
+    }
 }
 
 pub struct ImageCaptureState {
-    _globals: [GlobalId; 2],
+    _copy_global: GlobalId,
+    pub output_sources: OutputCaptureSourceState,
+    pub window_sources: ToplevelCaptureSourceState,
+    window_sessions: Vec<ExtImageCopyCaptureSessionV1>,
     pending: Vec<PendingFrame>,
 }
 
 impl ImageCaptureState {
     pub fn new(display: &DisplayHandle) -> Self {
         Self {
-            _globals: [
-                display.create_global::<Hazel, ExtOutputImageCaptureSourceManagerV1, ()>(1, ()),
-                display.create_global::<Hazel, ExtImageCopyCaptureManagerV1, ()>(1, ()),
-            ],
+            _copy_global: display.create_global::<Hazel, ExtImageCopyCaptureManagerV1, ()>(1, ()),
+            output_sources: OutputCaptureSourceState::new::<Hazel>(display),
+            window_sources: ToplevelCaptureSourceState::new::<Hazel>(display),
+            window_sessions: vec![],
             pending: vec![],
         }
     }
 
     pub fn take_where(&mut self, is_wanted: impl Fn(&Output) -> bool) -> Vec<PendingFrame> {
-        self.pending.extract_if(.., |pending| pending.session.data::<SessionData>().and_then(|data| data.output.as_ref()).is_some_and(&is_wanted)).collect()
+        self.pending.extract_if(.., |pending| matches!(pending.source(), Some(CaptureSource::Output(output)) if is_wanted(&output))).collect()
+    }
+
+    pub fn take_window_frames(&mut self) -> Vec<(Window, PendingFrame)> {
+        let frames = self.pending.extract_if(.., |pending| matches!(pending.source(), Some(CaptureSource::Window(_))));
+        frames
+            .filter_map(|pending| match pending.source() {
+                Some(CaptureSource::Window(window)) => Some((window, pending)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    pub fn put_back(&mut self, frames: impl IntoIterator<Item = PendingFrame>) {
+        self.pending.extend(frames);
+    }
+
+    pub fn windows_of_sessions(&self) -> impl Iterator<Item = Window> {
+        self.window_sessions.iter().filter_map(|session| match session.data::<SessionData>()?.source() {
+            Some(CaptureSource::Window(window)) => Some(window),
+            _ => None,
+        })
+    }
+
+    fn fail_frames_of(&mut self, session: &ExtImageCopyCaptureSessionV1, reason: FailureReason) {
+        for pending in self.pending.extract_if(.., |pending| &pending.session == session) {
+            fail(&pending.frame, &pending.session, reason);
+        }
+    }
+
+    fn stop(&mut self, session: &ExtImageCopyCaptureSessionV1) {
+        if let Some(data) = session.data::<SessionData>() {
+            *data.source.lock_recovering() = None;
+        }
+        session.stopped();
+        self.fail_frames_of(session, FailureReason::Stopped);
+        self.window_sessions.retain(|open| open != session);
     }
 }
 
-impl GlobalDispatch<ExtOutputImageCaptureSourceManagerV1, ()> for Hazel {
-    fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ExtOutputImageCaptureSourceManagerV1>, (): &(), data_init: &mut DataInit<'_, Self>) {
-        data_init.init(resource, ());
+impl Hazel {
+    pub fn sync_window_captures(&mut self) {
+        for session in self.compositor.protocols.image_capture.window_sessions.clone() {
+            let Some(data) = session.data::<SessionData>() else { continue };
+            let Some(CaptureSource::Window(window)) = data.source() else { continue };
+            let Some(size) = self.compositor.window_capture_size(&window) else {
+                self.compositor.protocols.image_capture.stop(&session);
+                continue;
+            };
+            if std::mem::replace(&mut *data.size.lock_recovering(), size) != size {
+                announce_constraints(&session, size, self.capture_dmabuf_support(&CaptureSource::Window(window)));
+                self.compositor.protocols.image_capture.fail_frames_of(&session, FailureReason::BufferConstraints);
+            }
+        }
+    }
+
+    fn capture_size(&self, source: &CaptureSource) -> Option<Size<i32, Physical>> {
+        match source {
+            CaptureSource::Output(output) => output.current_mode().map(|mode| mode.size),
+            CaptureSource::Window(window) => self.compositor.window_capture_size(window),
+        }
+    }
+
+    fn capture_dmabuf_support(&self, source: &CaptureSource) -> Option<&DmabufCaptureSupport> {
+        match source {
+            CaptureSource::Output(output) => self.backend.dmabuf_capture_support(output),
+            CaptureSource::Window(_) => self.backend.dmabuf_capture_support(&self.main_output()?),
+        }
     }
 }
 
 impl GlobalDispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
     fn bind(_: &mut Self, _: &DisplayHandle, _: &Client, resource: New<ExtImageCopyCaptureManagerV1>, (): &(), data_init: &mut DataInit<'_, Self>) {
         data_init.init(resource, ());
-    }
-}
-
-impl Dispatch<ExtOutputImageCaptureSourceManagerV1, ()> for Hazel {
-    fn request(
-        _: &mut Self,
-        _: &Client,
-        _: &ExtOutputImageCaptureSourceManagerV1,
-        request: ext_output_image_capture_source_manager_v1::Request,
-        (): &(),
-        _: &DisplayHandle,
-        data_init: &mut DataInit<'_, Self>,
-    ) {
-        if let ext_output_image_capture_source_manager_v1::Request::CreateSource { source, output } = request {
-            match Output::from_resource(&output) {
-                Some(output) => {
-                    data_init.init(source, Some(OutputSource(output)));
-                }
-                None => {
-                    data_init.init(source, None::<OutputSource>);
-                }
-            }
-        }
-    }
-}
-
-impl Dispatch<ExtImageCaptureSourceV1, Option<OutputSource>> for Hazel {
-    fn request(
-        _: &mut Self,
-        _: &Client,
-        _: &ExtImageCaptureSourceV1,
-        _: ext_image_capture_source_v1::Request,
-        _: &Option<OutputSource>,
-        _: &DisplayHandle,
-        _: &mut DataInit<'_, Self>,
-    ) {
     }
 }
 
@@ -169,15 +198,16 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
         match request {
             Request::CreateSession { session, source, options } => {
                 let with_cursor = options.into_result().is_ok_and(|options| options.contains(ext_image_copy_capture_manager_v1::Options::PaintCursors));
-                let output = source.data::<Option<OutputSource>>().and_then(|source| source.as_ref()).map(|source| source.0.clone());
-                let size = output.as_ref().and_then(smithay::output::Output::current_mode).map(|mode| mode.size);
-                match (output, size) {
-                    (Some(output), Some(size)) => {
-                        let data = SessionData { output: Some(output.clone()), with_cursor, size: Mutex::new(size), has_unfinished_frame: Mutex::new(false) };
-                        let session = data_init.init(session, data);
-                        announce_constraints(&session, size, state.backend.dmabuf_capture_support(&output));
+                let source = ImageCaptureSource::from_resource(&source).and_then(|source| source.user_data().get::<CaptureSource>().cloned());
+                match source.and_then(|source| state.capture_size(&source).map(|size| (source, size))) {
+                    Some((source, size)) => {
+                        let session = data_init.init(session, SessionData::new(source.clone(), with_cursor, size));
+                        announce_constraints(&session, size, state.capture_dmabuf_support(&source));
+                        if matches!(source, CaptureSource::Window(_)) {
+                            state.compositor.protocols.image_capture.window_sessions.push(session);
+                        }
                     }
-                    _ => {
+                    None => {
                         data_init.init(session, SessionData::stopped()).stopped();
                     }
                 }
@@ -191,8 +221,16 @@ impl Dispatch<ExtImageCopyCaptureManagerV1, ()> for Hazel {
 }
 
 impl SessionData {
+    fn new(source: CaptureSource, with_cursor: bool, size: Size<i32, Physical>) -> Self {
+        Self { source: Mutex::new(Some(source)), with_cursor, size: Mutex::new(size), has_unfinished_frame: Mutex::new(false) }
+    }
+
     fn stopped() -> Self {
-        Self { output: None, with_cursor: false, size: Mutex::new(Size::default()), has_unfinished_frame: Mutex::new(false) }
+        Self { source: Mutex::new(None), with_cursor: false, size: Mutex::new(Size::default()), has_unfinished_frame: Mutex::new(false) }
+    }
+
+    fn source(&self) -> Option<CaptureSource> {
+        self.source.lock_recovering().clone()
     }
 }
 
@@ -234,7 +272,9 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, SessionData> for Hazel {
     }
 
     fn destroyed(state: &mut Self, _: ClientId, session: &ExtImageCopyCaptureSessionV1, _: &SessionData) {
-        state.compositor.protocols.image_capture.pending.retain(|pending| &pending.session != session);
+        let image_capture = &mut state.compositor.protocols.image_capture;
+        image_capture.pending.retain(|pending| &pending.session != session);
+        image_capture.window_sessions.retain(|open| open != session);
     }
 }
 
@@ -291,21 +331,21 @@ impl Hazel {
         let Some(data) = session.data::<SessionData>() else {
             return;
         };
-        let Some(output) = &data.output else {
+        let Some(source) = data.source() else {
             fail(frame, &session, FailureReason::Stopped);
             return;
         };
-        let current = output.current_mode().map(|mode| mode.size);
+        let current = self.capture_size(&source);
         let announced = *data.size.lock_recovering();
         if current != Some(announced) {
             if let Some(size) = current {
                 *data.size.lock_recovering() = size;
-                announce_constraints(&session, size, self.backend.dmabuf_capture_support(output));
+                announce_constraints(&session, size, self.capture_dmabuf_support(&source));
             }
             fail(frame, &session, FailureReason::BufferConstraints);
             return;
         }
-        let support = self.backend.dmabuf_capture_support(output);
+        let support = self.capture_dmabuf_support(&source);
         let Ok(target) = classify_buffer(buffer, announced, &ACCEPTED_FORMATS, support) else {
             fail(frame, &session, FailureReason::BufferConstraints);
             return;

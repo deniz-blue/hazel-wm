@@ -1,6 +1,6 @@
 use smithay::{
     output::Output,
-    utils::{Physical, Rectangle, Size},
+    utils::{Physical, Rectangle, Size, Transform},
 };
 use target::CaptureTarget;
 
@@ -17,8 +17,12 @@ pub mod screencopy;
 pub mod screenshot;
 pub mod serving;
 pub mod shm;
+pub mod source;
 pub mod target;
 mod unservable;
+mod window;
+#[cfg(test)]
+mod window_tests;
 
 enum Requester {
     Screencopy(PendingCopy),
@@ -30,6 +34,17 @@ pub struct CaptureRequest {
     pub region: Rectangle<i32, Physical>,
     pub with_cursor: bool,
     requester: Requester,
+}
+
+impl From<PendingFrame> for CaptureRequest {
+    fn from(pending: PendingFrame) -> Self {
+        Self {
+            target: pending.target().clone(),
+            region: Rectangle::from_size(pending.size()),
+            with_cursor: pending.with_cursor(),
+            requester: Requester::ImageCopy(pending),
+        }
+    }
 }
 
 impl CaptureRequest {
@@ -64,22 +79,17 @@ impl HazelCompositor {
             with_cursor: request.pending.with_cursor(),
             requester: Requester::Screencopy(request.pending),
         });
-        let image_copies = self.protocols.image_capture.take_where(|wanted| wanted == output).into_iter().map(|pending| CaptureRequest {
-            target: pending.target().clone(),
-            region: Rectangle::from_size(pending.size()),
-            with_cursor: pending.with_cursor(),
-            requester: Requester::ImageCopy(pending),
-        });
+        let image_copies = self.protocols.image_capture.take_where(|wanted| wanted == output).into_iter().map(CaptureRequest::from);
         let (current, outdated): (Vec<_>, Vec<_>) = screencopies.chain(image_copies).partition(|request| request.still_matches_output_size(size));
         outdated.into_iter().for_each(CaptureRequest::fail_for_outdated_size);
         current
     }
 
-    pub fn finish_capture(&self, request: CaptureRequest, output: &Output, size: Size<i32, Physical>) {
+    pub fn finish_capture(&self, request: CaptureRequest, transform: Transform, size: Size<i32, Physical>) {
         let now = std::time::Duration::from(self.presentation_clock.now());
         match request.requester {
             Requester::Screencopy(pending) => pending.finish(now),
-            Requester::ImageCopy(pending) => pending.finish(output, size, now),
+            Requester::ImageCopy(pending) => pending.finish(transform, size, now),
         }
     }
 }

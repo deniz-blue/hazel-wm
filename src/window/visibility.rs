@@ -35,8 +35,18 @@ impl HazelCompositor {
         })
     }
 
-    pub fn windows_only_in_pictures(&self) -> Vec<Window> {
+    pub fn windows_in_pictures_or_captured(&self) -> Vec<Window> {
         let mut windows = self.windows_in_shown_pictures();
+        for window in self.windows_being_captured() {
+            if !windows.contains(&window) {
+                windows.push(window);
+            }
+        }
+        windows
+    }
+
+    pub fn hidden_windows_still_shown(&self) -> Vec<Window> {
+        let mut windows = self.windows_in_pictures_or_captured();
         windows.retain(|window| !self.is_window_visible(window));
         windows
     }

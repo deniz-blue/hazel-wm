@@ -9,7 +9,7 @@ use crate::{compositor::state::HazelCompositor, output::is_output_drawn, window:
 
 impl HazelCompositor {
     pub fn is_window_completely_covered(&self, window: &Window) -> bool {
-        if self.windows_in_shown_pictures().contains(window) {
+        if self.windows_in_pictures_or_captured().contains(window) {
             return false;
         }
         let drawn = self.drawn_box(window);

@@ -49,10 +49,15 @@ impl HazelCompositor {
             }
             return;
         }
-        for window in self.space.elements().filter(|window| self.output_showing_most_of(window).as_ref() == Some(output)) {
+        let captured = self.windows_being_captured();
+        let is_paced_here = |window: &&Window| match self.output_showing_most_of(window) {
+            Some(showing) => &showing == output,
+            None => captured.contains(window),
+        };
+        for window in self.space.elements().filter(is_paced_here) {
             visit(ShownOnOutput::Window(window));
         }
-        for window in &self.windows_only_in_pictures() {
+        for window in &self.hidden_windows_still_shown() {
             visit(ShownOnOutput::Window(window));
         }
         for layer in layer_map_for_output(output).layers().filter(|layer| IsAlive::alive(*layer)) {

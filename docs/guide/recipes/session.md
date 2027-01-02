@@ -90,7 +90,7 @@ Screen sharing, screenshots in Flatpak apps, and file pickers go through xdg-des
 sudo pacman -S xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 ```
 
-The wlr portal shares the screen and asks which output with a chooser of its own (`man xdg-desktop-portal-wlr` to change it, for example to `slurp`). The gtk portal does the rest, such as file pickers.
+The wlr portal shares an output or a single window, and asks which in a list shown by wmenu, wofi, rofi, bemenu, mew or fuzzel, the first of them that is installed. With none of them it cannot ask and the share fails. `man xdg-desktop-portal-wlr` says how to pick another chooser. The gtk portal does the rest, such as file pickers.
 
 To pick other portals, write `~/.config/xdg-desktop-portal/hazel-portals.conf`. It replaces the one Hazel installs.
 

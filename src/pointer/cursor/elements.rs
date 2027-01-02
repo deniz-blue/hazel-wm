@@ -3,8 +3,11 @@ use smithay::{
         RendererSuper,
         element::{AsRenderElements, Kind, memory::MemoryRenderBufferRenderElement},
     },
-    desktop::space::SurfaceTree,
-    input::pointer::{CursorIcon, CursorImageStatus, PointerHandle},
+    desktop::{Window, space::SurfaceTree},
+    input::{
+        Seat,
+        pointer::{CursorIcon, CursorImageStatus, PointerHandle},
+    },
     utils::{IsAlive, Logical, Physical, Point, Scale, Size},
 };
 
@@ -19,6 +22,7 @@ use crate::{
         state::PointerState,
     },
     render::elements::{HazelElement, HazelRenderer},
+    window::properties::point_in_window,
 };
 
 impl HazelCompositor {
@@ -76,6 +80,27 @@ impl HazelCompositor {
         };
         let location = (cursor_physical + icon.offset_from_pointer.to_f64().to_physical(output_scale)).to_i32_round();
         SurfaceTree::from_surface(&icon.surface).render_elements(renderer, location, output_scale, 1.0)
+    }
+
+    pub fn cursor_elements_over_window<R>(&self, renderer: &mut R, window: &Window, window_scale: Scale<f64>) -> Vec<HazelElement<R>>
+    where
+        R: HazelRenderer,
+        <R as RendererSuper>::TextureId: Send + Clone + 'static,
+    {
+        let mut elements = vec![];
+        for pointer in self.seats.values().filter_map(Seat::get_pointer) {
+            let focused = pointer.current_focus().and_then(|surface| self.window_of_surface(&surface));
+            let Some(state) = self.pointers.get(&pointer).filter(|_| focused.as_ref() == Some(window)) else {
+                continue;
+            };
+            let Some(in_window) = point_in_window(self.drawn_box(window), window.geometry(), pointer.current_location()) else {
+                continue;
+            };
+            let from_corner = in_window - window.geometry().loc.to_f64();
+            let cursor_physical = from_corner.to_physical(window_scale).to_i32_round::<i32>().to_f64();
+            elements.extend(self.pointer_image_elements(renderer, (&pointer, state), cursor_physical, window_scale));
+        }
+        elements
     }
 
     pub fn cursor_elements<R>(&self, renderer: &mut R, output: &smithay::output::Output) -> Vec<HazelElement<R>>
