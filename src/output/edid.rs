@@ -159,6 +159,25 @@ mod tests {
     }
 
     #[test]
+    fn a_luminance_byte_of_zero_states_nothing() {
+        let mut blob = HDR_MONITOR.to_vec();
+        let max_luminance = blob.windows(3).position(|bytes| bytes == [0xe6, 0x06, 0x05]).unwrap() + 4;
+        blob[max_luminance..max_luminance + 3].copy_from_slice(&[0, 0, 0x40]);
+        let hdr = parsed(&with_block_checksums(blob)).hdr.unwrap();
+        assert_eq!((hdr.max_luminance, hdr.max_frame_average_luminance, hdr.min_luminance), (None, None, None));
+    }
+
+    #[test]
+    fn a_refresh_range_with_a_zero_or_inverted_end_is_not_stated() {
+        let range_limits = LAPTOP_PANEL.windows(4).position(|bytes| bytes == [0, 0, 0, 0xfd]).unwrap();
+        for (lowest, highest) in [(0, 60), (40, 0), (0, 0), (61, 60)] {
+            let mut blob = LAPTOP_PANEL.to_vec();
+            blob[range_limits + 5..range_limits + 7].copy_from_slice(&[lowest, highest]);
+            assert_eq!(parsed(&with_block_checksums(blob)).refresh_range, None, "{lowest} to {highest}");
+        }
+    }
+
+    #[test]
     fn no_single_damaged_byte_behind_a_good_checksum_panics_the_parser() {
         for sample in [LAPTOP_PANEL, HDR_MONITOR] {
             for position in 0..sample.len() {
