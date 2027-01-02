@@ -24,6 +24,7 @@ pub mod event_loop;
 pub mod headless_session;
 pub mod protocol_states;
 pub mod state;
+pub mod termination_signals;
 
 pub struct Hazel {
     pub start_time: Instant,

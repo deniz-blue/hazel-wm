@@ -37,7 +37,7 @@ use wayland_protocols::xdg::shell::client::{
 
 use crate::{
     backend::{Backend, HeadlessGamma},
-    compositor::{GlobalHazel, Hazel, HazelEventLoop, state::HazelCompositor},
+    compositor::{GlobalHazel, Hazel, HazelEventLoop, state::HazelCompositor, termination_signals::quit_on_termination_signals},
     input::devices::LibinputHandle,
     output::gamma::ramp::GammaRamp,
     surface::client_state::ClientState,
@@ -77,6 +77,24 @@ impl HeadlessHazel {
                 self.event_loop.dispatch(Some(left), hazel).expect("dispatch");
             }
         });
+    }
+
+    pub fn quit_on_termination_signals(&mut self) {
+        quit_on_termination_signals(&self.event_loop.handle()).expect("signal handlers");
+    }
+
+    pub fn run_until_quit(&mut self, longest: Duration) -> bool {
+        let end = Instant::now() + longest;
+        let loop_signal = self.event_loop.get_signal();
+        GlobalHazel::execute(&mut self.hazel, |hazel| {
+            let give_up_when_late = |_: &mut Hazel| {
+                if Instant::now() > end {
+                    loop_signal.stop();
+                }
+            };
+            self.event_loop.run(Some(Duration::from_millis(10)), hazel, give_up_when_late).expect("run");
+        });
+        Instant::now() <= end
     }
 
     pub fn execute<R>(&mut self, f: impl FnOnce(&mut Hazel) -> R) -> R {

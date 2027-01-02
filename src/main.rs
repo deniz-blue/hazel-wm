@@ -31,7 +31,7 @@ use tracing::{debug, error, info, warn};
 use crate::{
     backend::BackendKind,
     cli::{Cli, Command, RunOptions},
-    compositor::{GlobalHazel, Hazel, HazelEventLoop, event_loop::LONGEST_WAIT_FOR_EVENTS},
+    compositor::{GlobalHazel, Hazel, HazelEventLoop, event_loop::LONGEST_WAIT_FOR_EVENTS, termination_signals::quit_on_termination_signals},
     lua::{
         compositor_dir::{search_compositor_dir, user_data_dir},
         typedefs::{file::write_if_different, lua_typedefs},
@@ -170,6 +170,7 @@ fn run(start_command: StartCommand, backend_kind: BackendKind) -> Result<(), Box
     info!("Initializing event loop...");
 
     let mut event_loop: HazelEventLoop = EventLoop::try_new().map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
+    quit_on_termination_signals(&event_loop.handle())?;
 
     info!("Before Hazel::new()...");
     let mut state = Hazel::new(&mut event_loop, backend_kind)?;

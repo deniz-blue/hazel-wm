@@ -120,7 +120,7 @@ Loads the config again once the current handler has returned: [`unload`](#unload
 
 ### `wm:quit() -> nil` {#quit}
 
-Stops Hazel, and every process it started.
+Stops Hazel, and every process it started. Sending Hazel SIGTERM or SIGINT does the same; a second one ends it without waiting.
 
 ```lua
 wm.input:on("key", function(event)
