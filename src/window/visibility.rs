@@ -30,7 +30,7 @@ impl HazelCompositor {
     pub fn windows_in_shown_pictures(&self) -> Vec<Window> {
         self.drawing.windows_in_pictures(|parent| match parent {
             DrawableParent::Output(output) => output.upgrade().is_some(),
-            DrawableParent::Window(window) => self.is_window_visible(window),
+            DrawableParent::Window(window) => window.upgrade().is_some_and(|window| self.is_window_visible(&window)),
             DrawableParent::Desktop | DrawableParent::Cursor(_) | DrawableParent::Container(_) => true,
         })
     }

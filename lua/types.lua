@@ -972,11 +972,11 @@ function WindowList:on(event, callback) end
 
 ---@class Window
 ---@field data table kept through reloads; nil once the window is gone
----@field box WindowBox the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled
+---@field box WindowBox the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled; every field reads nil once the window is gone
 ---@field size Size?
----@field min_size Size
----@field max_size Size
----@field decoration WindowDecoration
+---@field min_size Size nil once the window is gone
+---@field max_size Size nil once the window is gone
+---@field decoration WindowDecoration nil once the window is gone
 ---@field title string?
 ---@field app_id string?
 ---@field kind "window"

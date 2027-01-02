@@ -21,7 +21,7 @@ impl UserData for ShortcutsInhibitor {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
         fields.add_typed_field("is_active: boolean", |_, this| Ok(this.0.is_active()));
         fields.add_typed_field("window: Window?", |_, this| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_of_surface(this.0.wl_surface()).map(LuaWindow)))
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_of_surface(this.0.wl_surface()).map(|window| LuaWindow::new(&window))))
         });
     }
 
@@ -29,7 +29,7 @@ impl UserData for ShortcutsInhibitor {
         add_unknown_field_errors(methods, "ShortcutsInhibitor");
         add_text_metamethods(methods, |_, this| {
             let window = GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_of_surface(this.0.wl_surface()))).ok().flatten();
-            Ok(window.map_or_else(|| "ShortcutsInhibitor()".to_owned(), |window| LuaWindow(window).text_with_kind("ShortcutsInhibitor")))
+            Ok(window.map_or_else(|| "ShortcutsInhibitor()".to_owned(), |window| LuaWindow::new(&window).text_with_kind("ShortcutsInhibitor")))
         });
         methods.add_typed_method("activate()", |_, this, ()| {
             this.0.activate();

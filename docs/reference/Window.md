@@ -7,6 +7,12 @@ Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 - It exists before the app has drawn anything.
 - It starts at 0,0.
 
+Keeping a `Window` does not keep the window around. Once it is gone, which is after its [`closed`](#closed) handlers and any animation they started:
+
+- `id` and `kind` stay; its other values and those of its `box` read nil, while `has_content` and every state read false
+- `focused_seats` is empty and nothing in `drawables` is drawn
+- `close()`, `request_size()`, `box:raise()` and assigning a property do nothing
+
 Where it goes and how it looks is up to the config, usually in a `new_window` handler:
 
 ```lua

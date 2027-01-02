@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use smithay::{desktop::Window, input::pointer::PointerHandle, output::WeakOutput};
+use smithay::{input::pointer::PointerHandle, output::WeakOutput};
 
 use super::{
     align::{Align, CENTRE},
@@ -14,7 +14,7 @@ use super::{
     store::SharedDrawable,
     window_picture::DrawableWindow,
 };
-use crate::compositor::Hazel;
+use crate::{compositor::Hazel, window::weak_window_ref::WeakWindowRef};
 
 pub const MAXIMUM_BORDER_WIDTH: i32 = 4096;
 
@@ -38,7 +38,7 @@ impl std::fmt::Debug for ContainerParent {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DrawableParent {
     Output(WeakOutput),
-    Window(Window),
+    Window(WeakWindowRef),
     Desktop,
     Cursor(PointerHandle<Hazel>),
     Container(ContainerParent),

@@ -3,7 +3,10 @@ use mlua::UserData;
 use crate::{
     clipboard::lua::SeatClipboard,
     compositor::{GlobalHazel, Hazel, state::HazelCompositor},
-    input::{devices::DEFAULT_SEAT_NAME, lua::LuaFocusTarget},
+    input::{
+        devices::DEFAULT_SEAT_NAME,
+        lua::{FocusArgument, LuaFocusTarget},
+    },
     keyboard::{focus::FocusTarget, lua::Keyboard as LuaKeyboard},
     lua::{
         collections::readonly_list::add_readonly_list_methods,
@@ -81,9 +84,14 @@ impl UserData for Seat {
             },
         );
 
-        methods.add_typed_method("focus(target: FocusTarget?)", |_, this, target: Option<LuaFocusTarget>| {
+        methods.add_typed_method("focus(target: FocusTarget?)", |_, this, argument: Option<FocusArgument>| {
+            let target = match argument {
+                Some(FocusArgument::GoneWindow) => return Ok(()),
+                Some(FocusArgument::Target(target)) => Some(target),
+                None => None,
+            };
             GlobalHazel::try_with(|hazel| {
-                hazel.set_keyboard_focus(&this.0, target.as_ref().map(|t| &t.0));
+                hazel.set_keyboard_focus(&this.0, target.as_ref());
                 Ok(())
             })
         });

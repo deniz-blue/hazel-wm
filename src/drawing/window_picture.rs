@@ -26,7 +26,7 @@ use super::{
 use crate::{
     compositor::state::HazelCompositor,
     render::elements::{HazelElement, HazelRenderer},
-    window::{closing::WindowSnapshot, rendering::popup_elements},
+    window::{closing::WindowSnapshot, rendering::popup_elements, weak_window_ref::WeakWindowRef},
 };
 
 #[derive(Clone)]
@@ -44,7 +44,7 @@ impl fmt::Debug for ClosedWindowFrame {
 #[derive(Clone, Debug)]
 pub struct DrawableWindow {
     pub placement: DrawablePlacement,
-    window: Option<Window>,
+    window: Option<WeakWindowRef>,
     pub popups: bool,
     pub fit: ImageFit,
     pub align: Align,
@@ -52,7 +52,7 @@ pub struct DrawableWindow {
 }
 
 impl DrawableWindow {
-    pub fn new(window: Option<Window>) -> Self {
+    pub fn new(window: Option<WeakWindowRef>) -> Self {
         Self {
             placement: DrawablePlacement::default(),
             window,
@@ -63,8 +63,8 @@ impl DrawableWindow {
         }
     }
 
-    pub fn live_window(&self) -> Option<&Window> {
-        self.window.as_ref().filter(smithay::utils::IsAlive::alive)
+    pub fn live_window(&self) -> Option<Window> {
+        self.window.as_ref()?.upgrade().filter(smithay::utils::IsAlive::alive)
     }
 
     pub fn natural_size(&self) -> Size<f64, Logical> {
@@ -76,13 +76,13 @@ impl DrawableWindow {
         geometry.size.to_f64()
     }
 
-    pub fn show_window(&mut self, window: Option<Window>) {
+    pub fn show_window(&mut self, window: Option<WeakWindowRef>) {
         self.window = window;
         self.closed_frame = None;
     }
 
     pub fn window_closed(&mut self, closed: &Window, frame: Option<ClosedWindowFrame>) {
-        if self.window.as_ref() == Some(closed) {
+        if self.window.as_ref().is_some_and(|shown| shown.refers_to(closed)) {
             self.window = None;
             self.closed_frame = frame;
         }
@@ -253,7 +253,7 @@ impl HazelCompositor {
                 return vec![];
             };
             let popups: Vec<HazelElement<R>> = if picture.popups {
-                popup_elements(renderer, window, &surface, placement.surface_origin, parent.scale, parent.alpha)
+                popup_elements(renderer, &window, &surface, placement.surface_origin, parent.scale, parent.alpha)
                     .into_iter()
                     .map(|element| HazelElement::PicturePopup(PictureElement::renamed(placement.rescaled(element), &mut rename)))
                     .collect()

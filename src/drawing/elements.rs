@@ -20,6 +20,7 @@ use crate::{
     compositor::{Hazel, state::HazelCompositor},
     output::view::OutputView,
     render::elements::{HazelElement, HazelRenderer},
+    window::weak_window_ref::WeakWindowRef,
 };
 
 pub struct DrawableElements<R: HazelRenderer> {
@@ -269,7 +270,7 @@ impl HazelCompositor {
             return DrawableElements { in_front: vec![], behind: vec![] };
         };
         let parent = DrawableParentArea::of_window(output, view, drawn, alpha);
-        self.drawing.lay_out(&DrawableParent::Window(window.clone()), parent.area.size, self.frame_clock.now_ms());
+        self.drawing.lay_out(&DrawableParent::Window(WeakWindowRef::new(window)), parent.area.size, self.frame_clock.now_ms());
         self.elements_in_front_and_behind(renderer, self.drawing.on_window(window), &parent)
     }
 }
@@ -289,7 +290,10 @@ impl HazelCompositor {
                     DrawableParentArea::of_output(&output, view)
                 }
                 DrawableParent::Desktop => DrawableParentArea::of_desktop(output, view),
-                DrawableParent::Window(window) => DrawableParentArea::of_window(output, view, self.drawn_box(window), 1.0),
+                DrawableParent::Window(window) => {
+                    let Some(window) = window.upgrade() else { continue };
+                    DrawableParentArea::of_window(output, view, self.drawn_box(&window), 1.0)
+                }
                 DrawableParent::Cursor(pointer) => {
                     let location = pointer.current_location();
                     let Some(showing) = self.drawn_view_showing(location) else { continue };

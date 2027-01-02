@@ -1,6 +1,3 @@
-use mlua::{IntoLua, Lua, UserData, Value as LuaValue};
-use smithay::desktop::Window;
-
 use crate::{
     animation::{
         animated::Animated,
@@ -12,9 +9,9 @@ use crate::{
         userdata::{field_setter::add_field_setter, metamethods::add_text_metamethods, unknown_fields::add_unknown_field_errors},
     },
     render::lua::blur_radius_in_range,
-    window::{lua::Window as LuaWindow, properties::window_properties},
-    with_hazel,
+    window::{lua::Window, properties::window_properties},
 };
+use mlua::{IntoLua, Lua, UserData, Value as LuaValue};
 
 pub struct WindowBox(pub Window);
 
@@ -73,75 +70,86 @@ fn blur_radius(value: &LuaValue) -> mlua::Result<Option<Animated>> {
 
 impl UserData for WindowBox {
     fn add_fields<F: mlua::UserDataFields<Self>>(fields: &mut F) {
-        fields.add_typed_field("position: AnimatedOr<Point>", |_, this| with_hazel!(hazel => LuaAnimated(hazel.compositor.window_position_animation(&this.0))));
+        fields.add_typed_field("position: AnimatedOr<Point>", |_, this| {
+            this.0.query_unless_gone(|hazel, window| LuaAnimated(hazel.compositor.window_position_animation(window)))
+        });
         add_field_setter(fields, "position", |_, this, value: LuaValue| {
             let position = animated_from_lua(&value, Some(ValueKind::Point))?;
-            with_hazel!(hazel => hazel.compositor.set_window_position(&this.0, position))
+            this.0.change_unless_gone(|hazel, window| hazel.compositor.set_window_position(window, position))
         });
 
-        fields.add_typed_field("size: AnimatedOr<Size>?", |_, this| with_hazel!(hazel => LuaAnimated(hazel.compositor.window_draw_size_animation(&this.0))));
+        fields.add_typed_field("size: AnimatedOr<Size>?", |_, this| {
+            this.0.query_unless_gone(|hazel, window| LuaAnimated(hazel.compositor.window_draw_size_animation(window)))
+        });
         add_field_setter(fields, "size", |_, this, value: LuaValue| {
             let size = match value {
                 LuaValue::Nil => None,
                 value => Some(animated_from_lua(&value, Some(ValueKind::Size))?),
             };
-            with_hazel!(hazel => hazel.compositor.set_window_draw_size(&this.0, size))
+            this.0.change_unless_gone(|hazel, window| hazel.compositor.set_window_draw_size(window, size))
         });
 
-        fields.add_typed_field("area: AnimatedOr<Rect>", |_, this| with_hazel!(hazel => LuaAnimated(hazel.compositor.window_area_animation(&this.0))));
+        fields.add_typed_field("area: AnimatedOr<Rect>", |_, this| {
+            this.0.query_unless_gone(|hazel, window| LuaAnimated(hazel.compositor.window_area_animation(window)))
+        });
         add_field_setter(fields, "area", |_, this, value: LuaValue| {
             let area = animated_from_lua(&value, Some(ValueKind::Rect))?;
-            with_hazel!(hazel => hazel.compositor.set_window_area(&this.0, &area))
+            this.0.change_unless_gone(|hazel, window| hazel.compositor.set_window_area(window, &area))
         });
 
         fields.add_typed_field("opacity: AnimatedOr<number>", |_, this| {
-            Ok(LuaAnimated::settled_or(window_properties(&this.0).borrow().opacity.animation(), Value::number(1.0)))
+            Ok(this.0.upgrade().map(|window| LuaAnimated::settled_or(window_properties(&window).borrow().opacity.animation(), Value::number(1.0))))
         });
         add_field_setter(fields, "opacity", |_, this, value: LuaValue| {
             let opacity = animated_from_lua(&value, Some(ValueKind::Number))?;
-            with_hazel!(hazel => hazel.compositor.set_window_opacity(&this.0, opacity))
+            this.0.change_unless_gone(|hazel, window| hazel.compositor.set_window_opacity(window, opacity))
         });
 
         fields.add_typed_field("corner_radius: CornerRadius?", |lua, this| {
-            let corners = window_properties(&this.0).borrow().corner_radius.each_ref().map(crate::animation::property::AnimatedProperty::animation);
+            let Some(window) = this.0.upgrade() else { return Ok(LuaValue::Nil) };
+            let corners = window_properties(&window).borrow().corner_radius.each_ref().map(crate::animation::property::AnimatedProperty::animation);
             corner_radius_into_lua(lua, corners)
         });
         add_field_setter(fields, "corner_radius", |_, this, value: LuaValue| {
             let radius = corner_radius(value)?;
-            with_hazel!(hazel => hazel.compositor.set_window_corner_radius(&this.0, radius))
+            this.0.change_unless_gone(|hazel, window| hazel.compositor.set_window_corner_radius(window, radius))
         });
 
         fields.add_typed_field(
             "blur_radius: AnimatedOr<number>? # this window's blur reach in logical pixels; nil follows wm.blur_radius, 0 turns its blur off",
-            |_, this| Ok(window_properties(&this.0).borrow().blur_radius.animation().map(LuaAnimated)),
+            |_, this| Ok(this.0.upgrade().and_then(|window| window_properties(&window).borrow().blur_radius.animation().map(LuaAnimated))),
         );
         add_field_setter(fields, "blur_radius", |_, this, value: LuaValue| {
             let radius = blur_radius(&value)?;
-            with_hazel!(hazel => hazel.compositor.set_window_blur_radius(&this.0, radius))
+            this.0.change_unless_gone(|hazel, window| hazel.compositor.set_window_blur_radius(window, radius))
         });
 
         fields.add_typed_field("blur: boolean # blur behind the whole window, whether or not the app asks for blur", |_, this| {
-            Ok(window_properties(&this.0).borrow().blur)
+            Ok(this.0.upgrade().map(|window| window_properties(&window).borrow().blur))
         });
         add_field_setter(fields, "blur", |_, this, blur: bool| {
-            window_properties(&this.0).borrow_mut().blur = blur;
+            if let Some(window) = this.0.upgrade() {
+                window_properties(&window).borrow_mut().blur = blur;
+            }
             Ok(())
         });
 
-        fields.add_typed_field("visible: boolean", |_, this| with_hazel!(hazel => hazel.compositor.is_window_visible(&this.0)));
-        add_field_setter(fields, "visible", |_, this, visible: bool| with_hazel!(hazel => hazel.set_window_visible(&this.0, visible)));
+        fields.add_typed_field("visible: boolean", |_, this| this.0.query_unless_gone(|hazel, window| hazel.compositor.is_window_visible(window)));
+        add_field_setter(fields, "visible", |_, this, visible: bool| this.0.change_unless_gone(|hazel, window| hazel.set_window_visible(window, visible)));
 
-        fields.add_typed_field("z: integer", |_, this| Ok(window_properties(&this.0).borrow().z));
-        add_field_setter(fields, "z", |_, this, z: i32| with_hazel!(hazel => hazel.compositor.set_window_z(&this.0, z)));
+        fields.add_typed_field("z: integer", |_, this| Ok(this.0.upgrade().map(|window| window_properties(&window).borrow().z)));
+        add_field_setter(fields, "z", |_, this, z: i32| this.0.change_unless_gone(|hazel, window| hazel.compositor.set_window_z(window, z)));
 
-        fields.add_typed_field("input: boolean", |_, this| Ok(!window_properties(&this.0).borrow().click_through));
-        add_field_setter(fields, "input", |_, this, input: bool| with_hazel!(hazel => hazel.compositor.set_window_click_through(&this.0, !input)));
+        fields.add_typed_field("input: boolean", |_, this| Ok(this.0.upgrade().map(|window| !window_properties(&window).borrow().click_through)));
+        add_field_setter(fields, "input", |_, this, input: bool| {
+            this.0.change_unless_gone(|hazel, window| hazel.compositor.set_window_click_through(window, !input))
+        });
     }
 
     fn add_methods<M: mlua::UserDataMethods<Self>>(methods: &mut M) {
         add_unknown_field_errors(methods, "WindowBox");
-        add_text_metamethods(methods, |_, this| Ok(LuaWindow(this.0.clone()).text_with_kind("WindowBox")));
-        methods.add_typed_method("raise()", |_, this, ()| with_hazel!(hazel => hazel.compositor.raise_window(&this.0)));
+        add_text_metamethods(methods, |_, this| Ok(this.0.text_with_kind("WindowBox")));
+        methods.add_typed_method("raise()", |_, this, ()| this.0.change_unless_gone(|hazel, window| hazel.compositor.raise_window(window)));
     }
 }
 

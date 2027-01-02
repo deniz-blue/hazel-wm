@@ -5,7 +5,7 @@ use mlua::Value;
 use crate::{
     drawing::{image::DecodedImage, image_cache::ImageCache, image_fit::ImageFit},
     lua::compositor_dir::compositor_dir,
-    window::lua::Window as LuaWindow,
+    window::{lua::Window as LuaWindow, weak_window_ref::WeakWindowRef},
 };
 
 pub const IMAGE_FITS: [(&str, ImageFit); 3] = [("stretch", ImageFit::Stretch), ("contain", ImageFit::Contain), ("cover", ImageFit::Cover)];
@@ -18,7 +18,7 @@ pub fn image_path(value: &Value) -> mlua::Result<String> {
     }
 }
 
-pub fn pictured_window(value: &Value) -> mlua::Result<Option<smithay::desktop::Window>> {
+pub fn pictured_window(value: &Value) -> mlua::Result<Option<WeakWindowRef>> {
     match value {
         Value::Nil => Ok(None),
         Value::UserData(data) if data.is::<LuaWindow>() => Ok(Some(data.borrow::<LuaWindow>()?.0.clone())),

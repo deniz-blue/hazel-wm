@@ -1,11 +1,7 @@
 use std::{cell::RefCell, collections::HashMap};
 
 use mlua::{AnyUserData, AppDataRef, IntoLua, Lua, RegistryKey, Table, UserDataFields, Value};
-use smithay::{
-    desktop::{LayerSurface, Window},
-    input::Seat,
-    output::WeakOutput,
-};
+use smithay::{desktop::LayerSurface, input::Seat, output::WeakOutput};
 use tracing::error;
 
 use crate::{
@@ -15,12 +11,12 @@ use crate::{
     lua::typedefs::typed_registration::TypedFields,
     output::lua::Output as LuaOutput,
     processes::lua::LuaProcess,
-    window::lua::Window as LuaWindow,
+    window::{lua::Window as LuaWindow, weak_window_ref::WeakWindowRef},
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum DataOwner {
-    Window(Window),
+    Window(WeakWindowRef),
     Layer(LayerSurface),
     Output(WeakOutput),
     Seat(Seat<Hazel>),
@@ -135,7 +131,7 @@ impl Hazel {
     pub fn has_object(&self, owner: &DataOwner) -> bool {
         let compositor = &self.compositor;
         match owner {
-            DataOwner::Window(window) => compositor.windows().any(|known| known == window),
+            DataOwner::Window(window) => compositor.windows().any(|known| window.refers_to(known)),
             DataOwner::Layer(layer) => compositor.all_layers().contains(layer),
             DataOwner::Output(output) => compositor.all_outputs.iter().any(|known| output == known),
             DataOwner::Seat(seat) => compositor.seats.values().any(|known| known == seat),

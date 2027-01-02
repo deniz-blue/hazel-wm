@@ -17,7 +17,7 @@ use smithay::{
 use crate::{
     compositor::Hazel,
     output::lua::Output as LuaOutput,
-    window::{lua::Window as LuaWindow, mapping::is_mapped, shell_window::ShellWindow},
+    window::{mapping::is_mapped, shell_window::ShellWindow},
 };
 
 const VERSION: u32 = 2;
@@ -106,7 +106,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
         _: &mut DataInit<'_, Self>,
     ) {
         use zwlr_foreign_toplevel_handle_v1::Request;
-        let Some(window) = state.compositor.windows().find(|w| LuaWindow((*w).clone()).id() == *window_id).cloned() else {
+        let Some(window) = state.compositor.windows().find(|window| window.lua_id() == *window_id).cloned() else {
             return;
         };
         match request {
@@ -120,7 +120,7 @@ impl Dispatch<ZwlrForeignToplevelHandleV1, u64> for Hazel {
             }
             Request::UnsetFullscreen => state.emit_window_event(&window, "unfullscreen_request", ()),
             Request::Activate { .. } => state.emit_window_event(&window, "activation_request", None::<u64>),
-            Request::Close => LuaWindow(window).close(),
+            Request::Close => window.request_close(),
             _ => {}
         }
     }
@@ -175,7 +175,7 @@ impl Hazel {
                     continue;
                 }
                 let Some(client) = manager.client() else { continue };
-                let id = LuaWindow(entry.window.clone()).id();
+                let id = entry.window.lua_id();
                 let Ok(handle) = client.create_resource::<ZwlrForeignToplevelHandleV1, u64, Self>(&dh, manager.version(), id) else {
                     continue;
                 };

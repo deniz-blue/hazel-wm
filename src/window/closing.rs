@@ -257,6 +257,7 @@ mod tests {
             drawable::{Drawable, DrawableParent},
             window_picture::DrawableWindow,
         },
+        window::weak_window_ref::WeakWindowRef,
     };
 
     #[test]
@@ -297,7 +298,7 @@ mod tests {
         surface.commit();
         client.roundtrip(&mut server).unwrap();
         let window = server.hazel.compositor.all_windows()[0].clone();
-        let picture = Rc::new(RefCell::new(Drawable::Window(DrawableWindow::new(Some(window)))));
+        let picture = Rc::new(RefCell::new(Drawable::Window(DrawableWindow::new(Some(WeakWindowRef::new(&window))))));
         server.hazel.compositor.drawing.add(&DrawableParent::Output(output.downgrade()), picture.clone()).unwrap();
 
         server.disconnect(client);

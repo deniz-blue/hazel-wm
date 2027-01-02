@@ -1,4 +1,7 @@
-use std::cell::RefCell;
+use std::{
+    cell::RefCell,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 use smithay::{
     desktop::{Window, WindowSurface},
@@ -16,6 +19,15 @@ use smithay::{
 
 use crate::window::size_configures;
 
+struct LuaId(u64);
+
+impl LuaId {
+    fn next() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Self(NEXT.fetch_add(1, Ordering::Relaxed))
+    }
+}
+
 #[derive(Default)]
 struct LastShellNames {
     title: RefCell<Option<String>>,
@@ -23,6 +35,7 @@ struct LastShellNames {
 }
 
 pub trait ShellWindow {
+    fn lua_id(&self) -> u64;
     fn root_surface(&self) -> Option<WlSurface>;
     fn is_shell_alive(&self) -> bool;
     fn last_known_title(&self) -> Option<String>;
@@ -65,6 +78,10 @@ fn last_known_name(window: &Window, last: &RefCell<Option<String>>, current: fn(
 }
 
 impl ShellWindow for Window {
+    fn lua_id(&self) -> u64 {
+        self.user_data().get_or_insert(LuaId::next).0
+    }
+
     fn root_surface(&self) -> Option<WlSurface> {
         self.wl_surface().map(std::borrow::Cow::into_owned)
     }

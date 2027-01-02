@@ -90,7 +90,7 @@ impl DragStart {
 impl Hazel {
     pub fn emit_window_drag_request(&mut self, window: &Window, pointer: &PointerHandle<Self>, edges: Option<ResizeEdge>) {
         let name = if edges.is_some() { "resize_request" } else { "move_request" };
-        let request = WindowDragRequest::new(LuaWindow(window.clone()), pointer.clone(), edges);
+        let request = WindowDragRequest::new(LuaWindow::new(window), pointer.clone(), edges);
         self.emit_window_event(window, name, request.clone());
         if !request.default_action.is_prevented() {
             self.start_window_drag(window, pointer, edges);

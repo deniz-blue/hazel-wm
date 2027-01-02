@@ -44,23 +44,28 @@ impl Default for Input {
 
 pub struct LuaFocusTarget(pub FocusTarget);
 
+pub enum FocusArgument {
+    Target(FocusTarget),
+    GoneWindow,
+}
+
 impl IntoLua for LuaFocusTarget {
     fn into_lua(self, lua: &mlua::Lua) -> mlua::Result<Value> {
         match self.0 {
-            FocusTarget::Window(window) => LuaWindow(window).into_lua(lua),
+            FocusTarget::Window(window) => LuaWindow::new(&window).into_lua(lua),
             FocusTarget::Layer(layer) => LuaLayer(layer).into_lua(lua),
         }
     }
 }
 
-impl FromLua for LuaFocusTarget {
+impl FromLua for FocusArgument {
     fn from_lua(value: Value, _: &mlua::Lua) -> mlua::Result<Self> {
         if let Value::UserData(ud) = &value {
             if let Ok(window) = ud.borrow::<LuaWindow>() {
-                return Ok(Self(FocusTarget::Window(window.0.clone())));
+                return Ok(window.upgrade().map_or(Self::GoneWindow, |window| Self::Target(FocusTarget::Window(window))));
             }
             if let Ok(layer) = ud.borrow::<LuaLayer>() {
-                return Ok(Self(FocusTarget::Layer(layer.0.clone())));
+                return Ok(Self::Target(FocusTarget::Layer(layer.0.clone())));
             }
         }
         Err(mlua::Error::FromLuaConversionError {

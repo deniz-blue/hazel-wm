@@ -3,14 +3,12 @@ pub mod requests;
 pub mod states;
 pub mod window_box;
 
-use std::sync::atomic::{AtomicU64, Ordering};
-
 use mlua::{UserData, Value as LuaValue};
 use smithay::{desktop, reexports::wayland_protocols::xdg::decoration::zv1::server::zxdg_toplevel_decoration_v1::Mode as DecorationMode};
 
 use crate::{
     animation::{animated::Animated, lua::values::animated_from_lua, value::ValueKind},
-    compositor::GlobalHazel,
+    compositor::{GlobalHazel, Hazel},
     drawing::{
         drawable::DrawableParent,
         lua::drawables::{DrawableList, replace_drawables},
@@ -38,20 +36,11 @@ use crate::{
         },
         mapping::is_mapped,
         shell_window::ShellWindow,
+        weak_window_ref::WeakWindowRef,
     },
-    with_hazel,
 };
 
 const WINDOW_LIST_EVENTS: EventList = EventList::only(&["new_window(window: Window)"]).with_hint("the others are on each window: window:on(name, fn)");
-
-struct WindowId(u64);
-
-impl WindowId {
-    fn next() -> Self {
-        static NEXT: AtomicU64 = AtomicU64::new(1);
-        Self(NEXT.fetch_add(1, Ordering::Relaxed))
-    }
-}
 
 pub struct WindowList {
     pub events: LuaEventHandler,
@@ -67,25 +56,43 @@ impl UserData for WindowList {
     fn add_methods<M: mlua::prelude::LuaUserDataMethods<Self>>(methods: &mut M) {
         add_checked_events(methods, "wm.windows", WINDOW_LIST_EVENTS, |list: &Self| &list.events);
 
-        add_readonly_list_methods(methods, "Window", |_| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().into_iter().map(Window).collect())));
+        add_readonly_list_methods(methods, "Window", |_| GlobalHazel::try_with(|hazel| Ok(hazel.compositor.all_windows().iter().map(Window::new).collect())));
 
         methods.add_typed_method("id(id: integer): Window?", |_, _, id: u64| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.windows().cloned().map(Window).find(|window| window.id() == id)))
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.windows().map(Window::new).find(|window| window.id() == id)))
         });
 
         methods.add_typed_method("under(point: Point): Window?", |_, _, point: LuaPoint| {
-            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_under(point.0).map(Window)))
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.window_under(point.0).map(|window| Window::new(&window))))
         });
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Window(pub desktop::Window);
+pub struct Window(pub WeakWindowRef);
 
 impl Window {
+    pub fn new(window: &desktop::Window) -> Self {
+        Self(WeakWindowRef::new(window))
+    }
+
+    pub fn upgrade(&self) -> Option<desktop::Window> {
+        self.0.upgrade()
+    }
+
+    pub fn query_unless_gone<R>(&self, query: impl FnOnce(&mut Hazel, &desktop::Window) -> R) -> mlua::Result<Option<R>> {
+        let Some(window) = self.upgrade() else { return Ok(None) };
+        GlobalHazel::with(|hazel| Some(query(hazel, &window)))
+    }
+
+    pub fn change_unless_gone(&self, change: impl FnOnce(&mut Hazel, &desktop::Window)) -> mlua::Result<()> {
+        self.query_unless_gone(change).map(drop)
+    }
+
     pub fn text_with_kind(&self, kind: &str) -> String {
-        let app_id = self.0.last_known_app_id();
-        let title = self.0.last_known_title().map(|title| format!("{title:?}"));
+        let Some(window) = self.upgrade() else { return format!("{kind}(gone)") };
+        let app_id = window.last_known_app_id();
+        let title = window.last_known_title().map(|title| format!("{title:?}"));
         let names: Vec<String> = app_id.into_iter().chain(title).collect();
         format!("{kind}({})", names.join(" "))
     }
@@ -110,25 +117,27 @@ fn decoration_mode(name: &str) -> mlua::Result<Option<DecorationMode>> {
 
 impl Window {
     pub fn close(&self) {
-        self.0.request_close();
+        if let Some(window) = self.upgrade() {
+            window.request_close();
+        }
     }
 
     pub fn id(&self) -> u64 {
-        self.0.user_data().get_or_insert(WindowId::next).0
+        self.0.id()
     }
 
     fn request_size(&self, arguments: mlua::MultiValue) -> mlua::Result<()> {
         let Some(value) = arguments.into_iter().next() else {
-            return with_hazel!(hazel => {
-                let size = hazel.compositor.window_draw_size_animation(&self.0).target();
-                hazel.compositor.set_window_client_size(&self.0, Animated::fixed(size));
+            return self.change_unless_gone(|hazel, window| {
+                let size = hazel.compositor.window_draw_size_animation(window).target();
+                hazel.compositor.set_window_client_size(window, Animated::fixed(size));
             });
         };
         match value {
-            LuaValue::Nil => with_hazel!(hazel => hazel.compositor.stop_window_client_size(&self.0)),
+            LuaValue::Nil => self.change_unless_gone(|hazel, window| hazel.compositor.stop_window_client_size(window)),
             value => {
                 let size = animated_from_lua(&value, Some(ValueKind::Size))?;
-                with_hazel!(hazel => hazel.compositor.set_window_client_size(&self.0, size))
+                self.change_unless_gone(|hazel, window| hazel.compositor.set_window_client_size(window, size))
             }
         }
     }
@@ -137,35 +146,39 @@ impl Window {
 impl UserData for Window {
     fn add_fields<F: mlua::prelude::LuaUserDataFields<Self>>(fields: &mut F) {
         add_data_field(fields, "data: table # kept through reloads; nil once the window is gone", |this: &Self| DataOwner::Window(this.0.clone()));
-        fields
-            .add_typed_field("box: WindowBox # the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled", |_, this| {
-                Ok(WindowBox(this.0.clone()))
-            });
-        fields.add_typed_field("size: Size?", |_, this| Ok(is_mapped(&this.0).then(|| LuaSize::of(this.0.geometry().size))));
-        fields.add_typed_field("min_size: Size", |_, this| Ok(LuaSize::of(this.0.size_limits().0)));
-        fields.add_typed_field("max_size: Size", |_, this| Ok(LuaSize::of(this.0.size_limits().1)));
+        fields.add_typed_field(
+            "box: WindowBox # the drawn geometry; reading a field gives an Animated, a plain value assigned reads back settled; every field reads nil once the window is gone",
+            |_, this| Ok(WindowBox(this.clone())),
+        );
+        fields.add_typed_field("size: Size?", |_, this| Ok(this.upgrade().filter(is_mapped).map(|window| LuaSize::of(window.geometry().size))));
+        fields.add_typed_field("min_size: Size # nil once the window is gone", |_, this| Ok(this.upgrade().map(|window| LuaSize::of(window.size_limits().0))));
+        fields.add_typed_field("max_size: Size # nil once the window is gone", |_, this| Ok(this.upgrade().map(|window| LuaSize::of(window.size_limits().1))));
 
-        fields.add_typed_field("decoration: WindowDecoration", |_, this| Ok(decoration_name(this.0.decoration_mode())));
+        fields.add_typed_field("decoration: WindowDecoration # nil once the window is gone", |_, this| {
+            Ok(this.upgrade().map(|window| decoration_name(window.decoration_mode())))
+        });
         add_field_setter(fields, "decoration", |_, this, name: String| {
-            this.0.set_decoration_mode(decoration_mode(&name)?);
+            let mode = decoration_mode(&name)?;
+            if let Some(window) = this.upgrade() {
+                window.set_decoration_mode(mode);
+            }
             Ok(())
         });
 
-        fields.add_typed_field("title: string?", |_, this| Ok(this.0.last_known_title()));
-        fields.add_typed_field("app_id: string?", |_, this| Ok(this.0.last_known_app_id()));
+        fields.add_typed_field("title: string?", |_, this| Ok(this.upgrade().and_then(|window| window.last_known_title())));
+        fields.add_typed_field("app_id: string?", |_, this| Ok(this.upgrade().and_then(|window| window.last_known_app_id())));
         fields.add_typed_field("kind: \"window\"", |_, _| Ok("window"));
         fields.add_typed_field("id: integer", |_, this| Ok(this.id()));
-        fields.add_typed_field("parent: Window?", |_, this| with_hazel!(hazel => hazel.compositor.parent_of_window(&this.0).map(Window)));
-        fields.add_typed_field("has_content: boolean", |_, this| Ok(is_mapped(&this.0)));
-        fields.add_typed_field("focused_seats: Seat[]", |_, this| {
-            with_hazel!(hazel => hazel
-                .compositor
-                .seats_focusing_window(&this.0)
-                .into_iter()
-                .map(LuaSeat)
-                .collect::<Vec<_>>())
+        fields.add_typed_field("parent: Window?", |_, this| {
+            let parent = this.query_unless_gone(|hazel, window| hazel.compositor.parent_of_window(window).map(|parent| Self::new(&parent)))?;
+            Ok(parent.flatten())
         });
-        fields.add_typed_field("states: WindowStates", |_, this| Ok(WindowStates(this.0.clone())));
+        fields.add_typed_field("has_content: boolean", |_, this| Ok(this.upgrade().is_some_and(|window| is_mapped(&window))));
+        fields.add_typed_field("focused_seats: Seat[]", |_, this| {
+            let seats = this.query_unless_gone(|hazel, window| hazel.compositor.seats_focusing_window(window).into_iter().map(LuaSeat).collect::<Vec<_>>())?;
+            Ok(seats.unwrap_or_default())
+        });
+        fields.add_typed_field("states: WindowStates", |_, this| Ok(WindowStates(this.clone())));
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Window(this.0.clone()))));
         add_field_setter(fields, "drawables", |_, this, value: LuaValue| replace_drawables(&DrawableParent::Window(this.0.clone()), value));
     }

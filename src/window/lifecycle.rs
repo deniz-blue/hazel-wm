@@ -4,13 +4,14 @@ use crate::{
     compositor::Hazel,
     drawing::window_picture::ClosedWindowFrame,
     lua::object_data::DataOwner,
-    window::{closing::ClosingWindow, lua::Window as LuaWindow, properties::window_properties},
+    window::{closing::ClosingWindow, lua::Window as LuaWindow, properties::window_properties, weak_window_ref::WeakWindowRef},
 };
 
 impl Hazel {
     pub fn open_window(&mut self, window: Window) {
-        self.compositor.space.map_element(window.clone(), (0, 0), false);
-        let _ = self.wm().windows.events.emit("new_window", LuaWindow(window));
+        let handle = LuaWindow::new(&window);
+        self.compositor.space.map_element(window, (0, 0), false);
+        let _ = self.wm().windows.events.emit("new_window", handle);
     }
 
     pub fn close_window(&mut self, window: Window) {
@@ -21,7 +22,7 @@ impl Hazel {
         let window_above = self.compositor.window_above(&window);
         let assignments_before = window_properties(&window).borrow().assignments();
         self.compositor.forget_window(&window);
-        self.drop_object_data_after(&DataOwner::Window(window.clone()), || self.emit_window_event(&window, "closed", ()));
+        self.drop_object_data_after(&DataOwner::Window(WeakWindowRef::new(&window)), || self.emit_window_event(&window, "closed", ()));
         self.forget_window_listeners(&window);
         self.compositor.window_focused_by_seat.retain(|_, focused| focused != &window);
         let properties = window_properties(&window).borrow();

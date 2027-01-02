@@ -1,5 +1,5 @@
 use mlua::UserData;
-use smithay::{desktop::Window, reexports::wayland_protocols::xdg::shell::server::xdg_toplevel};
+use smithay::reexports::wayland_protocols::xdg::shell::server::xdg_toplevel;
 
 use crate::{
     lua::{
@@ -8,7 +8,7 @@ use crate::{
         typedefs::typed_registration::TypedMethods,
         userdata::unknown_fields::add_unknown_field_errors,
     },
-    window::shell_window::ShellWindow,
+    window::{lua::Window, shell_window::ShellWindow},
 };
 
 pub struct WindowStates(pub Window);
@@ -35,17 +35,19 @@ fn state_name(state: xdg_toplevel::State) -> &'static str {
 
 impl WindowStates {
     fn set(&self, name: &str, enabled: bool) {
-        if let Some(state) = state_from_name(name) {
-            self.0.set_shell_state(state, enabled);
+        if let Some(state) = state_from_name(name)
+            && let Some(window) = self.0.upgrade()
+        {
+            window.set_shell_state(state, enabled);
         }
     }
 
     fn has(&self, name: &str) -> bool {
-        state_from_name(name).is_some_and(|state| self.0.has_shell_state(state))
+        state_from_name(name).is_some_and(|state| self.0.upgrade().is_some_and(|window| window.has_shell_state(state)))
     }
 
     fn list(&self) -> Vec<String> {
-        self.0.shell_states().iter().map(|state| state_name(*state).to_string()).collect()
+        self.0.upgrade().into_iter().flat_map(|window| window.shell_states()).map(|state| state_name(state).to_string()).collect()
     }
 }
 

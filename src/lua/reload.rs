@@ -103,7 +103,8 @@ impl Hazel {
             DrawableParent::Desktop | DrawableParent::Container(_) => true,
             DrawableParent::Output(output) => self.has_object(&DataOwner::Output(output.clone())),
             DrawableParent::Window(window) => {
-                self.has_object(&DataOwner::Window(window.clone())) || self.compositor.closing_windows.windows.iter().any(|closing| closing.window == *window)
+                self.has_object(&DataOwner::Window(window.clone()))
+                    || self.compositor.closing_windows.windows.iter().any(|closing| window.refers_to(&closing.window))
             }
             DrawableParent::Cursor(pointer) => self.compositor.pointers.contains_key(pointer),
         }
@@ -147,7 +148,7 @@ impl Hazel {
 
     fn announce_existing_windows(&self) {
         for window in self.compositor.all_windows() {
-            let _ = self.wm().windows.events.emit("new_window", LuaWindow(window.clone()));
+            let _ = self.wm().windows.events.emit("new_window", LuaWindow::new(&window));
             if is_mapped(&window) {
                 self.emit_window_event(&window, "first_content", ());
             }

@@ -21,6 +21,7 @@ pub mod stacking;
 pub mod state;
 pub mod system_bell;
 pub mod visibility;
+pub mod weak_window_ref;
 pub mod xdg_activation;
 pub mod xdg_decoration;
 pub mod xdg_foreign;

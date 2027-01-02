@@ -191,7 +191,7 @@ pub fn get_field(lua: &Lua, drawable: &Drawable, name: &str) -> mlua::Result<Val
         },
         ("path", Drawable::Image(image)) => image.path.as_str().into_lua(lua),
         ("fit", Drawable::Image(image)) => name_of(&IMAGE_FITS, image.fit).into_lua(lua),
-        ("window", Drawable::Window(picture)) => picture.live_window().cloned().map(LuaWindow).into_lua(lua),
+        ("window", Drawable::Window(picture)) => picture.live_window().map(|window| LuaWindow::new(&window)).into_lua(lua),
         ("popups", Drawable::Window(picture)) => picture.popups.into_lua(lua),
         ("fit", Drawable::Window(picture)) => name_of(&IMAGE_FITS, picture.fit).into_lua(lua),
         _ => Err(no_such_field(drawable, name)),

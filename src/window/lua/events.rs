@@ -7,7 +7,7 @@ use crate::{
         event_handler::{Listened, ListenersById},
         event_list::EventList,
     },
-    window::lua::Window as LuaWindow,
+    window::{lua::Window as LuaWindow, shell_window::ShellWindow},
 };
 
 pub const WINDOW_EVENTS: EventList = EventList::only(&[
@@ -42,14 +42,14 @@ impl Hazel {
     pub fn emit_window_event(&self, window: &Window, event_name: &str, args: impl IntoLuaMulti) {
         let lua = &self.lua.lua;
         if let Ok(listeners) = WindowListeners::of(lua) {
-            let source = LuaWindow(window.clone());
+            let source = LuaWindow::new(window);
             let _ = listeners.emit(lua, source.id(), event_name, args, source);
         }
     }
 
     pub fn forget_window_listeners(&self, window: &Window) {
         if let Ok(listeners) = WindowListeners::of(&self.lua.lua) {
-            listeners.forget(LuaWindow(window.clone()).id());
+            listeners.forget(window.lua_id());
         }
     }
 }

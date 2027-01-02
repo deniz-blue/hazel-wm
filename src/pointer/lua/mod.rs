@@ -104,7 +104,7 @@ impl UserData for Pointer {
         add_unknown_field_errors_except_setters(methods, "Pointer", &[("position", set_position)]);
         add_text_metamethods(methods, |_, this| Ok(format!("Pointer({})", seat_name_or_none(|compositor| compositor.seat_of_pointer(&this.0)))));
         methods.add_typed_method("window_under(): Window?", |_, this, (): ()| {
-            GlobalHazel::with(|hazel| hazel.compositor.window_under(this.0.current_location()).map(LuaWindow))
+            GlobalHazel::with(|hazel| hazel.compositor.window_under(this.0.current_location()).map(|window| LuaWindow::new(&window)))
         });
         methods.add_typed_method("press(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, &[ButtonState::Pressed]));
         methods.add_typed_method("release(button: MouseButton|integer)", |_, this, button: LuaMouseButton| this.send(&button, &[ButtonState::Released]));

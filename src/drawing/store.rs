@@ -17,7 +17,7 @@ use super::{
     text::TextEngine,
     window_picture::ClosedWindowFrame,
 };
-use crate::compositor::Hazel;
+use crate::{compositor::Hazel, window::weak_window_ref::WeakWindowRef};
 
 pub type SharedDrawable = Rc<RefCell<Drawable>>;
 
@@ -191,7 +191,7 @@ impl Drawing {
     }
 
     pub fn forget_window(&mut self, window: &Window) {
-        self.clear(&DrawableParent::Window(window.clone()));
+        self.clear(&DrawableParent::Window(WeakWindowRef::new(window)));
     }
 
     pub fn forget_output(&mut self, output: &Output) {
@@ -248,7 +248,7 @@ impl Drawing {
     }
 
     pub fn on_window(&self, window: &Window) -> Vec<Rc<ListedDrawable>> {
-        self.front_first(&DrawableParent::Window(window.clone()), |_| true)
+        self.front_first(&DrawableParent::Window(WeakWindowRef::new(window)), |_| true)
     }
 }
 
@@ -257,7 +257,7 @@ fn collect_shown_windows(items: &[Rc<ListedDrawable>], windows: &mut Vec<Window>
         match &*item.drawable.borrow() {
             Drawable::Window(picture) => {
                 if let Some(window) = picture.live_window().filter(|window| picture.placement.visible && !windows.contains(window)) {
-                    windows.push(window.clone());
+                    windows.push(window);
                 }
             }
             Drawable::Container(container) if container.placement.visible => collect_shown_windows(container.children.items(), windows),
