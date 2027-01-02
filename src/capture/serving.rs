@@ -14,6 +14,7 @@ use crate::{
     capture::{CaptureRequest, screenshot::ScreenshotRequest, shm::copy_region_to_shm, target::CaptureTarget},
     compositor::state::HazelCompositor,
     render::elements::HazelRenderer,
+    stall_log::{self, Work},
 };
 
 pub trait CaptureRenderer: HazelRenderer + ExportMem + Blit + Bind<Dmabuf> + Offscreen<GlesTexture> {}
@@ -45,13 +46,13 @@ impl HazelCompositor {
             return;
         }
         let size = output.current_mode().map(|mode| mode.size).unwrap_or_default();
-        match self.copy_output(renderer, output, with_cursor, &requests, screenshots) {
+        stall_log::warn_if_slow(Work::Capture(output), || match self.copy_output(renderer, output, with_cursor, &requests, screenshots) {
             Ok(copies) => requests.into_iter().zip(copies).for_each(|(request, copy)| self.answer_capture(request, copy, output, size)),
             Err(e) => {
                 error!("Capturing {} failed: {e}", output.name());
                 requests.into_iter().for_each(CaptureRequest::fail);
             }
-        }
+        });
     }
 
     fn answer_capture(&self, request: CaptureRequest, copy: CaptureResult<()>, output: &Output, size: Size<i32, Physical>) {

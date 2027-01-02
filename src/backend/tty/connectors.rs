@@ -16,7 +16,12 @@ use super::{
     output_device::{OutputDevice, Surface},
     start_rendering,
 };
-use crate::{backend::Backend, compositor::Hazel, output::edid::MonitorEdid};
+use crate::{
+    backend::Backend,
+    compositor::Hazel,
+    output::edid::MonitorEdid,
+    stall_log::{self, Work},
+};
 
 const SUPPORTED_COLOR_FORMATS: [Fourcc; 4] = [Fourcc::Xrgb8888, Fourcc::Xbgr8888, Fourcc::Argb8888, Fourcc::Abgr8888];
 
@@ -33,7 +38,7 @@ impl HazelTtyBackend {
             return changes;
         };
 
-        let scan_result = match device.drm_scanner.scan_connectors(&device.drm) {
+        let scan_result = match stall_log::warn_if_slow(Work::ConnectorProbe, || device.drm_scanner.scan_connectors(&device.drm)) {
             Ok(r) => r,
             Err(e) => {
                 error!("Error scanning connectors on device {node:?}: {e}");
@@ -44,7 +49,9 @@ impl HazelTtyBackend {
         for event in scan_result {
             match event {
                 DrmScanEvent::Connected { connector, crtc: Some(crtc) } => {
-                    if let Some(output) = create_connector_output(device, &connector, crtc) {
+                    let connector_name = format_connector_name(&connector);
+                    let created = stall_log::warn_if_slow(Work::OutputSetup(&connector_name), || create_connector_output(device, &connector, crtc));
+                    if let Some(output) = created {
                         changes.push(ConnectorChange::Connected { output, crtc });
                     }
                 }
@@ -58,10 +65,13 @@ impl HazelTtyBackend {
                     let Some(mut surface) = crtc.and_then(|crtc| device.surfaces.remove(&crtc)) else {
                         continue;
                     };
-                    if let Err(e) = surface.compositor.clear() {
-                        error!("Error clearing compositor for {connector_name}: {e}");
-                    }
-                    changes.push(ConnectorChange::Disconnected(surface.output));
+                    let output = surface.output.clone();
+                    stall_log::warn_if_slow(Work::OutputTeardown(&output), move || {
+                        if let Err(e) = surface.compositor.clear() {
+                            error!("Error clearing compositor for {connector_name}: {e}");
+                        }
+                    });
+                    changes.push(ConnectorChange::Disconnected(output));
                 }
             }
         }
