@@ -5,6 +5,7 @@ mod frame_schedule;
 mod gamma;
 pub mod modes;
 pub mod output_device;
+mod probing;
 mod rendering;
 mod session;
 mod vblank;
@@ -12,6 +13,7 @@ mod vblank;
 use std::{collections::HashMap, path::PathBuf};
 
 use output_device::OutputDevice;
+use probing::FinishedProbe;
 use smithay::{
     backend::{
         drm::{DrmDeviceFd, DrmNode, NodeType},
@@ -28,7 +30,7 @@ use smithay::{
     output::Output,
     reexports::{
         calloop::{
-            LoopHandle,
+            LoopHandle, channel,
             timer::{TimeoutAction, Timer},
         },
         drm::control::crtc,
@@ -55,6 +57,7 @@ pub struct HazelTtyBackend {
     pub primary_gpu: DrmNode,
     pub output_devices: HashMap<DrmNode, OutputDevice>,
     primary_gpu_capture: Option<DmabufCaptureSupport>,
+    finished_probes: channel::Sender<FinishedProbe>,
 }
 
 impl HazelTtyBackend {
@@ -74,9 +77,10 @@ impl HazelTtyBackend {
         let primary_device_id = primary_device_id(&device_list, primary_gpu);
         let gpu_manager = GpuManager::new(GbmGlesBackend::with_context_priority(ContextPriority::High))?;
         watch_udev_events(event_loop, udev)?;
+        let finished_probes = probing::receive_finished_probes(event_loop)?;
         info!("Initialized Udev backend");
 
-        let mut this = Self { session, gpu_manager, primary_gpu, output_devices: HashMap::new(), primary_gpu_capture: None };
+        let mut this = Self { session, gpu_manager, primary_gpu, output_devices: HashMap::new(), primary_gpu_capture: None, finished_probes };
         this.add_devices(&event_loop.handle(), &device_list, primary_device_id);
         this.share_primary_gpu_with_clients(display_handle, dmabuf_state);
         Ok(this)

@@ -16,7 +16,7 @@ use smithay::{
 use smithay_drm_extras::drm_scanner::DrmScanner;
 use tracing::{debug, error, warn};
 
-use super::{HazelTtyBackend, connectors::ConnectorChange, frame_schedule::FrameSchedule, output_device::OutputDevice, start_rendering};
+use super::{HazelTtyBackend, connectors::ConnectorChange, frame_schedule::FrameSchedule, output_device::OutputDevice, probing::ProbeStage, start_rendering};
 use crate::compositor::Hazel;
 
 impl HazelTtyBackend {
@@ -85,11 +85,20 @@ impl HazelTtyBackend {
             DrmEvent::Error(error) => warn!("DRM error: {error}"),
         })?;
 
-        let device = OutputDevice { token, render_node, drm, gbm, allocator, drm_scanner: DrmScanner::new(), surfaces: HashMap::new() };
+        let device = OutputDevice {
+            token,
+            render_node,
+            drm,
+            gbm,
+            allocator,
+            drm_scanner: DrmScanner::new(),
+            probe_stage: ProbeStage::default(),
+            surfaces: HashMap::new(),
+        };
 
         self.output_devices.insert(node, device);
 
-        for change in self.scan_device_connectors(node) {
+        for change in self.probe_connectors_blocking(node) {
             if let ConnectorChange::Connected { crtc, .. } = change {
                 start_rendering(loop_handle, node, crtc, FrameSchedule::FIRST_GENERATION);
             }

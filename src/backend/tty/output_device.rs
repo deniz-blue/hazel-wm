@@ -14,7 +14,7 @@ use smithay::{
 };
 use smithay_drm_extras::drm_scanner::DrmScanner;
 
-use super::{frame_schedule::FrameSchedule, gamma::CrtcGamma};
+use super::{frame_schedule::FrameSchedule, gamma::CrtcGamma, probing::ProbeStage};
 
 type HazelDrmCompositor = DrmCompositor<GbmAllocator<DrmDeviceFd>, GbmFramebufferExporter<DrmDeviceFd>, OutputPresentationFeedback, DrmDeviceFd>;
 
@@ -36,5 +36,6 @@ pub struct OutputDevice {
     pub gbm: GbmDevice<DrmDeviceFd>,
     pub allocator: GbmAllocator<DrmDeviceFd>,
     pub drm_scanner: DrmScanner,
+    pub probe_stage: ProbeStage,
     pub surfaces: HashMap<crtc::Handle, Surface>,
 }

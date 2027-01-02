@@ -4,7 +4,7 @@ use smithay::{
 };
 use tracing::{debug, error, info};
 
-use super::{HazelTtyBackend, connectors::ConnectorChange, output_device::Surface, start_rendering};
+use super::{HazelTtyBackend, output_device::Surface, start_rendering};
 use crate::{
     backend::Backend,
     compositor::{Hazel, HazelEventLoop},
@@ -39,7 +39,6 @@ pub(super) fn follow_session(
 struct ResumedDevice {
     node: DrmNode,
     frames: Vec<(crtc::Handle, u64)>,
-    changes: Vec<ConnectorChange>,
 }
 
 impl HazelTtyBackend {
@@ -66,7 +65,7 @@ impl HazelTtyBackend {
             return None;
         }
         let frames = device.surfaces.iter_mut().filter_map(|(crtc, surface)| Some((*crtc, surface.resume()?))).collect();
-        Some(ResumedDevice { node, frames, changes: self.scan_device_connectors(node) })
+        Some(ResumedDevice { node, frames })
     }
 }
 
@@ -91,7 +90,7 @@ impl Hazel {
         let Backend::Udev(tty) = &mut self.backend else { return };
         for resumed in tty.resume_devices() {
             start_frames(&self.compositor.loop_handle, resumed.node, &resumed.frames);
-            self.apply_connector_changes(resumed.node, resumed.changes);
+            self.probe_connectors(resumed.node);
         }
         self.set_gamma_again();
     }
