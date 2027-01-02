@@ -77,10 +77,8 @@ impl Hazel {
         event_loop
             .handle()
             .insert_source(Generic::new(display, Interest::READ, Mode::Level), |_, display, state| {
-                GlobalHazel::execute(state, |hazel| {
-                    // Safety: we don't drop the display
-                    stall_log::warn_if_slow(Work::ClientRequests, || unsafe { display.get_mut().dispatch_clients(hazel) })
-                })?;
+                // Safety: we don't drop the display
+                stall_log::warn_if_slow(Work::ClientRequests, || unsafe { display.get_mut().dispatch_clients(state) })?;
 
                 Ok(PostAction::Continue)
             })

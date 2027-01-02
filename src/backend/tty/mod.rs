@@ -44,7 +44,7 @@ use tracing::{error, info};
 
 use crate::{
     capture::target::DmabufCaptureSupport,
-    compositor::{GlobalHazel, Hazel, HazelEventLoop},
+    compositor::{Hazel, HazelEventLoop},
     stall_log::{self, Wakeup, Work},
 };
 
@@ -130,7 +130,7 @@ fn forward_input(event_loop: &HazelEventLoop, input_backend: LibinputInputBacken
 }
 
 fn process_libinput_event(state: &mut Hazel, event: InputEvent<LibinputInputBackend>) {
-    if let Err(e) = stall_log::warn_if_slow(Work::InputEvent, || GlobalHazel::execute(state, |hazel| hazel.process_input(event))) {
+    if let Err(e) = stall_log::warn_if_slow(Work::InputEvent, || state.process_input(event)) {
         error!("Error processing input event: {e}");
     }
 }
@@ -158,7 +158,7 @@ fn watch_udev_events(event_loop: &HazelEventLoop, udev: UdevBackend) -> Result<(
         }
         UdevEvent::Changed { device_id } => {
             info!("[UDEV] Device changed: {device_id}");
-            GlobalHazel::execute(state, |hazel| hazel.rescan_drm_connectors(device_id));
+            state.rescan_drm_connectors(device_id);
         }
         UdevEvent::Removed { device_id } => {
             info!("[UDEV] Device removed: {device_id}");

@@ -14,7 +14,7 @@ use smithay::{
 };
 
 use crate::{
-    compositor::{GlobalHazel, Hazel},
+    compositor::Hazel,
     input::virtual_devices::{
         VirtualDevice, VirtualDeviceResource, VirtualInput,
         keyboard::{ModifierMasks, VirtualKeyboard},
@@ -90,6 +90,6 @@ impl Dispatch<ZwpVirtualKeyboardV1, VirtualDeviceResource> for Hazel {
     }
 
     fn destroyed(state: &mut Self, _: ClientId, _: &ZwpVirtualKeyboardV1, &VirtualDeviceResource(device): &VirtualDeviceResource) {
-        GlobalHazel::execute(state, |hazel| hazel.remove_virtual_device(device));
+        state.remove_virtual_device(device);
     }
 }

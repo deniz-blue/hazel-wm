@@ -13,7 +13,7 @@ use smithay::{
 };
 
 use crate::{
-    compositor::{GlobalHazel, Hazel},
+    compositor::Hazel,
     output::refresh_interval,
     surface::commit_barriers::{
         fifo::FifoBarriers,
@@ -82,9 +82,7 @@ impl Hazel {
     }
 
     fn apply_unblocked_commits(&mut self, client: &Client) {
-        GlobalHazel::execute(self, |hazel| {
-            let display_handle = hazel.display_handle.clone();
-            hazel.client_compositor_state(client).blocker_cleared(hazel, &display_handle);
-        });
+        let display_handle = self.display_handle.clone();
+        self.client_compositor_state(client).blocker_cleared(self, &display_handle);
     }
 }

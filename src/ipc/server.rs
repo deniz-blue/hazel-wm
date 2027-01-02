@@ -16,7 +16,7 @@ use tracing::{info, warn};
 
 use super::{MAXIMUM_CHUNK_BYTES, Request, encode_reply};
 use crate::{
-    compositor::{GlobalHazel, Hazel},
+    compositor::Hazel,
     fd_transfer::{read_limited, write_all},
     lua::remote_chunk::run_remote_chunk,
 };
@@ -34,12 +34,10 @@ impl Drop for ChunkSocket {
 impl Hazel {
     fn run_chunk_from_socket(&mut self, chunk: Vec<u8>) -> Result<String, String> {
         let chunk = String::from_utf8(chunk).map_err(|_| "the chunk is not UTF-8 text".to_owned())?;
-        GlobalHazel::execute(self, |hazel| {
-            if !hazel.lua.loaded {
-                return Err("no config is loaded; the last load failed".to_owned());
-            }
-            run_remote_chunk(&hazel.lua.lua, &chunk)
-        })
+        if !self.lua.loaded {
+            return Err("no config is loaded; the last load failed".to_owned());
+        }
+        run_remote_chunk(&self.lua.lua, &chunk)
     }
 }
 

@@ -252,6 +252,26 @@ mod tests {
     }
 
     #[test]
+    fn lua_hears_of_monitors_that_changed_while_away() {
+        let mut server = HeadlessHazel::start();
+        let unplugged = server.add_output("DP-2", 640, 480);
+        server
+            .execute(|hazel| {
+                let heard = "heard = '' for _, name in ipairs({ 'added', 'removed' }) do wm.outputs:on(name, function() heard = heard .. name .. #wm.outputs .. ' ' end) end";
+                hazel.lua.lua.load(heard).exec()
+            })
+            .unwrap();
+
+        let changes = vec![ConnectorChange::Disconnected(unplugged), ConnectorChange::Connected { output: monitor("DP-3"), crtc: crtc(41) }];
+        server.hazel.compositor.loop_handle.insert_idle(move |hazel| {
+            hazel.register_connector_changes(changes);
+        });
+        server.turn();
+
+        assert_eq!(server.hazel.lua.lua.globals().get::<String>("heard").unwrap(), "removed1 added1 ");
+    }
+
+    #[test]
     fn one_monitor_swapped_for_another_while_away_is_one_removal_and_one_addition() {
         let mut server = HeadlessHazel::start();
         let old = server.add_output("HDMI-A-1", 640, 480);

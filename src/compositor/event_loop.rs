@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::{
-    compositor::{GlobalHazel, Hazel},
+    compositor::Hazel,
     stall_log::{self, Work},
     window::shell_window::ShellWindow,
 };
@@ -16,20 +16,16 @@ impl Hazel {
 
     fn do_end_of_turn_work(&mut self) {
         self.release_overdue_commit_barriers();
-        GlobalHazel::execute(self, |hazel| {
-            hazel.emit_pending_focus_changes();
-            hazel.drop_data_of_removed_seats();
-            hazel.emit_app_shape_changes();
-            let _ = hazel.wm().events.emit("tick", ());
-            hazel.run_scheduled_work();
-        });
+        self.emit_pending_focus_changes();
+        self.drop_data_of_removed_seats();
+        self.emit_app_shape_changes();
+        let _ = self.wm().events.emit("tick", ());
+        self.run_scheduled_work();
 
         self.compositor.place_drawables();
-        GlobalHazel::execute(self, |hazel| {
-            if let Err(error) = hazel.update_hover_of_every_pointer() {
-                tracing::warn!("pointer_enter and pointer_leave: {error}");
-            }
-        });
+        if let Err(error) = self.update_hover_of_every_pointer() {
+            tracing::warn!("pointer_enter and pointer_leave: {error}");
+        }
 
         self.compositor.restack();
         self.switch_pointer_constraints_with_keyboard_focus();

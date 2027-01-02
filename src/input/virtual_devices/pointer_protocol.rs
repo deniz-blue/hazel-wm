@@ -15,7 +15,7 @@ use smithay::{
 };
 
 use crate::{
-    compositor::{GlobalHazel, Hazel},
+    compositor::Hazel,
     input::virtual_devices::{VirtualDevice, VirtualDeviceResource, VirtualInput, pointer::VirtualPointer, pointer_requests::PositionInExtent},
 };
 
@@ -136,6 +136,6 @@ impl Dispatch<ZwlrVirtualPointerV1, VirtualDeviceResource> for Hazel {
     }
 
     fn destroyed(state: &mut Self, _: ClientId, _: &ZwlrVirtualPointerV1, &VirtualDeviceResource(device): &VirtualDeviceResource) {
-        GlobalHazel::execute(state, |hazel| hazel.remove_virtual_device(device));
+        state.remove_virtual_device(device);
     }
 }

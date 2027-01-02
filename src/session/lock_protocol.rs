@@ -270,6 +270,20 @@ mod tests {
     }
 
     #[test]
+    fn lua_hears_of_a_lock_confirmed_by_the_wait() {
+        let mut server = server_with_an_output();
+        server.execute(|hazel| hazel.lua.lua.load("locks = 0 wm:on('session_locked', function() locks = locks + #wm.outputs end)").exec()).unwrap();
+        let mut client = server.connect();
+        lock(&mut client);
+        client.roundtrip(&mut server).unwrap();
+
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        client.roundtrip(&mut server).unwrap();
+
+        assert_eq!(server.hazel.lua.lua.globals().get::<u32>("locks").unwrap(), 1);
+    }
+
+    #[test]
     fn removing_the_output_still_waiting_for_a_lock_surface_confirms_the_lock() {
         let mut server = server_with_an_output();
         let mut client = server.connect();

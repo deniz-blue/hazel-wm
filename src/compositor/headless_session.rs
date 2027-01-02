@@ -64,16 +64,20 @@ impl HeadlessHazel {
     }
 
     pub fn turn(&mut self) {
-        self.event_loop.dispatch(Some(Duration::ZERO), &mut self.hazel).expect("dispatch");
-        self.hazel.finish_event_loop_turn();
+        GlobalHazel::execute(&mut self.hazel, |hazel| {
+            self.event_loop.dispatch(Some(Duration::ZERO), hazel).expect("dispatch");
+            hazel.finish_event_loop_turn();
+        });
         self.hazel.display_handle.flush_clients().expect("flush");
     }
 
     pub fn dispatch_events_for(&mut self, duration: Duration) {
         let end = Instant::now() + duration;
-        while let Some(left) = end.checked_duration_since(Instant::now()) {
-            self.event_loop.dispatch(Some(left), &mut self.hazel).expect("dispatch");
-        }
+        GlobalHazel::execute(&mut self.hazel, |hazel| {
+            while let Some(left) = end.checked_duration_since(Instant::now()) {
+                self.event_loop.dispatch(Some(left), hazel).expect("dispatch");
+            }
+        });
     }
 
     pub fn execute<R>(&mut self, f: impl FnOnce(&mut Hazel) -> R) -> R {

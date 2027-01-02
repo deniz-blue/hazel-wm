@@ -8,7 +8,7 @@ use tracing::error;
 
 use crate::{
     animation::{animated::Animated, value::Value},
-    compositor::{GlobalHazel, Hazel},
+    compositor::Hazel,
 };
 
 impl Hazel {
@@ -24,25 +24,23 @@ impl Hazel {
     }
 
     pub fn step_pointer_animations(&mut self) {
-        GlobalHazel::execute(self, |hazel| {
-            let now_ms = hazel.compositor.frame_clock.now_ms();
-            let running: Vec<_> = hazel
-                .compositor
-                .pointers
-                .iter()
-                .filter_map(|(pointer, state)| Some((pointer.clone(), state.position.animation()?, state.position.assignments())))
-                .collect();
-            for (pointer, animation, assignments) in running {
-                let position = animation.value_at(now_ms).as_point();
-                if let Err(e) = hazel.advance_pointer_to(&pointer, position) {
-                    error!("Could not move a pointer along its animation: {e}");
-                }
-                let Some(state) = hazel.compositor.pointers.get_mut(&pointer) else { continue };
-                if state.position.assignments() == assignments && animation.settled(now_ms) {
-                    state.position.clear();
-                }
+        let now_ms = self.compositor.frame_clock.now_ms();
+        let running: Vec<_> = self
+            .compositor
+            .pointers
+            .iter()
+            .filter_map(|(pointer, state)| Some((pointer.clone(), state.position.animation()?, state.position.assignments())))
+            .collect();
+        for (pointer, animation, assignments) in running {
+            let position = animation.value_at(now_ms).as_point();
+            if let Err(e) = self.advance_pointer_to(&pointer, position) {
+                error!("Could not move a pointer along its animation: {e}");
             }
-        });
+            let Some(state) = self.compositor.pointers.get_mut(&pointer) else { continue };
+            if state.position.assignments() == assignments && animation.settled(now_ms) {
+                state.position.clear();
+            }
+        }
     }
 
     fn advance_pointer_to(&mut self, pointer: &PointerHandle<Self>, position: Point<f64, Logical>) -> Result<(), Box<dyn StdError>> {

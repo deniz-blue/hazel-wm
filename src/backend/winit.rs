@@ -19,7 +19,7 @@ use tracing::{error, info};
 use crate::{
     backend::ModeChange,
     capture::target::DmabufCaptureSupport,
-    compositor::{GlobalHazel, Hazel, HazelEventLoop},
+    compositor::{Hazel, HazelEventLoop},
     output::is_output_drawn,
     stall_log::{self, Work},
     surface::{dmabuf::create_dmabuf_global, presentation::ShownAt},
@@ -93,7 +93,7 @@ fn adopt_window_size(state: &mut Hazel, output: &Output, size: Size<i32, Physica
     let mode = Mode { size, refresh: 60_000 };
     output.change_current_state(Some(mode), None, None, None);
     output.set_preferred(mode);
-    GlobalHazel::execute(state, |hazel| hazel.output_geometry_changed(output));
+    state.output_geometry_changed(output);
 }
 
 fn advertise_dmabuf(display_handle: &DisplayHandle, dmabuf_state: &mut DmabufState, renderer: &mut GlesRenderer) -> Option<DmabufCaptureSupport> {
@@ -150,7 +150,7 @@ impl HazelWinitBackend {
                     adopt_window_size(state, &cloned_output, size);
                 }
                 WinitEvent::Input(event) => {
-                    if let Err(e) = stall_log::warn_if_slow(Work::InputEvent, || GlobalHazel::execute(state, |hazel| hazel.process_input(event))) {
+                    if let Err(e) = stall_log::warn_if_slow(Work::InputEvent, || state.process_input(event)) {
                         error!("Error processing input event");
                         error!("{e:?}");
                     }

@@ -197,8 +197,7 @@ fn run(start_command: StartCommand, backend_kind: BackendKind) -> Result<(), Box
 
     info!("Starting event loop...");
 
-    event_loop
-        .run(Some(LONGEST_WAIT_FOR_EVENTS), &mut state, compositor::Hazel::finish_event_loop_turn)
+    GlobalHazel::execute(&mut state, |state| event_loop.run(Some(LONGEST_WAIT_FOR_EVENTS), state, compositor::Hazel::finish_event_loop_turn))
         .map_err(|e| Box::new(e) as Box<dyn std::error::Error>)?;
 
     info!("Event loop exited, shutting down...");
