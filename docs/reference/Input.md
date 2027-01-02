@@ -1,6 +1,6 @@
 # Class `Input`
 
-Input devices, and keyboard and pointer input from every seat, reached as `wm.input`.
+Input devices, and keyboard, pointer and touch input from every seat, reached as `wm.input`.
 
 A key binding is a `key` handler that checks the key and modifiers and calls `prevent_default()`:
 
@@ -96,6 +96,26 @@ Scrolling from a device or from [`pointer:scroll`](./Pointer#scroll), before the
 A touchpad swipe, pinch or hold, once for each step.
 
 - `event:prevent_default()` on `"begin"` keeps the whole gesture from the app. On later steps it does nothing.
+
+### `"touch_down" (event: TouchEvent)` {#touch_down}
+
+A finger landed on a touchscreen, before any app sees it. `event:prevent_default()` keeps the whole finger from the app.
+
+After the handlers, the app under the finger gets it. If no other finger of the seat is on an app, Hazel also focuses what was touched, as it does for a click.
+
+- A tap is not a click. It fires no `pointer_button` and moves no pointer.
+
+### `"touch_move" (event: TouchEvent)` {#touch_move}
+
+A finger that is down moved. `event:prevent_default()` keeps this movement from the app.
+
+### `"touch_up" (event: TouchEvent)` {#touch_up}
+
+A finger lifted.
+
+### `"touch_cancel" (event: TouchEvent)` {#touch_cancel}
+
+A finger is gone without lifting. See [TouchEvent](./TouchEvent#fingers).
 
 ### `"new_device" (device: InputDevice)` {#new_device}
 

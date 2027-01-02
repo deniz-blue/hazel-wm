@@ -203,7 +203,7 @@ fn a_touchscreen_belongs_to_the_screen_it_names_then_a_built_in_one_then_the_fir
             PhysicalProperties { size: (0, 0).into(), subpixel: Subpixel::Unknown, make: String::new(), model: String::new(), serial_number: String::new() };
         Output::new(name.to_owned(), physical)
     };
-    let chosen = |screens: &[Output], named: Option<&str>| screen_of_touchscreen(screens.iter(), named).map(Output::name);
+    let chosen = |screens: &[Output], named: Option<&str>| screen_of_touchscreen(screens.iter(), None, named).map(Output::name);
     let laptop = [screen("HDMI-A-1"), screen("eDP-1")];
     let desktop = [screen("DP-2"), screen("DP-1")];
 
@@ -212,4 +212,7 @@ fn a_touchscreen_belongs_to_the_screen_it_names_then_a_built_in_one_then_the_fir
     assert_eq!(chosen(&laptop, Some("DP-9")).as_deref(), Some("eDP-1"));
     assert_eq!(chosen(&desktop, None).as_deref(), Some("DP-2"));
     assert_eq!(chosen(&[], None), None);
+    let set = |set_by_config: &str| screen_of_touchscreen(laptop.iter(), Some(set_by_config), Some("eDP-1")).map(Output::name);
+    assert_eq!(set("HDMI-A-1").as_deref(), Some("HDMI-A-1"));
+    assert_eq!(set("DP-9").as_deref(), Some("eDP-1"));
 }

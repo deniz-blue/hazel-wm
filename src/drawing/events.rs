@@ -8,6 +8,10 @@ pub const DRAWABLE_EVENTS: EventList = EventList::only(&[
     "pointer_move(event: PointerMoveEvent, drawable: Drawable)",
     "pointer_button(event: PointerButtonEvent, drawable: Drawable)",
     "pointer_scroll(event: PointerScrollEvent, drawable: Drawable)",
+    "touch_down(event: TouchEvent, drawable: Drawable)",
+    "touch_move(event: TouchEvent, drawable: Drawable)",
+    "touch_up(event: TouchEvent, drawable: Drawable)",
+    "touch_cancel(event: TouchEvent, drawable: Drawable)",
 ]);
 
 #[derive(Clone)]

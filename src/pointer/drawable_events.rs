@@ -25,7 +25,7 @@ fn is_among(drawables: &[SharedDrawable], wanted: &SharedDrawable) -> bool {
 }
 
 impl Hazel {
-    pub(super) fn deliver_to_drawables<E>(event_name: &str, targets: &[SharedDrawable], event: &E, default_action: &PreventableDefault) -> Delivered
+    pub fn deliver_to_drawables<E>(event_name: &str, targets: &[SharedDrawable], event: &E, default_action: &PreventableDefault) -> Delivered
     where
         E: Clone + IntoLua + 'static,
     {

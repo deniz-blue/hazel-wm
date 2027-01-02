@@ -56,6 +56,7 @@ use crate::{
     },
     processes::lua::{EXIT_REPORT, LuaProcess, PROCESS_OPTIONS},
     session::lua::{LockSurface, SessionLock},
+    touch::lua::TouchEvent,
     window::lua::{
         Window, WindowList,
         requests::WindowDragRequest,
@@ -159,6 +160,7 @@ pub fn catalogue() -> Vec<Typedef> {
         userdata::<Cursor>("Cursor"),
         userdata::<PointerGestureEvent>("PointerGestureEvent"),
         userdata::<PointerConstraint>("PointerConstraint"),
+        userdata::<TouchEvent>("TouchEvent"),
         userdata::<LuaKeysym>("Keysym"),
         userdata::<Keyboard>("Keyboard"),
         userdata::<KeyEvent>("KeyEvent"),

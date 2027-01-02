@@ -7,12 +7,15 @@ use smithay::backend::input::{
 
 use crate::{compositor::headless_session::HeadlessHazel, input::devices::LibinputHandle};
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-struct Glass;
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Glass(pub &'static str);
+
+const FIRST_GLASS: Glass = Glass("glass");
+pub const SECOND_GLASS: Glass = Glass("second glass");
 
 impl Device for Glass {
     fn id(&self) -> String {
-        "glass".to_owned()
+        self.0.to_owned()
     }
 
     fn name(&self) -> String {
@@ -40,6 +43,7 @@ impl LibinputHandle for Glass {
 
 #[derive(Debug)]
 struct Touched {
+    glass: Glass,
     finger: u32,
     across: f64,
     down: f64,
@@ -51,7 +55,7 @@ impl Event<Touchscreen> for Touched {
     }
 
     fn device(&self) -> Glass {
-        Glass
+        self.glass
     }
 }
 
@@ -120,35 +124,47 @@ impl InputBackend for Touchscreen {
 
 impl HeadlessHazel {
     pub fn plug_in_touchscreen(&mut self) {
-        self.execute(|hazel| hazel.on_device_added(&Glass)).expect("input device");
+        self.plug_in_glass(FIRST_GLASS);
+    }
+
+    pub fn plug_in_glass(&mut self, glass: Glass) {
+        self.execute(|hazel| hazel.on_device_added(&glass)).expect("input device");
     }
 
     pub fn unplug_touchscreen(&mut self) {
-        self.execute(|hazel| hazel.on_device_removed(&Glass)).expect("input device");
+        self.execute(|hazel| hazel.on_device_removed(&FIRST_GLASS)).expect("input device");
     }
 
     pub fn put_finger_down(&mut self, finger: u32, across: f64, down: f64) {
-        self.send_touch(InputEvent::TouchDown { event: Touched { finger, across, down } });
-        self.end_touch_frame();
+        self.put_finger_down_on(FIRST_GLASS, finger, across, down);
+    }
+
+    pub fn put_finger_down_on(&mut self, glass: Glass, finger: u32, across: f64, down: f64) {
+        self.send_touch(InputEvent::TouchDown { event: Touched { glass, finger, across, down } });
+        self.end_touch_frame(glass);
     }
 
     pub fn slide_finger(&mut self, finger: u32, across: f64, down: f64) {
-        self.send_touch(InputEvent::TouchMotion { event: Touched { finger, across, down } });
-        self.end_touch_frame();
+        self.send_touch(InputEvent::TouchMotion { event: Touched { glass: FIRST_GLASS, finger, across, down } });
+        self.end_touch_frame(FIRST_GLASS);
     }
 
     pub fn lift_finger(&mut self, finger: u32) {
-        self.send_touch(InputEvent::TouchUp { event: Touched { finger, across: 0.0, down: 0.0 } });
-        self.end_touch_frame();
+        self.lift_finger_from(FIRST_GLASS, finger);
+    }
+
+    pub fn lift_finger_from(&mut self, glass: Glass, finger: u32) {
+        self.send_touch(InputEvent::TouchUp { event: Touched { glass, finger, across: 0.0, down: 0.0 } });
+        self.end_touch_frame(glass);
     }
 
     pub fn cancel_finger(&mut self, finger: u32) {
-        self.send_touch(InputEvent::TouchCancel { event: Touched { finger, across: 0.0, down: 0.0 } });
-        self.end_touch_frame();
+        self.send_touch(InputEvent::TouchCancel { event: Touched { glass: FIRST_GLASS, finger, across: 0.0, down: 0.0 } });
+        self.end_touch_frame(FIRST_GLASS);
     }
 
-    fn end_touch_frame(&mut self) {
-        self.send_touch(InputEvent::TouchFrame { event: Touched { finger: 0, across: 0.0, down: 0.0 } });
+    fn end_touch_frame(&mut self, glass: Glass) {
+        self.send_touch(InputEvent::TouchFrame { event: Touched { glass, finger: 0, across: 0.0, down: 0.0 } });
     }
 
     fn send_touch(&mut self, event: InputEvent<Touchscreen>) {

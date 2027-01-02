@@ -17,7 +17,7 @@ use tracing::{error, info};
 use crate::{
     compositor::{Hazel, state::HazelCompositor},
     output::lua::Output as LuaOutput,
-    window::shell_window::ShellWindow,
+    window::{drag::DraggedBy, shell_window::ShellWindow},
 };
 
 impl XdgShellHandler for Hazel {
@@ -127,17 +127,26 @@ impl XdgShellHandler for Hazel {
 }
 
 impl Hazel {
+    fn what_pressed(&self, seat: &Seat<Self>, serial: Serial) -> Option<DraggedBy> {
+        if let Some(pointer) = seat.get_pointer().filter(|pointer| pointer.has_grab(serial)) {
+            return Some(DraggedBy::Pointer(pointer));
+        }
+        let touch = seat.get_touch()?;
+        let finger = self.compositor.touches.get(&touch)?.app_finger_pressed_with(serial)?;
+        Some(DraggedBy::Finger { touch, finger })
+    }
+
     fn emit_drag_request(&mut self, surface: &ToplevelSurface, seat: &wl_seat::WlSeat, serial: Serial, edges: Option<ResizeEdge>) {
-        let Some(pointer) = Seat::<Self>::from_resource(seat).and_then(|s| s.get_pointer()) else {
+        let Some(seat) = Seat::<Self>::from_resource(seat) else {
             return;
         };
         let Some(window) = self.window_for_toplevel(surface) else {
             return;
         };
-        if !pointer.has_grab(serial) {
+        let Some(dragged_by) = self.what_pressed(&seat, serial) else {
             return;
-        }
-        self.emit_window_drag_request(&window, &pointer, edges);
+        };
+        self.emit_window_drag_request(&window, &seat, &dragged_by, edges);
     }
 
     fn emit_toplevel_event(&self, name: &str, surface: &ToplevelSurface) {

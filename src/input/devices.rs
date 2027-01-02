@@ -71,6 +71,7 @@ pub struct DeviceSettings {
     pub keyboard: Option<KeyboardSettings>,
     pub tap_to_click: Option<bool>,
     pub natural_scroll: Option<bool>,
+    pub output: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -80,23 +81,25 @@ pub struct SettingsChanges {
     pub keyboard: bool,
     pub tap_to_click: bool,
     pub natural_scroll: bool,
+    pub output: bool,
 }
 
 impl SettingsChanges {
     pub fn between(applied: Option<&DeviceSettings>, wanted: &DeviceSettings) -> Self {
         let Some(applied) = applied else {
-            return Self { seat: true, keyboard: true, tap_to_click: true, natural_scroll: true };
+            return Self { seat: true, keyboard: true, tap_to_click: true, natural_scroll: true, output: true };
         };
         Self {
             seat: applied.seat != wanted.seat,
             keyboard: applied.keyboard != wanted.keyboard,
             tap_to_click: applied.tap_to_click != wanted.tap_to_click,
             natural_scroll: applied.natural_scroll != wanted.natural_scroll,
+            output: applied.output != wanted.output,
         }
     }
 
     pub const fn any(self) -> bool {
-        self.seat || self.keyboard || self.tap_to_click || self.natural_scroll
+        self.seat || self.keyboard || self.tap_to_click || self.natural_scroll || self.output
     }
 }
 
@@ -156,11 +159,16 @@ impl InputDevice {
             natural_scroll: libinput
                 .filter(|device| device.config_scroll_has_natural_scroll())
                 .map(libinput::Device::config_scroll_default_natural_scroll_enabled),
+            output: None,
         }
     }
 
     pub fn settings(&self) -> DeviceSettings {
         self.staged.clone().or_else(|| self.applied.clone()).unwrap_or_else(|| self.default_settings())
+    }
+
+    pub fn chosen_output(&self) -> Option<&str> {
+        self.staged.as_ref().or(self.applied.as_ref())?.output.as_deref()
     }
 
     pub fn applied_seat(&self) -> Option<&str> {
@@ -179,6 +187,7 @@ mod tests {
             keyboard: Some(KeyboardSettings { layout: "us".to_owned(), repeat: KeyRepeat::default() }),
             tap_to_click: None,
             natural_scroll: None,
+            output: None,
         }
     }
 
@@ -191,7 +200,7 @@ mod tests {
     #[test]
     fn a_device_never_applied_gets_everything() {
         let changes = SettingsChanges::between(None, &keyboard_on("seat0"));
-        assert_eq!(changes, SettingsChanges { seat: true, keyboard: true, tap_to_click: true, natural_scroll: true });
+        assert_eq!(changes, SettingsChanges { seat: true, keyboard: true, tap_to_click: true, natural_scroll: true, output: true });
     }
 
     #[test]
@@ -202,7 +211,7 @@ mod tests {
         let mut defaults = keyboard_on("seat0");
         defaults.natural_scroll = Some(false);
         let changes = SettingsChanges::between(Some(&applied), &defaults);
-        assert_eq!(changes, SettingsChanges { seat: false, keyboard: true, tap_to_click: false, natural_scroll: true });
+        assert_eq!(changes, SettingsChanges { seat: false, keyboard: true, tap_to_click: false, natural_scroll: true, output: false });
     }
 
     #[test]

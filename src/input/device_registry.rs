@@ -172,6 +172,9 @@ impl Hazel {
     }
 
     fn leave_seat(&mut self, capabilities: &InputCapabilities, seat_name: &str) {
+        if capabilities.has("touch") {
+            self.cancel_touches_left_behind(seat_name);
+        }
         let touch_stays = self.compositor.input_devices.iter().any(|device| device.applied_seat() == Some(seat_name) && device.capabilities.has("touch"));
         if capabilities.has("touch") && !touch_stays {
             self.remove_seat_touch(seat_name);

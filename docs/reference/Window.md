@@ -288,9 +288,10 @@ The app, or a taskbar, asks for something. Nothing happens unless the handler do
 
 ### `"move_request" (request: WindowDragRequest, window: Window)` {#move_request}
 
-The app asks to be dragged, usually because its title bar was pressed. Hazel moves it with the pointer after the handlers run, unless one calls [`request:prevent_default()`](./WindowDragRequest#prevent_default).
+The app asks to be dragged, usually because its title bar was pressed or touched. Hazel moves it with the pointer or the finger after the handlers run, unless one calls [`request:prevent_default()`](./WindowDragRequest#prevent_default).
 
-- Only comes while a pointer button is held.
+- Only comes while a pointer button is held or a finger is down.
+- [`request.pointer`](./WindowDragRequest#pointer) is nil when a finger started it.
 
 ```lua
 window:on("move_request", function(request, window)
@@ -300,9 +301,10 @@ end)
 
 ### `"resize_request" (request: WindowDragRequest, window: Window)` {#resize_request}
 
-The app asks to be resized by dragging an edge. [`request.edges`](./WindowDragRequest#edges) says which. Hazel resizes it with the pointer after the handlers run, unless one calls [`request:prevent_default()`](./WindowDragRequest#prevent_default).
+The app asks to be resized by dragging an edge. [`request.edges`](./WindowDragRequest#edges) says which. Hazel resizes it with the pointer or the finger after the handlers run, unless one calls [`request:prevent_default()`](./WindowDragRequest#prevent_default).
 
-- Only comes while a pointer button is held.
+- Only comes while a pointer button is held or a finger is down.
+- [`request.pointer`](./WindowDragRequest#pointer) is nil when a finger started it.
 
 ### `"maximize_request" (window: Window)` {#maximize_request}
 

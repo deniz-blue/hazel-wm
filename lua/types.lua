@@ -417,6 +417,26 @@ function Input:on(event, callback) end
 ---@return fun() unlisten
 function Input:on(event, callback) end
 
+---@param event "touch_down"
+---@param callback fun(event: TouchEvent)
+---@return fun() unlisten
+function Input:on(event, callback) end
+
+---@param event "touch_move"
+---@param callback fun(event: TouchEvent)
+---@return fun() unlisten
+function Input:on(event, callback) end
+
+---@param event "touch_up"
+---@param callback fun(event: TouchEvent)
+---@return fun() unlisten
+function Input:on(event, callback) end
+
+---@param event "touch_cancel"
+---@param callback fun(event: TouchEvent)
+---@return fun() unlisten
+function Input:on(event, callback) end
+
 ---@param event "new_device"
 ---@param callback fun(device: InputDevice)
 ---@return fun() unlisten
@@ -503,6 +523,7 @@ function InputDeviceList:id(id) end
 ---@field keyboard_layout string?
 ---@field key_repeat_rate integer?
 ---@field key_repeat_delay integer?
+---@field output Output? the monitor a touchscreen belongs to; nil leaves the choice to Hazel
 ---@field tap_to_click boolean?
 ---@field natural_scroll boolean?
 ---@operator concat(any): string
@@ -796,6 +817,20 @@ function PointerConstraint:prevent_default() end
 function PointerConstraint:activate() end
 
 function PointerConstraint:deactivate() end
+
+---@class TouchEvent
+---@field finger integer the same from down to up or cancel, never used again
+---@field position Point
+---@field output_position Point
+---@field time integer
+---@field seat Seat
+---@field modifiers Modifiers
+---@field locks LockKeys
+---@field device InputDevice?
+---@operator concat(any): string
+local TouchEvent = {}
+
+function TouchEvent:prevent_default() end
 
 ---@class Keysym
 ---@operator concat(any): string
@@ -1128,7 +1163,9 @@ function WindowStates:set(name, enabled) end
 
 ---@class WindowDragRequest
 ---@field window Window
----@field pointer Pointer
+---@field seat Seat
+---@field pointer Pointer? nil when a finger started it
+---@field finger integer? the finger that started it, as in touch events
 ---@field edges ResizeEdges? nil for a move
 ---@operator concat(any): string
 local WindowDragRequest = {}
@@ -1286,6 +1323,26 @@ function DrawableRect:on(event, callback) end
 ---@return fun() unlisten
 function DrawableRect:on(event, callback) end
 
+---@param event "touch_down"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
+---@param event "touch_move"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
+---@param event "touch_up"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
+---@param event "touch_cancel"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableRect:on(event, callback) end
+
 ---@class DrawableText : Drawable
 ---@field kind "text"
 ---@field text string
@@ -1330,6 +1387,26 @@ function DrawableText:on(event, callback) end
 ---@return fun() unlisten
 function DrawableText:on(event, callback) end
 
+---@param event "touch_down"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
+---@param event "touch_move"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
+---@param event "touch_up"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
+---@param event "touch_cancel"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableText:on(event, callback) end
+
 ---@class DrawableImage : Drawable
 ---@field kind "image"
 ---@field path string
@@ -1362,6 +1439,26 @@ function DrawableImage:on(event, callback) end
 
 ---@param event "pointer_scroll"
 ---@param callback fun(event: PointerScrollEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
+
+---@param event "touch_down"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
+
+---@param event "touch_move"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
+
+---@param event "touch_up"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableImage:on(event, callback) end
+
+---@param event "touch_cancel"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
 ---@return fun() unlisten
 function DrawableImage:on(event, callback) end
 
@@ -1400,6 +1497,26 @@ function DrawableWindow:on(event, callback) end
 ---@return fun() unlisten
 function DrawableWindow:on(event, callback) end
 
+---@param event "touch_down"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
+---@param event "touch_move"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
+---@param event "touch_up"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
+---@param event "touch_cancel"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableWindow:on(event, callback) end
+
 ---@class DrawableContainer : Drawable
 ---@field kind "container"
 ---@field drawables DrawableList
@@ -1434,6 +1551,26 @@ function DrawableContainer:on(event, callback) end
 
 ---@param event "pointer_scroll"
 ---@param callback fun(event: PointerScrollEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
+
+---@param event "touch_down"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
+
+---@param event "touch_move"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
+
+---@param event "touch_up"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
+---@return fun() unlisten
+function DrawableContainer:on(event, callback) end
+
+---@param event "touch_cancel"
+---@param callback fun(event: TouchEvent, drawable: Drawable)
 ---@return fun() unlisten
 function DrawableContainer:on(event, callback) end
 

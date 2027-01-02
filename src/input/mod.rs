@@ -31,18 +31,9 @@ impl Hazel {
 
             InputEvent::PointerButton { event } => self.on_pointer_button::<B>(&event),
 
-            InputEvent::TouchDown { event } => {
-                self.on_touch_down::<B>(&event);
-                Ok(())
-            }
-            InputEvent::TouchMotion { event } => {
-                self.on_touch_motion::<B>(&event);
-                Ok(())
-            }
-            InputEvent::TouchUp { event } => {
-                self.on_touch_up::<B>(&event);
-                Ok(())
-            }
+            InputEvent::TouchDown { event } => self.on_touch_down::<B>(&event),
+            InputEvent::TouchMotion { event } => self.on_touch_motion::<B>(&event),
+            InputEvent::TouchUp { event } => self.on_touch_up::<B>(&event),
             InputEvent::TouchCancel { event } => {
                 if let Some((_, touch)) = self.compositor.get_touch_handle(&event.device().id()) {
                     self.cancel_touches_of(&touch);

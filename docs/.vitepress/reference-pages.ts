@@ -10,6 +10,7 @@ export const referenceGroups: [string, string[]][] = [
 	['Input', ['Input', 'InputDeviceList', 'InputDevice', 'InputCapabilities', 'VirtualDeviceRequest', 'SeatList', 'Seat', 'SeatClipboard', 'ClipboardOffer']],
 	['Keyboard', ['Keyboard', 'KeyEvent', 'Modifiers', 'LockKeys', 'Keysym', 'KeysymSet', 'ShortcutsInhibitor']],
 	['Pointer', ['Pointer', 'Cursor', 'PointerMoveEvent', 'PointerButtonEvent', 'PointerScrollEvent', 'PointerGestureEvent', 'PointerConstraint', 'MouseButton', 'MouseButtonSet']],
+	['Touch', ['TouchEvent']],
 ]
 
 const pageTitles: Record<string, string> = {

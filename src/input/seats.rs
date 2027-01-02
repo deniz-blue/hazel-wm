@@ -81,8 +81,13 @@ impl HazelCompositor {
         self.seats.values().find(|seat| seat.get_keyboard().as_ref() == Some(keyboard)).cloned()
     }
 
+    pub fn modifiers_of_seat(&self, seat: &Seat<Hazel>) -> ModifiersState {
+        let Some(keyboard) = seat.get_keyboard() else { return ModifiersState::default() };
+        self.modifiers_held_on(&keyboard)
+    }
+
     pub fn modifiers_of_pointer(&self, pointer: &PointerHandle<Hazel>) -> ModifiersState {
-        self.seat_of_pointer(pointer).and_then(|seat| seat.get_keyboard()).map(|keyboard| self.modifiers_held_on(&keyboard)).unwrap_or_default()
+        self.seat_of_pointer(pointer).map(|seat| self.modifiers_of_seat(&seat)).unwrap_or_default()
     }
 
     pub fn modifiers_held_on(&self, keyboard: &KeyboardHandle<Hazel>) -> ModifiersState {

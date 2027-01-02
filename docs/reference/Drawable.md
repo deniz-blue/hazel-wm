@@ -235,18 +235,22 @@ end)
 
 ### `drawable:on(event: string, handler: function) -> nil` {#on}
 
-Calls `handler(event, drawable)` for pointer events on this drawable. The events are:
+Calls `handler(event, drawable)` for pointer and touch events on this drawable. The events are:
 
 - `"pointer_enter"` and `"pointer_leave"`, as a [PointerMoveEvent](./PointerMoveEvent), when the pointer comes into or leaves the drawable's [`drawn_rect`](#drawn_rect). They also fire when the drawable moves, appears or goes under a pointer that is not moving.
 - `"pointer_move"`, as a PointerMoveEvent, for each move while the pointer is inside.
 - `"pointer_button"`, a [PointerButtonEvent](./PointerButtonEvent).
 - `"pointer_scroll"`, a [PointerScrollEvent](./PointerScrollEvent).
+- `"touch_down"`, `"touch_move"`, `"touch_up"` and `"touch_cancel"`, a [TouchEvent](./TouchEvent).
 
 The events have the same fields as the ones [`wm.input`](./Input) gets. Drawable handlers run first, then the [`wm.input`](./Input) ones, which run whatever the drawables did.
 
 - Drawables are tried front to back, in the order they are drawn. A drawable behind a window or layer surface under the pointer is not reached.
 - [`event:prevent_default()`](./PointerButtonEvent#prevent_default) stops the event from reaching the drawables behind and the app under the pointer. On `pointer_move` it also keeps the pointer where it was, the same as in a global handler.
 - A button press keeps `pointer_move` and the release coming to the drawable that got the press, wherever the pointer goes, until the release.
+- A finger stays with the drawables it went down on: its `touch_move`, `touch_up` and `touch_cancel` go to them wherever it goes, and to no others.
+- [`event:prevent_default()`](./TouchEvent#prevent_default) on `touch_down` keeps the whole finger from the drawables behind and the app. On `touch_up` and `touch_cancel` it does nothing, so no drawable is left with a finger that never lifts.
+- A tap fires no `pointer_button`. Something that should work with a finger listens for `touch_down` too.
 - A drawable in several lists gets each event once.
 - A hidden drawable gets nothing. For text, the area is the box the text sits in.
 
@@ -262,6 +266,10 @@ button:on("pointer_button", function(event)
 		event:prevent_default()
 		print("clicked")
 	end
+end)
+button:on("touch_down", function(event)
+	event:prevent_default()
+	print("tapped")
 end)
 ```
 

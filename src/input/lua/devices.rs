@@ -22,6 +22,7 @@ use crate::{
             unknown_fields::add_unknown_field_errors,
         },
     },
+    output::lua::Output as LuaOutput,
 };
 
 pub const INPUT_DEVICE_EVENTS: EventList = EventList::only(&["removed(device: InputDevice)"]);
@@ -74,6 +75,20 @@ impl LuaInputDevice {
         })
     }
 
+    fn assign_output(&self, output: Option<LuaOutput>) -> mlua::Result<()> {
+        let name = match output {
+            Some(output) => Some(output.0.upgrade().ok_or_else(|| mlua::Error::external("that output was removed"))?.name()),
+            None => None,
+        };
+        if !self.read(|device| device.capabilities.has("touch"))? {
+            return Err(mlua::Error::external("this device is not a touchscreen and has no output"));
+        }
+        self.change(|settings| {
+            settings.output = name;
+            Ok(())
+        })
+    }
+
     fn change_pointer_switch(&self, setting: &str, enabled: bool, switch: fn(&mut DeviceSettings) -> &mut Option<bool>) -> mlua::Result<()> {
         self.change(|settings| {
             let current = switch(settings).as_mut().ok_or_else(|| format!("this device has no {setting} setting"))?;
@@ -113,6 +128,11 @@ impl UserData for LuaInputDevice {
             this.change_keyboard("key_repeat_delay", |keyboard| keyboard.repeat.delay = delay)
         });
 
+        fields.add_typed_field("output: Output? # the monitor a touchscreen belongs to; nil leaves the choice to Hazel", |_, this| {
+            let Some(name) = this.settings()?.output else { return Ok(None) };
+            GlobalHazel::try_with(|hazel| Ok(hazel.compositor.space.outputs().find(|output| output.name() == name).map(LuaOutput::new)))
+        });
+        add_field_setter(fields, "output", |_, this, output: Option<LuaOutput>| this.assign_output(output));
         fields.add_typed_field("tap_to_click: boolean?", |_, this| Ok(this.settings()?.tap_to_click));
         add_field_setter(fields, "tap_to_click", |_, this, enabled: bool| {
             this.change_pointer_switch("tap_to_click", enabled, |settings| &mut settings.tap_to_click)

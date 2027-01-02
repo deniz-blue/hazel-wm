@@ -1,6 +1,6 @@
 # Class `InputDevice` <Badge type="tip" text="storable in data" />
 
-One keyboard, mouse, touchpad or other device. Get one from [`wm.input.devices`](./Input#devices), the [`new_device`](./Input#new_device) event, or `event.device` on key and pointer events.
+One keyboard, mouse, touchpad or other device. Get one from [`wm.input.devices`](./Input#devices), the [`new_device`](./Input#new_device) event, or `event.device` on key, pointer and touch events.
 
 Implements: <ReferenceIcon page="DataOwner" /> [`DataOwner`](./DataOwner).
 
@@ -110,6 +110,31 @@ Whether scrolling is turned around, so the content follows your fingers.
 
 - Default: libinput's default for the device, usually off.
 - nil for devices without the setting, and for every device when Hazel runs nested in a window.
+
+### `device.output: Output?` {#output}
+
+The monitor a touchscreen belongs to, where its touches land.
+
+- Default: nil, which leaves the choice to Hazel: the monitor the system names for the device, otherwise a built-in panel, otherwise the first monitor.
+- The monitor is remembered by its connector name, so it is used again after a replug. While it is unplugged or [ignored](./Output#ignored), this reads nil and touches land as if nothing was set.
+- nil for a device that isn't a touchscreen.
+
+**Errors** when set on a device that isn't a touchscreen, and for an output that was removed.
+
+[`wm.outputs:name()`](./OutputList#name) is nil for a monitor that isn't there yet, and a touchscreen can show up before its monitor does. Set it from both sides:
+
+```lua
+local function use_touch_monitor()
+	local screen = wm.outputs:name("DP-1")
+	if not screen then return end
+	for _, device in ipairs(wm.input.devices) do
+		if device.capabilities:has("touch") then device.output = screen end
+	end
+end
+
+wm.input:on("new_device", use_touch_monitor)
+wm.outputs:on("added", use_touch_monitor)
+```
 
 ### `device.seat: Seat?` <Badge type="info" text="read only" /> {#seat}
 
