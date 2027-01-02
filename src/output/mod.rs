@@ -41,11 +41,12 @@ struct VirtualOutput;
 struct OutputSwitches {
     ignored: Cell<bool>,
     powered: Cell<bool>,
+    removal_being_announced: Cell<bool>,
 }
 
 impl Default for OutputSwitches {
     fn default() -> Self {
-        Self { ignored: Cell::new(false), powered: Cell::new(true) }
+        Self { ignored: Cell::new(false), powered: Cell::new(true), removal_being_announced: Cell::new(false) }
     }
 }
 
@@ -138,11 +139,19 @@ impl Hazel {
         info!("Output removed: {}", output.name());
         self.mark_removal_underway(output);
         if !is_output_ignored(output) {
-            let _ = self.wm().outputs.events.emit("removed", LuaOutput::new(output));
+            self.announce_output_removed(output);
             self.take_output_out_of_layout(output);
         }
         self.compositor.all_outputs.retain(|known| known != output);
         self.drop_object_data(&DataOwner::Output(output.downgrade()));
+    }
+
+    fn announce_output_removed(&mut self, output: &Output) {
+        if output_switches(output).removal_being_announced.replace(true) {
+            return;
+        }
+        let _ = self.wm().outputs.events.emit("removed", LuaOutput::new(output));
+        output_switches(output).removal_being_announced.set(false);
     }
 
     fn take_output_out_of_layout(&mut self, output: &Output) {
@@ -163,12 +172,13 @@ impl Hazel {
     }
 
     pub fn set_output_ignored(&mut self, output: &Output, ignored: bool) {
-        if is_output_ignored(output) == ignored || !self.compositor.all_outputs.contains(output) {
+        let is_already_leaving = output_switches(output).removal_being_announced.get();
+        if is_output_ignored(output) == ignored || is_already_leaving || !self.compositor.all_outputs.contains(output) {
             return;
         }
         if ignored {
             info!("Output ignored: {}", output.name());
-            let _ = self.wm().outputs.events.emit("removed", LuaOutput::new(output));
+            self.announce_output_removed(output);
             self.take_output_out_of_layout(output);
             output_switches(output).ignored.set(true);
         } else {
