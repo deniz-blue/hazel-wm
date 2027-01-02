@@ -6,7 +6,7 @@ use smithay::{
 use super::HazelTtyBackend;
 use crate::backend::ModeChange;
 
-fn closest_mode(available: &[DrmMode], wanted: Mode) -> Option<DrmMode> {
+pub(super) fn closest_mode(available: &[DrmMode], wanted: Mode) -> Option<DrmMode> {
     available
         .iter()
         .filter(|candidate| {

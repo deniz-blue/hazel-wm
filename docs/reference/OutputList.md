@@ -104,7 +104,7 @@ end)
 The output is about to go. Its name, `area` and the windows on it can still be read, so move windows to another output here.
 
 - After the handler, its layers are closed and its drawables dropped.
-- Fires when a monitor is unplugged, when a virtual output is removed, and when an output becomes [ignored](./Output#ignored). An ignored output stays in the list with no area.
+- Fires when an unplugged monitor has stayed away for the output's [`disconnect_delay`](./Output#disconnect_delay), when a virtual output is removed, and when an output becomes [ignored](./Output#ignored). An ignored output stays in the list with no area.
 
 ```lua
 wm.outputs:on("removed", function(removed)

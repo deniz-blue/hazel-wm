@@ -7,6 +7,7 @@ pub mod lua;
 mod lua_tests;
 pub mod management;
 pub mod power;
+pub mod unplugging;
 pub mod view;
 mod virtual_frames;
 mod wl_output;
@@ -28,7 +29,7 @@ use crate::{
     backend::{Backend, ModeChange},
     compositor::{Hazel, state::HazelCompositor},
     lua::object_data::DataOwner,
-    output::lua::Output as LuaOutput,
+    output::{lua::Output as LuaOutput, unplugging::is_output_unplugged},
 };
 
 const MAXIMUM_VIRTUAL_OUTPUT_SIZE: i32 = 16384;
@@ -65,7 +66,7 @@ pub fn is_output_powered(output: &Output) -> bool {
 }
 
 pub fn is_output_drawn(output: &Output) -> bool {
-    !is_output_ignored(output) && is_output_powered(output)
+    !is_output_ignored(output) && is_output_powered(output) && !is_output_unplugged(output)
 }
 
 pub fn refresh_interval(output: &Output) -> Duration {
@@ -135,6 +136,7 @@ impl Hazel {
 
     pub fn unregister_output(&mut self, output: &Output) {
         info!("Output removed: {}", output.name());
+        self.mark_removal_underway(output);
         if !is_output_ignored(output) {
             let _ = self.wm().outputs.events.emit("removed", LuaOutput::new(output));
             self.take_output_out_of_layout(output);

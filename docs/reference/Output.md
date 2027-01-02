@@ -8,7 +8,7 @@ Once the output is gone:
 
 - every property reads nil, and `usable_area()` returns nil
 - `modes()` returns an empty table
-- setting `mode`, `transform`, `area`, `scale`, `ignored` or `powered` does nothing
+- setting `mode`, `transform`, `area`, `scale`, `ignored`, `powered` or `disconnect_delay` does nothing
 - assigning or adding to `drawables` raises an error
 
 ## Properties
@@ -157,6 +157,22 @@ False switches the monitor off. Unlike [`ignored`](#ignored), the output keeps i
 
 ```lua
 for _, output in ipairs(wm.outputs:to_list()) do output.powered = false end
+```
+
+### `output.disconnect_delay: number` <Badge type="tip" text="kept on reload" /> {#disconnect_delay}
+
+How many milliseconds the output stays after its monitor disappears. Some monitors drop off for a moment when they sleep, wake or switch input.
+
+- Default: 1000. 0 removes the output as soon as the monitor goes.
+- If Hazel is still checking the connectors when the time runs out, it waits for the answer before removing the output.
+- While it waits, the output keeps its windows, panels, drawables and `data`. Nothing is drawn for it, windows that are only on it get no frame callbacks, and captures of it fail.
+- The same monitor coming back on the same connector in time fires neither [`removed`](./OutputList#removed) nor [`added`](./OutputList#added). It keeps its mode if the monitor still offers it, and `changed` fires if not.
+- A monitor counts as the same when its EDID matches. A different one, or one without an EDID, removes the old output at once and is added as a new one.
+- Assigning it while the output waits counts from when the monitor went.
+- A virtual output has no monitor and is removed at once.
+
+```lua
+wm.outputs:on("added", function(added) added.disconnect_delay = 3000 end)
 ```
 
 ### `output.drawables: DrawableList` {#drawables}

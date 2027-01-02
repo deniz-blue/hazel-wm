@@ -919,6 +919,7 @@ function MouseButtonSet:to_list() end
 ---@field transform OutputTransform nil once the output is gone
 ---@field ignored boolean out of the layout, as if unplugged, but still listed; nil once the output is gone
 ---@field powered boolean false switches the monitor off, keeping its place in the layout; nil once the output is gone
+---@field disconnect_delay number milliseconds its monitor may be gone before the output is removed, 0 for at once; nil once the output is gone
 ---@field drawables DrawableList
 ---@field description string nil once the output is gone
 ---@field properties { make: string?, model: string?, serial_number: string?, manufacture_year: integer?, size: Size?, subpixel: string?, refresh_range: { min: integer, max: integer }?, hdr: { pq: boolean, hlg: boolean, max_luminance: number?, max_frame_average_luminance: number?, min_luminance: number? }? } what the monitor says about itself; nil once the output is gone

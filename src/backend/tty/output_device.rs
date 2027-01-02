@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, time::Instant};
 
 use smithay::{
     backend::{
@@ -35,5 +35,6 @@ pub struct OutputDevice {
     pub gbm: GbmDevice<DrmDeviceFd>,
     pub allocator: GbmAllocator<DrmDeviceFd>,
     pub probe_stage: ProbeStage,
+    pub change_noticed_at: Option<Instant>,
     pub surfaces: HashMap<crtc::Handle, Surface>,
 }

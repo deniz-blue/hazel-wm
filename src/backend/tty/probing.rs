@@ -1,7 +1,8 @@
-use std::{collections::HashMap, io, thread};
+use std::{cell::Cell, collections::HashMap, io, thread, time::Instant};
 
 use smithay::{
     backend::drm::DrmNode,
+    output::Output,
     reexports::{
         calloop::{
             channel,
@@ -45,6 +46,16 @@ fn means_unplugged(listed: bool, state: Option<connector::State>) -> bool {
     !listed || state == Some(connector::State::Disconnected)
 }
 
+struct UnpluggedFrom(Cell<DrmNode>);
+
+pub(super) fn remember_gpu_of_unplugged(output: &Output, node: DrmNode) {
+    output.user_data().get_or_insert(|| UnpluggedFrom(Cell::new(node))).0.set(node);
+}
+
+fn gpu_of_unplugged(output: &Output) -> Option<DrmNode> {
+    output.user_data().get::<UnpluggedFrom>().map(|from| from.0.get())
+}
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum ProbeStage {
     #[default]
@@ -55,6 +66,14 @@ pub enum ProbeStage {
 }
 
 impl ProbeStage {
+    const fn results_until_up_to_date(self) -> u32 {
+        match self {
+            Self::Idle => 0,
+            Self::Due | Self::Running => 1,
+            Self::RunningAndDueAgain => 2,
+        }
+    }
+
     fn make_due(&mut self) -> bool {
         let needs_a_start = *self == Self::Idle;
         *self = match self {
@@ -74,6 +93,7 @@ impl ProbeStage {
 #[derive(Debug)]
 pub struct FinishedProbe {
     node: DrmNode,
+    noticed_at: Instant,
     probed: io::Result<ProbedConnectors>,
 }
 
@@ -92,7 +112,7 @@ impl HazelTtyBackend {
         let Some(device) = self.output_devices.get(&node) else { return vec![] };
         let fd = device.drm.device_fd().clone();
         match stall_log::warn_if_slow(Work::ConnectorProbe, || ProbedConnectors::probe(&fd)) {
-            Ok(probed) => self.update_surfaces(node, &probed),
+            Ok(probed) => self.update_surfaces(node, &probed, &|_, _| None),
             Err(e) => {
                 error!("Error probing connectors on device {node:?}: {e}");
                 vec![]
@@ -100,30 +120,32 @@ impl HazelTtyBackend {
         }
     }
 
-    fn start_probe_thread(&mut self, node: DrmNode) {
-        let Some(device) = self.output_devices.get_mut(&node) else { return };
+    pub fn probe_results_to_wait_for(&self, output: &Output) -> u32 {
+        let device = gpu_of_unplugged(output).and_then(|node| self.output_devices.get(&node));
+        device.map_or(0, |device| device.probe_stage.results_until_up_to_date())
+    }
+
+    fn start_probe_thread(&mut self, node: DrmNode) -> io::Result<()> {
+        let Some(device) = self.output_devices.get_mut(&node) else { return Ok(()) };
+        let noticed_at = device.change_noticed_at.take().unwrap_or_else(Instant::now);
         if !device.drm.is_active() {
             device.probe_stage = ProbeStage::Idle;
-            return;
+            return Ok(());
         }
         let fd = device.drm.device_fd().clone();
         let sender = self.finished_probes.clone();
-        let spawned = thread::Builder::new().name("connector-probe".to_owned()).spawn(move || {
-            let _ = sender.send(FinishedProbe { node, probed: ProbedConnectors::probe(&fd) });
-        });
-        device.probe_stage = match spawned {
-            Ok(_) => ProbeStage::Running,
-            Err(e) => {
-                error!("Could not start probing the connectors of {node:?}: {e}");
-                ProbeStage::Idle
-            }
-        };
+        thread::Builder::new().name("connector-probe".to_owned()).spawn(move || {
+            let _ = sender.send(FinishedProbe { node, noticed_at, probed: ProbedConnectors::probe(&fd) });
+        })?;
+        device.probe_stage = ProbeStage::Running;
+        Ok(())
     }
 }
 
 impl Hazel {
     pub(super) fn probe_connectors(&mut self, node: DrmNode) {
         let Some(device) = self.backend.as_tty().and_then(|tty| tty.output_devices.get_mut(&node)) else { return };
+        device.change_noticed_at.get_or_insert_with(Instant::now);
         if device.probe_stage.make_due() {
             self.start_probe_after_due_frames(node);
         }
@@ -132,17 +154,30 @@ impl Hazel {
     fn start_probe_after_due_frames(&mut self, node: DrmNode) {
         // The kernel holds its connection lock for as long as it probes, and a modeset waits for that lock.
         let inserted = self.compositor.loop_handle.insert_source(Timer::immediate(), move |_, (), state: &mut Self| {
-            if let Some(tty) = state.backend.as_tty() {
-                tty.start_probe_thread(node);
+            if let Some(tty) = state.backend.as_tty()
+                && let Err(e) = tty.start_probe_thread(node)
+            {
+                error!("Could not start probing the connectors of {node:?}: {e}");
+                state.abandon_connector_probe(node);
             }
             TimeoutAction::Drop
         });
         if let Err(e) = inserted {
             error!("Could not schedule a connector probe of {node:?}: {e}");
+            self.abandon_connector_probe(node);
         }
     }
 
-    fn finish_connector_probe(&mut self, FinishedProbe { node, probed }: FinishedProbe) {
+    fn abandon_connector_probe(&mut self, node: DrmNode) {
+        if let Some(device) = self.backend.as_tty().and_then(|tty| tty.output_devices.get_mut(&node)) {
+            device.probe_stage = ProbeStage::Idle;
+            device.change_noticed_at = None;
+        }
+        self.recheck_overdue_outputs(0, |output| gpu_of_unplugged(output) == Some(node));
+    }
+
+    fn finish_connector_probe(&mut self, FinishedProbe { node, noticed_at, probed }: FinishedProbe) {
+        let compositor = &self.compositor;
         let Some(tty) = self.backend.as_tty() else { return };
         let Some(device) = tty.output_devices.get_mut(&node) else { return };
         let due_again = device.probe_stage.finish();
@@ -153,11 +188,12 @@ impl Hazel {
         }
         match probed {
             Ok(probed) => {
-                let changes = tty.update_surfaces(node, &probed);
-                self.apply_connector_changes(node, changes);
+                let changes = tty.update_surfaces(node, &probed, &|connector, edid| compositor.unplugged_output_showing(connector, edid));
+                self.apply_connector_changes(node, changes, noticed_at);
             }
             Err(e) => error!("Error probing connectors on device {node:?}: {e}"),
         }
+        self.recheck_overdue_outputs(1, |output| gpu_of_unplugged(output) == Some(node));
         if due_again {
             self.start_probe_after_due_frames(node);
         }
@@ -198,6 +234,14 @@ mod tests {
         assert!(!stage.make_due());
         assert!(stage.finish());
         assert_eq!(stage, ProbeStage::Due);
+    }
+
+    #[test]
+    fn a_running_probe_answers_unless_another_change_followed_it() {
+        assert_eq!(ProbeStage::Idle.results_until_up_to_date(), 0);
+        assert_eq!(ProbeStage::Due.results_until_up_to_date(), 1);
+        assert_eq!(ProbeStage::Running.results_until_up_to_date(), 1);
+        assert_eq!(ProbeStage::RunningAndDueAgain.results_until_up_to_date(), 2);
     }
 
     #[test]

@@ -92,6 +92,7 @@ impl Hazel {
             start_frames(&self.compositor.loop_handle, resumed.node, &resumed.frames);
             self.probe_connectors(resumed.node);
         }
+        self.recheck_overdue_outputs(0, |_| true);
         self.set_gamma_again();
     }
 }

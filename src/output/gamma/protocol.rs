@@ -69,8 +69,8 @@ impl Dispatch<ZwlrGammaControlV1, ()> for Hazel {
     ) {
         let zwlr_gamma_control_v1::Request::SetGamma { fd } = request else { return };
         let Some(index) = state.compositor.protocols.output_gamma.position_of(control) else { return };
-        let output = state.compositor.protocols.output_gamma.controls[index].output.clone();
-        match read_ramp(fd, state.backend.gamma_size(&output) as usize) {
+        let size = state.compositor.protocols.output_gamma.controls[index].size;
+        match read_ramp(fd, size as usize) {
             Ok(ramp) => state.apply_gamma_from_control(control, ramp),
             Err(UnusableRamp::WrongSize) => {
                 control.post_error(zwlr_gamma_control_v1::Error::InvalidGamma, "the gamma table must be three ramps of gamma_size 16-bit entries");

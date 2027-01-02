@@ -14,7 +14,7 @@ use smithay::{
 };
 use tracing::warn;
 
-use crate::compositor::Hazel;
+use crate::{compositor::Hazel, output::unplugging::is_output_unplugged};
 use ramp::GammaRamp;
 
 const VERSION: u32 = 1;
@@ -22,6 +22,7 @@ const VERSION: u32 = 1;
 struct GammaControl {
     output: Output,
     resource: ZwlrGammaControlV1,
+    size: u32,
     ramp: Option<GammaRamp>,
 }
 
@@ -53,13 +54,17 @@ impl Hazel {
             return;
         }
         resource.gamma_size(size);
-        controls.push(GammaControl { output, resource, ramp: None });
+        controls.push(GammaControl { output, resource, size, ramp: None });
     }
 
     fn apply_gamma_from_control(&mut self, resource: &ZwlrGammaControlV1, ramp: GammaRamp) {
         let gamma = &mut self.compositor.protocols.output_gamma;
         let Some(index) = gamma.position_of(resource) else { return };
         let output = gamma.controls[index].output.clone();
+        if is_output_unplugged(&output) {
+            gamma.controls[index].ramp = Some(ramp);
+            return;
+        }
         match self.backend.set_gamma(&output, &ramp) {
             Ok(()) => self.compositor.protocols.output_gamma.controls[index].ramp = Some(ramp),
             Err(e) => {
@@ -87,12 +92,31 @@ impl Hazel {
     }
 
     pub fn set_gamma_again(&mut self) {
-        let ramps: Vec<(Output, GammaRamp)> =
-            self.compositor.protocols.output_gamma.controls.iter().filter_map(|known| Some((known.output.clone(), known.ramp.clone()?))).collect();
+        let ramps: Vec<(Output, GammaRamp)> = self
+            .compositor
+            .protocols
+            .output_gamma
+            .controls
+            .iter()
+            .filter(|known| !is_output_unplugged(&known.output))
+            .filter_map(|known| Some((known.output.clone(), known.ramp.clone()?)))
+            .collect();
         for (output, ramp) in ramps {
             if let Err(e) = self.backend.set_gamma(&output, &ramp) {
                 warn!("{e}");
             }
+        }
+    }
+
+    pub fn set_gamma_on_replugged_output(&mut self, output: &Output) {
+        let Some(control) = self.compositor.protocols.output_gamma.controls.iter().find(|known| known.output == *output) else { return };
+        let (size, ramp) = (control.size, control.ramp.clone());
+        if self.backend.gamma_size(output) != size {
+            self.end_gamma_controls_on(output);
+        } else if let Some(ramp) = ramp
+            && let Err(e) = self.backend.set_gamma(output, &ramp)
+        {
+            warn!("{e}");
         }
     }
 }

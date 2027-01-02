@@ -2,6 +2,8 @@ mod area;
 pub mod modes;
 pub mod properties;
 
+use std::time::Duration;
+
 use mlua::{MetaMethod, UserData, Value};
 use smithay::output::{Mode, WeakOutput};
 
@@ -32,6 +34,7 @@ use crate::{
             modes::{LuaOutputMode, mode_list, parse_transform, transform_name},
             properties::properties_table,
         },
+        unplugging::disconnect_delay,
     },
 };
 
@@ -162,6 +165,16 @@ impl Output {
         Ok(())
     }
 
+    fn disconnect_delay_milliseconds(&self) -> Option<u64> {
+        self.0.upgrade().map(|output| u64::try_from(disconnect_delay(&output).as_millis()).unwrap_or(u64::MAX))
+    }
+
+    fn set_disconnect_delay(&self, milliseconds: f64) -> mlua::Result<()> {
+        let delay = Duration::try_from_secs_f64(milliseconds / 1000.0)
+            .map_err(|_| mlua::Error::external(format!("disconnect_delay must be 0 or more milliseconds, got {milliseconds}")))?;
+        self.switch(|hazel, output| hazel.set_disconnect_delay(output, delay))
+    }
+
     fn switch(&self, set: impl FnOnce(&mut crate::compositor::Hazel, &smithay::output::Output)) -> mlua::Result<()> {
         let Some(output) = self.0.upgrade() else {
             return Ok(());
@@ -198,6 +211,11 @@ impl UserData for Output {
             Ok(this.0.upgrade().map(|output| is_output_powered(&output)))
         });
         add_field_setter(fields, "powered", |_, this, powered: bool| this.switch(|hazel, output| hazel.set_output_powered(output, powered)));
+        fields.add_typed_field(
+            "disconnect_delay: number # milliseconds its monitor may be gone before the output is removed, 0 for at once; nil once the output is gone",
+            |_, this| Ok(this.disconnect_delay_milliseconds()),
+        );
+        add_field_setter(fields, "disconnect_delay", |_, this, milliseconds: f64| this.set_disconnect_delay(milliseconds));
         fields.add_typed_field("drawables: DrawableList", |_, this| Ok(DrawableList(DrawableParent::Output(this.0.clone()))));
         add_field_setter(fields, "drawables", |_, this, value: mlua::Value| replace_drawables(&DrawableParent::Output(this.0.clone()), value));
         fields.add_typed_field("description: string # nil once the output is gone", |_, this| Ok(this.0.upgrade().map(|o| o.description())));

@@ -56,9 +56,8 @@ impl HeadlessHazel {
         let mut event_loop: HazelEventLoop = EventLoop::try_new().expect("event loop");
         let display: Display<Hazel> = Display::new().expect("display");
         let compositor = HazelCompositor::new(&event_loop, &display.handle());
-        let mut hazel =
-            Hazel::assemble(&mut event_loop, display, compositor, Backend::Headless { requested_vt_switches: Vec::new(), gamma: HeadlessGamma::default() })
-                .expect("hazel");
+        let backend = Backend::Headless { requested_vt_switches: Vec::new(), gamma: HeadlessGamma::default(), probe_results_to_wait_for: 0 };
+        let mut hazel = Hazel::assemble(&mut event_loop, display, compositor, backend).expect("hazel");
         GlobalHazel::execute(&mut hazel, |hazel| hazel.lua.init_globals()).expect("lua globals");
         Self { event_loop, hazel }
     }
@@ -96,6 +95,17 @@ impl HeadlessHazel {
     pub fn give_outputs_gamma(&mut self, size: u32) {
         let Backend::Headless { gamma, .. } = &mut self.hazel.backend else { unreachable!("a headless session has a headless backend") };
         gamma.size = size;
+    }
+
+    pub fn pretend_probe_results_are_awaited(&mut self, results: u32) {
+        let Backend::Headless { probe_results_to_wait_for, .. } = &mut self.hazel.backend else { unreachable!("a headless session has a headless backend") };
+        *probe_results_to_wait_for = results;
+    }
+
+    pub fn finish_pretended_probe(&mut self) {
+        let Backend::Headless { probe_results_to_wait_for, .. } = &mut self.hazel.backend else { unreachable!("a headless session has a headless backend") };
+        *probe_results_to_wait_for -= 1;
+        self.execute(|hazel| hazel.recheck_overdue_outputs(1, |_| true));
     }
 
     pub fn applied_gamma(&self, output: &str) -> Option<GammaRamp> {

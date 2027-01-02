@@ -110,7 +110,7 @@ end
 
 ## When a monitor is unplugged
 
-Windows on an unplugged monitor would stay where it was, out of reach. This moves them to the first output left.
+Windows on an unplugged monitor would stay where it was, out of reach. This moves them to the first output left, once the monitor has been gone for its [`disconnect_delay`](/reference/Output#disconnect_delay).
 
 ```lua
 wm.outputs:on("removed", function(removed)

@@ -69,6 +69,19 @@ fn a_waiting_capture_is_failed_when_its_output_is_powered_off() {
 }
 
 #[test]
+fn a_waiting_capture_is_failed_when_its_outputs_screen_goes() {
+    let (mut server, output, mut client, bound) = started();
+    copy_with_screencopy(&mut client, &bound);
+    copy_with_image_copy_capture(&mut client, &bound);
+    client.roundtrip(&mut server).unwrap();
+
+    server.execute(|hazel| hazel.unplug_output(&output, std::time::Instant::now()));
+    client.roundtrip(&mut server).unwrap();
+
+    assert!(client.has_received(SCREENCOPY_FAILED) && client.has_received(IMAGE_COPY_FAILED));
+}
+
+#[test]
 fn a_capture_asked_of_a_removed_output_is_failed() {
     let (mut server, _, mut client, bound) = started();
     client.roundtrip(&mut server).unwrap();

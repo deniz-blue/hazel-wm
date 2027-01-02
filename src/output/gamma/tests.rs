@@ -206,3 +206,19 @@ fn a_control_that_never_set_a_ramp_sets_nothing_again() {
     session.server.execute(Hazel::set_gamma_again);
     assert_eq!(session.server.applied_gamma("test"), None);
 }
+
+#[test]
+fn a_ramp_sent_while_the_screen_is_gone_is_applied_when_it_returns() {
+    let mut session = Session::with_gamma();
+    let control = session.control();
+    let output = session.output.clone();
+    session.server.execute(|hazel| hazel.unplug_output(&output, std::time::Instant::now()));
+
+    send_ramp(&control, &ramp_bytes(&dim_ramp()));
+    session.client.roundtrip(&mut session.server).expect("set_gamma");
+    assert_eq!(session.server.applied_gamma("test"), None);
+
+    session.server.execute(|hazel| hazel.plug_in_output(&output, std::time::Instant::now()));
+    assert_eq!(session.server.applied_gamma("test"), Some(dim_ramp()));
+    assert!(!session.client.has_received(FAILED));
+}

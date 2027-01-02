@@ -12,6 +12,7 @@ use tracing::error;
 
 use crate::{
     compositor::Hazel,
+    output::unplugging::is_output_unplugged,
     session::lock::LOCK_SURFACE_WAIT,
     stall_log::{self, Wakeup},
 };
@@ -83,7 +84,7 @@ impl Hazel {
     }
 
     fn every_output_shows_a_lock_surface(&self) -> bool {
-        self.compositor.space.outputs().all(|output| {
+        self.compositor.space.outputs().filter(|output| !is_output_unplugged(output)).all(|output| {
             self.compositor.session_lock.surface_on(output).is_some_and(|surface| {
                 smithay::backend::renderer::utils::with_renderer_surface_state(surface.wl_surface(), |state| state.buffer().is_some()).unwrap_or_default()
             })
@@ -267,6 +268,25 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(1500));
         client.roundtrip(&mut server).unwrap();
         assert!(client.has_received("ext_session_lock_v1.Locked"));
+    }
+
+    #[test]
+    fn an_output_whose_screen_is_gone_does_not_hold_up_the_lock() {
+        let mut server = server_with_an_output();
+        let second = server.add_output("second", 640, 480);
+        let mut application = server.connect();
+        application.map_window(&mut server, (200, 150));
+        let mut locker = server.connect();
+        let session_lock = lock(&mut locker);
+        cover_the_output(&mut server, &mut locker, &session_lock);
+        assert!(!locker.has_received("ext_session_lock_v1.Locked"));
+
+        server.execute(|hazel| hazel.unplug_output(&second, std::time::Instant::now()));
+        locker.roundtrip(&mut server).unwrap();
+        assert!(locker.has_received("ext_session_lock_v1.Locked"));
+
+        server.execute(|hazel| hazel.plug_in_output(&second, std::time::Instant::now()));
+        assert!(!shows_a_window(&server));
     }
 
     #[test]

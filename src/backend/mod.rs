@@ -9,7 +9,7 @@ use crate::{
     backend::{tty::HazelTtyBackend, winit::HazelWinitBackend},
     capture::target::DmabufCaptureSupport,
     compositor::{Hazel, HazelEventLoop, state::HazelCompositor},
-    output::{check_virtual_output_mode, gamma::ramp::GammaRamp, is_output_powered, is_virtual_output},
+    output::{check_virtual_output_mode, gamma::ramp::GammaRamp, is_output_drawn, is_virtual_output},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -32,6 +32,7 @@ pub enum Backend {
     Headless {
         requested_vt_switches: Vec<u32>,
         gamma: HeadlessGamma,
+        probe_results_to_wait_for: u32,
     },
 }
 
@@ -115,6 +116,15 @@ impl Backend {
         }
     }
 
+    pub fn probe_results_to_wait_for(&self, output: &Output) -> u32 {
+        match self {
+            Self::Winit(_) => 0,
+            Self::Udev(backend) => backend.probe_results_to_wait_for(output),
+            #[cfg(test)]
+            Self::Headless { probe_results_to_wait_for, .. } => *probe_results_to_wait_for,
+        }
+    }
+
     pub fn gamma_size(&mut self, output: &Output) -> u32 {
         match self {
             Self::Winit(_) => 0,
@@ -170,9 +180,9 @@ impl Backend {
     pub fn can_capture(&self, output: &Output, is_in_layout: bool) -> bool {
         match self {
             Self::Winit(backend) => is_in_layout || backend.output == *output,
-            Self::Udev(_) => is_in_layout && is_output_powered(output),
+            Self::Udev(_) => is_in_layout && is_output_drawn(output),
             #[cfg(test)]
-            Self::Headless { .. } => is_in_layout && is_output_powered(output),
+            Self::Headless { .. } => is_in_layout && is_output_drawn(output),
         }
     }
 
