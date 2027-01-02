@@ -8,6 +8,7 @@ use crate::compositor::Hazel;
 
 impl Hazel {
     pub fn release_held_inputs(&mut self) {
+        self.cancel_all_touches();
         let seats: Vec<_> = self.compositor.seats.values().cloned().collect();
         for seat in seats {
             if let Some(keyboard) = seat.get_keyboard() {

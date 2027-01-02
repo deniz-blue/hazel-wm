@@ -3,7 +3,7 @@ use std::{collections::HashMap, ffi::OsString, sync::Arc};
 use smithay::{
     backend::allocator::dmabuf::Dmabuf,
     desktop::{Space, Window},
-    input::{Seat, pointer::PointerHandle},
+    input::{Seat, pointer::PointerHandle, touch::TouchHandle},
     output::Output,
     reexports::{
         calloop::LoopHandle,
@@ -27,6 +27,7 @@ use crate::{
     render::{backdrop::Backdrop, blur::Blur},
     session::lock::SessionLock,
     surface::client_state::ClientState,
+    touch::TouchState,
     window::closing::ClosingWindows,
 };
 
@@ -44,6 +45,7 @@ pub struct HazelCompositor {
     pub seat_keyboard_settings: HashMap<String, KeyboardSettings>,
     pub lock_keys_of_removed_seat_keyboards: HashMap<String, LockKeyState>,
     pub pointers: HashMap<PointerHandle<Hazel>, PointerState>,
+    pub touches: HashMap<TouchHandle<Hazel>, TouchState>,
     pub screenshot_requests: Vec<ScreenshotRequest>,
     pub clipboard: ClipboardState,
     pub session_lock: SessionLock,
@@ -83,6 +85,7 @@ impl HazelCompositor {
             seat_keyboard_settings: HashMap::new(),
             lock_keys_of_removed_seat_keyboards: HashMap::new(),
             pointers: HashMap::new(),
+            touches: HashMap::new(),
             screenshot_requests: vec![],
             clipboard: ClipboardState::default(),
             session_lock: SessionLock::default(),

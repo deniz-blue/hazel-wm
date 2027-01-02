@@ -1,6 +1,6 @@
 use std::error::Error as StdError;
 
-use smithay::backend::input::{InputBackend, InputEvent};
+use smithay::backend::input::{Device, Event, InputBackend, InputEvent};
 
 use crate::{compositor::Hazel, input::devices::LibinputHandle, pointer::gestures::GestureKind};
 
@@ -30,6 +30,29 @@ impl Hazel {
             InputEvent::PointerAxis { event } => self.on_pointer_axis::<B>(&event),
 
             InputEvent::PointerButton { event } => self.on_pointer_button::<B>(&event),
+
+            InputEvent::TouchDown { event } => {
+                self.on_touch_down::<B>(&event);
+                Ok(())
+            }
+            InputEvent::TouchMotion { event } => {
+                self.on_touch_motion::<B>(&event);
+                Ok(())
+            }
+            InputEvent::TouchUp { event } => {
+                self.on_touch_up::<B>(&event);
+                Ok(())
+            }
+            InputEvent::TouchCancel { event } => {
+                if let Some((_, touch)) = self.compositor.get_touch_handle(&event.device().id()) {
+                    self.cancel_touches_of(&touch);
+                }
+                Ok(())
+            }
+            InputEvent::TouchFrame { .. } => {
+                self.frame_touches();
+                Ok(())
+            }
 
             InputEvent::GestureSwipeBegin { event } => {
                 self.on_gesture_begin::<_, B>(GestureKind::Swipe, &event);

@@ -17,11 +17,12 @@ use crate::{
     pointer::{
         cursor::{
             images::{CursorShape, default_cursor_size, default_cursor_theme},
-            surfaces::cursor_hotspot,
+            surfaces::{DragIcon, cursor_hotspot},
         },
         state::PointerState,
     },
     render::elements::{HazelElement, HazelRenderer},
+    touch::TouchState,
     window::properties::point_in_window,
 };
 
@@ -67,18 +68,18 @@ impl HazelCompositor {
     fn drag_icon_elements<R>(
         &self,
         renderer: &mut R,
-        state: &PointerState,
-        cursor_physical: Point<f64, Physical>,
+        icon: Option<&DragIcon>,
+        drag_point_physical: Point<f64, Physical>,
         output_scale: Scale<f64>,
     ) -> Vec<HazelElement<R>>
     where
         R: HazelRenderer,
         <R as RendererSuper>::TextureId: Send + Clone + 'static,
     {
-        let Some(icon) = state.live_drag_icon().filter(|_| !self.session_lock.is_active()) else {
+        let Some(icon) = icon.filter(|_| !self.session_lock.is_active()) else {
             return vec![];
         };
-        let location = (cursor_physical + icon.offset_from_pointer.to_f64().to_physical(output_scale)).to_i32_round();
+        let location = (drag_point_physical + icon.offset_from_drag_point.to_f64().to_physical(output_scale)).to_i32_round();
         SurfaceTree::from_surface(&icon.surface).render_elements(renderer, location, output_scale, 1.0)
     }
 
@@ -115,6 +116,12 @@ impl HazelCompositor {
         let output_scale = Scale::from(output.current_scale().fractional_scale());
 
         for seat in self.seats.values() {
+            if let Some((finger, icon)) = seat.get_touch().and_then(|touch| self.touches.get(&touch)).and_then(TouchState::dragging_finger)
+                && view.area.contains(finger.position)
+            {
+                let finger_physical = view.screen_point_of(finger.position).to_physical(output_scale).to_i32_round::<i32>().to_f64();
+                elements.extend(self.drag_icon_elements(renderer, Some(icon), finger_physical, output_scale));
+            }
             let Some(pointer) = seat.get_pointer() else {
                 continue;
             };
@@ -128,7 +135,7 @@ impl HazelCompositor {
             }
             let cursor_physical = view.screen_point_of(cursor_global).to_physical(output_scale).to_i32_round::<i32>().to_f64();
             elements.extend(self.pointer_image_elements(renderer, (&pointer, state), cursor_physical, output_scale));
-            elements.extend(self.drag_icon_elements(renderer, state, cursor_physical, output_scale));
+            elements.extend(self.drag_icon_elements(renderer, state.live_drag_icon(), cursor_physical, output_scale));
         }
 
         elements

@@ -28,6 +28,7 @@ impl SessionLockHandler for Hazel {
             return;
         }
         session_lock.begin(locker);
+        self.cancel_all_touches();
         self.focus_lock_surface();
         self.stop_waiting_for_lock_surfaces_later();
         self.confirm_lock_when_covered();

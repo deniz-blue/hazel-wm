@@ -159,6 +159,10 @@ impl Hazel {
             }
         }
 
+        if capabilities.has("touch") && seat.get_touch().is_none() {
+            self.compositor.add_seat_touch(&mut seat);
+        }
+
         if capabilities.has("pointer") && seat.get_pointer().is_none() {
             let pointer = self.compositor.add_seat_pointer(&mut seat);
             if let Err(e) = self.wm().input.events.emit("new_pointer", LuaPointer(pointer)) {
@@ -168,6 +172,10 @@ impl Hazel {
     }
 
     fn leave_seat(&mut self, capabilities: &InputCapabilities, seat_name: &str) {
+        let touch_stays = self.compositor.input_devices.iter().any(|device| device.applied_seat() == Some(seat_name) && device.capabilities.has("touch"));
+        if capabilities.has("touch") && !touch_stays {
+            self.remove_seat_touch(seat_name);
+        }
         if seat_name == DEFAULT_SEAT_NAME {
             return;
         }
@@ -206,6 +214,14 @@ impl Hazel {
             self.compositor.seat_keyboard_settings.remove(seat_name);
             self.compositor.clipboard.forget_seat(seat_name);
         }
+    }
+
+    fn remove_seat_touch(&mut self, seat_name: &str) {
+        let Some(mut seat) = self.compositor.seats.get(seat_name).cloned() else { return };
+        let Some(touch) = seat.get_touch() else { return };
+        self.cancel_touches_of(&touch);
+        self.compositor.touches.remove(&touch);
+        seat.remove_touch();
     }
 
     pub fn drop_data_of_removed_seats(&mut self) {

@@ -154,6 +154,8 @@ impl HazelWinitBackend {
                         error!("Error processing input event");
                         error!("{e:?}");
                     }
+                    // winit has no touch frames, so each of its touch events is a whole frame.
+                    state.frame_touches();
                 }
                 WinitEvent::Redraw => stall_log::warn_if_slow(Work::OutputRender(&cloned_output), || {
                     state.answer_dmabuf_imports(backend.renderer());

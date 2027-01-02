@@ -3,6 +3,7 @@ use smithay::{
         Seat,
         keyboard::{KeyboardHandle, ModifiersState, XkbConfig},
         pointer::PointerHandle,
+        touch::TouchHandle,
     },
     reexports::wayland_server::DisplayHandle,
 };
@@ -15,6 +16,7 @@ use crate::{
     },
     keyboard::settings::KeyboardSettings,
     pointer::state::PointerState,
+    touch::TouchState,
 };
 
 impl HazelCompositor {
@@ -43,6 +45,12 @@ impl HazelCompositor {
         let pointer = seat.add_pointer();
         self.pointers.insert(pointer.clone(), PointerState::new());
         pointer
+    }
+
+    pub fn add_seat_touch(&mut self, seat: &mut Seat<Hazel>) -> TouchHandle<Hazel> {
+        let touch = seat.add_touch();
+        self.touches.insert(touch.clone(), TouchState::default());
+        touch
     }
 
     pub fn input_device(&self, id: u64) -> Option<&InputDevice> {
@@ -98,6 +106,10 @@ impl HazelCompositor {
 
     pub fn get_pointer_handle(&self, backend_id: &str) -> Option<(Seat<Hazel>, PointerHandle<Hazel>)> {
         self.get_seat_of(backend_id).and_then(|seat| seat.get_pointer().map(|pointer| (seat, pointer)))
+    }
+
+    pub fn get_touch_handle(&self, backend_id: &str) -> Option<(Seat<Hazel>, TouchHandle<Hazel>)> {
+        self.get_seat_of(backend_id).and_then(|seat| seat.get_touch().map(|touch| (seat, touch)))
     }
 
     pub fn get_keyboard_handle(&self, backend_id: &str) -> Option<(Seat<Hazel>, KeyboardHandle<Hazel>)> {

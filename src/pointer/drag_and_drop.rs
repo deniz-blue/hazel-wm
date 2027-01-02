@@ -24,8 +24,10 @@ impl WaylandDndGrabHandler for Hazel {
             GrabType::Touch => {
                 let Some(touch) = seat.get_touch() else { return };
                 let Some(start_data) = touch.grab_start_data() else { return };
+                let slot = start_data.slot;
                 let grab = DnDGrab::new_touch(&self.display_handle, start_data, source, seat);
                 touch.set_grab(self, grab, serial);
+                self.compositor.set_finger_drag_icon(&touch, slot, icon);
             }
         }
     }
@@ -33,10 +35,10 @@ impl WaylandDndGrabHandler for Hazel {
 
 impl DndGrabHandler for Hazel {
     fn dropped(&mut self, _target: Option<DndTarget<'_, Self>>, _validated: bool, seat: Seat<Self>, _location: Point<f64, Logical>) {
-        self.compositor.set_drag_icon(&seat, None);
+        self.compositor.end_drag_icons_of(&seat);
     }
 
     fn cancelled(&mut self, seat: Seat<Self>, _location: Point<f64, Logical>) {
-        self.compositor.set_drag_icon(&seat, None);
+        self.compositor.end_drag_icons_of(&seat);
     }
 }

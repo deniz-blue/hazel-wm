@@ -33,6 +33,7 @@ Under `src/`:
 - `session/`: session lock, idle, the environment published at session start
 - `stall_log/`: warnings when something takes too long
 - `surface/`: client surfaces, commits, buffers, scale, presentation
+- `touch/`: touchscreens, which screen each one is, and drags made by finger
 - `window/`: windows and popups, xdg shell, decorations, activation, foreign toplevels
 - `cli.rs`: the command line
 - `fd_transfer.rs`: reading and writing file descriptors on the event loop

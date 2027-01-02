@@ -1,10 +1,12 @@
 use std::time::Duration;
 
 use smithay::{
+    backend::input::TouchSlot,
     desktop::utils::send_frames_surface_tree,
     input::{
         Seat,
         pointer::{CursorImageStatus, CursorImageSurfaceData, PointerHandle},
+        touch::TouchHandle,
     },
     output::Output,
     reexports::wayland_server::protocol::wl_surface::WlSurface,
@@ -16,11 +18,13 @@ use crate::{
     compositor::{Hazel, state::HazelCompositor},
     locking::LockRecovering,
     pointer::state::PointerState,
+    touch::{FingerDrag, TouchState},
 };
 
+#[derive(Debug)]
 pub struct DragIcon {
     pub surface: WlSurface,
-    pub offset_from_pointer: Point<i32, Logical>,
+    pub offset_from_drag_point: Point<i32, Logical>,
 }
 
 impl PointerState {
@@ -56,17 +60,24 @@ impl HazelCompositor {
     pub fn follow_buffer_offset_of_pointer_surface(&mut self, surface: &WlSurface) {
         for state in self.pointers.values_mut() {
             if let Some(icon) = state.drag_icon.as_mut().filter(|icon| &icon.surface == surface) {
-                icon.offset_from_pointer += take_buffer_offset(surface);
+                icon.offset_from_drag_point += take_buffer_offset(surface);
             } else if matches!(&state.app_cursor_image, CursorImageStatus::Surface(cursor) if cursor == surface) {
                 move_cursor_hotspot(surface, take_buffer_offset(surface));
             }
+        }
+        for drag in self.touches.values_mut().filter_map(|state| state.drag.as_mut()).filter(|drag| &drag.icon.surface == surface) {
+            drag.icon.offset_from_drag_point += take_buffer_offset(surface);
         }
     }
 
     pub fn pointer_surfaces_on(&self, output: &Output) -> impl Iterator<Item = &WlSurface> {
         let area = self.drawn_view_of(output).map(|view| view.area);
         let on_output = self.pointers.iter().filter(move |(pointer, _)| area.is_some_and(|area| area.contains(pointer.current_location())));
-        on_output.flat_map(|(pointer, state)| state.drawn_app_cursor_surface(pointer).into_iter().chain(state.live_drag_icon().map(|icon| &icon.surface)))
+        let dragged_by_finger =
+            self.touches.values().filter_map(TouchState::dragging_finger).filter(move |(finger, _)| area.is_some_and(|area| area.contains(finger.position)));
+        on_output
+            .flat_map(|(pointer, state)| state.drawn_app_cursor_surface(pointer).into_iter().chain(state.live_drag_icon().map(|icon| &icon.surface)))
+            .chain(dragged_by_finger.map(|(_, icon)| &icon.surface))
     }
 
     pub fn send_pointer_surface_frame_callbacks(&self, output: &Output) {
@@ -78,7 +89,20 @@ impl HazelCompositor {
 
     pub fn set_drag_icon(&mut self, seat: &Seat<Hazel>, surface: Option<WlSurface>) {
         if let Some(state) = seat.get_pointer().and_then(|pointer| self.pointers.get_mut(&pointer)) {
-            state.drag_icon = surface.map(|surface| DragIcon { surface, offset_from_pointer: Point::default() });
+            state.drag_icon = surface.map(|surface| DragIcon { surface, offset_from_drag_point: Point::default() });
+        }
+    }
+
+    pub fn set_finger_drag_icon(&mut self, touch: &TouchHandle<Hazel>, slot: TouchSlot, surface: Option<WlSurface>) {
+        if let Some(state) = self.touches.get_mut(touch) {
+            state.drag = surface.map(|surface| FingerDrag { slot, icon: DragIcon { surface, offset_from_drag_point: Point::default() } });
+        }
+    }
+
+    pub fn end_drag_icons_of(&mut self, seat: &Seat<Hazel>) {
+        self.set_drag_icon(seat, None);
+        if let Some(state) = seat.get_touch().and_then(|touch| self.touches.get_mut(&touch)) {
+            state.drag = None;
         }
     }
 }
@@ -197,6 +221,6 @@ mod tests {
         let state = &hovering.server.hazel.compositor.pointers[&hovering.pointer];
         let CursorImageStatus::Surface(cursor) = &state.app_cursor_image else { panic!("no cursor surface") };
         assert_eq!(cursor_hotspot(cursor), (3, 2).into());
-        assert_eq!(state.live_drag_icon().unwrap().offset_from_pointer, (5, -6).into());
+        assert_eq!(state.live_drag_icon().unwrap().offset_from_drag_point, (5, -6).into());
     }
 }

@@ -1,11 +1,16 @@
+use std::cell::RefCell;
+
 use smithay::{
     desktop::{
-        PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, WindowSurfaceType, find_popup_root_surface, get_popup_toplevel_coords,
+        PopupGrab, PopupKeyboardGrab, PopupKind, PopupPointerGrab, PopupUngrabStrategy, WindowSurfaceType, find_popup_root_surface, get_popup_toplevel_coords,
         layer_map_for_output,
     },
     input::{Seat, pointer::Focus},
-    reexports::wayland_server::protocol::{wl_seat::WlSeat, wl_surface::WlSurface},
-    utils::{Logical, Point, Rectangle, Serial},
+    reexports::wayland_server::{
+        Resource,
+        protocol::{wl_seat::WlSeat, wl_surface::WlSurface},
+    },
+    utils::{Logical, Point, Rectangle, SERIAL_COUNTER, Serial},
     wayland::shell::xdg::PopupSurface,
 };
 
@@ -59,6 +64,9 @@ impl HazelCompositor {
     }
 }
 
+#[derive(Default)]
+struct LatestPopupGrab(RefCell<Option<PopupGrab<Hazel>>>);
+
 impl Hazel {
     pub fn grab_popup(&mut self, popup: PopupSurface, seat: &WlSeat, serial: Serial) {
         let Some(seat) = Seat::<Self>::from_resource(seat) else {
@@ -90,6 +98,26 @@ impl Hazel {
                 return;
             }
             pointer.set_grab(self, PopupPointerGrab::new(&grab), serial, Focus::Keep);
+        }
+        seat.user_data().get_or_insert(LatestPopupGrab::default).0.replace(Some(grab));
+    }
+
+    pub fn dismiss_popups_outside(&mut self, seat: &Seat<Self>, touched: Option<&WlSurface>) {
+        let Some(mut grab) = seat.user_data().get::<LatestPopupGrab>().and_then(|latest| latest.0.borrow().clone()) else {
+            return;
+        };
+        if grab.has_ended() {
+            return;
+        }
+        let Some(popup) = grab.current_grab() else { return };
+        if touched.is_some_and(|surface| surface.id().same_client_as(&popup.id())) {
+            return;
+        }
+        let serial = grab.serial();
+        grab.ungrab(PopupUngrabStrategy::All);
+        if let Some(pointer) = seat.get_pointer().filter(|pointer| pointer.has_grab(serial)) {
+            let time = self.compositor.presentation_clock.now().as_millis();
+            pointer.unset_grab(self, SERIAL_COUNTER.next_serial(), time);
         }
     }
 }
@@ -180,6 +208,31 @@ mod tests {
         assert!(menu.client.has_received("wl_pointer.Enter"), "{:?}", menu.client.client.received);
         menu.point_at((120.0, 130.0));
         assert!(menu.client.has_received("surface_x: 120.0, surface_y: 130.0"), "{:?}", menu.client.client.received);
+    }
+
+    #[test]
+    fn a_finger_on_the_window_leaves_its_menu_open() {
+        let mut menu = OpenMenu::over_a_window();
+        menu.server.plug_in_touchscreen();
+
+        menu.server.put_finger_down(0, 0.125, 0.25);
+        menu.client.roundtrip(&mut menu.server).unwrap();
+
+        assert!(!menu.client.has_received("xdg_popup.PopupDone"), "{:?}", menu.client.client.received);
+    }
+
+    #[test]
+    fn a_finger_outside_the_app_closes_its_menu_and_the_pointer_is_free_again() {
+        let mut menu = OpenMenu::over_a_window();
+        menu.server.plug_in_touchscreen();
+
+        menu.server.put_finger_down(0, 0.9, 0.9);
+        menu.client.roundtrip(&mut menu.server).unwrap();
+
+        assert!(menu.client.has_received("xdg_popup.PopupDone"), "{:?}", menu.client.client.received);
+        assert!(!menu.pointer.is_grabbed());
+        let keyboard = menu.server.hazel.compositor.seats["seat0"].get_keyboard().unwrap();
+        assert!(!keyboard.is_grabbed());
     }
 
     #[test]

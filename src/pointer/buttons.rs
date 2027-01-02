@@ -2,8 +2,8 @@ use std::error::Error as StdError;
 
 use smithay::{
     backend::input::{ButtonState, Device, Event, InputBackend, PointerButtonEvent as SmithayPointerButtonEvent},
-    input::pointer::PointerHandle,
-    utils::SERIAL_COUNTER,
+    input::{Seat, pointer::PointerHandle},
+    utils::{Logical, Point, SERIAL_COUNTER},
     wayland::shell::wlr_layer::KeyboardInteractivity,
 };
 
@@ -49,8 +49,10 @@ impl Hazel {
         if !event.common.default_action.is_prevented() {
             pointer.button(self, &event.button_event());
             pointer.frame(self);
-            if state == ButtonState::Pressed {
-                self.focus_clicked_target(pointer);
+            if state == ButtonState::Pressed
+                && let Some(seat) = self.compositor.seat_of_pointer(pointer)
+            {
+                self.focus_and_raise_under(&seat, pointer.current_location());
             }
         }
         if state == ButtonState::Released {
@@ -74,11 +76,8 @@ impl Hazel {
         Ok(())
     }
 
-    fn focus_clicked_target(&mut self, pointer: &PointerHandle<Self>) {
-        let Some(seat) = self.compositor.seat_of_pointer(pointer) else {
-            return;
-        };
-        let Some(target) = self.compositor.target_under(pointer.current_location()) else {
+    pub fn focus_and_raise_under(&mut self, seat: &Seat<Self>, position: Point<f64, Logical>) {
+        let Some(target) = self.compositor.target_under(position) else {
             return;
         };
         if let FocusTarget::Layer(layer) = &target
@@ -86,7 +85,7 @@ impl Hazel {
         {
             return;
         }
-        self.set_keyboard_focus(&seat, Some(&target));
+        self.set_keyboard_focus(seat, Some(&target));
         if let FocusTarget::Window(window) = &target {
             self.compositor.raise_window(window);
         }
